@@ -775,6 +775,7 @@ describe('createTakumiImageBackend', () => {
 
         expect(kids).toHaveLength(2);
         expect(page).toBe(kids[1]);
+        expect(object(page)).toMatch(/\/Type\s*\/Page\b(?!s)/);
       } finally {
         await backend.close();
       }
