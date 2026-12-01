@@ -309,6 +309,8 @@ const run = async ({
   const scenes = [];
   const rasters = [];
   let pngBytes = 0;
+  let pngWidth = 0;
+  let pngHeight = 0;
   let firstChart;
   const render = async ({ composition, theme, scale }) => {
     await nextTask();
@@ -350,6 +352,10 @@ const run = async ({
         const png = await takumi.png(fitted, { scale });
         rasters.push(ms(rasterStart));
         pngBytes = Math.max(pngBytes, png.length);
+        // A PNG's IHDR chunk holds its width and height from byte 16.
+        const header = new DataView(png.buffer, png.byteOffset, 24);
+        pngWidth = Math.max(pngWidth, header.getUint32(16));
+        pngHeight = Math.max(pngHeight, header.getUint32(20));
       }
     }
     firstChart ??= ms(started);
@@ -390,7 +396,12 @@ const run = async ({
     sceneMs: median(scenes),
     ...(takumi === null
       ? {}
-      : { rasterMs: median(rasters), pngKb: pngBytes / 1024 }),
+      : {
+          rasterMs: median(rasters),
+          pngKb: pngBytes / 1024,
+          pngWidthPx: pngWidth,
+          pngHeightPx: pngHeight,
+        }),
   };
 };
 
@@ -413,6 +424,8 @@ module.exports = {
     { key: 'sceneMs', label: 'Resolve, or snapshot (ms)', digits: 1 },
     { key: 'rasterMs', label: 'PNG (ms)', digits: 1 },
     { key: 'pngKb', label: 'PNG (KB)', digits: 0 },
+    { key: 'pngWidthPx', label: 'PNG width (px), widest', digits: 0 },
+    { key: 'pngHeightPx', label: 'PNG height (px), tallest', digits: 0 },
   ],
   scenarios,
   run,
