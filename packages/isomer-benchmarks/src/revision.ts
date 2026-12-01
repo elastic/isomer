@@ -6,7 +6,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** What a benchmark writes, so refreshing one baseline doesn't mark the next run as changed. */
@@ -30,7 +30,9 @@ export const revision = (
   const head = git(repo, 'rev-parse', 'HEAD');
   if (head.status !== 0) {
     // `error` is set when Git itself couldn't start.
-    if (head.error !== undefined || !existsSync(join(repo, '.git'))) {
+    // `lstat`, so a `.git` symlink whose target is gone still counts as a checkout.
+    const dotGit = lstatSync(join(repo, '.git'), { throwIfNoEntry: false });
+    if (head.error !== undefined || dotGit === undefined) {
       return { commit: null };
     }
     throw new Error(`git rev-parse HEAD failed in ${repo}:\n${head.stderr}`);

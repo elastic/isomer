@@ -367,7 +367,11 @@ describe('bench charts with an engine', { timeout: SPAWNS }, () => {
           "process.env.NODE_ENV = 'development';"
         ),
         '--config',
-        config('env-next', { charts: {} }),
+        config(
+          'env-next',
+          { charts: {} },
+          "process.env.NODE_ENV = 'development';"
+        ),
         '--scenarios',
         'env:one',
       ],

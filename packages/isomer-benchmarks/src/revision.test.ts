@@ -11,6 +11,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -86,6 +87,21 @@ describe('revision', () => {
       writeFileSync(index, kept);
     }
   });
+
+  it.skipIf(process.platform === 'win32')(
+    "throws with Git's message when `.git` is a symlink to nothing",
+    () => {
+      const broken = mkdtempSync(join(tmpdir(), 'isomer-dangling-'));
+      try {
+        symlinkSync(join(broken, 'gone'), join(broken, '.git'));
+        expect(() => revision(broken)).toThrow(
+          /^git rev-parse HEAD failed in [^\n]+:\n\S/
+        );
+      } finally {
+        rmSync(broken, { recursive: true, force: true });
+      }
+    }
+  );
 
   it("throws with Git's message when a checkout's commit can't be read", () => {
     const empty = mkdtempSync(join(tmpdir(), 'isomer-unborn-'));
