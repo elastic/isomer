@@ -7,7 +7,8 @@
 
 // Preloaded with `--require` into a `compare` child on the swapped side when
 // `--alias` is given: resolves each named specifier as another, such as
-// `@elastic/charts` as `@elastic/charts/headless`. Preloaded, it is in
+// `@elastic/charts` as `@elastic/charts/headless`. ESM imports are unchanged.
+// Preloaded, it is in
 // `require.cache` before the `load` suite counts, so it adds no module there.
 
 const Module = require('node:module');

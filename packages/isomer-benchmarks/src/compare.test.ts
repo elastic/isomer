@@ -8,6 +8,12 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  fromMarkdown,
+  gfm,
+  gfmFromMarkdown,
+} from '../../isomer-sdk/lib/cjs/render/markdown/parsers';
+
+import {
   compareSummaries,
   comparisonToMarkdown,
   parityProblems,
@@ -52,6 +58,44 @@ describe('compareSummaries', () => {
 });
 
 describe('comparisonToMarkdown', () => {
+  it.each(['scenario|\\`\nnext', ''])(
+    'round-trips all escaped characters with scenario %j',
+    (name) => {
+      const label =
+        'pipe| backslash\\ tick` &amp; <b> *_[] " {}\r\n\u2028\u2029next';
+      const table = comparisonToMarkdown({
+        measures: [{ key: 'x', label, digits: 0 }],
+        scenarios: [{ name, about: '' }],
+        comparison: { [name]: { x: { a: 1, b: 2, delta: 1, percent: 100 } } },
+        labels: { a: label, b: label },
+      });
+      const parsed = fromMarkdown(table, {
+        extensions: [gfm()],
+        mdastExtensions: [gfmFromMarkdown()],
+      });
+      const [node] = parsed.children;
+      expect(node?.type).toBe('table');
+      if (node?.type !== 'table') {
+        throw new Error('expected table');
+      }
+      const text = (each: {
+        type: string;
+        value?: string;
+        children?: readonly { type: string }[];
+      }): string =>
+        each.type === 'html'
+          ? ''
+          : (each.value ?? each.children?.map(text).join('') ?? '');
+      expect(node.children).toHaveLength(2);
+      expect(node.children.every((row) => row.children.length === 6)).toBe(
+        true
+      );
+      expect(text(node.children[0]!.children[2]!)).toBe(label);
+      expect(text(node.children[1]!.children[0]!)).toBe(name);
+      expect(text(node.children[1]!.children[1]!)).toBe(label);
+    }
+  );
+
   it('signs the change and rounds each measure to its digits', () => {
     const table = comparisonToMarkdown({
       measures,
@@ -100,8 +144,7 @@ describe('parityProblems', () => {
     expect(
       parityProblems({ x: failed, y: same }, { x: failed, y: failed }, labels)
     ).toEqual([
-      'x: failed with A: body[0].label is required',
-      'x: failed with B: body[0].label is required',
+      'x: failed with A: body[0].label is required; failed with B: body[0].label is required',
       'y: failed with B: body[0].label is required',
     ]);
   });

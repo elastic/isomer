@@ -13,7 +13,9 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -27,7 +29,7 @@ const { swapper } = createRequire(import.meta.url)('../cli/compare.cjs') as {
   swapper: (
     installed: string[],
     other: string
-  ) => { use: (side: 'a' | 'b') => void; restore: () => void };
+  ) => Promise<{ use: (side: 'a' | 'b') => void; restore: () => void }>;
 };
 
 // Inside this package, so the runtime and SDK resolve from the configs as they do for a pack.
@@ -120,7 +122,60 @@ beforeEach(() => {
 });
 const loaded = () => readFileSync(log, 'utf8').trim().split('\n').sort();
 
+const ready = async (
+  child: ReturnType<typeof spawn>,
+  file: string,
+  line: string
+) => {
+  let stderr = '';
+  child.stderr?.on('data', (chunk) => {
+    stderr += String(chunk);
+  });
+  let timer: ReturnType<typeof setTimeout>;
+  let poll: ReturnType<typeof setInterval>;
+  let early: () => void;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      early = () =>
+        reject(new Error(`child exited before readiness: ${stderr}`));
+      child.once('exit', early);
+      timer = setTimeout(
+        () => reject(new Error(`readiness timed out: ${stderr}`)),
+        10_000
+      );
+      poll = setInterval(() => {
+        if (readFileSync(file, 'utf8').includes(line)) {
+          resolve();
+        }
+      }, 20);
+    });
+  } finally {
+    clearTimeout(timer!);
+    clearInterval(poll!);
+    child.off('exit', early!);
+  }
+};
+
 describe('bench compare with two builds', () => {
+  it('diagnoses a child that exits before readiness', async () => {
+    const child = spawn(
+      process.execPath,
+      ['-e', "console.error('early failure'); process.exit(2);"],
+      { stdio: ['ignore', 'ignore', 'pipe'] }
+    );
+    const exited = new Promise((resolve) => child.once('exit', resolve));
+    try {
+      await expect(ready(child, log, 'never written')).rejects.toThrow(
+        'early failure'
+      );
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) {
+        child.kill('SIGKILL');
+      }
+      await exited;
+    }
+  });
+
   it('loads each build on its own side, with the installed dependencies, and puts the installed one back', () => {
     const { pkg, config } = installed();
     const other = build('b-ok');
@@ -193,18 +248,186 @@ describe('bench compare with two builds', () => {
         '--swap',
         `fixture-pkg=${other}`,
       ],
-      { env: { ...process.env, FIXTURE_LOG: log }, stdio: 'ignore' }
+      {
+        env: { ...process.env, FIXTURE_LOG: log },
+        stdio: ['ignore', 'ignore', 'pipe'],
+      }
     );
     const exited = new Promise<number | null>((resolve) =>
       child.on('exit', (code) => resolve(code))
     );
-    while (!readFileSync(log, 'utf8').includes('2.0.0')) {
-      await new Promise((resolve) => setTimeout(resolve, 50));
+    try {
+      await ready(child, log, '2.0.0');
+      const killed = Date.now();
+      child.kill('SIGTERM');
+      expect(await exited).toBe(143);
+      expect(Date.now() - killed).toBeLessThan(10_000);
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) {
+        child.kill('SIGKILL');
+      }
+      await exited;
     }
-    const killed = Date.now();
-    child.kill('SIGTERM');
-    expect(await exited).toBe(143);
-    expect(Date.now() - killed).toBeLessThan(10_000);
+    expect(versionOf(pkg)).toBe('1.0.0');
+    expect(leftovers(pkg)).toEqual([]);
+  }, 60_000);
+
+  it.each([
+    'process.exit(0)',
+    "require('node:fs').writeSync(3, '{}'); process.exit(0)",
+  ])(
+    'restores the install after an invalid successful child record: %s',
+    (body) => {
+      const { pkg, config } = installed();
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        'fixture-pkg',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${build(`b-protocol-${at}`, { body })}`
+      );
+      expect(status).toBe(1);
+      expect(stderr).toContain('invalid record on side b (Swapped)');
+      expect(versionOf(pkg)).toBe('1.0.0');
+      expect(leftovers(pkg)).toEqual([]);
+    }
+  );
+
+  it('refuses a repeated suite before staging', () => {
+    const { pkg, config } = installed();
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load,load',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${build('b-repeat')}`
+    );
+    expect(status).toBe(1);
+    expect(stderr).toContain('name each suite only once');
+    expect(leftovers(pkg)).toEqual([]);
+  });
+
+  it.each([false, true])(
+    'finds a parked install between renames, symlink: %s',
+    (linked) => {
+      const { pkg, config } = installed();
+      const actual = linked ? join(tmp(), 'actual') : pkg;
+      if (linked) {
+        renameSync(pkg, actual);
+        symlinkSync(actual, pkg, 'dir');
+      }
+      renameSync(actual, `${actual}.isomer-bench-installed`);
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        'fixture-pkg',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${build(`b-parked-${at}`)}`
+      );
+      expect(status).toBe(1);
+      expect(stderr).toContain(
+        `move ${actual}.isomer-bench-installed back to ${actual}`
+      );
+      expect(versionOf(`${actual}.isomer-bench-installed`)).toBe('1.0.0');
+    }
+  );
+
+  it('swaps a relative entry’s nested dependency and ignores an unused different version', () => {
+    const { dir, pkg, config } = installed(['./nested-pack/index.cjs']);
+    fixture(pkg, '0.5.0');
+    const nested = join(dir, 'nested-pack/node_modules/fixture-pkg');
+    fixture(nested, '1.0.0');
+    dependency(nested, 'installed-dep');
+    write(join(dir, 'nested-pack/index.cjs'), "require('fixture-pkg');");
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      './nested-pack/index.cjs',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${build('b-relative')}`
+    );
+    expect(stderr).toBe('');
+    expect(status).toBe(0);
+    expect(loaded()).toEqual(['1.0.0 installed-dep', '2.0.0 installed-dep']);
+    expect(versionOf(pkg)).toBe('0.5.0');
+    expect(versionOf(nested)).toBe('1.0.0');
+  }, 60_000);
+
+  it('applies a CommonJS alias only to swapped-side children', () => {
+    const { pkg, config } = installed();
+    write(
+      join(pkg, 'node_modules/fixture-dep/alternate.js'),
+      "module.exports = 'aliased-dep';"
+    );
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${build('b-alias-works')}`,
+      '--alias',
+      'fixture-dep=fixture-dep/alternate'
+    );
+    expect(stderr).toBe('');
+    expect(status).toBe(0);
+    expect(loaded()).toEqual(['1.0.0 installed-dep', '2.0.0 aliased-dep']);
+    expect(versionOf(pkg)).toBe('1.0.0');
+  }, 60_000);
+
+  it('cleans a staging copy interrupted by SIGTERM', () => {
+    const { pkg, config } = installed();
+    const preload = join(tmp(), 'interrupt.cjs');
+    write(
+      preload,
+      `const fs = require('node:fs/promises');
+const cp = fs.cp;
+fs.cp = async (...args) => {
+  process.kill(process.pid, 'SIGTERM');
+  await new Promise((resolve) => setImmediate(resolve));
+  return cp(...args);
+};`
+    );
+    const { status, stderr } = bench(
+      { NODE_OPTIONS: `--require=${preload}` },
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${build('b-stage-interrupt')}`
+    );
+    expect(status).toBe(143);
+    expect(stderr).toContain('stopped by SIGTERM');
     expect(versionOf(pkg)).toBe('1.0.0');
     expect(leftovers(pkg)).toEqual([]);
   }, 60_000);
@@ -277,7 +500,8 @@ describe('bench compare with two builds', () => {
 
   it('refuses configs that load different installed versions', () => {
     const first = installed();
-    const second = installed(['other-entry']);
+    const second = installed(['fixture-pkg/sub']);
+    write(join(second.pkg, 'sub.js'), '');
     fixture(second.pkg, '1.5.0');
     const { status, stderr } = bench(
       {},
@@ -315,6 +539,51 @@ describe('bench compare with two builds', () => {
     expect(status).toBe(1);
     expect(stderr).toContain('two scenarios are named fixture-pkg');
   }, 120_000);
+
+  it('compares import-only packages through the size suite', () => {
+    const { pkg, config } = installed(['fixture-pkg'], {
+      nodeOnly: ['fixture-pkg'],
+    });
+    const other = build('b-import-only');
+    for (const [dir, version, value] of [
+      [pkg, '1.0.0', '1'],
+      [other, '2.0.0', JSON.stringify('candidate contains more bytes')],
+    ]) {
+      write(
+        join(dir!, 'package.json'),
+        JSON.stringify({
+          name: 'fixture-pkg',
+          version,
+          type: 'module',
+          exports: { import: './index.mjs' },
+        })
+      );
+      write(join(dir!, 'index.mjs'), `export const value = ${value};`);
+    }
+    const { status, stderr, stdout } = bench(
+      {},
+      'compare',
+      'size',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${other}`,
+      '--json'
+    );
+    expect(status, stderr).toBe(0);
+    const result = JSON.parse(stdout) as {
+      suites: {
+        comparison: Record<string, Record<string, { delta: number }>>;
+      }[];
+    };
+    expect(
+      result.suites[0]?.comparison['fixture-pkg']?.nodeKb?.delta
+    ).toBeGreaterThan(0);
+    expect(versionOf(pkg)).toBe('1.0.0');
+    expect(leftovers(pkg)).toEqual([]);
+  }, 60_000);
 
   it('refuses --alias for a suite esbuild resolves', () => {
     const { config } = installed();
@@ -354,6 +623,170 @@ describe('bench compare with two builds', () => {
   });
 });
 
+describe('drawing parity through compare', () => {
+  const realCharts = createRequire(import.meta.url).resolve(
+    '@elastic/isomer-primitives-charts'
+  );
+  const engine = (dir: string, version: string, behavior: string) => {
+    fixture(dir, version, {
+      body: `const React = require('react');
+exports.createRenderers = () => [{
+  id: 'fixture', environments: ['node'], sized: true,
+  supports: () => ${behavior === 'skip' ? 'false' : 'true'},
+  render: () => { ${behavior === 'throw' ? "throw 'draw failed';" : `return React.createElement('div', {style: {width: 20, height: 20, background: '${behavior}'}}, '${behavior}');`} }
+}];`,
+    });
+  };
+
+  it('draws one installed corpus when the candidate changes its example inputs', () => {
+    const { dir, pkg, config } = installed(['fixture-pkg'], {
+      charts: { engine: './engine.cjs' },
+    });
+    engine(pkg, '1.0.0', 'red');
+    write(
+      join(dir, 'engine.cjs'),
+      `const React = require('react');
+const engine = require('fixture-pkg');
+exports.createRenderers = () => engine.createRenderers().map((renderer) => ({
+  ...renderer, render: (scene) => React.createElement('div', null, JSON.stringify(scene)),
+}));`
+    );
+    const proxy = (into: string, index: number) => {
+      write(
+        join(into, 'package.json'),
+        JSON.stringify({
+          name: '@elastic/isomer-primitives-charts',
+          version: '1.0.0',
+          main: 'index.cjs',
+        })
+      );
+      write(
+        join(into, 'index.cjs'),
+        `const real = require(${JSON.stringify(realCharts)});
+module.exports = { ...real, createChartsPack: (options) => {
+  const pack = real.createChartsPack(options);
+  return { ...pack, primitives: pack.primitives.map((definition) => ({
+    ...definition,
+    examples: definition.type === 'xyChart' ? definition.examples.slice(${index}, ${index + 1}) : [],
+  })) };
+}};`
+      );
+    };
+    const charts = join(dir, 'node_modules/@elastic/isomer-primitives-charts');
+    proxy(charts, 0);
+    const other = join(tmp(), 'charts');
+    proxy(other, 1);
+    const { status, stderr, stdout } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--swap',
+      `@elastic/isomer-primitives-charts=${other}`
+    );
+    expect(status, stderr).toBe(0);
+    expect(stdout).toContain('2 engine-drawn examples');
+    expect(leftovers(charts)).toEqual([]);
+  }, 60_000);
+
+  it.each([
+    ['red', 0, ''],
+    ['blue', 1, 'markup and PNG differ'],
+    ['skip', 1, 'engine drew nothing'],
+    ['throw', 1, 'draw failed'],
+  ] as const)(
+    'checks real snapshot and PNG output with a %s engine',
+    (behavior, status, reason) => {
+      const { dir, pkg, config } = installed(['fixture-pkg'], {
+        charts: { engine: './engine.cjs' },
+      });
+      engine(pkg, '1.0.0', behavior === 'throw' ? 'throw' : 'red');
+      write(
+        join(dir, 'engine.cjs'),
+        "module.exports = require('fixture-pkg');"
+      );
+      const charts = join(
+        dir,
+        'node_modules/@elastic/isomer-primitives-charts'
+      );
+      write(
+        join(charts, 'package.json'),
+        JSON.stringify({
+          name: '@elastic/isomer-primitives-charts',
+          version: '1.0.0',
+          main: 'index.cjs',
+        })
+      );
+      write(
+        join(charts, 'index.cjs'),
+        `const real = require(${JSON.stringify(realCharts)});
+module.exports = { ...real, createChartsPack: (options) => {
+  const pack = real.createChartsPack(options);
+  return { ...pack, primitives: pack.primitives.map((definition) => ({
+    ...definition,
+    examples: definition.type === 'xyChart' || definition.type === 'unsupported' ? definition.examples.slice(0, 1) : [],
+  })) };
+}};`
+      );
+      const other = build(`parity-${behavior}`);
+      engine(other, '2.0.0', behavior);
+      const result = join(tmp(), 'result.json');
+      const run = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        'fixture-pkg',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${other}`,
+        '--write',
+        result
+      );
+      expect(run.status, run.stderr).toBe(status);
+      const { parity } = JSON.parse(readFileSync(result, 'utf8')) as {
+        parity: {
+          examples: number;
+          engineExamples: number;
+          fallbackExamples: number;
+          problems: string[];
+        };
+      };
+      expect(parity.examples).toBe(4);
+      if (status === 0) {
+        expect(parity).toMatchObject({
+          engineExamples: 2,
+          fallbackExamples: 2,
+          problems: [],
+        });
+        expect(run.stdout).toContain('2 engine-drawn examples');
+      } else {
+        expect(parity.problems).toHaveLength(2);
+        expect(parity.problems[0]).toContain(':xyChart#0');
+        expect(
+          parity.problems.every((problem) => problem.includes(reason))
+        ).toBe(true);
+        expect(run.stdout).toContain('2 of 4 examples differ');
+        if (behavior === 'throw') {
+          expect(parity.problems[0]).toContain('failed with Installed');
+          expect(parity.problems[0]).toContain('failed with Swapped');
+        }
+      }
+      expect(versionOf(pkg)).toBe('1.0.0');
+      expect(leftovers(pkg)).toEqual([]);
+    },
+    60_000
+  );
+});
+
 describe('swapper', () => {
   const pair = () => {
     const dir = tmp();
@@ -367,9 +800,9 @@ describe('swapper', () => {
     return { copies, other };
   };
 
-  it('undoes every rename when a swap fails part way', () => {
+  it('undoes every rename when a swap fails part way', async () => {
     const { copies, other } = pair();
-    const swap = swapper(copies, other);
+    const swap = await swapper(copies, other);
     rmSync(`${copies[1]}.isomer-bench-swapped`, { recursive: true });
     expect(() => swap.use('b')).toThrow();
     expect(() => swap.restore()).not.toThrow();
@@ -377,12 +810,26 @@ describe('swapper', () => {
     expect(copies.flatMap(leftovers)).toEqual([]);
   });
 
-  it('says how to recover a copy left with the other build in place', () => {
+  it('refuses an overlapping swap without touching the active run', async () => {
     const { copies, other } = pair();
-    swapper(copies, other).use('b');
-    const [dir] = copies;
-    expect(() => swapper(copies, other)).toThrow(
-      `remove ${dir}, which holds the other build, then move ${dir}.isomer-bench-installed back to ${dir}.`
-    );
+    const swap = await swapper(copies, other);
+    try {
+      swap.use('b');
+      await expect(swapper(copies, other)).rejects.toThrow(
+        'locked by another compare'
+      );
+      expect(copies.map(versionOf)).toEqual(['2.0.0', '2.0.0']);
+    } finally {
+      swap.restore();
+    }
+    expect(copies.map(versionOf)).toEqual(['1.0.0', '1.0.0']);
+    expect(copies.flatMap(leftovers)).toEqual([]);
+  });
+
+  it('cleans staging and releases every lock when staging fails', async () => {
+    const { copies } = pair();
+    await expect(swapper(copies, join(tmp(), 'missing'))).rejects.toThrow();
+    expect(copies.map(versionOf)).toEqual(['1.0.0', '1.0.0']);
+    expect(copies.flatMap(leftovers)).toEqual([]);
   });
 });

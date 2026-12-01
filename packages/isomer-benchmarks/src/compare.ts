@@ -63,6 +63,17 @@ const signed = (value: number, digits: number) => {
   return Number(text) > 0 ? `+${text}` : text;
 };
 
+const cell = (value: string): string =>
+  value.replace(
+    /[&<>\\|`*_[\]\r\n\u2028\u2029]/g,
+    (char) => `&#${char.charCodeAt(0)};`
+  );
+
+const scenarioCell = (value: string): string =>
+  value === '' || /[&<>\\|`\r\n\u2028\u2029]/.test(value)
+    ? `<code>${cell(value)}</code>`
+    : `\`${value}\``;
+
 /** A row per scenario and measure: each side's median, and the change in units and in percent. */
 export const comparisonToMarkdown = ({
   measures,
@@ -76,7 +87,7 @@ export const comparisonToMarkdown = ({
   labels: { a: string; b: string };
 }): string =>
   [
-    `| Scenario | Measure | ${labels.a} | ${labels.b} | Change | Change (%) |`,
+    `| Scenario | Measure | ${cell(labels.a)} | ${cell(labels.b)} | Change | Change (%) |`,
     '| --- | --- | ---: | ---: | ---: | ---: |',
     ...scenarios.flatMap(({ name }) =>
       measures.flatMap(({ key, label, digits }) => {
@@ -84,7 +95,7 @@ export const comparisonToMarkdown = ({
         return each === undefined
           ? []
           : [
-              `| \`${name}\` | ${label} | ${fixed(each.a, digits)} | ${fixed(each.b, digits)} | ${signed(each.delta, digits)} | ${
+              `| ${scenarioCell(name)} | ${cell(label)} | ${fixed(each.a, digits)} | ${fixed(each.b, digits)} | ${signed(each.delta, digits)} | ${
                 each.percent === null ? '' : `${signed(each.percent, 0)}%`
               } |`,
             ];
@@ -93,7 +104,8 @@ export const comparisonToMarkdown = ({
   ].join('\n');
 
 /** What one drawn example hashed to, its snapshot markup and its PNG, or why it couldn't be drawn. */
-export type Drawn = { markup: string; png: string } | { failed: string };
+export type Drawn =
+  { markup: string; png: string; engineCharts?: number } | { failed: string };
 
 /**
  * Each example that differs between two drawings of the same examples, by
@@ -118,12 +130,14 @@ export const parityProblems = (
       }
       if ('failed' in before || 'failed' in after) {
         return [
-          ...('failed' in before
-            ? [`${name}: failed with ${labels.a}: ${before.failed}`]
-            : []),
-          ...('failed' in after
-            ? [`${name}: failed with ${labels.b}: ${after.failed}`]
-            : []),
+          `${name}: ${[
+            ...('failed' in before
+              ? [`failed with ${labels.a}: ${before.failed}`]
+              : []),
+            ...('failed' in after
+              ? [`failed with ${labels.b}: ${after.failed}`]
+              : []),
+          ].join('; ')}`,
         ];
       }
       const differs = [

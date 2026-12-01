@@ -18,13 +18,46 @@ const PACKAGE = resolve(__dirname, '..');
 
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-const run = async ({ base, engine }) => {
+const run = async ({ base, engine, corpus, collect = false }) => {
   const requireFrom = createRequire(join(base, 'noop.js'));
   const { createIsomerRuntime } = requireFrom('@elastic/isomer-runtime');
   const { primitiveExamples } = requireFrom('@elastic/isomer-sdk');
   const { chartsFrame, createChartsPack } = requireFrom(
     '@elastic/isomer-primitives-charts'
   );
+  if (collect) {
+    return {
+      corpus: createChartsPack().primitives.flatMap((definition) =>
+        primitiveExamples(definition).map(({ node }, index) => ({
+          key: `${definition.type}#${index}`,
+          node,
+        }))
+      ),
+    };
+  }
+  let drawnIds = new Set();
+  const counted = (renderer) => ({
+    get id() {
+      return renderer.id;
+    },
+    get environments() {
+      return renderer.environments;
+    },
+    get sized() {
+      return renderer.sized;
+    },
+    get fluid() {
+      return renderer.fluid;
+    },
+    supports: (kind) => renderer.supports(kind),
+    render: (scene, env) => {
+      const drawing = renderer.render(scene, env);
+      if (drawing !== null && drawing !== undefined && drawing !== false) {
+        drawnIds.add(env.nodeId);
+      }
+      return drawing;
+    },
+  });
   const { createRenderers, stylesheet } = require(engine);
   const takumi = requireFrom(
     '@elastic/isomer-image-takumi'
@@ -44,7 +77,7 @@ const run = async ({ base, engine }) => {
   });
   // A chart the engine fails on would draw the same failure note on both sides.
   const pack = createChartsPack({
-    sceneRenderers: createRenderers(),
+    sceneRenderers: createRenderers().map(counted),
     onFailure: (error) => {
       throw error;
     },
@@ -56,38 +89,61 @@ const run = async ({ base, engine }) => {
   });
 
   const drawn = {};
-  for (const definition of pack.primitives) {
-    for (const [index, { node }] of primitiveExamples(definition).entries()) {
-      for (const theme of ['light', 'dark']) {
-        const key = `${definition.type}#${index} ${theme}`;
-        const validation = runtime.validate({ type: 'view', body: [node] });
-        if (!validation.valid) {
-          drawn[key] = {
-            failed: validation.errors
-              .map(({ path, message }) => `${path} ${message}`)
-              .join('; '),
-          };
-          continue;
+  const identify = (node, id) =>
+    node.type === 'grid'
+      ? {
+          ...node,
+          panels: node.panels.map((panel, index) => ({
+            ...panel,
+            node: identify(panel.node, `${id}-${index}`),
+          })),
         }
-        try {
-          // Throws on a node that fails, rather than drawing a fallback both sides share.
-          const input = runtime.surfaces.snapshot.render(
-            validation.composition,
-            { theme }
+      : { ...node, id };
+  const chartIds = (node) =>
+    node.type === 'grid'
+      ? node.panels.flatMap(({ node: panel }) => chartIds(panel))
+      : node.type === 'unsupported'
+        ? []
+        : [node.id];
+  for (const { key: example, node: original } of corpus) {
+    const node = identify(original, 'chart');
+    for (const theme of ['light', 'dark']) {
+      const key = `${example} ${theme}`;
+      const validation = runtime.validate({ type: 'view', body: [node] });
+      if (!validation.valid) {
+        drawn[key] = {
+          failed: validation.errors
+            .map(({ path, message }) => `${path} ${message}`)
+            .join('; '),
+        };
+        continue;
+      }
+      try {
+        drawnIds = new Set();
+        // Throws on a node that fails, rather than drawing a fallback both sides share.
+        const input = runtime.surfaces.snapshot.render(validation.composition, {
+          theme,
+        });
+        const expected = chartIds(node);
+        const missed = expected.filter((id) => !drawnIds.has(id));
+        if (missed.length > 0) {
+          throw new Error(
+            `the engine drew nothing for ${missed.length} of this example's charts`
           );
-          const css = stylesheet
-            ? `${stylesheet(theme)}\n${input.css}`
-            : input.css;
-          const png = await takumi.png(await takumi.fit({ ...input, css }), {
-            scale: 1,
-          });
-          drawn[key] = {
-            markup: hash(`${input.html}\n${css}`),
-            png: hash(Buffer.from(png)),
-          };
-        } catch (error) {
-          drawn[key] = { failed: error.message };
         }
+        const css = stylesheet
+          ? `${stylesheet(theme)}\n${input.css}`
+          : input.css;
+        const png = await takumi.png(await takumi.fit({ ...input, css }), {
+          scale: 1,
+        });
+        drawn[key] = {
+          markup: hash(`${input.html}\n${css}`),
+          png: hash(Buffer.from(png)),
+          engineCharts: drawnIds.size,
+        };
+      } catch (error) {
+        drawn[key] = { failed: String(error?.message ?? error) };
       }
     }
   }

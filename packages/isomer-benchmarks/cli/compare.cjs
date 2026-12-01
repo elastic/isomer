@@ -13,10 +13,12 @@
 
 const { execFileSync, spawn } = require('node:child_process');
 const {
-  cpSync,
   existsSync,
+  lstatSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
+  readlinkSync,
   realpathSync,
   renameSync,
   rmSync,
@@ -24,18 +26,34 @@ const {
   symlinkSync,
   writeFileSync,
 } = require('node:fs');
+const { cp } = require('node:fs/promises');
 const { constants, tmpdir } = require('node:os');
-const { basename, dirname, join, relative, sep } = require('node:path');
+const {
+  basename,
+  dirname,
+  join,
+  relative,
+  resolve,
+  sep,
+} = require('node:path');
 
 const ASIDE = '.isomer-bench-installed';
 const SWAPPED = '.isomer-bench-swapped';
+const LOCK = '.isomer-bench-lock';
 /** Suites whose resolution happens in esbuild, which `alias.cjs` can't reach. */
 const BUNDLED = new Set(['size']);
 
 /** The directory of package `name` as Node resolves it from `from`, or `null`. */
 const packageDir = (from, name) => {
   for (let dir = from; ; dir = dirname(dir)) {
-    const candidate = join(dir, 'node_modules', name);
+    let candidate = join(dir, 'node_modules', name);
+    while (lstatSync(candidate, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      candidate = resolve(dirname(candidate), readlinkSync(candidate));
+    }
+    const recovery = leftover(candidate);
+    if (recovery !== undefined) {
+      throw new Error(recovery);
+    }
     if (existsSync(join(candidate, 'package.json'))) {
       return realpathSync(candidate);
     }
@@ -81,7 +99,8 @@ const installedCopies = (roots, name) => {
     }
   };
   for (const { dir, names } of roots) {
-    for (const each of [name, ...names]) {
+    visit(dir);
+    for (const each of names) {
       visit(packageDir(dir, each));
     }
   }
@@ -105,13 +124,97 @@ const installedCopies = (roots, name) => {
   return [...found];
 };
 
-/** A root's own dependencies, dev ones included, when it has a manifest. */
-const ownDependencies = (dir) => {
-  if (!existsSync(join(dir, 'package.json'))) {
-    return [];
+/** Resolution roots of the selected workloads, including relative entry files. */
+const workloadRoots = (plans, engines, PACKAGE, REPO, target) => {
+  const roots = [];
+  const entry = (base, specifier, bundled = false) => {
+    let packageRoot;
+    if (!specifier.startsWith('.') && !specifier.startsWith('/')) {
+      packageRoot = packageDir(base, packageName(specifier));
+    }
+    let file;
+    try {
+      file = require.resolve(specifier, { paths: [base] });
+    } catch (error) {
+      if (!bundled || packageRoot === null || packageRoot === undefined) {
+        throw error;
+      }
+      roots.push({ dir: packageRoot, names: [] });
+      return;
+    }
+    const dir = dirname(file);
+    roots.push({
+      dir,
+      names:
+        specifier.startsWith('.') || specifier.startsWith('/') ? [target] : [],
+    });
+    for (let owner = dir; ; owner = dirname(owner)) {
+      if (
+        existsSync(join(owner, 'package.json')) &&
+        typeof manifest(owner).name === 'string'
+      ) {
+        const {
+          dependencies = {},
+          optionalDependencies = {},
+          peerDependencies = {},
+        } = manifest(owner);
+        roots.push({
+          dir: owner,
+          names: Object.keys({
+            ...dependencies,
+            ...optionalDependencies,
+            ...peerDependencies,
+          }),
+        });
+        break;
+      }
+      if (dirname(owner) === owner) {
+        break;
+      }
+    }
+  };
+  const charts = (base, engine) => {
+    for (const id of [
+      '@elastic/isomer-sdk',
+      '@elastic/isomer-runtime',
+      '@elastic/isomer-primitives-charts',
+      '@elastic/isomer-image-takumi',
+    ]) {
+      entry(base, id);
+    }
+    if (engine) {
+      entry(base, engine);
+    }
+  };
+  for (const { suiteName, picked } of plans) {
+    for (const { spec } of picked) {
+      if (suiteName === 'load') {
+        for (const each of spec.load) {
+          entry(spec.base, typeof each === 'string' ? each : each.source);
+        }
+      } else if (suiteName === 'size') {
+        entry(spec.base, spec.entry, true);
+      } else if (suiteName === 'charts') {
+        charts(spec.base, spec.engine);
+      } else if (suiteName === 'synthetic') {
+        entry(PACKAGE, '@elastic/isomer-runtime');
+        entry(PACKAGE, '@elastic/isomer-sdk');
+      } else if (suiteName === 'takumi') {
+        entry(PACKAGE, '@elastic/isomer-image-takumi');
+        const slides = join(REPO, 'packages/isomer-primitives-slides');
+        for (const id of [
+          '@elastic/isomer-runtime',
+          '@elastic/isomer-primitives-slides',
+        ]) {
+          entry(slides, id);
+        }
+      }
+    }
   }
-  const { dependencies = {}, devDependencies = {} } = manifest(dir);
-  return Object.keys({ ...dependencies, ...devDependencies });
+  for (const config of engines) {
+    charts(config.dir, resolve(config.dir, config.charts.engine));
+  }
+  return roots;
 };
 
 /** The other build as a directory, given or extracted from an npm tarball, and how to remove an extraction. */
@@ -153,20 +256,48 @@ const leftover = (dir) => {
  * the staged build. Swapping renames, so the installed copy is never deleted:
  * it waits beside its place until `restore`.
  */
-const swapper = (installed, other) => {
+const swapper = async (installed, other, checkStopped = () => {}) => {
+  const locked = [];
+  const release = () => {
+    for (const dir of locked) {
+      rmSync(`${dir}${LOCK}`, { recursive: true, force: true });
+    }
+  };
+  try {
+    for (const dir of [...installed].sort()) {
+      try {
+        mkdirSync(`${dir}${LOCK}`);
+      } catch (error) {
+        if (error.code === 'EEXIST') {
+          throw new Error(
+            `${dir} is locked by another compare. If its process has ended, recover any parked install before removing ${dir}${LOCK}.`
+          );
+        }
+        throw error;
+      }
+      locked.push(dir);
+    }
+  } catch (error) {
+    release();
+    throw error;
+  }
   const problems = installed.map(leftover).filter(Boolean);
   if (problems.length > 0) {
+    release();
     throw new Error(problems.join('\n'));
   }
   try {
     for (const dir of installed) {
       const staged = `${dir}${SWAPPED}`;
-      cpSync(other, staged, {
+      await cp(other, staged, {
         recursive: true,
         dereference: true,
-        filter: (from) =>
-          !relative(other, from).split(sep).includes('node_modules'),
+        filter: (from) => {
+          checkStopped();
+          return !relative(other, from).split(sep).includes('node_modules');
+        },
       });
+      checkStopped();
       if (existsSync(join(dir, 'node_modules'))) {
         // Resolves only while the installed copy is aside, which is when this build is in place.
         symlinkSync(
@@ -181,6 +312,7 @@ const swapper = (installed, other) => {
     for (const dir of installed) {
       rmSync(`${dir}${SWAPPED}`, { recursive: true, force: true });
     }
+    release();
     throw error;
   }
   let side = 'a';
@@ -214,6 +346,9 @@ const swapper = (installed, other) => {
       }
     }
     side = 'a';
+    if (failed.length === 0) {
+      release();
+    }
     if (failed.length > 0) {
       throw new Error(
         `compare couldn't put the installed build back:\n${failed.join('\n')}`
@@ -252,6 +387,9 @@ const compare = async (args, deps) => {
   const suiteNames = (args[0] ?? '').split(',').filter(Boolean);
   if (suiteNames.length === 0 || args[0].startsWith('--')) {
     throw new Error('compare: name the suites to run, such as load,charts');
+  }
+  if (new Set(suiteNames).size !== suiteNames.length) {
+    throw new Error('compare: name each suite only once');
   }
   const suites = suiteNames.map((name) => [name, suiteOf(name)]);
   if (args.includes('--check')) {
@@ -328,14 +466,11 @@ const compare = async (args, deps) => {
       }
     }
 
+    const engines = configs.filter(
+      ({ charts }) => charts?.engine !== undefined
+    );
     const installed = installedCopies(
-      [
-        { dir: PACKAGE, names: ownDependencies(PACKAGE) },
-        ...configs.map(({ dir, entries }) => ({
-          dir,
-          names: [...entries.map(packageName), ...ownDependencies(dir)],
-        })),
-      ],
+      workloadRoots(plans, engines, PACKAGE, REPO, name),
       name
     );
     if (installed.length === 0) {
@@ -352,9 +487,6 @@ const compare = async (args, deps) => {
     const [versionA] = versions;
     const versionB = manifest(other.dir).version;
 
-    const engines = configs.filter(
-      ({ charts }) => charts?.engine !== undefined
-    );
     const aliasing = aliased
       ? {
           flags: ['--require', join(__dirname, 'alias.cjs')],
@@ -391,7 +523,32 @@ const compare = async (args, deps) => {
         child.on('close', (code, signal) => {
           running = undefined;
           if (code === 0) {
-            resolvePromise(JSON.parse(Buffer.concat(record).toString('utf8')));
+            try {
+              const parsed = JSON.parse(Buffer.concat(record).toString('utf8'));
+              if (
+                parsed === null ||
+                typeof parsed !== 'object' ||
+                (what.startsWith('preparing ')
+                  ? !Array.isArray(parsed)
+                  : Array.isArray(parsed))
+              ) {
+                throw new Error('expected a record');
+              }
+              if (
+                !what.startsWith('preparing ') &&
+                (typeof parsed.scenario !== 'string' ||
+                  !Number.isFinite(parsed.peakRssMb))
+              ) {
+                throw new Error('expected scenario and peakRssMb');
+              }
+              resolvePromise(parsed);
+            } catch (error) {
+              reject(
+                new Error(
+                  `${what} returned an invalid record on side ${side} (${labels[side]}): ${error.message}\n${Buffer.concat(stderr).toString('utf8')}`
+                )
+              );
+            }
             return;
           }
           reject(
@@ -430,8 +587,7 @@ const compare = async (args, deps) => {
     const before = revision();
     const records = { a: {}, b: {} };
     const drawn = { a: {}, b: {} };
-    const swap = swapper(installed, other.dir);
-    other.cleanup();
+    let swap;
     const stop = (signal) => {
       stopped = signal;
       running?.kill(signal);
@@ -439,6 +595,20 @@ const compare = async (args, deps) => {
     process.on('SIGINT', stop);
     process.on('SIGTERM', stop);
     try {
+      swap = await swapper(installed, other.dir, () => {
+        if (stopped !== undefined) {
+          throw new Error(`compare: stopped by ${stopped}`);
+        }
+      });
+      other.cleanup();
+      const corpus = {};
+      for (const config of engines) {
+        const { corpus: examples } = await run('a', 'parity', {
+          name: `${config.name}:corpus`,
+          spec: { base: config.dir, collect: true },
+        });
+        corpus[config.name] = examples;
+      }
       const rounds = Math.max(...plans.map((plan) => plan.runs));
       for (let round = 0; round < rounds; round += 1) {
         // Alternate which side goes first, so drift over the run falls on both.
@@ -463,6 +633,7 @@ const compare = async (args, deps) => {
             name: `${config.name}:parity`,
             spec: {
               base: config.dir,
+              corpus: corpus[config.name],
               engine: join(config.dir, config.charts.engine),
             },
           });
@@ -472,9 +643,12 @@ const compare = async (args, deps) => {
         }
       }
     } finally {
-      swap.restore();
-      process.off('SIGINT', stop);
-      process.off('SIGTERM', stop);
+      try {
+        swap?.restore();
+      } finally {
+        process.off('SIGINT', stop);
+        process.off('SIGTERM', stop);
+      }
       if (stopped !== undefined) {
         process.stderr.write(
           `compare: stopped by ${stopped}; the installed build is back.\n`
@@ -526,6 +700,12 @@ const compare = async (args, deps) => {
       }
     );
     const problems = parityProblems(drawn.a, drawn.b, labels);
+    const engineExamples = Object.values(drawn.a).filter(
+      (each) => each.engineCharts > 0
+    ).length;
+    const fallbackExamples = Object.values(drawn.a).filter(
+      (each) => each.engineCharts === 0
+    ).length;
     const result = {
       schemaVersion: 1,
       compare: {
@@ -543,6 +723,8 @@ const compare = async (args, deps) => {
       })),
       parity: {
         examples: Object.keys(drawn.a).length,
+        engineExamples,
+        fallbackExamples,
         problems,
       },
     };
@@ -559,7 +741,9 @@ const compare = async (args, deps) => {
           `# ${name}: installed against swapped`,
           '',
           `Installed: ${name} ${versionA}. Swapped: ${basename(path)} (${name} ${versionB})${
-            aliasText === '' ? '' : `, resolving ${aliasText}`
+            aliasText === ''
+              ? ''
+              : `, resolving CommonJS requires of ${aliasText}`
           }. Runs alternate between the two, each side first in turn. ${describeEnvironmentLine(environment)}.`,
           '',
           ...sections.flatMap(
@@ -582,7 +766,7 @@ const compare = async (args, deps) => {
           engines.length === 0
             ? 'No config names a chart engine, so nothing was drawn.'
             : problems.length === 0
-              ? `All ${Object.keys(drawn.a).length} examples drew the same markup and PNG with either build.`
+              ? `All ${engineExamples} engine-drawn examples drew the same markup and PNG with either build; ${fallbackExamples} examples contain only pack fallbacks or empty grids.`
               : [
                   `${problems.length} of ${Object.keys({ ...drawn.a, ...drawn.b }).length} examples differ:`,
                   '',
