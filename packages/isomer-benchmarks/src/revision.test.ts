@@ -28,7 +28,17 @@ describe('revision', () => {
   const git = (...args: string[]) =>
     execFileSync(
       'git',
-      ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args],
+      [
+        '-c',
+        'user.name=t',
+        '-c',
+        'user.email=t@t',
+        '-c',
+        'commit.gpgsign=false',
+        '-c',
+        'core.hooksPath=/dev/null',
+        ...args,
+      ],
       { cwd: repo, encoding: 'utf8' }
     );
   const write = (file: string, text: string) => {

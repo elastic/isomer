@@ -19,7 +19,7 @@ const git = (repo: string, ...args: string[]): string | null => {
     return execFileSync('git', args, {
       cwd: repo,
       encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
+      stdio: ['ignore', 'pipe', 'inherit'],
     }).trim();
   } catch {
     return null;

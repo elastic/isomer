@@ -103,7 +103,9 @@ const versionFrom = (base, name) => {
   }
 };
 
-const revision = () => helpers().revision(REPO);
+// Its own file, so recording the checkout loads nothing the suites measure.
+const revision = () =>
+  require(join(PACKAGE, 'lib/cjs/revision.js')).revision(REPO);
 
 // The child gets only the scenario's spec, never a config, so nothing a
 // config imports is loaded where the suite measures.
@@ -203,9 +205,6 @@ const spawnChild = (suiteName, { name, spec }) => {
 
 /** Plans, picks and prepares a suite's scenarios, then runs each `runs` times. */
 const measure = async (suiteName, { runs, configs, names }) => {
-  // Children inherit it, so React and others load their production builds, as
-  // a production host's do; the environment records it from here.
-  process.env.NODE_ENV = 'production';
   const suite = suiteOf(suiteName);
   const picked = pick(suiteName, await suite.scenarios(configs), names);
   const scenarios = (await suite.prepare?.(picked)) ?? picked;
@@ -476,6 +475,10 @@ const report = async (args) => {
 
 const main = async () => {
   const args = process.argv.slice(2);
+  // Set before anything loads React, and inherited by children, so every
+  // build loaded is the production one a production host loads; the
+  // environment records it from here.
+  process.env.NODE_ENV = 'production';
   if (args[0] === '--child') {
     await child(args[1], args[2], args[3]);
   } else if (args[0] === 'report') {
