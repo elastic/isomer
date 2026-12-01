@@ -64,7 +64,7 @@ What a server pays to draw charts to PNG with the charts pack, the Elastic Chart
 - **Splitting the same data across a 40-panel grid** peaks lower, at about 420 MB, but takes about 270 ms to rasterize, since the picture holds 40 charts.
 - **With no engine,** the pack draws a summary in place of each chart. At the whole budget it still resolves the Scene, so it peaks at about 405 MB, and its snapshot takes about 750 ms.
 
-Size a render process for the largest chart it accepts. The input budget bounds that, and a lower `inputBudget` lowers the peak.
+Size a render process for the largest chart it accepts. The input budget bounds its data, and a lower `inputBudget` lowers the peak. It doesn't bound the picture: these peaks are at the suite's snapshot size and 2× scale, so a host that accepts a larger viewport or PNG scale bounds those separately.
 
 ## First draw
 

@@ -48,6 +48,13 @@ const VERSIONED = [
   'react-dom',
   'zod',
 ];
+/** What a suite loads from a pack's own directory rather than this package's. */
+const FROM_PACK = [
+  '@elastic/isomer-sdk',
+  '@elastic/isomer-runtime',
+  '@elastic/isomer-primitives-charts',
+  '@elastic/isomer-image-takumi',
+];
 
 /**
  * Where the command was started, so relative paths mean what the user typed:
@@ -286,15 +293,15 @@ const runSuite = async (suiteName, args) => {
       ),
       nodeFlags: NODE_FLAGS,
     }),
-    // Each pack's own SDK and runtime, which its rows load.
+    // The versions each pack's rows load, of those it installs.
     packs: configs.map(({ name, build = 'built', dir }) => ({
       name,
       build,
       packages: Object.fromEntries(
-        ['@elastic/isomer-sdk', '@elastic/isomer-runtime'].map((each) => [
-          each,
-          versionFrom(dir, each),
-        ])
+        FROM_PACK.flatMap((each) => {
+          const version = versionFrom(dir, each);
+          return version === null ? [] : [[each, version]];
+        })
       ),
     })),
     runsPerScenario: runs,
