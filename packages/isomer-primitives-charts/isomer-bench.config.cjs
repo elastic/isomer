@@ -15,7 +15,7 @@ module.exports = {
     '@elastic/isomer-primitives-charts/resolve',
   ],
   charts: {},
-  // About twice what Node 22 measures on arm64 macOS, to hold across platforms and still catch a doubling.
+  // About twice what the CI memory job measures on Linux, to catch a doubling.
   bounds: {
     charts: {
       'charts:baseline': { peakRssMb: 280 },

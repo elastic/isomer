@@ -15,7 +15,7 @@ module.exports = {
   ],
   nodeOnly: ['@elastic/isomer-charts-elastic/node'],
   charts: { engine: './bench/engine.cjs' },
-  // About twice what Node 22 measures on arm64 macOS, to hold across platforms and still catch a doubling.
+  // About twice what the CI memory job measures on Linux, to catch a doubling.
   bounds: {
     charts: {
       'charts-elastic:engine': { peakRssMb: 480 },
