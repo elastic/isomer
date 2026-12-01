@@ -751,20 +751,30 @@ describe('createTakumiImageBackend', () => {
       }
     });
 
-    it('points the `outline` bookmark at its page', async () => {
+    it('points the `outline` bookmark at the page its heading is on', async () => {
       const backend = createTakumiImageBackend();
       try {
         const pdf = text(
-          await backend.pdf(headed, { ...stable, outline: true })
+          await backend.pdf(
+            { ...headed, pages: [{ html: '<p>Intro</p>' }, ...headed.pages] },
+            { ...stable, outline: true }
+          )
         );
         const object = (id: string | undefined) =>
           pdf.match(new RegExp(`\\b${id} 0 obj\\s*([\\s\\S]*?)endobj`))?.[1];
+        const tree = pdf.match(/<<[^<>]*\/Type\s*\/Pages\b[^<>]*>>/)?.[0];
+        const kids = [
+          ...(tree
+            ?.match(/\/Kids\s*\[([^\]]*)\]/)?.[1]
+            ?.matchAll(/(\d+) 0 R/g) ?? []),
+        ].map(([, id]) => id);
         const item = pdf.match(/<<[^<>]*\(Heading\)[^<>]*>>/)?.[0];
         const [, inline, ref] =
           item?.match(/\/Dest\s*(?:\[\s*(\d+) 0 R|(\d+) 0 R)/) ?? [];
         const page = inline ?? object(ref)?.match(/^\s*\[\s*(\d+) 0 R/)?.[1];
 
-        expect(object(page)).toMatch(/\/Type\s*\/Page\b(?!s)/);
+        expect(kids).toHaveLength(2);
+        expect(page).toBe(kids[1]);
       } finally {
         await backend.close();
       }
