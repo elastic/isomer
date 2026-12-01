@@ -1,0 +1,62 @@
+/*
+ * Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V. under one
+ * or more contributor license agreements. Licensed under the Elastic License
+ * 2.0; you may not use this file except in compliance with the Elastic License
+ * 2.0.
+ */
+
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { revision } from './revision';
+
+const FILES = [
+  'packages/isomer-benchmarks/baselines/load.json',
+  'packages/isomer-benchmarks/docs/results.md',
+  'docs/benchmarks/results.md',
+  'docs/benchmarks/config.cjs',
+  'packages/isomer-benchmarks/cli/run.cjs',
+];
+
+describe('revision', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'isomer-revision-'));
+  afterAll(() => rmSync(repo, { recursive: true, force: true }));
+  const git = (...args: string[]) =>
+    execFileSync(
+      'git',
+      ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args],
+      { cwd: repo, encoding: 'utf8' }
+    );
+  const write = (file: string, text: string) => {
+    mkdirSync(dirname(join(repo, file)), { recursive: true });
+    writeFileSync(join(repo, file), text);
+  };
+  git('init', '-q');
+  FILES.forEach((file) => write(file, 'a'));
+  git('add', '.');
+  git('commit', '-q', '-m', 'start');
+  beforeEach(() => git('checkout', '-q', '--', '.'));
+
+  it('is clean when only the benchmark outputs changed', () => {
+    FILES.slice(0, 3).forEach((file) => write(file, 'b'));
+    expect(revision(repo).uncommitted).toBe(false);
+  });
+
+  it.each(FILES.slice(3))('counts a change to %s', (file) => {
+    write(file, 'b');
+    expect(revision(repo).uncommitted).toBe(true);
+  });
+
+  it('names no state outside a repository', () => {
+    const outside = mkdtempSync(join(tmpdir(), 'isomer-no-repo-'));
+    try {
+      expect(revision(outside)).toEqual({ commit: null });
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+});
