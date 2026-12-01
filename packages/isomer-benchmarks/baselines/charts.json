@@ -1,0 +1,2172 @@
+{
+  "schemaVersion": 1,
+  "suite": "charts",
+  "about": "What drawing charts costs a fresh Node process, as a render service draws them: validate, resolve each chart's Scene, draw it with an engine, and rasterize it with takumi to PNG, with Inter Latin registered once. Rows come from each charts pack's config, drawn with no engine, and each engine's config; an engine row fails unless the engine draws every chart. A `resolve` row calls `resolveChart` once per chart. Every other row renders the `snapshot` surface, which validates again and may resolve a chart more than once, so its `Resolve, or snapshot` column is the whole surface: compare an engine row with the no-engine row over the same charts for what the engine adds. `Loaded RSS` is after loading and registering fonts, before the request's data is built; `Render RSS` is the peak above it. A row renders compositions, and a grid composition holds many charts, so times are per composition: each is a median, and `All compositions` runs from the first render's start to the last one's end. Under a burst, `PNG` includes the wait for one of the libuv thread pool's threads. Each render starts in a new task, as a request does.",
+  "environment": {
+    "node": "v22.22.0",
+    "v8": "12.4.254.21-node.33",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpus": 14,
+    "cpuModel": "Apple M4 Pro",
+    "totalMemoryMb": 49152,
+    "cgroupMemoryLimitMb": null,
+    "nodeFlags": [
+      "--disallow-code-generation-from-strings",
+      "--expose-gc"
+    ],
+    "env": {
+      "NODE_ENV": "production",
+      "NODE_OPTIONS": null,
+      "MALLOC_ARENA_MAX": null,
+      "UV_THREADPOOL_SIZE": null
+    },
+    "commit": "1bd632691260d7bfc1cc7c9c45d9d864b4d48eea",
+    "packages": {
+      "@elastic/isomer-sdk": "0.0.0-development",
+      "@elastic/isomer-runtime": "0.0.0-development",
+      "@elastic/isomer-agent-tools": "0.0.0-development",
+      "@elastic/isomer-image-takumi": "0.0.0-development",
+      "@elastic/isomer-primitives-charts": "0.0.0-development",
+      "@elastic/isomer-charts-elastic": "0.0.0-development",
+      "@elastic/isomer-primitives-slides": "0.0.0-development",
+      "react": "18.3.1",
+      "react-dom": "18.3.1",
+      "zod": "4.6.5"
+    }
+  },
+  "packs": [
+    {
+      "name": "slides",
+      "build": "built",
+      "packages": {
+        "@elastic/isomer-sdk": "0.0.0-development",
+        "@elastic/isomer-runtime": "0.0.0-development"
+      }
+    },
+    {
+      "name": "charts",
+      "build": "built",
+      "packages": {
+        "@elastic/isomer-sdk": "0.0.0-development",
+        "@elastic/isomer-runtime": "0.0.0-development"
+      }
+    },
+    {
+      "name": "charts-elastic",
+      "build": "built",
+      "packages": {
+        "@elastic/isomer-sdk": "0.0.0-development",
+        "@elastic/isomer-runtime": "0.0.0-development"
+      }
+    }
+  ],
+  "runsPerScenario": 5,
+  "measures": [
+    {
+      "key": "compositions",
+      "label": "Compositions",
+      "digits": 0
+    },
+    {
+      "key": "charts",
+      "label": "Charts",
+      "digits": 0
+    },
+    {
+      "key": "values",
+      "label": "Input values, largest",
+      "digits": 0
+    },
+    {
+      "key": "peakRssMb",
+      "label": "Peak RSS (MB)",
+      "digits": 0
+    },
+    {
+      "key": "loadedRssMb",
+      "label": "Loaded RSS (MB)",
+      "digits": 0
+    },
+    {
+      "key": "renderRssMb",
+      "label": "Render RSS (MB)",
+      "digits": 0
+    },
+    {
+      "key": "heapAfterGcMb",
+      "label": "Heap after (MB)",
+      "digits": 1
+    },
+    {
+      "key": "coldStartMs",
+      "label": "First composition (ms)",
+      "digits": 0
+    },
+    {
+      "key": "allMs",
+      "label": "All compositions (ms)",
+      "digits": 0
+    },
+    {
+      "key": "validateMs",
+      "label": "Validate (ms)",
+      "digits": 1
+    },
+    {
+      "key": "sceneMs",
+      "label": "Resolve, or snapshot (ms)",
+      "digits": 1
+    },
+    {
+      "key": "rasterMs",
+      "label": "PNG (ms)",
+      "digits": 1
+    },
+    {
+      "key": "pngKb",
+      "label": "PNG (KB)",
+      "digits": 0
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "charts:resolve",
+      "about": "every metric and xy example, light and dark: validate and resolve each Scene"
+    },
+    {
+      "name": "charts:resolve-budget",
+      "about": "one xy line at the pack's whole input budget: validate and resolve its Scene"
+    },
+    {
+      "name": "charts:baseline",
+      "about": "every metric and xy example, light and dark, to PNG at 1× with no engine: the summary fallback"
+    },
+    {
+      "name": "charts:budget",
+      "about": "one xy line at the pack's whole input budget, to PNG at 2× with no engine"
+    },
+    {
+      "name": "charts-elastic:draw",
+      "about": "every metric and xy example, light and dark: validate, resolve and draw to snapshot markup"
+    },
+    {
+      "name": "charts-elastic:engine",
+      "about": "every metric and xy example, light and dark, to PNG at 1×"
+    },
+    {
+      "name": "charts-elastic:xy-quarter",
+      "about": "one xy line at a quarter of the pack's input budget, to PNG at 2×"
+    },
+    {
+      "name": "charts-elastic:xy-half",
+      "about": "one xy line at half the pack's input budget, to PNG at 2×"
+    },
+    {
+      "name": "charts-elastic:budget-draw",
+      "about": "one xy line at the pack's whole input budget: validate, resolve and draw to snapshot markup"
+    },
+    {
+      "name": "charts-elastic:budget-xy",
+      "about": "one xy line at the pack's whole input budget, to PNG at 2×"
+    },
+    {
+      "name": "charts-elastic:budget-grid",
+      "about": "40 xy panels in a grid sharing the whole input budget, to PNG at 2×"
+    },
+    {
+      "name": "charts-elastic:burst-limited",
+      "about": "16 xy PNGs at 2× requested at once, through a limiter of 2"
+    },
+    {
+      "name": "charts-elastic:burst-unlimited",
+      "about": "16 xy PNGs at 2× requested at once, no limiter"
+    },
+    {
+      "name": "charts-elastic:one",
+      "about": "one cold xy PNG at 2×, the one-off case"
+    }
+  ],
+  "runs": [
+    {
+      "scenario": "charts:resolve",
+      "peakRssMb": 94.46875,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 80.703125,
+      "renderRssMb": 13.765625,
+      "heapAfterGcMb": 17.679672241210938,
+      "coldStartMs": 171.52525,
+      "allMs": 37.907667,
+      "validateMs": 0.169334,
+      "sceneMs": 0.147833
+    },
+    {
+      "scenario": "charts:resolve",
+      "peakRssMb": 94.59375,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 81.0625,
+      "renderRssMb": 13.53125,
+      "heapAfterGcMb": 17.690025329589844,
+      "coldStartMs": 166.728959,
+      "allMs": 40.994875,
+      "validateMs": 0.196792,
+      "sceneMs": 0.164709
+    },
+    {
+      "scenario": "charts:resolve",
+      "peakRssMb": 94.3125,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 80.578125,
+      "renderRssMb": 13.734375,
+      "heapAfterGcMb": 17.67987060546875,
+      "coldStartMs": 157.578625,
+      "allMs": 37.242584,
+      "validateMs": 0.172916,
+      "sceneMs": 0.128
+    },
+    {
+      "scenario": "charts:resolve",
+      "peakRssMb": 94.484375,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 80.34375,
+      "renderRssMb": 14.140625,
+      "heapAfterGcMb": 17.679641723632812,
+      "coldStartMs": 158.391583,
+      "allMs": 36.923417,
+      "validateMs": 0.155875,
+      "sceneMs": 0.140583
+    },
+    {
+      "scenario": "charts:resolve",
+      "peakRssMb": 93.953125,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 80.09375,
+      "renderRssMb": 13.859375,
+      "heapAfterGcMb": 17.679779052734375,
+      "coldStartMs": 154.660292,
+      "allMs": 37.140416,
+      "validateMs": 0.1665,
+      "sceneMs": 0.136
+    },
+    {
+      "scenario": "charts:resolve-budget",
+      "peakRssMb": 255.15625,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 80.96875,
+      "renderRssMb": 174.1875,
+      "heapAfterGcMb": 22.896041870117188,
+      "coldStartMs": 576.011375,
+      "allMs": 425.122291,
+      "validateMs": 80.998167,
+      "sceneMs": 343.986375
+    },
+    {
+      "scenario": "charts:resolve-budget",
+      "peakRssMb": 254.484375,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 80.078125,
+      "renderRssMb": 174.40625,
+      "heapAfterGcMb": 22.895782470703125,
+      "coldStartMs": 576.174042,
+      "allMs": 420.606167,
+      "validateMs": 80.157375,
+      "sceneMs": 340.276583
+    },
+    {
+      "scenario": "charts:resolve-budget",
+      "peakRssMb": 249.9375,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 80.25,
+      "renderRssMb": 169.6875,
+      "heapAfterGcMb": 22.895156860351562,
+      "coldStartMs": 570.744708,
+      "allMs": 420.913583,
+      "validateMs": 78.290459,
+      "sceneMs": 342.479542
+    },
+    {
+      "scenario": "charts:resolve-budget",
+      "peakRssMb": 256.625,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 80.890625,
+      "renderRssMb": 175.734375,
+      "heapAfterGcMb": 22.896514892578125,
+      "coldStartMs": 576.08975,
+      "allMs": 420.917708,
+      "validateMs": 82.275,
+      "sceneMs": 338.449459
+    },
+    {
+      "scenario": "charts:resolve-budget",
+      "peakRssMb": 257.515625,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 80.390625,
+      "renderRssMb": 177.125,
+      "heapAfterGcMb": 22.89301300048828,
+      "coldStartMs": 585.229417,
+      "allMs": 429.0695,
+      "validateMs": 82.928709,
+      "sceneMs": 345.987834
+    },
+    {
+      "scenario": "charts:baseline",
+      "peakRssMb": 116.40625,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 86.5,
+      "renderRssMb": 29.90625,
+      "heapAfterGcMb": 18.917190551757812,
+      "coldStartMs": 198.40525,
+      "allMs": 101.760708,
+      "validateMs": 0.175667,
+      "sceneMs": 0.550666,
+      "rasterMs": 0.484958,
+      "pngKb": 5.224609375
+    },
+    {
+      "scenario": "charts:baseline",
+      "peakRssMb": 116.703125,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 88.5625,
+      "renderRssMb": 28.140625,
+      "heapAfterGcMb": 18.918304443359375,
+      "coldStartMs": 189.146834,
+      "allMs": 94.936166,
+      "validateMs": 0.184,
+      "sceneMs": 0.579208,
+      "rasterMs": 0.4765,
+      "pngKb": 5.224609375
+    },
+    {
+      "scenario": "charts:baseline",
+      "peakRssMb": 115.75,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 86.125,
+      "renderRssMb": 29.625,
+      "heapAfterGcMb": 18.894577026367188,
+      "coldStartMs": 177.353917,
+      "allMs": 92.334625,
+      "validateMs": 0.158917,
+      "sceneMs": 0.54275,
+      "rasterMs": 0.486417,
+      "pngKb": 5.224609375
+    },
+    {
+      "scenario": "charts:baseline",
+      "peakRssMb": 116.71875,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 86.5,
+      "renderRssMb": 30.21875,
+      "heapAfterGcMb": 18.895248413085938,
+      "coldStartMs": 179.706292,
+      "allMs": 94.514125,
+      "validateMs": 0.157834,
+      "sceneMs": 0.547666,
+      "rasterMs": 0.473041,
+      "pngKb": 5.224609375
+    },
+    {
+      "scenario": "charts:baseline",
+      "peakRssMb": 116,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 86.171875,
+      "renderRssMb": 29.828125,
+      "heapAfterGcMb": 18.89630126953125,
+      "coldStartMs": 176.806458,
+      "allMs": 93.456208,
+      "validateMs": 0.160584,
+      "sceneMs": 0.559417,
+      "rasterMs": 0.4595,
+      "pngKb": 5.224609375
+    },
+    {
+      "scenario": "charts:budget",
+      "peakRssMb": 407.453125,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 88.578125,
+      "renderRssMb": 318.875,
+      "heapAfterGcMb": 23.61975860595703,
+      "coldStartMs": 997.045584,
+      "allMs": 820.081292,
+      "validateMs": 81.548209,
+      "sceneMs": 735.872333,
+      "rasterMs": 2.511542,
+      "pngKb": 5.5029296875
+    },
+    {
+      "scenario": "charts:budget",
+      "peakRssMb": 396.59375,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 88.96875,
+      "renderRssMb": 307.625,
+      "heapAfterGcMb": 23.62323760986328,
+      "coldStartMs": 1000.96825,
+      "allMs": 827.643834,
+      "validateMs": 80.802166,
+      "sceneMs": 744.01,
+      "rasterMs": 2.654166,
+      "pngKb": 5.5029296875
+    },
+    {
+      "scenario": "charts:budget",
+      "peakRssMb": 406.5,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 88.203125,
+      "renderRssMb": 318.296875,
+      "heapAfterGcMb": 23.620681762695312,
+      "coldStartMs": 983.528584,
+      "allMs": 817.2625,
+      "validateMs": 79.50425,
+      "sceneMs": 734.742292,
+      "rasterMs": 2.86525,
+      "pngKb": 5.5029296875
+    },
+    {
+      "scenario": "charts:budget",
+      "peakRssMb": 397.859375,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 86.296875,
+      "renderRssMb": 311.5625,
+      "heapAfterGcMb": 23.61974334716797,
+      "coldStartMs": 990.703333,
+      "allMs": 821.478125,
+      "validateMs": 79.876208,
+      "sceneMs": 738.837833,
+      "rasterMs": 2.600375,
+      "pngKb": 5.5029296875
+    },
+    {
+      "scenario": "charts:budget",
+      "peakRssMb": 405.609375,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 88.4375,
+      "renderRssMb": 317.171875,
+      "heapAfterGcMb": 23.612136840820312,
+      "coldStartMs": 980.042833,
+      "allMs": 812.942334,
+      "validateMs": 80.333042,
+      "sceneMs": 729.59525,
+      "rasterMs": 2.845,
+      "pngKb": 5.5029296875
+    },
+    {
+      "scenario": "charts-elastic:draw",
+      "peakRssMb": 185.671875,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 128.453125,
+      "renderRssMb": 57.21875,
+      "heapAfterGcMb": 38.93365478515625,
+      "coldStartMs": 511.81425,
+      "allMs": 317.51325,
+      "validateMs": 0.265708,
+      "sceneMs": 4.065708
+    },
+    {
+      "scenario": "charts-elastic:draw",
+      "peakRssMb": 185.15625,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 127.984375,
+      "renderRssMb": 57.171875,
+      "heapAfterGcMb": 38.91108703613281,
+      "coldStartMs": 407.160458,
+      "allMs": 319.396416,
+      "validateMs": 0.265875,
+      "sceneMs": 4.080834
+    },
+    {
+      "scenario": "charts-elastic:draw",
+      "peakRssMb": 184.953125,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 128.75,
+      "renderRssMb": 56.203125,
+      "heapAfterGcMb": 38.925880432128906,
+      "coldStartMs": 428.098792,
+      "allMs": 339.789542,
+      "validateMs": 0.33775,
+      "sceneMs": 4.13675
+    },
+    {
+      "scenario": "charts-elastic:draw",
+      "peakRssMb": 185.0625,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 128.578125,
+      "renderRssMb": 56.484375,
+      "heapAfterGcMb": 38.91288757324219,
+      "coldStartMs": 421.068292,
+      "allMs": 305.885125,
+      "validateMs": 0.218333,
+      "sceneMs": 4.1935
+    },
+    {
+      "scenario": "charts-elastic:draw",
+      "peakRssMb": 185.109375,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 127.9375,
+      "renderRssMb": 57.171875,
+      "heapAfterGcMb": 38.90399169921875,
+      "coldStartMs": 390.095167,
+      "allMs": 303.342166,
+      "validateMs": 0.2555,
+      "sceneMs": 3.855791
+    },
+    {
+      "scenario": "charts-elastic:engine",
+      "peakRssMb": 289.1875,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 132.390625,
+      "renderRssMb": 156.796875,
+      "heapAfterGcMb": 39.60429382324219,
+      "coldStartMs": 425.019083,
+      "allMs": 663.427708,
+      "validateMs": 0.327917,
+      "sceneMs": 4.64475,
+      "rasterMs": 6.411625,
+      "pngKb": 32.8974609375
+    },
+    {
+      "scenario": "charts-elastic:engine",
+      "peakRssMb": 281.765625,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 132.296875,
+      "renderRssMb": 149.46875,
+      "heapAfterGcMb": 39.636253356933594,
+      "coldStartMs": 429.3345,
+      "allMs": 639.975,
+      "validateMs": 0.313292,
+      "sceneMs": 3.900834,
+      "rasterMs": 6.456041,
+      "pngKb": 32.8974609375
+    },
+    {
+      "scenario": "charts-elastic:engine",
+      "peakRssMb": 285.0625,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 131.984375,
+      "renderRssMb": 153.078125,
+      "heapAfterGcMb": 39.62823486328125,
+      "coldStartMs": 402.890042,
+      "allMs": 645.3095,
+      "validateMs": 0.334833,
+      "sceneMs": 4.387083,
+      "rasterMs": 6.702917,
+      "pngKb": 32.8974609375
+    },
+    {
+      "scenario": "charts-elastic:engine",
+      "peakRssMb": 283.828125,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 131.9375,
+      "renderRssMb": 151.890625,
+      "heapAfterGcMb": 39.634193420410156,
+      "coldStartMs": 438.501333,
+      "allMs": 653.148542,
+      "validateMs": 0.317667,
+      "sceneMs": 4.052458,
+      "rasterMs": 6.661792,
+      "pngKb": 32.8974609375
+    },
+    {
+      "scenario": "charts-elastic:engine",
+      "peakRssMb": 286.96875,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 132.4375,
+      "renderRssMb": 154.53125,
+      "heapAfterGcMb": 39.6112060546875,
+      "coldStartMs": 421.968458,
+      "allMs": 665.132167,
+      "validateMs": 0.343375,
+      "sceneMs": 4.427875,
+      "rasterMs": 6.796667,
+      "pngKb": 32.8974609375
+    },
+    {
+      "scenario": "charts-elastic:xy-quarter",
+      "peakRssMb": 256.34375,
+      "compositions": 1,
+      "charts": 1,
+      "values": 62500,
+      "loadedRssMb": 131.78125,
+      "renderRssMb": 124.5625,
+      "heapAfterGcMb": 36.39434814453125,
+      "coldStartMs": 727.362166,
+      "allMs": 343.205458,
+      "validateMs": 27.625875,
+      "sceneMs": 257.387708,
+      "rasterMs": 58.04775,
+      "pngKb": 70.83984375
+    },
+    {
+      "scenario": "charts-elastic:xy-quarter",
+      "peakRssMb": 256.40625,
+      "compositions": 1,
+      "charts": 1,
+      "values": 62500,
+      "loadedRssMb": 132.609375,
+      "renderRssMb": 123.796875,
+      "heapAfterGcMb": 36.40516662597656,
+      "coldStartMs": 744.743083,
+      "allMs": 339.762833,
+      "validateMs": 26.89825,
+      "sceneMs": 254.99125,
+      "rasterMs": 57.708167,
+      "pngKb": 70.83984375
+    },
+    {
+      "scenario": "charts-elastic:xy-quarter",
+      "peakRssMb": 255.9375,
+      "compositions": 1,
+      "charts": 1,
+      "values": 62500,
+      "loadedRssMb": 131.5625,
+      "renderRssMb": 124.375,
+      "heapAfterGcMb": 36.40777587890625,
+      "coldStartMs": 744.08175,
+      "allMs": 344.585541,
+      "validateMs": 28.174584,
+      "sceneMs": 258.726708,
+      "rasterMs": 57.5525,
+      "pngKb": 70.83984375
+    },
+    {
+      "scenario": "charts-elastic:xy-quarter",
+      "peakRssMb": 256.359375,
+      "compositions": 1,
+      "charts": 1,
+      "values": 62500,
+      "loadedRssMb": 132.96875,
+      "renderRssMb": 123.390625,
+      "heapAfterGcMb": 36.38353729248047,
+      "coldStartMs": 729.552209,
+      "allMs": 342.680167,
+      "validateMs": 26.609042,
+      "sceneMs": 257.781792,
+      "rasterMs": 58.148625,
+      "pngKb": 70.83984375
+    },
+    {
+      "scenario": "charts-elastic:xy-quarter",
+      "peakRssMb": 257.546875,
+      "compositions": 1,
+      "charts": 1,
+      "values": 62500,
+      "loadedRssMb": 131.65625,
+      "renderRssMb": 125.890625,
+      "heapAfterGcMb": 36.39765930175781,
+      "coldStartMs": 731.95525,
+      "allMs": 341.259792,
+      "validateMs": 26.968583,
+      "sceneMs": 255.304667,
+      "rasterMs": 58.823541,
+      "pngKb": 70.83984375
+    },
+    {
+      "scenario": "charts-elastic:xy-half",
+      "peakRssMb": 307.25,
+      "compositions": 1,
+      "charts": 1,
+      "values": 124999,
+      "loadedRssMb": 131.78125,
+      "renderRssMb": 175.46875,
+      "heapAfterGcMb": 37.816200256347656,
+      "coldStartMs": 962.554875,
+      "allMs": 561.243666,
+      "validateMs": 42.085042,
+      "sceneMs": 444.643709,
+      "rasterMs": 74.349708,
+      "pngKb": 68.732421875
+    },
+    {
+      "scenario": "charts-elastic:xy-half",
+      "peakRssMb": 307.375,
+      "compositions": 1,
+      "charts": 1,
+      "values": 124999,
+      "loadedRssMb": 131.765625,
+      "renderRssMb": 175.609375,
+      "heapAfterGcMb": 37.82618713378906,
+      "coldStartMs": 962.98325,
+      "allMs": 564.865958,
+      "validateMs": 43.646166,
+      "sceneMs": 447.127,
+      "rasterMs": 73.908167,
+      "pngKb": 68.732421875
+    },
+    {
+      "scenario": "charts-elastic:xy-half",
+      "peakRssMb": 304.171875,
+      "compositions": 1,
+      "charts": 1,
+      "values": 124999,
+      "loadedRssMb": 131.53125,
+      "renderRssMb": 172.640625,
+      "heapAfterGcMb": 37.823265075683594,
+      "coldStartMs": 963.956833,
+      "allMs": 570.277041,
+      "validateMs": 44.319,
+      "sceneMs": 451.518541,
+      "rasterMs": 74.229667,
+      "pngKb": 68.732421875
+    },
+    {
+      "scenario": "charts-elastic:xy-half",
+      "peakRssMb": 307.875,
+      "compositions": 1,
+      "charts": 1,
+      "values": 124999,
+      "loadedRssMb": 132.34375,
+      "renderRssMb": 175.53125,
+      "heapAfterGcMb": 37.82984161376953,
+      "coldStartMs": 996.425667,
+      "allMs": 579.096333,
+      "validateMs": 44.750959,
+      "sceneMs": 459.983334,
+      "rasterMs": 74.193333,
+      "pngKb": 68.732421875
+    },
+    {
+      "scenario": "charts-elastic:xy-half",
+      "peakRssMb": 305.28125,
+      "compositions": 1,
+      "charts": 1,
+      "values": 124999,
+      "loadedRssMb": 132.1875,
+      "renderRssMb": 173.09375,
+      "heapAfterGcMb": 37.826942443847656,
+      "coldStartMs": 993.942292,
+      "allMs": 568.819125,
+      "validateMs": 44.182292,
+      "sceneMs": 451.394792,
+      "rasterMs": 73.06075,
+      "pngKb": 68.732421875
+    },
+    {
+      "scenario": "charts-elastic:budget-draw",
+      "peakRssMb": 437.734375,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 128.953125,
+      "renderRssMb": 308.78125,
+      "heapAfterGcMb": 40.183143615722656,
+      "coldStartMs": 1323.598416,
+      "allMs": 939.004916,
+      "validateMs": 70.415292,
+      "sceneMs": 868.404875
+    },
+    {
+      "scenario": "charts-elastic:budget-draw",
+      "peakRssMb": 441.75,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 128.53125,
+      "renderRssMb": 313.21875,
+      "heapAfterGcMb": 40.18719482421875,
+      "coldStartMs": 1326.735875,
+      "allMs": 931.222666,
+      "validateMs": 73.745833,
+      "sceneMs": 857.268375
+    },
+    {
+      "scenario": "charts-elastic:budget-draw",
+      "peakRssMb": 440.625,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 127.890625,
+      "renderRssMb": 312.734375,
+      "heapAfterGcMb": 40.184364318847656,
+      "coldStartMs": 1328.128458,
+      "allMs": 934.409,
+      "validateMs": 71.754667,
+      "sceneMs": 862.4545
+    },
+    {
+      "scenario": "charts-elastic:budget-draw",
+      "peakRssMb": 441.4375,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 128.640625,
+      "renderRssMb": 312.796875,
+      "heapAfterGcMb": 40.17558288574219,
+      "coldStartMs": 1344.060917,
+      "allMs": 943.129958,
+      "validateMs": 72.329875,
+      "sceneMs": 870.581334
+    },
+    {
+      "scenario": "charts-elastic:budget-draw",
+      "peakRssMb": 441.109375,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 128.75,
+      "renderRssMb": 312.359375,
+      "heapAfterGcMb": 40.183311462402344,
+      "coldStartMs": 1353.329208,
+      "allMs": 934.326667,
+      "validateMs": 73.907416,
+      "sceneMs": 860.210916
+    },
+    {
+      "scenario": "charts-elastic:budget-xy",
+      "peakRssMb": 472.21875,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 132.984375,
+      "renderRssMb": 339.234375,
+      "heapAfterGcMb": 40.68255615234375,
+      "coldStartMs": 1439.455416,
+      "allMs": 1040.530334,
+      "validateMs": 75.415417,
+      "sceneMs": 870.907375,
+      "rasterMs": 94.028041,
+      "pngKb": 62.3388671875
+    },
+    {
+      "scenario": "charts-elastic:budget-xy",
+      "peakRssMb": 469.609375,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 132.265625,
+      "renderRssMb": 337.34375,
+      "heapAfterGcMb": 40.669151306152344,
+      "coldStartMs": 1413.771958,
+      "allMs": 1025.761917,
+      "validateMs": 76.589584,
+      "sceneMs": 852.876458,
+      "rasterMs": 96.078958,
+      "pngKb": 62.3388671875
+    },
+    {
+      "scenario": "charts-elastic:budget-xy",
+      "peakRssMb": 471.34375,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 132.4375,
+      "renderRssMb": 338.90625,
+      "heapAfterGcMb": 40.69123077392578,
+      "coldStartMs": 1433.446875,
+      "allMs": 1021.664583,
+      "validateMs": 70.279125,
+      "sceneMs": 857.321209,
+      "rasterMs": 93.894084,
+      "pngKb": 62.3388671875
+    },
+    {
+      "scenario": "charts-elastic:budget-xy",
+      "peakRssMb": 468.3125,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 132.6875,
+      "renderRssMb": 335.625,
+      "heapAfterGcMb": 40.66059112548828,
+      "coldStartMs": 1417.1935,
+      "allMs": 1027.551708,
+      "validateMs": 72.933792,
+      "sceneMs": 859.934041,
+      "rasterMs": 94.49375,
+      "pngKb": 62.3388671875
+    },
+    {
+      "scenario": "charts-elastic:budget-xy",
+      "peakRssMb": 470.75,
+      "compositions": 1,
+      "charts": 1,
+      "values": 250000,
+      "loadedRssMb": 132.859375,
+      "renderRssMb": 337.890625,
+      "heapAfterGcMb": 40.669883728027344,
+      "coldStartMs": 1433.779709,
+      "allMs": 1020.282208,
+      "validateMs": 73.241792,
+      "sceneMs": 853.076125,
+      "rasterMs": 93.75575,
+      "pngKb": 62.3388671875
+    },
+    {
+      "scenario": "charts-elastic:budget-grid",
+      "peakRssMb": 419.953125,
+      "compositions": 1,
+      "charts": 40,
+      "values": 249999,
+      "loadedRssMb": 132.390625,
+      "renderRssMb": 287.5625,
+      "heapAfterGcMb": 42.83917999267578,
+      "coldStartMs": 1387.458875,
+      "allMs": 999.407667,
+      "validateMs": 81.2505,
+      "sceneMs": 644.8855,
+      "rasterMs": 273.045209,
+      "pngKb": 195.7705078125
+    },
+    {
+      "scenario": "charts-elastic:budget-grid",
+      "peakRssMb": 418.953125,
+      "compositions": 1,
+      "charts": 40,
+      "values": 249999,
+      "loadedRssMb": 133.28125,
+      "renderRssMb": 285.671875,
+      "heapAfterGcMb": 42.848114013671875,
+      "coldStartMs": 1406.982541,
+      "allMs": 993.843458,
+      "validateMs": 65.2015,
+      "sceneMs": 657.956208,
+      "rasterMs": 270.469,
+      "pngKb": 195.7705078125
+    },
+    {
+      "scenario": "charts-elastic:budget-grid",
+      "peakRssMb": 415.96875,
+      "compositions": 1,
+      "charts": 40,
+      "values": 249999,
+      "loadedRssMb": 133.546875,
+      "renderRssMb": 282.421875,
+      "heapAfterGcMb": 42.849456787109375,
+      "coldStartMs": 1369.614791,
+      "allMs": 952.735083,
+      "validateMs": 62.183708,
+      "sceneMs": 620.482625,
+      "rasterMs": 269.843625,
+      "pngKb": 195.7705078125
+    },
+    {
+      "scenario": "charts-elastic:budget-grid",
+      "peakRssMb": 418,
+      "compositions": 1,
+      "charts": 40,
+      "values": 249999,
+      "loadedRssMb": 132.8125,
+      "renderRssMb": 285.1875,
+      "heapAfterGcMb": 42.845298767089844,
+      "coldStartMs": 1401.93925,
+      "allMs": 991.977667,
+      "validateMs": 65.574125,
+      "sceneMs": 653.812417,
+      "rasterMs": 272.404083,
+      "pngKb": 195.7705078125
+    },
+    {
+      "scenario": "charts-elastic:budget-grid",
+      "peakRssMb": 418.171875,
+      "compositions": 1,
+      "charts": 40,
+      "values": 249999,
+      "loadedRssMb": 132.40625,
+      "renderRssMb": 285.765625,
+      "heapAfterGcMb": 42.849830627441406,
+      "coldStartMs": 1353.516292,
+      "allMs": 947.43125,
+      "validateMs": 63.278125,
+      "sceneMs": 617.137083,
+      "rasterMs": 266.824208,
+      "pngKb": 195.7705078125
+    },
+    {
+      "scenario": "charts-elastic:burst-limited",
+      "peakRssMb": 320.5,
+      "compositions": 16,
+      "charts": 16,
+      "values": 400,
+      "loadedRssMb": 133.21875,
+      "renderRssMb": 187.28125,
+      "heapAfterGcMb": 38.45133972167969,
+      "coldStartMs": 478.940083,
+      "allMs": 356.510542,
+      "validateMs": 0.426333,
+      "sceneMs": 8.486291,
+      "rasterMs": 25.948125,
+      "pngKb": 76.7802734375
+    },
+    {
+      "scenario": "charts-elastic:burst-limited",
+      "peakRssMb": 323.875,
+      "compositions": 16,
+      "charts": 16,
+      "values": 400,
+      "loadedRssMb": 132.84375,
+      "renderRssMb": 191.03125,
+      "heapAfterGcMb": 38.47538757324219,
+      "coldStartMs": 491.362167,
+      "allMs": 359.629917,
+      "validateMs": 0.43225,
+      "sceneMs": 8.392,
+      "rasterMs": 27.341333,
+      "pngKb": 76.7802734375
+    },
+    {
+      "scenario": "charts-elastic:burst-limited",
+      "peakRssMb": 325.796875,
+      "compositions": 16,
+      "charts": 16,
+      "values": 400,
+      "loadedRssMb": 132.90625,
+      "renderRssMb": 192.890625,
+      "heapAfterGcMb": 38.45178985595703,
+      "coldStartMs": 488.303792,
+      "allMs": 362.252042,
+      "validateMs": 0.422416,
+      "sceneMs": 8.220292,
+      "rasterMs": 28.592125,
+      "pngKb": 76.7802734375
+    },
+    {
+      "scenario": "charts-elastic:burst-limited",
+      "peakRssMb": 324.125,
+      "compositions": 16,
+      "charts": 16,
+      "values": 400,
+      "loadedRssMb": 132.671875,
+      "renderRssMb": 191.453125,
+      "heapAfterGcMb": 38.471717834472656,
+      "coldStartMs": 488.663,
+      "allMs": 354.571834,
+      "validateMs": 0.435292,
+      "sceneMs": 8.249167,
+      "rasterMs": 26.0175,
+      "pngKb": 76.7802734375
+    },
+    {
+      "scenario": "charts-elastic:burst-limited",
+      "peakRssMb": 317.734375,
+      "compositions": 16,
+      "charts": 16,
+      "values": 400,
+      "loadedRssMb": 132.703125,
+      "renderRssMb": 185.03125,
+      "heapAfterGcMb": 38.474090576171875,
+      "coldStartMs": 489.473333,
+      "allMs": 359.801,
+      "validateMs": 0.495291,
+      "sceneMs": 8.3325,
+      "rasterMs": 25.339459,
+      "pngKb": 76.7802734375
+    },
+    {
+      "scenario": "charts-elastic:burst-unlimited",
+      "peakRssMb": 370.015625,
+      "compositions": 16,
+      "charts": 16,
+      "values": 400,
+      "loadedRssMb": 132.1875,
+      "renderRssMb": 237.828125,
+      "heapAfterGcMb": 38.470054626464844,
+      "coldStartMs": 682.887458,
+      "allMs": 314.922875,
+      "validateMs": 0.474125,
+      "sceneMs": 9.04275,
+      "rasterMs": 141.595459,
+      "pngKb": 76.7802734375
+    },
+    {
+      "scenario": "charts-elastic:burst-unlimited",
+      "peakRssMb": 383.328125,
+      "compositions": 16,
+      "charts": 16,
+      "values": 400,
+      "loadedRssMb": 132.140625,
+      "renderRssMb": 251.1875,
+      "heapAfterGcMb": 38.472190856933594,
+      "coldStartMs": 656.344292,
+      "allMs": 318.623625,
+      "validateMs": 0.416292,
+      "sceneMs": 10.769333,
+      "rasterMs": 153.51525,
+      "pngKb": 76.7802734375
+    },
+    {
+      "scenario": "charts-elastic:burst-unlimited",
+      "peakRssMb": 367.859375,
+      "compositions": 16,
+      "charts": 16,
+      "values": 400,
+      "loadedRssMb": 132.75,
+      "renderRssMb": 235.109375,
+      "heapAfterGcMb": 38.49596405029297,
+      "coldStartMs": 678.12775,
+      "allMs": 300.37425,
+      "validateMs": 0.4495,
+      "sceneMs": 8.109542,
+      "rasterMs": 146.003375,
+      "pngKb": 76.7802734375
+    },
+    {
+      "scenario": "charts-elastic:burst-unlimited",
+      "peakRssMb": 370.96875,
+      "compositions": 16,
+      "charts": 16,
+      "values": 400,
+      "loadedRssMb": 133.765625,
+      "renderRssMb": 237.203125,
+      "heapAfterGcMb": 38.44562530517578,
+      "coldStartMs": 648.39575,
+      "allMs": 301.21725,
+      "validateMs": 0.434916,
+      "sceneMs": 8.305042,
+      "rasterMs": 142.321,
+      "pngKb": 76.7802734375
+    },
+    {
+      "scenario": "charts-elastic:burst-unlimited",
+      "peakRssMb": 374.453125,
+      "compositions": 16,
+      "charts": 16,
+      "values": 400,
+      "loadedRssMb": 132.21875,
+      "renderRssMb": 242.234375,
+      "heapAfterGcMb": 38.484458923339844,
+      "coldStartMs": 635.912583,
+      "allMs": 298.972209,
+      "validateMs": 0.414084,
+      "sceneMs": 7.828,
+      "rasterMs": 139.952458,
+      "pngKb": 76.7802734375
+    },
+    {
+      "scenario": "charts-elastic:one",
+      "peakRssMb": 182.34375,
+      "compositions": 1,
+      "charts": 1,
+      "values": 58,
+      "loadedRssMb": 132.953125,
+      "renderRssMb": 49.390625,
+      "heapAfterGcMb": 35.19664001464844,
+      "coldStartMs": 457.824667,
+      "allMs": 62.249875,
+      "validateMs": 3.027958,
+      "sceneMs": 39.327833,
+      "rasterMs": 19.757375,
+      "pngKb": 27.4140625
+    },
+    {
+      "scenario": "charts-elastic:one",
+      "peakRssMb": 181.109375,
+      "compositions": 1,
+      "charts": 1,
+      "values": 58,
+      "loadedRssMb": 132.84375,
+      "renderRssMb": 48.265625,
+      "heapAfterGcMb": 35.19702911376953,
+      "coldStartMs": 475.079959,
+      "allMs": 60.838208,
+      "validateMs": 3.121708,
+      "sceneMs": 38.635875,
+      "rasterMs": 18.919583,
+      "pngKb": 27.4140625
+    },
+    {
+      "scenario": "charts-elastic:one",
+      "peakRssMb": 180.3125,
+      "compositions": 1,
+      "charts": 1,
+      "values": 58,
+      "loadedRssMb": 132.8125,
+      "renderRssMb": 47.5,
+      "heapAfterGcMb": 35.198265075683594,
+      "coldStartMs": 495.205667,
+      "allMs": 62.996708,
+      "validateMs": 3.249167,
+      "sceneMs": 40.711416,
+      "rasterMs": 18.895708,
+      "pngKb": 27.4140625
+    },
+    {
+      "scenario": "charts-elastic:one",
+      "peakRssMb": 181.96875,
+      "compositions": 1,
+      "charts": 1,
+      "values": 58,
+      "loadedRssMb": 132.390625,
+      "renderRssMb": 49.578125,
+      "heapAfterGcMb": 35.19725036621094,
+      "coldStartMs": 475.816042,
+      "allMs": 61.242208,
+      "validateMs": 3.297791,
+      "sceneMs": 39.606666,
+      "rasterMs": 18.197958,
+      "pngKb": 27.4140625
+    },
+    {
+      "scenario": "charts-elastic:one",
+      "peakRssMb": 183.015625,
+      "compositions": 1,
+      "charts": 1,
+      "values": 58,
+      "loadedRssMb": 133.109375,
+      "renderRssMb": 49.90625,
+      "heapAfterGcMb": 35.214698791503906,
+      "coldStartMs": 450.071125,
+      "allMs": 58.808167,
+      "validateMs": 3.122916,
+      "sceneMs": 37.992833,
+      "rasterMs": 17.485417,
+      "pngKb": 27.4140625
+    }
+  ],
+  "summary": {
+    "charts:resolve": {
+      "compositions": {
+        "median": 54,
+        "min": 54,
+        "max": 54
+      },
+      "charts": {
+        "median": 54,
+        "min": 54,
+        "max": 54
+      },
+      "values": {
+        "median": 400,
+        "min": 400,
+        "max": 400
+      },
+      "peakRssMb": {
+        "median": 94.46875,
+        "min": 93.953125,
+        "max": 94.59375
+      },
+      "loadedRssMb": {
+        "median": 80.578125,
+        "min": 80.09375,
+        "max": 81.0625
+      },
+      "renderRssMb": {
+        "median": 13.765625,
+        "min": 13.53125,
+        "max": 14.140625
+      },
+      "heapAfterGcMb": {
+        "median": 17.679779052734375,
+        "min": 17.679641723632812,
+        "max": 17.690025329589844
+      },
+      "coldStartMs": {
+        "median": 158.391583,
+        "min": 154.660292,
+        "max": 171.52525
+      },
+      "allMs": {
+        "median": 37.242584,
+        "min": 36.923417,
+        "max": 40.994875
+      },
+      "validateMs": {
+        "median": 0.169334,
+        "min": 0.155875,
+        "max": 0.196792
+      },
+      "sceneMs": {
+        "median": 0.140583,
+        "min": 0.128,
+        "max": 0.164709
+      }
+    },
+    "charts:resolve-budget": {
+      "compositions": {
+        "median": 1,
+        "min": 1,
+        "max": 1
+      },
+      "charts": {
+        "median": 1,
+        "min": 1,
+        "max": 1
+      },
+      "values": {
+        "median": 250000,
+        "min": 250000,
+        "max": 250000
+      },
+      "peakRssMb": {
+        "median": 255.15625,
+        "min": 249.9375,
+        "max": 257.515625
+      },
+      "loadedRssMb": {
+        "median": 80.390625,
+        "min": 80.078125,
+        "max": 80.96875
+      },
+      "renderRssMb": {
+        "median": 174.40625,
+        "min": 169.6875,
+        "max": 177.125
+      },
+      "heapAfterGcMb": {
+        "median": 22.895782470703125,
+        "min": 22.89301300048828,
+        "max": 22.896514892578125
+      },
+      "coldStartMs": {
+        "median": 576.08975,
+        "min": 570.744708,
+        "max": 585.229417
+      },
+      "allMs": {
+        "median": 420.917708,
+        "min": 420.606167,
+        "max": 429.0695
+      },
+      "validateMs": {
+        "median": 80.998167,
+        "min": 78.290459,
+        "max": 82.928709
+      },
+      "sceneMs": {
+        "median": 342.479542,
+        "min": 338.449459,
+        "max": 345.987834
+      }
+    },
+    "charts:baseline": {
+      "compositions": {
+        "median": 54,
+        "min": 54,
+        "max": 54
+      },
+      "charts": {
+        "median": 54,
+        "min": 54,
+        "max": 54
+      },
+      "values": {
+        "median": 400,
+        "min": 400,
+        "max": 400
+      },
+      "peakRssMb": {
+        "median": 116.40625,
+        "min": 115.75,
+        "max": 116.71875
+      },
+      "loadedRssMb": {
+        "median": 86.5,
+        "min": 86.125,
+        "max": 88.5625
+      },
+      "renderRssMb": {
+        "median": 29.828125,
+        "min": 28.140625,
+        "max": 30.21875
+      },
+      "heapAfterGcMb": {
+        "median": 18.89630126953125,
+        "min": 18.894577026367188,
+        "max": 18.918304443359375
+      },
+      "coldStartMs": {
+        "median": 179.706292,
+        "min": 176.806458,
+        "max": 198.40525
+      },
+      "allMs": {
+        "median": 94.514125,
+        "min": 92.334625,
+        "max": 101.760708
+      },
+      "validateMs": {
+        "median": 0.160584,
+        "min": 0.157834,
+        "max": 0.184
+      },
+      "sceneMs": {
+        "median": 0.550666,
+        "min": 0.54275,
+        "max": 0.579208
+      },
+      "rasterMs": {
+        "median": 0.4765,
+        "min": 0.4595,
+        "max": 0.486417
+      },
+      "pngKb": {
+        "median": 5.224609375,
+        "min": 5.224609375,
+        "max": 5.224609375
+      }
+    },
+    "charts:budget": {
+      "compositions": {
+        "median": 1,
+        "min": 1,
+        "max": 1
+      },
+      "charts": {
+        "median": 1,
+        "min": 1,
+        "max": 1
+      },
+      "values": {
+        "median": 250000,
+        "min": 250000,
+        "max": 250000
+      },
+      "peakRssMb": {
+        "median": 405.609375,
+        "min": 396.59375,
+        "max": 407.453125
+      },
+      "loadedRssMb": {
+        "median": 88.4375,
+        "min": 86.296875,
+        "max": 88.96875
+      },
+      "renderRssMb": {
+        "median": 317.171875,
+        "min": 307.625,
+        "max": 318.875
+      },
+      "heapAfterGcMb": {
+        "median": 23.61975860595703,
+        "min": 23.612136840820312,
+        "max": 23.62323760986328
+      },
+      "coldStartMs": {
+        "median": 990.703333,
+        "min": 980.042833,
+        "max": 1000.96825
+      },
+      "allMs": {
+        "median": 820.081292,
+        "min": 812.942334,
+        "max": 827.643834
+      },
+      "validateMs": {
+        "median": 80.333042,
+        "min": 79.50425,
+        "max": 81.548209
+      },
+      "sceneMs": {
+        "median": 735.872333,
+        "min": 729.59525,
+        "max": 744.01
+      },
+      "rasterMs": {
+        "median": 2.654166,
+        "min": 2.511542,
+        "max": 2.86525
+      },
+      "pngKb": {
+        "median": 5.5029296875,
+        "min": 5.5029296875,
+        "max": 5.5029296875
+      }
+    },
+    "charts-elastic:draw": {
+      "compositions": {
+        "median": 54,
+        "min": 54,
+        "max": 54
+      },
+      "charts": {
+        "median": 54,
+        "min": 54,
+        "max": 54
+      },
+      "values": {
+        "median": 400,
+        "min": 400,
+        "max": 400
+      },
+      "peakRssMb": {
+        "median": 185.109375,
+        "min": 184.953125,
+        "max": 185.671875
+      },
+      "loadedRssMb": {
+        "median": 128.453125,
+        "min": 127.9375,
+        "max": 128.75
+      },
+      "renderRssMb": {
+        "median": 57.171875,
+        "min": 56.203125,
+        "max": 57.21875
+      },
+      "heapAfterGcMb": {
+        "median": 38.91288757324219,
+        "min": 38.90399169921875,
+        "max": 38.93365478515625
+      },
+      "coldStartMs": {
+        "median": 421.068292,
+        "min": 390.095167,
+        "max": 511.81425
+      },
+      "allMs": {
+        "median": 317.51325,
+        "min": 303.342166,
+        "max": 339.789542
+      },
+      "validateMs": {
+        "median": 0.265708,
+        "min": 0.218333,
+        "max": 0.33775
+      },
+      "sceneMs": {
+        "median": 4.080834,
+        "min": 3.855791,
+        "max": 4.1935
+      }
+    },
+    "charts-elastic:engine": {
+      "compositions": {
+        "median": 54,
+        "min": 54,
+        "max": 54
+      },
+      "charts": {
+        "median": 54,
+        "min": 54,
+        "max": 54
+      },
+      "values": {
+        "median": 400,
+        "min": 400,
+        "max": 400
+      },
+      "peakRssMb": {
+        "median": 285.0625,
+        "min": 281.765625,
+        "max": 289.1875
+      },
+      "loadedRssMb": {
+        "median": 132.296875,
+        "min": 131.9375,
+        "max": 132.4375
+      },
+      "renderRssMb": {
+        "median": 153.078125,
+        "min": 149.46875,
+        "max": 156.796875
+      },
+      "heapAfterGcMb": {
+        "median": 39.62823486328125,
+        "min": 39.60429382324219,
+        "max": 39.636253356933594
+      },
+      "coldStartMs": {
+        "median": 425.019083,
+        "min": 402.890042,
+        "max": 438.501333
+      },
+      "allMs": {
+        "median": 653.148542,
+        "min": 639.975,
+        "max": 665.132167
+      },
+      "validateMs": {
+        "median": 0.327917,
+        "min": 0.313292,
+        "max": 0.343375
+      },
+      "sceneMs": {
+        "median": 4.387083,
+        "min": 3.900834,
+        "max": 4.64475
+      },
+      "rasterMs": {
+        "median": 6.661792,
+        "min": 6.411625,
+        "max": 6.796667
+      },
+      "pngKb": {
+        "median": 32.8974609375,
+        "min": 32.8974609375,
+        "max": 32.8974609375
+      }
+    },
+    "charts-elastic:xy-quarter": {
+      "compositions": {
+        "median": 1,
+        "min": 1,
+        "max": 1
+      },
+      "charts": {
+        "median": 1,
+        "min": 1,
+        "max": 1
+      },
+      "values": {
+        "median": 62500,
+        "min": 62500,
+        "max": 62500
+      },
+      "peakRssMb": {
+        "median": 256.359375,
+        "min": 255.9375,
+        "max": 257.546875
+      },
+      "loadedRssMb": {
+        "median": 131.78125,
+        "min": 131.5625,
+        "max": 132.96875
+      },
+      "renderRssMb": {
+        "median": 124.375,
+        "min": 123.390625,
+        "max": 125.890625
+      },
+      "heapAfterGcMb": {
+        "median": 36.39765930175781,
+        "min": 36.38353729248047,
+        "max": 36.40777587890625
+      },
+      "coldStartMs": {
+        "median": 731.95525,
+        "min": 727.362166,
+        "max": 744.743083
+      },
+      "allMs": {
+        "median": 342.680167,
+        "min": 339.762833,
+        "max": 344.585541
+      },
+      "validateMs": {
+        "median": 26.968583,
+        "min": 26.609042,
+        "max": 28.174584
+      },
+      "sceneMs": {
+        "median": 257.387708,
+        "min": 254.99125,
+        "max": 258.726708
+      },
+      "rasterMs": {
+        "median": 58.04775,
+        "min": 57.5525,
+        "max": 58.823541
+      },
+      "pngKb": {
+        "median": 70.83984375,
+        "min": 70.83984375,
+        "max": 70.83984375
+      }
+    },
+    "charts-elastic:xy-half": {
+      "compositions": {
+        "median": 1,
+        "min": 1,
+        "max": 1
+      },
+      "charts": {
+        "median": 1,
+        "min": 1,
+        "max": 1
+      },
+      "values": {
+        "median": 124999,
+        "min": 124999,
+        "max": 124999
+      },
+      "peakRssMb": {
+        "median": 307.25,
+        "min": 304.171875,
+        "max": 307.875
+      },
+      "loadedRssMb": {
+        "median": 131.78125,
+        "min": 131.53125,
+        "max": 132.34375
+      },
+      "renderRssMb": {
+        "median": 175.46875,
+        "min": 172.640625,
+        "max": 175.609375
+      },
+      "heapAfterGcMb": {
+        "median": 37.82618713378906,
+        "min": 37.816200256347656,
+        "max": 37.82984161376953
+      },
+      "coldStartMs": {
+        "median": 963.956833,
+        "min": 962.554875,
+        "max": 996.425667
+      },
+      "allMs": {
+        "median": 568.819125,
+        "min": 561.243666,
+        "max": 579.096333
+      },
+      "validateMs": {
+        "median": 44.182292,
+        "min": 42.085042,
+        "max": 44.750959
+      },
+      "sceneMs": {
+        "median": 451.394792,
+        "min": 444.643709,
+        "max": 459.983334
+      },
+      "rasterMs": {
+        "median": 74.193333,
+        "min": 73.06075,
+        "max": 74.349708
+      },
+      "pngKb": {
+        "median": 68.732421875,
+        "min": 68.732421875,
+        "max": 68.732421875
+      }
+    },
+    "charts-elastic:budget-draw": {
+      "compositions": {
+        "median": 1,
+        "min": 1,
+        "max": 1
+      },
+      "charts": {
+        "median": 1,
+        "min": 1,
+        "max": 1
+      },
+      "values": {
+        "median": 250000,
+        "min": 250000,
+        "max": 250000
+      },
+      "peakRssMb": {
+        "median": 441.109375,
+        "min": 437.734375,
+        "max": 441.75
+      },
+      "loadedRssMb": {
+        "median": 128.640625,
+        "min": 127.890625,
+        "max": 128.953125
+      },
+      "renderRssMb": {
+        "median": 312.734375,
+        "min": 308.78125,
+        "max": 313.21875
+      },
+      "heapAfterGcMb": {
+        "median": 40.183311462402344,
+        "min": 40.17558288574219,
+        "max": 40.18719482421875
+      },
+      "coldStartMs": {
+        "median": 1328.128458,
+        "min": 1323.598416,
+        "max": 1353.329208
+      },
+      "allMs": {
+        "median": 934.409,
+        "min": 931.222666,
+        "max": 943.129958
+      },
+      "validateMs": {
+        "median": 72.329875,
+        "min": 70.415292,
+        "max": 73.907416
+      },
+      "sceneMs": {
+        "median": 862.4545,
+        "min": 857.268375,
+        "max": 870.581334
+      }
+    },
+    "charts-elastic:budget-xy": {
+      "compositions": {
+        "median": 1,
+        "min": 1,
+        "max": 1
+      },
+      "charts": {
+        "median": 1,
+        "min": 1,
+        "max": 1
+      },
+      "values": {
+        "median": 250000,
+        "min": 250000,
+        "max": 250000
+      },
+      "peakRssMb": {
+        "median": 470.75,
+        "min": 468.3125,
+        "max": 472.21875
+      },
+      "loadedRssMb": {
+        "median": 132.6875,
+        "min": 132.265625,
+        "max": 132.984375
+      },
+      "renderRssMb": {
+        "median": 337.890625,
+        "min": 335.625,
+        "max": 339.234375
+      },
+      "heapAfterGcMb": {
+        "median": 40.669883728027344,
+        "min": 40.66059112548828,
+        "max": 40.69123077392578
+      },
+      "coldStartMs": {
+        "median": 1433.446875,
+        "min": 1413.771958,
+        "max": 1439.455416
+      },
+      "allMs": {
+        "median": 1025.761917,
+        "min": 1020.282208,
+        "max": 1040.530334
+      },
+      "validateMs": {
+        "median": 73.241792,
+        "min": 70.279125,
+        "max": 76.589584
+      },
+      "sceneMs": {
+        "median": 857.321209,
+        "min": 852.876458,
+        "max": 870.907375
+      },
+      "rasterMs": {
+        "median": 94.028041,
+        "min": 93.75575,
+        "max": 96.078958
+      },
+      "pngKb": {
+        "median": 62.3388671875,
+        "min": 62.3388671875,
+        "max": 62.3388671875
+      }
+    },
+    "charts-elastic:budget-grid": {
+      "compositions": {
+        "median": 1,
+        "min": 1,
+        "max": 1
+      },
+      "charts": {
+        "median": 40,
+        "min": 40,
+        "max": 40
+      },
+      "values": {
+        "median": 249999,
+        "min": 249999,
+        "max": 249999
+      },
+      "peakRssMb": {
+        "median": 418.171875,
+        "min": 415.96875,
+        "max": 419.953125
+      },
+      "loadedRssMb": {
+        "median": 132.8125,
+        "min": 132.390625,
+        "max": 133.546875
+      },
+      "renderRssMb": {
+        "median": 285.671875,
+        "min": 282.421875,
+        "max": 287.5625
+      },
+      "heapAfterGcMb": {
+        "median": 42.848114013671875,
+        "min": 42.83917999267578,
+        "max": 42.849830627441406
+      },
+      "coldStartMs": {
+        "median": 1387.458875,
+        "min": 1353.516292,
+        "max": 1406.982541
+      },
+      "allMs": {
+        "median": 991.977667,
+        "min": 947.43125,
+        "max": 999.407667
+      },
+      "validateMs": {
+        "median": 65.2015,
+        "min": 62.183708,
+        "max": 81.2505
+      },
+      "sceneMs": {
+        "median": 644.8855,
+        "min": 617.137083,
+        "max": 657.956208
+      },
+      "rasterMs": {
+        "median": 270.469,
+        "min": 266.824208,
+        "max": 273.045209
+      },
+      "pngKb": {
+        "median": 195.7705078125,
+        "min": 195.7705078125,
+        "max": 195.7705078125
+      }
+    },
+    "charts-elastic:burst-limited": {
+      "compositions": {
+        "median": 16,
+        "min": 16,
+        "max": 16
+      },
+      "charts": {
+        "median": 16,
+        "min": 16,
+        "max": 16
+      },
+      "values": {
+        "median": 400,
+        "min": 400,
+        "max": 400
+      },
+      "peakRssMb": {
+        "median": 323.875,
+        "min": 317.734375,
+        "max": 325.796875
+      },
+      "loadedRssMb": {
+        "median": 132.84375,
+        "min": 132.671875,
+        "max": 133.21875
+      },
+      "renderRssMb": {
+        "median": 191.03125,
+        "min": 185.03125,
+        "max": 192.890625
+      },
+      "heapAfterGcMb": {
+        "median": 38.471717834472656,
+        "min": 38.45133972167969,
+        "max": 38.47538757324219
+      },
+      "coldStartMs": {
+        "median": 488.663,
+        "min": 478.940083,
+        "max": 491.362167
+      },
+      "allMs": {
+        "median": 359.629917,
+        "min": 354.571834,
+        "max": 362.252042
+      },
+      "validateMs": {
+        "median": 0.43225,
+        "min": 0.422416,
+        "max": 0.495291
+      },
+      "sceneMs": {
+        "median": 8.3325,
+        "min": 8.220292,
+        "max": 8.486291
+      },
+      "rasterMs": {
+        "median": 26.0175,
+        "min": 25.339459,
+        "max": 28.592125
+      },
+      "pngKb": {
+        "median": 76.7802734375,
+        "min": 76.7802734375,
+        "max": 76.7802734375
+      }
+    },
+    "charts-elastic:burst-unlimited": {
+      "compositions": {
+        "median": 16,
+        "min": 16,
+        "max": 16
+      },
+      "charts": {
+        "median": 16,
+        "min": 16,
+        "max": 16
+      },
+      "values": {
+        "median": 400,
+        "min": 400,
+        "max": 400
+      },
+      "peakRssMb": {
+        "median": 370.96875,
+        "min": 367.859375,
+        "max": 383.328125
+      },
+      "loadedRssMb": {
+        "median": 132.21875,
+        "min": 132.140625,
+        "max": 133.765625
+      },
+      "renderRssMb": {
+        "median": 237.828125,
+        "min": 235.109375,
+        "max": 251.1875
+      },
+      "heapAfterGcMb": {
+        "median": 38.472190856933594,
+        "min": 38.44562530517578,
+        "max": 38.49596405029297
+      },
+      "coldStartMs": {
+        "median": 656.344292,
+        "min": 635.912583,
+        "max": 682.887458
+      },
+      "allMs": {
+        "median": 301.21725,
+        "min": 298.972209,
+        "max": 318.623625
+      },
+      "validateMs": {
+        "median": 0.434916,
+        "min": 0.414084,
+        "max": 0.474125
+      },
+      "sceneMs": {
+        "median": 8.305042,
+        "min": 7.828,
+        "max": 10.769333
+      },
+      "rasterMs": {
+        "median": 142.321,
+        "min": 139.952458,
+        "max": 153.51525
+      },
+      "pngKb": {
+        "median": 76.7802734375,
+        "min": 76.7802734375,
+        "max": 76.7802734375
+      }
+    },
+    "charts-elastic:one": {
+      "compositions": {
+        "median": 1,
+        "min": 1,
+        "max": 1
+      },
+      "charts": {
+        "median": 1,
+        "min": 1,
+        "max": 1
+      },
+      "values": {
+        "median": 58,
+        "min": 58,
+        "max": 58
+      },
+      "peakRssMb": {
+        "median": 181.96875,
+        "min": 180.3125,
+        "max": 183.015625
+      },
+      "loadedRssMb": {
+        "median": 132.84375,
+        "min": 132.390625,
+        "max": 133.109375
+      },
+      "renderRssMb": {
+        "median": 49.390625,
+        "min": 47.5,
+        "max": 49.90625
+      },
+      "heapAfterGcMb": {
+        "median": 35.19725036621094,
+        "min": 35.19664001464844,
+        "max": 35.214698791503906
+      },
+      "coldStartMs": {
+        "median": 475.079959,
+        "min": 450.071125,
+        "max": 495.205667
+      },
+      "allMs": {
+        "median": 61.242208,
+        "min": 58.808167,
+        "max": 62.996708
+      },
+      "validateMs": {
+        "median": 3.122916,
+        "min": 3.027958,
+        "max": 3.297791
+      },
+      "sceneMs": {
+        "median": 39.327833,
+        "min": 37.992833,
+        "max": 40.711416
+      },
+      "rasterMs": {
+        "median": 18.895708,
+        "min": 17.485417,
+        "max": 19.757375
+      },
+      "pngKb": {
+        "median": 27.4140625,
+        "min": 27.4140625,
+        "max": 27.4140625
+      }
+    }
+  }
+}

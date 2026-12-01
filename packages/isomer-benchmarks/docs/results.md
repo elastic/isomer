@@ -152,3 +152,41 @@ The largest other packages in each entry's Node bundle, in KB:
 | `@elastic/isomer-charts-elastic`            | `@elastic/distillate` 31, `@elastic/isomer-primitives-charts` 6, `stylis` 3          |
 | `@elastic/isomer-charts-elastic/engine`     | `@elastic/distillate` 31, `@elastic/isomer-primitives-charts` 6, `stylis` 3          |
 | `@elastic/isomer-charts-elastic/node`       | `@elastic/distillate` 31, `@elastic/isomer-primitives-charts` 6, `stylis` 3          |
+
+## Drawing charts
+
+What drawing charts costs a fresh Node process, as a render service draws them: validate, resolve each chart's Scene, draw it with an engine, and rasterize it with takumi to PNG, with Inter Latin registered once. Rows come from each charts pack's config, drawn with no engine, and each engine's config; an engine row fails unless the engine draws every chart. A `resolve` row calls `resolveChart` once per chart. Every other row renders the `snapshot` surface, which validates again and may resolve a chart more than once, so its `Resolve, or snapshot` column is the whole surface: compare an engine row with the no-engine row over the same charts for what the engine adds. `Loaded RSS` is after loading and registering fonts, before the request's data is built; `Render RSS` is the peak above it. A row renders compositions, and a grid composition holds many charts, so times are per composition: each is a median, and `All compositions` runs from the first render's start to the last one's end. Under a burst, `PNG` includes the wait for one of the libuv thread pool's threads. Each render starts in a new task, as a request does.
+
+Median of 5 runs per scenario. Node v22.22.0, darwin arm64, Apple M4 Pro (14 cores), 48 GB, NODE_ENV production, commit `1bd63269`.
+
+| Scenario                         | Compositions | Charts | Input values, largest | Peak RSS (MB) | Loaded RSS (MB) | Render RSS (MB) | Heap after (MB) | First composition (ms) | All compositions (ms) | Validate (ms) | Resolve, or snapshot (ms) | PNG (ms) | PNG (KB) |
+| -------------------------------- | -----------: | -----: | --------------------: | ------------: | --------------: | --------------: | --------------: | ---------------------: | --------------------: | ------------: | ------------------------: | -------: | -------: |
+| `charts:resolve`                 |           54 |     54 |                   400 |            94 |              81 |              14 |            17.7 |                    158 |                    37 |           0.2 |                       0.1 |          |          |
+| `charts:resolve-budget`          |            1 |      1 |                250000 |           255 |              80 |             174 |            22.9 |                    576 |                   421 |          81.0 |                     342.5 |          |          |
+| `charts:baseline`                |           54 |     54 |                   400 |           116 |              87 |              30 |            18.9 |                    180 |                    95 |           0.2 |                       0.6 |      0.5 |        5 |
+| `charts:budget`                  |            1 |      1 |                250000 |           406 |              88 |             317 |            23.6 |                    991 |                   820 |          80.3 |                     735.9 |      2.7 |        6 |
+| `charts-elastic:draw`            |           54 |     54 |                   400 |           185 |             128 |              57 |            38.9 |                    421 |                   318 |           0.3 |                       4.1 |          |          |
+| `charts-elastic:engine`          |           54 |     54 |                   400 |           285 |             132 |             153 |            39.6 |                    425 |                   653 |           0.3 |                       4.4 |      6.7 |       33 |
+| `charts-elastic:xy-quarter`      |            1 |      1 |                 62500 |           256 |             132 |             124 |            36.4 |                    732 |                   343 |          27.0 |                     257.4 |     58.0 |       71 |
+| `charts-elastic:xy-half`         |            1 |      1 |                124999 |           307 |             132 |             175 |            37.8 |                    964 |                   569 |          44.2 |                     451.4 |     74.2 |       69 |
+| `charts-elastic:budget-draw`     |            1 |      1 |                250000 |           441 |             129 |             313 |            40.2 |                   1328 |                   934 |          72.3 |                     862.5 |          |          |
+| `charts-elastic:budget-xy`       |            1 |      1 |                250000 |           471 |             133 |             338 |            40.7 |                   1433 |                  1026 |          73.2 |                     857.3 |     94.0 |       62 |
+| `charts-elastic:budget-grid`     |            1 |     40 |                249999 |           418 |             133 |             286 |            42.8 |                   1387 |                   992 |          65.2 |                     644.9 |    270.5 |      196 |
+| `charts-elastic:burst-limited`   |           16 |     16 |                   400 |           324 |             133 |             191 |            38.5 |                    489 |                   360 |           0.4 |                       8.3 |     26.0 |       77 |
+| `charts-elastic:burst-unlimited` |           16 |     16 |                   400 |           371 |             132 |             238 |            38.5 |                    656 |                   301 |           0.4 |                       8.3 |    142.3 |       77 |
+| `charts-elastic:one`             |            1 |      1 |                    58 |           182 |             133 |              49 |            35.2 |                    475 |                    61 |           3.1 |                      39.3 |     18.9 |       27 |
+
+- `charts:resolve`: every metric and xy example, light and dark: validate and resolve each Scene
+- `charts:resolve-budget`: one xy line at the pack's whole input budget: validate and resolve its Scene
+- `charts:baseline`: every metric and xy example, light and dark, to PNG at 1× with no engine: the summary fallback
+- `charts:budget`: one xy line at the pack's whole input budget, to PNG at 2× with no engine
+- `charts-elastic:draw`: every metric and xy example, light and dark: validate, resolve and draw to snapshot markup
+- `charts-elastic:engine`: every metric and xy example, light and dark, to PNG at 1×
+- `charts-elastic:xy-quarter`: one xy line at a quarter of the pack's input budget, to PNG at 2×
+- `charts-elastic:xy-half`: one xy line at half the pack's input budget, to PNG at 2×
+- `charts-elastic:budget-draw`: one xy line at the pack's whole input budget: validate, resolve and draw to snapshot markup
+- `charts-elastic:budget-xy`: one xy line at the pack's whole input budget, to PNG at 2×
+- `charts-elastic:budget-grid`: 40 xy panels in a grid sharing the whole input budget, to PNG at 2×
+- `charts-elastic:burst-limited`: 16 xy PNGs at 2× requested at once, through a limiter of 2
+- `charts-elastic:burst-unlimited`: 16 xy PNGs at 2× requested at once, no limiter
+- `charts-elastic:one`: one cold xy PNG at 2×, the one-off case
