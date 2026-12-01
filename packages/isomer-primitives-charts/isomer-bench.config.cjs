@@ -14,4 +14,12 @@ module.exports = {
     '@elastic/isomer-primitives-charts/scene',
     '@elastic/isomer-primitives-charts/resolve',
   ],
+  charts: {},
+  // About twice what the CI memory job measures on Linux, to catch a doubling.
+  bounds: {
+    charts: {
+      'charts:baseline': { peakRssMb: 280 },
+      'charts:budget': { peakRssMb: 900, renderRssMb: 800 },
+    },
+  },
 };
