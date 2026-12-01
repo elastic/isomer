@@ -44,9 +44,8 @@ const PUBLISH_HOOKS = [
   'postpublish',
 ];
 
-// A link into a sibling package's docs, the same shape
-// `scripts/assemble_package_docs.js` rewrites for the docs site. GitHub and
-// the docs site resolve it; a tarball installed on its own cannot, because
+// A link into a sibling package's docs. GitHub and the docs site, which builds
+// every package's docs in place, resolve it; a tarball installed on its own cannot, because
 // sibling docs are not in it. Exempt rather than a broken link.
 const CROSS_PACKAGE_DOC_LINK = /^\.\.\/\.\.\/isomer-[^/]+\/docs\//;
 

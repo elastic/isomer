@@ -86,10 +86,9 @@ This repository's packs keep their configs beside their `isomer-studio.config.ts
 ```sh
 pnpm --filter @elastic/isomer-benchmarks bench load --write packages/isomer-benchmarks/baselines/load.json
 pnpm --filter @elastic/isomer-benchmarks bench report
-pnpm docs:assemble
 ```
 
-Commit the baseline, `docs/results.md`, and the assembled copy under the root `docs/`. `report --check` fails when the page no longer matches the baselines, and `pnpm docs:check` when the assembled copy is stale; `pnpm check:benchmarks` runs the first in `pnpm verify` and in CI. Before you commit a refreshed baseline, explain in the pull request any measure that moved by more than run-to-run noise, and say which environment the numbers came from.
+Commit the baseline and `docs/results.md`. `report --check` fails when the page no longer matches the baselines; `pnpm check:benchmarks` runs it in `pnpm verify` and in CI. Before you commit a refreshed baseline, explain in the pull request any measure that moved by more than run-to-run noise, and say which environment the numbers came from.
 
 ## Bounds
 

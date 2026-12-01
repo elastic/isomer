@@ -9,9 +9,9 @@
 # so do not rename it.
 #
 # This inlines elastic/docs-actions/.github/workflows/codex-preview.yml@v1
-# rather than calling it, so assemble_package_docs.js can run before the
-# build: the reusable workflow checks out and builds in one step with no
-# hook for a pack-docs assembly pass.
+# rather than calling it, because the reusable workflow only builds when
+# docs/** changes, and the docset at the repository root also builds the
+# pages in packages/*/docs.
 name: elastic-internal-docs
 
 on:
@@ -44,6 +44,8 @@ jobs:
         uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
         with:
           files: |
+            docset.yml
+            redirects.yml
             docs/**
             packages/*/docs/**
           files_ignore: |
@@ -64,9 +66,6 @@ jobs:
         uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Assemble package docs
-        if: needs.check.outputs.any_modified == 'true'
-        run: node scripts/assemble_package_docs.js
       - uses: elastic/docs-actions/codex/build@v1
         if: needs.check.outputs.any_modified == 'true'
         id: codex-build

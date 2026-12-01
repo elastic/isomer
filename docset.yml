@@ -1,0 +1,28 @@
+# Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V. under one
+# or more contributor license agreements. Licensed under the Elastic License
+# 2.0; you may not use this file except in compliance with the Elastic License
+# 2.0.
+
+project: 'Isomer'
+# Package pages are built where they are authored, in packages/*/docs.
+toc:
+  - file: docs/index.md
+  - toc: packages/isomer-runtime/docs
+  - toc: packages/isomer-sdk/docs
+  - toc: packages/isomer-primitives-slides/docs
+  - toc: packages/isomer-primitives-charts/docs
+  - toc: packages/isomer-charts-elastic/docs
+  - toc: packages/isomer-image-takumi/docs
+  - toc: packages/isomer-studio/docs
+  - toc: packages/isomer-evals/docs
+  - toc: packages/isomer-benchmarks/docs
+  - toc: packages/isomer-agent-tools/docs
+  - toc: docs/reference
+exclude:
+  - 'node_modules/**'
+  - '**/node_modules/**'
+  - '*.md'
+  - 'packages/*/*.md'
+  - 'packages/*/src/**'
+  - 'packages/*/lib/**'
+  - 'scripts/**'

@@ -30,13 +30,13 @@ Useful individual scripts:
 - `pnpm check:studio-consumer` — installs the packed Studio with npm outside the workspace, then runs `check`, `build`, and the browser test against a consumer's own config
 - `pnpm build` — every package's ESM, CommonJS and declaration builds (see below)
 - `pnpm licenses:report` — regenerate `THIRD_PARTY_LICENSES.md` and `NOTICE.txt` for the workspace, and each published package's own, scoped to what a consumer installs with it for the workspace, and for each published package scoped to what a consumer installs with it
-- `pnpm docs:dev` — copy package docs into the assembler and serve with live reload (`docs-builder serve`, <http://localhost:3000>). Requires the [docs-builder](https://github.com/elastic/docs-builder) binary (`curl -sL https://ela.st/docs-builder-install | sh`)
+- `pnpm docs:dev` — serve the docs site, built from the root `docset.yml`, with live reload (`docs-builder serve`, <http://localhost:3000>). Requires the [docs-builder](https://github.com/elastic/docs-builder) binary (`curl -sL https://ela.st/docs-builder-install | sh`)
 
 ### Prose-only changes
 
 Documentation and instruction prose alone do not require the full local gate, including before a PR. Run `pnpm lint:md` and `git diff --check`, and check changed local links and section anchors. The Markdown configuration excludes `.github/**` and `.okf/**`; validate changed instructions there explicitly.
 
-Run `pnpm review-instructions --check` when implementation instructions change. For `.libra/` edits, first regenerate with `pnpm review-instructions`. For package docs, run `pnpm docs:assemble`, include the assembled copies, then run `pnpm docs:check`. That check currently rewrites assembled docs before detecting drift: preserve existing `docs/` edits before invoking it. Follow the [OKF workflow](#agent-knowledge-bundle-okf) when changing that bundle.
+Run `pnpm review-instructions --check` when implementation instructions change. For `.libra/` edits, first regenerate with `pnpm review-instructions`. Package docs build where they are authored; when you move, rename, or remove a page, add its old path to `redirects.yml` so published links keep working. Follow the [OKF workflow](#agent-knowledge-bundle-okf) when changing that bundle.
 
 Executable examples, config, generators, and build behavior are not prose-only. Report commands/results and omitted checks; CI still runs the full gate.
 

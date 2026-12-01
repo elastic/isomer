@@ -13,7 +13,7 @@ Read the [root instructions](../AGENTS.md) first.
 
 Keep consumer fixtures isolated from workspace aliases, extra peers, `NODE_PATH`, and unpublished source files. Reuse shared discovery helpers rather than maintaining another package list.
 
-Make new check modes read-only and generation deterministic. Existing `docs:check` rewrites assembled docs before checking drift; preserve existing edits before running it. Isolate peer-target manifest/lockfile mutation, preserve user edits during restoration, and limit cleanup to owned resources.
+Make new check modes read-only and generation deterministic. Isolate peer-target manifest/lockfile mutation, preserve user edits during restoration, and limit cleanup to owned resources.
 
 For workflow/action changes, trace the trigger, code checkout, token permissions, artifacts, and outputs across trust boundaries. Do not execute untrusted data as code, infer trusted provenance from syntax, or convert an API/authentication failure into absence or success. Preserve failure reporting and independently retryable resource cleanup.
 

@@ -382,7 +382,7 @@ const report = async (args) => {
   if (args.includes('--check')) {
     if (readFileSync(RESULTS_PAGE, 'utf8') !== page) {
       process.stderr.write(
-        'docs/results.md differs from baselines/; run `pnpm --filter @elastic/isomer-benchmarks bench report`, then `pnpm docs:assemble`.\n'
+        'docs/results.md differs from baselines/; run `pnpm --filter @elastic/isomer-benchmarks bench report`.\n'
       );
       process.exitCode = 1;
     }

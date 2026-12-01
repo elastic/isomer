@@ -182,7 +182,5 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v5
-      - name: Check assembled package docs are committed
-        run: node scripts/assemble_package_docs.js --check
       - name: Build documentation
         uses: elastic/docs-builder@main
