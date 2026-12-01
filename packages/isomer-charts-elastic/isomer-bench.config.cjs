@@ -14,4 +14,14 @@ module.exports = {
     '@elastic/isomer-charts-elastic/node',
   ],
   nodeOnly: ['@elastic/isomer-charts-elastic/node'],
+  charts: { engine: './bench/engine.cjs' },
+  // About twice what the CI memory job measures on Linux, to catch a doubling.
+  bounds: {
+    charts: {
+      'charts-elastic:engine': { peakRssMb: 480 },
+      'charts-elastic:one': { peakRssMb: 320 },
+      'charts-elastic:budget-xy': { peakRssMb: 950, renderRssMb: 670 },
+      'charts-elastic:burst-unlimited': { peakRssMb: 560 },
+    },
+  },
 };
