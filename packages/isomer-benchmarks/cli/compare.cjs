@@ -1,0 +1,606 @@
+/*
+ * Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V. under one
+ * or more contributor license agreements. Licensed under the Elastic License
+ * 2.0; you may not use this file except in compliance with the Elastic License
+ * 2.0.
+ */
+
+// `bench compare`: runs suites against the installed build of one package and
+// another build of it, swapping them in place between runs and alternating
+// which goes first, then reports each side's medians and the change. With a
+// chart engine among the configs, it also checks that the engine draws every
+// charts-pack example the same with either build.
+
+const { execFileSync, spawn } = require('node:child_process');
+const {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} = require('node:fs');
+const { constants, tmpdir } = require('node:os');
+const { basename, dirname, join, relative, sep } = require('node:path');
+
+const ASIDE = '.isomer-bench-installed';
+const SWAPPED = '.isomer-bench-swapped';
+/** Suites whose resolution happens in esbuild, which `alias.cjs` can't reach. */
+const BUNDLED = new Set(['size']);
+
+/** The directory of package `name` as Node resolves it from `from`, or `null`. */
+const packageDir = (from, name) => {
+  for (let dir = from; ; dir = dirname(dir)) {
+    const candidate = join(dir, 'node_modules', name);
+    if (existsSync(join(candidate, 'package.json'))) {
+      return realpathSync(candidate);
+    }
+    if (dirname(dir) === dir) {
+      return null;
+    }
+  }
+};
+
+const manifest = (dir) =>
+  JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+
+/** A specifier's package name: `@scope/name/sub` is `@scope/name`. */
+const packageName = (specifier) =>
+  specifier
+    .split('/')
+    .slice(0, specifier.startsWith('@') ? 2 : 1)
+    .join('/');
+
+/**
+ * Every installed copy of `name` reachable from each root's dependencies,
+ * transitively, so a copy only another package resolves is found too.
+ */
+const installedCopies = (roots, name) => {
+  const found = new Set();
+  const seen = new Set();
+  const queue = [];
+  const visit = (dir) => {
+    if (dir === null || seen.has(dir)) {
+      return;
+    }
+    seen.add(dir);
+    let own;
+    try {
+      own = manifest(dir);
+    } catch {
+      return;
+    }
+    if (own.name === name) {
+      found.add(dir);
+    } else {
+      queue.push({ dir, own });
+    }
+  };
+  for (const { dir, names } of roots) {
+    for (const each of [name, ...names]) {
+      visit(packageDir(dir, each));
+    }
+  }
+  while (queue.length > 0) {
+    const {
+      dir,
+      own: {
+        dependencies = {},
+        optionalDependencies = {},
+        peerDependencies = {},
+      },
+    } = queue.shift();
+    for (const each of Object.keys({
+      ...dependencies,
+      ...optionalDependencies,
+      ...peerDependencies,
+    })) {
+      visit(packageDir(dir, each));
+    }
+  }
+  return [...found];
+};
+
+/** A root's own dependencies, dev ones included, when it has a manifest. */
+const ownDependencies = (dir) => {
+  if (!existsSync(join(dir, 'package.json'))) {
+    return [];
+  }
+  const { dependencies = {}, devDependencies = {} } = manifest(dir);
+  return Object.keys({ ...dependencies, ...devDependencies });
+};
+
+/** The other build as a directory, given or extracted from an npm tarball, and how to remove an extraction. */
+const otherBuild = (path) => {
+  if (statSync(path).isDirectory()) {
+    return { dir: path, cleanup: () => {} };
+  }
+  const into = mkdtempSync(join(tmpdir(), 'isomer-bench-swap-'));
+  const cleanup = () => rmSync(into, { recursive: true, force: true });
+  try {
+    execFileSync('tar', ['-xzf', path, '-C', into]);
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
+  return { dir: join(into, 'package'), cleanup };
+};
+
+/** How to put back a copy a compare that didn't finish left swapped, or `undefined`. */
+const leftover = (dir) => {
+  const aside = existsSync(`${dir}${ASIDE}`);
+  const swapped = existsSync(`${dir}${SWAPPED}`);
+  if (!aside && !swapped) {
+    return undefined;
+  }
+  const steps = [
+    ...(aside && existsSync(dir)
+      ? [`remove ${dir}, which holds the other build`]
+      : []),
+    ...(aside ? [`move ${dir}${ASIDE} back to ${dir}`] : []),
+    ...(swapped ? [`remove ${dir}${SWAPPED}`] : []),
+  ];
+  return `${dir} is left over from a compare that didn't finish: ${steps.join(', then ')}.`;
+};
+
+/**
+ * Stages the other build beside each installed copy, without the source's
+ * `node_modules`; a copy with its own `node_modules` keeps them, linked into
+ * the staged build. Swapping renames, so the installed copy is never deleted:
+ * it waits beside its place until `restore`.
+ */
+const swapper = (installed, other) => {
+  const problems = installed.map(leftover).filter(Boolean);
+  if (problems.length > 0) {
+    throw new Error(problems.join('\n'));
+  }
+  try {
+    for (const dir of installed) {
+      const staged = `${dir}${SWAPPED}`;
+      cpSync(other, staged, {
+        recursive: true,
+        dereference: true,
+        filter: (from) =>
+          !relative(other, from).split(sep).includes('node_modules'),
+      });
+      if (existsSync(join(dir, 'node_modules'))) {
+        // Resolves only while the installed copy is aside, which is when this build is in place.
+        symlinkSync(
+          join('..', `${basename(dir)}${ASIDE}`, 'node_modules'),
+          join(staged, 'node_modules'),
+          'dir'
+        );
+      }
+    }
+  } catch (error) {
+    // The preflight above means every staged copy is this run's.
+    for (const dir of installed) {
+      rmSync(`${dir}${SWAPPED}`, { recursive: true, force: true });
+    }
+    throw error;
+  }
+  let side = 'a';
+  const use = (wanted) => {
+    if (wanted === side) {
+      return;
+    }
+    for (const dir of installed) {
+      if (wanted === 'b') {
+        renameSync(dir, `${dir}${ASIDE}`);
+        renameSync(`${dir}${SWAPPED}`, dir);
+      } else {
+        renameSync(dir, `${dir}${SWAPPED}`);
+        renameSync(`${dir}${ASIDE}`, dir);
+      }
+    }
+    side = wanted;
+  };
+  // From what is on disk, so a swap that failed part way is undone too.
+  const restore = () => {
+    const failed = [];
+    for (const dir of installed) {
+      try {
+        if (existsSync(`${dir}${ASIDE}`)) {
+          rmSync(dir, { recursive: true, force: true });
+          renameSync(`${dir}${ASIDE}`, dir);
+        }
+        rmSync(`${dir}${SWAPPED}`, { recursive: true, force: true });
+      } catch (error) {
+        failed.push(`${error.message}. ${leftover(dir) ?? ''}`.trim());
+      }
+    }
+    side = 'a';
+    if (failed.length > 0) {
+      throw new Error(
+        `compare couldn't put the installed build back:\n${failed.join('\n')}`
+      );
+    }
+  };
+  return { use, restore };
+};
+
+const compare = async (args, deps) => {
+  const {
+    DEFAULT_CONFIGS,
+    PACKAGE,
+    RECORD_FD,
+    REPO,
+    fromStart,
+    helpers,
+    loadConfigs,
+    option,
+    options,
+    pick,
+    revision,
+    runsOption,
+    suiteOf,
+  } = deps;
+  const {
+    compareSummaries,
+    comparisonToMarkdown,
+    describeEnvironment,
+    describeEnvironmentLine,
+    parityProblems,
+    parsePair,
+    summarize,
+  } = helpers();
+
+  const suiteNames = (args[0] ?? '').split(',').filter(Boolean);
+  if (suiteNames.length === 0 || args[0].startsWith('--')) {
+    throw new Error('compare: name the suites to run, such as load,charts');
+  }
+  const suites = suiteNames.map((name) => [name, suiteOf(name)]);
+  if (args.includes('--check')) {
+    throw new Error('compare takes no --check: it reports, it gates nothing');
+  }
+  const swaps = options(args, '--swap');
+  if (swaps.length !== 1) {
+    throw new Error('compare: give one --swap <package>=<directory or .tgz>');
+  }
+  const { name, value: path } = parsePair(swaps[0], '--swap');
+  const aliases = Object.fromEntries(
+    options(args, '--alias').map((raw) => {
+      const pair = parsePair(raw, '--alias');
+      return [pair.name, pair.value];
+    })
+  );
+  const runs = runsOption(args, 5);
+  const passed = options(args, '--config');
+  const configs = loadConfigs(
+    passed.length > 0 ? passed : DEFAULT_CONFIGS.map((each) => join(REPO, each))
+  );
+  const names = option(args, '--scenarios', undefined)?.split(',');
+
+  const other = otherBuild(fromStart(path));
+  try {
+    const found = manifest(other.dir).name;
+    if (found !== name) {
+      throw new Error(`--swap ${name}=${path}: that build is ${found}`);
+    }
+    const aliased = Object.keys(aliases).length > 0;
+    for (const [suiteName] of suites) {
+      if (aliased && BUNDLED.has(suiteName)) {
+        throw new Error(
+          `compare: --alias reaches what Node resolves, not ${suiteName}'s esbuild bundles`
+        );
+      }
+    }
+    const sourced = configs.find(({ build }) => build === 'source');
+    if (aliased && suiteNames.includes('load') && sourced !== undefined) {
+      throw new Error(
+        `compare: --alias reaches what Node resolves, not ${sourced.name}'s source bundle, which esbuild resolves`
+      );
+    }
+
+    process.env.NODE_ENV = 'production';
+    const plans = [];
+    for (const [suiteName, suite] of suites) {
+      if (!suite.usesConfigs && passed.length > 0) {
+        throw new Error(
+          `${suiteName} measures its own pack; it takes no --config`
+        );
+      }
+      const planned = await suite.scenarios(suite.usesConfigs ? configs : []);
+      plans.push({
+        suiteName,
+        suite,
+        picked: pick(
+          suiteName,
+          planned,
+          names?.filter((each) => planned.some((row) => row.name === each))
+        ),
+        runs: suite.deterministic ? 1 : runs,
+      });
+    }
+    if (names !== undefined) {
+      const known = new Set(
+        plans.flatMap(({ picked }) => picked.map((each) => each.name))
+      );
+      const unknown = names.filter((each) => !known.has(each));
+      if (unknown.length > 0) {
+        throw new Error(
+          `compare: no suite named has scenario ${unknown.join(', ')}`
+        );
+      }
+    }
+
+    const installed = installedCopies(
+      [
+        { dir: PACKAGE, names: ownDependencies(PACKAGE) },
+        ...configs.map(({ dir, entries }) => ({
+          dir,
+          names: [...entries.map(packageName), ...ownDependencies(dir)],
+        })),
+      ],
+      name
+    );
+    if (installed.length === 0) {
+      throw new Error(`--swap ${name}: not installed for any config`);
+    }
+    const versions = installed.map((dir) => manifest(dir).version);
+    if (new Set(versions).size > 1) {
+      throw new Error(
+        `--swap ${name}: the suites load different versions of it, so one side would mix them; compare one config at a time:\n${installed
+          .map((dir, at) => `${versions[at]} at ${dir}`)
+          .join('\n')}`
+      );
+    }
+    const [versionA] = versions;
+    const versionB = manifest(other.dir).version;
+
+    const engines = configs.filter(
+      ({ charts }) => charts?.engine !== undefined
+    );
+    const aliasing = aliased
+      ? {
+          flags: ['--require', join(__dirname, 'alias.cjs')],
+          env: { ISOMER_BENCH_ALIAS: JSON.stringify(aliases) },
+        }
+      : {};
+    const labels = { a: 'Installed', b: 'Swapped' };
+
+    let running;
+    let stopped;
+    /** A fresh Node process, its record read from `RECORD_FD`; a signal to this one stops it. */
+    const spawnOn = (side, what, argv, flags = []) =>
+      new Promise((resolvePromise, reject) => {
+        if (stopped !== undefined) {
+          reject(new Error(`compare: stopped by ${stopped}`));
+          return;
+        }
+        const { flags: aliasFlags = [], env } = side === 'b' ? aliasing : {};
+        const child = spawn(
+          process.execPath,
+          [...flags, ...aliasFlags, ...argv],
+          {
+            cwd: PACKAGE,
+            env: { ...process.env, ...env },
+            stdio: ['ignore', 'ignore', 'pipe', 'pipe'],
+          }
+        );
+        running = child;
+        const stderr = [];
+        const record = [];
+        child.stdio[2].on('data', (chunk) => stderr.push(chunk));
+        child.stdio[RECORD_FD].on('data', (chunk) => record.push(chunk));
+        child.on('error', reject);
+        child.on('close', (code, signal) => {
+          running = undefined;
+          if (code === 0) {
+            resolvePromise(JSON.parse(Buffer.concat(record).toString('utf8')));
+            return;
+          }
+          reject(
+            new Error(
+              `${what} failed on side ${side} (${labels[side]}):\n${
+                Buffer.concat(stderr).toString('utf8') ||
+                `exited with ${signal ?? code}`
+              }`
+            )
+          );
+        });
+      });
+    const run = (side, suiteName, { name: scenario, spec }) =>
+      spawnOn(
+        side,
+        `${suiteName} ${scenario}`,
+        [
+          join(__dirname, 'run.cjs'),
+          '--child',
+          suiteName,
+          scenario,
+          JSON.stringify(spec),
+        ],
+        deps.NODE_FLAGS
+      );
+    // In a fresh process per side, so neither side's preparation reads the other's build.
+    const prepare = async (side, { suiteName, suite, picked }) =>
+      suite.prepare === undefined
+        ? picked
+        : spawnOn(side, `preparing ${suiteName}`, [
+            join(__dirname, 'prepare.cjs'),
+            suiteName,
+            JSON.stringify(picked),
+          ]);
+
+    const before = revision();
+    const records = { a: {}, b: {} };
+    const drawn = { a: {}, b: {} };
+    const swap = swapper(installed, other.dir);
+    other.cleanup();
+    const stop = (signal) => {
+      stopped = signal;
+      running?.kill(signal);
+    };
+    process.on('SIGINT', stop);
+    process.on('SIGTERM', stop);
+    try {
+      const rounds = Math.max(...plans.map((plan) => plan.runs));
+      for (let round = 0; round < rounds; round += 1) {
+        // Alternate which side goes first, so drift over the run falls on both.
+        for (const side of round % 2 === 0 ? ['a', 'b'] : ['b', 'a']) {
+          swap.use(side);
+          for (const plan of plans) {
+            if (round >= plan.runs) {
+              continue;
+            }
+            for (const scenario of await prepare(side, plan)) {
+              (records[side][plan.suiteName] ??= []).push(
+                await run(side, plan.suiteName, scenario)
+              );
+            }
+          }
+        }
+      }
+      for (const side of ['a', 'b']) {
+        swap.use(side);
+        for (const config of engines) {
+          const { drawn: each } = await run(side, 'parity', {
+            name: `${config.name}:parity`,
+            spec: {
+              base: config.dir,
+              engine: join(config.dir, config.charts.engine),
+            },
+          });
+          for (const [example, hashes] of Object.entries(each)) {
+            drawn[side][`${config.name}:${example}`] = hashes;
+          }
+        }
+      }
+    } finally {
+      swap.restore();
+      process.off('SIGINT', stop);
+      process.off('SIGTERM', stop);
+      if (stopped !== undefined) {
+        process.stderr.write(
+          `compare: stopped by ${stopped}; the installed build is back.\n`
+        );
+        process.exit(128 + constants.signals[stopped]);
+      }
+    }
+    const after = revision();
+
+    const aliasText = Object.entries(aliases)
+      .map(([from, to]) => `\`${from}\` as \`${to}\``)
+      .join(', ');
+    const environment = describeEnvironment({
+      commit: before.commit,
+      ...(before.uncommitted === undefined
+        ? {}
+        : {
+            uncommitted:
+              before.uncommitted ||
+              after.uncommitted === true ||
+              before.commit !== after.commit,
+          }),
+      packages: { [name]: versionA },
+      nodeFlags: deps.NODE_FLAGS,
+    });
+    const sections = plans.map(
+      ({ suiteName, suite, picked: scenarios, runs: own }) => {
+        const summaries = {
+          a: summarize(records.a[suiteName] ?? [], scenarios, suite.measures),
+          b: summarize(records.b[suiteName] ?? [], scenarios, suite.measures),
+        };
+        return {
+          suite: suiteName,
+          title: suite.title,
+          runsPerScenario: own,
+          scenarios: scenarios.map(({ name: each, about }) => ({
+            name: each,
+            about,
+          })),
+          measures: suite.measures,
+          summaries,
+          comparison: compareSummaries(
+            summaries.a,
+            summaries.b,
+            scenarios,
+            suite.measures
+          ),
+        };
+      }
+    );
+    const problems = parityProblems(drawn.a, drawn.b, labels);
+    const result = {
+      schemaVersion: 1,
+      compare: {
+        package: name,
+        installed: { version: versionA, dirs: installed },
+        swapped: { version: versionB, from: fromStart(path), aliases },
+      },
+      environment,
+      suites: sections.map((section) => ({
+        ...section,
+        runs: {
+          a: records.a[section.suite] ?? [],
+          b: records.b[section.suite] ?? [],
+        },
+      })),
+      parity: {
+        examples: Object.keys(drawn.a).length,
+        problems,
+      },
+    };
+
+    const write = option(args, '--write', undefined);
+    if (write !== undefined) {
+      writeFileSync(fromStart(write), `${JSON.stringify(result, null, 2)}\n`);
+    }
+    if (args.includes('--json')) {
+      process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    } else {
+      process.stdout.write(
+        [
+          `# ${name}: installed against swapped`,
+          '',
+          `Installed: ${name} ${versionA}. Swapped: ${basename(path)} (${name} ${versionB})${
+            aliasText === '' ? '' : `, resolving ${aliasText}`
+          }. Runs alternate between the two, each side first in turn. ${describeEnvironmentLine(environment)}.`,
+          '',
+          ...sections.flatMap(
+            ({ title, runsPerScenario, scenarios, measures, comparison }) => [
+              `## ${title}`,
+              '',
+              `Median of ${runsPerScenario} run${runsPerScenario === 1 ? '' : 's'} per scenario and side.`,
+              '',
+              comparisonToMarkdown({
+                measures,
+                scenarios,
+                comparison,
+                labels,
+              }),
+              '',
+            ]
+          ),
+          '## Drawing parity',
+          '',
+          engines.length === 0
+            ? 'No config names a chart engine, so nothing was drawn.'
+            : problems.length === 0
+              ? `All ${Object.keys(drawn.a).length} examples drew the same markup and PNG with either build.`
+              : [
+                  `${problems.length} of ${Object.keys({ ...drawn.a, ...drawn.b }).length} examples differ:`,
+                  '',
+                  ...problems.map((problem) => `- ${problem}`),
+                ].join('\n'),
+          '',
+        ].join('\n')
+      );
+    }
+    if (problems.length > 0) {
+      process.stderr.write(
+        `${problems.length} examples drew differently with ${basename(path)}.\n`
+      );
+      process.exitCode = 1;
+    }
+  } finally {
+    other.cleanup();
+  }
+};
+
+module.exports = { compare, swapper };
