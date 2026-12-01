@@ -50,7 +50,7 @@ Kibana's build deletes files and directories from `node_modules` by name, in any
 
 ## Adding a package
 
-Create `packages/<name>` with a `package.json` that declares the `build`, `build:*` and `typecheck` scripts, plus `tsconfig.json`, `tsconfig.esm.json`, `tsconfig.types.json`, and `babel.config.js` modeled on a sibling. Then, by hand: add a `toc: packages/<name>/docs` entry to the root `docset.yml`, a `workspace:*` devDependency to the root `package.json`, and a paragraph to `AGENTS.md`. Everything else (typecheck, tests and their source aliases, docs assembly, the license report, and the `check:*` scripts) derives from `packages/*`.
+Create `packages/<name>` with a `package.json` that declares the `build`, `build:*` and `typecheck` scripts, plus `tsconfig.json`, `tsconfig.esm.json`, `tsconfig.types.json`, and `babel.config.js` modeled on a sibling. Then, by hand: add a `toc: packages/<name>/docs` entry to the root `docset.yml`, a `workspace:*` devDependency to the root `package.json`, and a paragraph to `AGENTS.md`. Everything else (typecheck, tests and their source aliases, the license report, and the `check:*` scripts) derives from `packages/*`.
 
 ## Releasing
 
