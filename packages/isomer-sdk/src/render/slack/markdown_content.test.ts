@@ -873,8 +873,14 @@ describe('gfmToSlackBlocks', () => {
     ]);
   });
 
-  it('shows a dash in an empty plain table cell', () => {
-    expect(gfmToSlackBlocks('|  | b |\n|---|---|\n| x | |')).toMatchObject([
+  it.each([
+    [
+      'builder',
+      () => markdownContentToSlackBlocks(md.table(['', 'b'], [['x', '']])),
+    ],
+    ['GFM', () => gfmToSlackBlocks('|  | b |\n|---|---|\n| x | |')],
+  ])('shows a dash in an empty plain table cell from %s', (_source, render) => {
+    expect(render()).toMatchObject([
       {
         type: 'table',
         rows: [
