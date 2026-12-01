@@ -219,11 +219,11 @@ describe('slideTable', () => {
                   "type": "rich_text",
                 },
                 {
-                  "text": "",
+                  "text": "—",
                   "type": "raw_text",
                 },
                 {
-                  "text": "",
+                  "text": "—",
                   "type": "raw_text",
                 },
               ],
@@ -300,11 +300,11 @@ describe('slideTable', () => {
                   "type": "rich_text",
                 },
                 {
-                  "text": "",
+                  "text": "—",
                   "type": "raw_text",
                 },
                 {
-                  "text": "",
+                  "text": "—",
                   "type": "raw_text",
                 },
               ],
@@ -408,7 +408,7 @@ describe('slideTable', () => {
         { onValidationError: 'collect' }
       ).blocks;
     const at = 'x'.repeat(
-      SLACK_LIMITS.tableCellCharsPerMessage - tableChars(withCell('')[0])
+      SLACK_LIMITS.tableCellCharsPerMessage - tableChars(withCell('x')[0]) + 1
     );
     expect(tableChars(withCell(at)[0])).toBe(
       SLACK_LIMITS.tableCellCharsPerMessage

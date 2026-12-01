@@ -505,7 +505,9 @@ const expectSlackTable = (
     table.length <= SLACK_TABLE.rows &&
     table.every((row) => row.length <= SLACK_TABLE.columns);
   if (fits) {
-    expect(tables).toContainEqual(table);
+    expect(tables).toContainEqual(
+      table.map((row) => row.map((cell) => cell || '—'))
+    );
   } else {
     const [header = [], ...body] = table;
     expectInOrder(

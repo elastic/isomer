@@ -7,7 +7,12 @@
 
 import { SLACK_LIMITS, type SlackBlock } from './blocks';
 import { containerWithChildren, isContainer } from './container';
-import { degradeTable, fitsTableShape, tableCharCount } from './rich_text';
+import {
+  degradeTable,
+  fillEmptyCells,
+  fitsTableShape,
+  tableCharCount,
+} from './rich_text';
 import { isUnmodeledSlackBlock } from './unmodeled';
 
 // Slack counts table cell characters across the whole message, not per block,
@@ -25,13 +30,14 @@ export const enforceTableLimits = (
     if (block.type !== 'table' || isUnmodeledSlackBlock(block)) {
       return [block];
     }
-    const cost = tableCharCount(block);
+    const filled = fillEmptyCells(block);
+    const cost = tableCharCount(filled);
     if (
-      fitsTableShape(block) &&
+      fitsTableShape(filled) &&
       spent + cost <= SLACK_LIMITS.tableCellCharsPerMessage
     ) {
       spent += cost;
-      return [block];
+      return [filled];
     }
     return degradeTable(block);
   };

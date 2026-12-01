@@ -43,6 +43,7 @@ import {
 import {
   breakSections,
   degradeTable,
+  fillEmptyCells,
   fitsTableShape,
   splitRichTextElement,
 } from './rich_text';
@@ -255,7 +256,7 @@ const tableBlock = (table: Table): SlackBlock[] => {
       is_wrapped: true,
     })),
   };
-  return fitsTableShape(block) ? [block] : degradeTable(block);
+  return fitsTableShape(block) ? [fillEmptyCells(block)] : degradeTable(block);
 };
 
 // A footnote's label leads its first paragraph.

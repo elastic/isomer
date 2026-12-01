@@ -873,6 +873,24 @@ describe('gfmToSlackBlocks', () => {
     ]);
   });
 
+  it('shows a dash in an empty plain table cell', () => {
+    expect(gfmToSlackBlocks('|  | b |\n|---|---|\n| x | |')).toMatchObject([
+      {
+        type: 'table',
+        rows: [
+          [
+            { type: 'raw_text', text: '—' },
+            { type: 'raw_text', text: 'b' },
+          ],
+          [
+            { type: 'raw_text', text: 'x' },
+            { type: 'raw_text', text: '—' },
+          ],
+        ],
+      },
+    ]);
+  });
+
   it('leads a task item with its box', () => {
     expect(
       outline(gfmToSlackBlocks('- [x] done\n- [ ] todo\n\n  more\n- plain'))

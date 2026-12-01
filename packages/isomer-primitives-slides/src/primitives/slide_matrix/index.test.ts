@@ -151,7 +151,7 @@ describe('slideMatrix', () => {
             "rows": [
               [
                 {
-                  "text": "",
+                  "text": "—",
                   "type": "raw_text",
                 },
                 {
@@ -273,7 +273,7 @@ describe('slideMatrix', () => {
         { onValidationError: 'collect' }
       ).blocks;
     const at = 'x'.repeat(
-      SLACK_LIMITS.tableCellCharsPerMessage - tableChars(withLabel('')[0])
+      SLACK_LIMITS.tableCellCharsPerMessage - tableChars(withLabel('x')[0]) + 1
     );
     expect(tableChars(withLabel(at)[0])).toBe(
       SLACK_LIMITS.tableCellCharsPerMessage

@@ -376,12 +376,21 @@ describe('slackLimitProblems', () => {
     }
   );
 
-  it('reports a table with an empty row', () => {
-    expect(
-      slackLimitProblems({ text: 'T', blocks: [{ type: 'table', rows: [[]] }] })
-    ).toEqual([
+  it.each([
+    [
+      'an empty row',
+      [[]],
       'blocks[0] (table) rows[0] cells is empty; Slack requires at least 1.',
-    ]);
+    ],
+    [
+      'an empty raw_text cell',
+      [[{ type: 'raw_text' as const, text: '' }]],
+      'blocks[0] (table) rows[0][0] text is empty; Slack requires at least 1.',
+    ],
+  ])('reports a table with %s', (_label, rows, problem) => {
+    expect(
+      slackLimitProblems({ text: 'T', blocks: [{ type: 'table', rows }] })
+    ).toEqual([problem]);
   });
 
   it('checks list indent in a table cell, but caps text only at the top level', () => {

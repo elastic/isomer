@@ -197,6 +197,32 @@ describe('Slack envelope transforms', () => {
     expect(text).toBe('a');
   });
 
+  it('shows a dash in an empty table cell, which Slack rejects', () => {
+    const { blocks } = renderPostable(
+      { type: 'view', body: [{ type: 'a' }] },
+      dispatcherFor([
+        [
+          {
+            type: 'table',
+            rows: [
+              [cell(''), cell('Errors')],
+              [cell('payments'), cell('')],
+            ],
+          },
+        ],
+      ])
+    );
+    expect(blocks).toEqual([
+      {
+        type: 'table',
+        rows: [
+          [cell('—'), cell('Errors')],
+          [cell('payments'), cell('—')],
+        ],
+      },
+    ]);
+  });
+
   it('inserts spacers between consecutive content sections', () => {
     const { blocks } = renderPostable(
       { type: 'view', body: [{ type: 'a' }, { type: 'b' }] },
