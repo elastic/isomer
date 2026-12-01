@@ -1,0 +1,1704 @@
+{
+  "schemaVersion": 1,
+  "suite": "synthetic",
+  "about": "A generated pack whose renderers each return one element or line, so the cost is the SDK's and the runtime's: assembling a runtime (which builds the composition schema), validating, and rendering. Each axis moves alone from 10 primitive types, 100 flat nodes and 800 label characters. Every composition uses one of the pack's types, so the primitive axis changes only the pack. Assembling excludes defining the pack, which a host has already done. Each surface's `render` validates first, so the render columns include a validate. Times past the first validate are the median of repeated calls in the same process.",
+  "environment": {
+    "node": "v22.22.0",
+    "v8": "12.4.254.21-node.33",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpus": 14,
+    "cpuModel": "Apple M4 Pro",
+    "totalMemoryMb": 49152,
+    "cgroupMemoryLimitMb": null,
+    "nodeFlags": [
+      "--disallow-code-generation-from-strings",
+      "--expose-gc"
+    ],
+    "env": {
+      "NODE_ENV": "production",
+      "NODE_OPTIONS": null,
+      "MALLOC_ARENA_MAX": null,
+      "UV_THREADPOOL_SIZE": null
+    },
+    "commit": "a5c47f16dc4808521518cdb39c85402c6c6a6f80",
+    "packages": {
+      "@elastic/isomer-sdk": "0.0.0-development",
+      "@elastic/isomer-runtime": "0.0.0-development",
+      "@elastic/isomer-agent-tools": "0.0.0-development",
+      "@elastic/isomer-image-takumi": "0.0.0-development",
+      "@elastic/isomer-primitives-charts": "0.0.0-development",
+      "@elastic/isomer-charts-elastic": "0.0.0-development",
+      "@elastic/isomer-primitives-slides": "0.0.0-development",
+      "react": "18.3.1",
+      "react-dom": "18.3.1",
+      "zod": "4.6.5"
+    }
+  },
+  "packs": [],
+  "runsPerScenario": 5,
+  "measures": [
+    {
+      "key": "assembleMs",
+      "label": "Assemble (ms)",
+      "digits": 1
+    },
+    {
+      "key": "runtimeHeapMb",
+      "label": "Runtime heap (MB)",
+      "digits": 1
+    },
+    {
+      "key": "validateFirstMs",
+      "label": "First validate (ms)",
+      "digits": 2
+    },
+    {
+      "key": "validateMs",
+      "label": "Validate (ms)",
+      "digits": 2
+    },
+    {
+      "key": "htmlMs",
+      "label": "Validate + HTML (ms)",
+      "digits": 2
+    },
+    {
+      "key": "textMs",
+      "label": "Validate + text (ms)",
+      "digits": 2
+    },
+    {
+      "key": "snapshotMs",
+      "label": "Validate + snapshot (ms)",
+      "digits": 2
+    },
+    {
+      "key": "peakRssMb",
+      "label": "Peak RSS (MB)",
+      "digits": 0
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "primitives-1",
+      "about": "a pack of 1 primitive type"
+    },
+    {
+      "name": "primitives-10",
+      "about": "a pack of 10 primitive types"
+    },
+    {
+      "name": "primitives-50",
+      "about": "a pack of 50 primitive types"
+    },
+    {
+      "name": "primitives-200",
+      "about": "a pack of 200 primitive types"
+    },
+    {
+      "name": "nodes-10",
+      "about": "10 nodes, flat, 8 label characters each"
+    },
+    {
+      "name": "nodes-100",
+      "about": "100 nodes, flat, 8 label characters each"
+    },
+    {
+      "name": "nodes-1000",
+      "about": "1000 nodes, flat, 8 label characters each"
+    },
+    {
+      "name": "nodes-4000",
+      "about": "4000 nodes, flat, 8 label characters each"
+    },
+    {
+      "name": "depth-1",
+      "about": "100 nodes, 1 of them nested in one chain"
+    },
+    {
+      "name": "depth-8",
+      "about": "100 nodes, 8 of them nested in one chain"
+    },
+    {
+      "name": "depth-16",
+      "about": "100 nodes, 16 of them nested in one chain"
+    },
+    {
+      "name": "depth-24",
+      "about": "100 nodes, 24 of them nested in one chain"
+    },
+    {
+      "name": "characters-1000",
+      "about": "1,000 label characters in all"
+    },
+    {
+      "name": "characters-10000",
+      "about": "10,000 label characters in all"
+    },
+    {
+      "name": "characters-100000",
+      "about": "100,000 label characters in all"
+    },
+    {
+      "name": "characters-900000",
+      "about": "900,000 label characters in all"
+    }
+  ],
+  "runs": [
+    {
+      "scenario": "primitives-1",
+      "peakRssMb": 89.375,
+      "assembleMs": 1.491375000000005,
+      "runtimeHeapMb": 0.14260101318359375,
+      "validateFirstMs": 1.7596670000000074,
+      "validateMs": 0.19083399999999529,
+      "htmlMs": 0.21245799999999804,
+      "textMs": 0.12220800000000054,
+      "snapshotMs": 0.17579200000000128
+    },
+    {
+      "scenario": "primitives-1",
+      "peakRssMb": 88.515625,
+      "assembleMs": 1.3952500000000043,
+      "runtimeHeapMb": 0.14243316650390625,
+      "validateFirstMs": 1.6877920000000017,
+      "validateMs": 0.17620800000000258,
+      "htmlMs": 0.22358299999999076,
+      "textMs": 0.13037499999998658,
+      "snapshotMs": 0.18316699999999742
+    },
+    {
+      "scenario": "primitives-1",
+      "peakRssMb": 88.4375,
+      "assembleMs": 1.5262080000000253,
+      "runtimeHeapMb": 0.1426849365234375,
+      "validateFirstMs": 2.0060000000000002,
+      "validateMs": 0.18145800000002055,
+      "htmlMs": 0.24716699999999037,
+      "textMs": 0.1259160000000179,
+      "snapshotMs": 0.1818749999999909
+    },
+    {
+      "scenario": "primitives-1",
+      "peakRssMb": 88.75,
+      "assembleMs": 1.3087079999999958,
+      "runtimeHeapMb": 0.14272308349609375,
+      "validateFirstMs": 1.9061249999999745,
+      "validateMs": 0.1722080000000119,
+      "htmlMs": 0.2130420000000015,
+      "textMs": 0.127207999999996,
+      "snapshotMs": 0.1834999999999809
+    },
+    {
+      "scenario": "primitives-1",
+      "peakRssMb": 88.84375,
+      "assembleMs": 1.3531250000000057,
+      "runtimeHeapMb": 0.14261627197265625,
+      "validateFirstMs": 1.6834580000000017,
+      "validateMs": 0.18029100000001108,
+      "htmlMs": 0.234375,
+      "textMs": 0.12404199999997445,
+      "snapshotMs": 0.17787500000000023
+    },
+    {
+      "scenario": "primitives-10",
+      "peakRssMb": 88.921875,
+      "assembleMs": 1.5192910000000097,
+      "runtimeHeapMb": 0.22371673583984375,
+      "validateFirstMs": 1.7050000000000125,
+      "validateMs": 0.18129099999998743,
+      "htmlMs": 0.22812500000000568,
+      "textMs": 0.12754200000000537,
+      "snapshotMs": 0.18924999999998704
+    },
+    {
+      "scenario": "primitives-10",
+      "peakRssMb": 89.515625,
+      "assembleMs": 1.7354159999999865,
+      "runtimeHeapMb": 0.22247314453125,
+      "validateFirstMs": 1.678750000000008,
+      "validateMs": 0.17545899999998937,
+      "htmlMs": 0.21212499999998613,
+      "textMs": 0.12387499999999818,
+      "snapshotMs": 0.17770800000002396
+    },
+    {
+      "scenario": "primitives-10",
+      "peakRssMb": 88.71875,
+      "assembleMs": 1.488375000000019,
+      "runtimeHeapMb": 0.2227020263671875,
+      "validateFirstMs": 1.9047919999999863,
+      "validateMs": 0.16912500000000819,
+      "htmlMs": 0.21645800000001714,
+      "textMs": 0.12658300000001077,
+      "snapshotMs": 0.1761669999999924
+    },
+    {
+      "scenario": "primitives-10",
+      "peakRssMb": 89.25,
+      "assembleMs": 1.8408749999999827,
+      "runtimeHeapMb": 0.22259521484375,
+      "validateFirstMs": 1.8837080000000128,
+      "validateMs": 0.17637500000000728,
+      "htmlMs": 0.22458299999999554,
+      "textMs": 0.12504200000000765,
+      "snapshotMs": 0.17137500000001182
+    },
+    {
+      "scenario": "primitives-10",
+      "peakRssMb": 89.1875,
+      "assembleMs": 1.4572919999999954,
+      "runtimeHeapMb": 0.22259521484375,
+      "validateFirstMs": 1.8737079999999935,
+      "validateMs": 0.16599999999999682,
+      "htmlMs": 0.212916000000007,
+      "textMs": 0.12458300000000122,
+      "snapshotMs": 0.17816599999997607
+    },
+    {
+      "scenario": "primitives-50",
+      "peakRssMb": 89.984375,
+      "assembleMs": 2.7851670000000013,
+      "runtimeHeapMb": 0.5448074340820312,
+      "validateFirstMs": 2.310541999999998,
+      "validateMs": 0.17120800000000713,
+      "htmlMs": 0.224583999999993,
+      "textMs": 0.12600000000000477,
+      "snapshotMs": 0.18204099999999812
+    },
+    {
+      "scenario": "primitives-50",
+      "peakRssMb": 89.25,
+      "assembleMs": 2.2842080000000067,
+      "runtimeHeapMb": 0.54400634765625,
+      "validateFirstMs": 2.0670000000000073,
+      "validateMs": 0.16650000000001342,
+      "htmlMs": 0.21862500000000296,
+      "textMs": 0.12741600000001085,
+      "snapshotMs": 0.18087500000001455
+    },
+    {
+      "scenario": "primitives-50",
+      "peakRssMb": 88.765625,
+      "assembleMs": 2.546791999999982,
+      "runtimeHeapMb": 0.5440139770507812,
+      "validateFirstMs": 2.257916999999992,
+      "validateMs": 0.16945799999999167,
+      "htmlMs": 0.23962499999998954,
+      "textMs": 0.12545800000000895,
+      "snapshotMs": 0.18250000000000455
+    },
+    {
+      "scenario": "primitives-50",
+      "peakRssMb": 88.6875,
+      "assembleMs": 2.463167000000027,
+      "runtimeHeapMb": 0.5440292358398438,
+      "validateFirstMs": 2.252874999999989,
+      "validateMs": 0.16808299999999576,
+      "htmlMs": 0.21691699999999514,
+      "textMs": 0.12375000000000114,
+      "snapshotMs": 0.1810000000000116
+    },
+    {
+      "scenario": "primitives-50",
+      "peakRssMb": 89.75,
+      "assembleMs": 2.7061250000000143,
+      "runtimeHeapMb": 0.5442123413085938,
+      "validateFirstMs": 2.3377499999999998,
+      "validateMs": 0.17379199999999173,
+      "htmlMs": 0.2201249999999959,
+      "textMs": 0.12891700000000128,
+      "snapshotMs": 0.18183299999998326
+    },
+    {
+      "scenario": "primitives-200",
+      "peakRssMb": 109.328125,
+      "assembleMs": 5.582959000000017,
+      "runtimeHeapMb": 1.7275619506835938,
+      "validateFirstMs": 4.2723749999999825,
+      "validateMs": 0.16662500000001046,
+      "htmlMs": 0.23429100000001313,
+      "textMs": 0.13170800000000327,
+      "snapshotMs": 0.18229100000002063
+    },
+    {
+      "scenario": "primitives-200",
+      "peakRssMb": 109.0625,
+      "assembleMs": 5.254000000000019,
+      "runtimeHeapMb": 1.727691650390625,
+      "validateFirstMs": 3.992625000000004,
+      "validateMs": 0.17687499999999545,
+      "htmlMs": 0.23483299999998053,
+      "textMs": 0.13608400000001097,
+      "snapshotMs": 0.18183400000000915
+    },
+    {
+      "scenario": "primitives-200",
+      "peakRssMb": 108.796875,
+      "assembleMs": 6.1010829999999885,
+      "runtimeHeapMb": 1.7268295288085938,
+      "validateFirstMs": 3.9429580000000044,
+      "validateMs": 0.16629199999999855,
+      "htmlMs": 0.23716699999999946,
+      "textMs": 0.1279169999999965,
+      "snapshotMs": 0.180499999999995
+    },
+    {
+      "scenario": "primitives-200",
+      "peakRssMb": 109.296875,
+      "assembleMs": 5.5283330000000035,
+      "runtimeHeapMb": 1.7273635864257812,
+      "validateFirstMs": 3.7163329999999917,
+      "validateMs": 0.1683749999999975,
+      "htmlMs": 0.23641699999998878,
+      "textMs": 0.13445899999999256,
+      "snapshotMs": 0.1831250000000182
+    },
+    {
+      "scenario": "primitives-200",
+      "peakRssMb": 108.359375,
+      "assembleMs": 5.2126659999999845,
+      "runtimeHeapMb": 1.7267532348632812,
+      "validateFirstMs": 4.097208999999992,
+      "validateMs": 0.17204199999997627,
+      "htmlMs": 0.23695800000001555,
+      "textMs": 0.13979199999999992,
+      "snapshotMs": 0.18516700000000696
+    },
+    {
+      "scenario": "nodes-10",
+      "peakRssMb": 84.625,
+      "assembleMs": 1.663958000000008,
+      "runtimeHeapMb": 0.2226715087890625,
+      "validateFirstMs": 1.5265830000000165,
+      "validateMs": 0.032457999999991216,
+      "htmlMs": 0.06616700000000719,
+      "textMs": 0.027290999999991072,
+      "snapshotMs": 0.03937500000000682
+    },
+    {
+      "scenario": "nodes-10",
+      "peakRssMb": 84.625,
+      "assembleMs": 1.498625000000004,
+      "runtimeHeapMb": 0.2224273681640625,
+      "validateFirstMs": 1.6392910000000143,
+      "validateMs": 0.03441599999999312,
+      "htmlMs": 0.06679099999999494,
+      "textMs": 0.02908299999998576,
+      "snapshotMs": 0.03958400000001916
+    },
+    {
+      "scenario": "nodes-10",
+      "peakRssMb": 84.90625,
+      "assembleMs": 1.7233329999999967,
+      "runtimeHeapMb": 0.2223968505859375,
+      "validateFirstMs": 1.4315420000000074,
+      "validateMs": 0.03249999999999886,
+      "htmlMs": 0.06679199999999241,
+      "textMs": 0.029875000000004093,
+      "snapshotMs": 0.03820900000002325
+    },
+    {
+      "scenario": "nodes-10",
+      "peakRssMb": 84.75,
+      "assembleMs": 1.7255830000000003,
+      "runtimeHeapMb": 0.2227020263671875,
+      "validateFirstMs": 1.565792000000016,
+      "validateMs": 0.035459000000003016,
+      "htmlMs": 0.06662500000001614,
+      "textMs": 0.026582999999988033,
+      "snapshotMs": 0.039083000000005086
+    },
+    {
+      "scenario": "nodes-10",
+      "peakRssMb": 84.984375,
+      "assembleMs": 1.6467499999999973,
+      "runtimeHeapMb": 0.22259521484375,
+      "validateFirstMs": 1.6158329999999808,
+      "validateMs": 0.03870800000001395,
+      "htmlMs": 0.06887499999999136,
+      "textMs": 0.025959000000000287,
+      "snapshotMs": 0.038250000000005
+    },
+    {
+      "scenario": "nodes-100",
+      "peakRssMb": 88.859375,
+      "assembleMs": 1.539625000000001,
+      "runtimeHeapMb": 0.22266387939453125,
+      "validateFirstMs": 1.8880829999999946,
+      "validateMs": 0.17554199999997877,
+      "htmlMs": 0.21162499999999795,
+      "textMs": 0.1230419999999981,
+      "snapshotMs": 0.18037499999999795
+    },
+    {
+      "scenario": "nodes-100",
+      "peakRssMb": 88.609375,
+      "assembleMs": 1.5906669999999963,
+      "runtimeHeapMb": 0.22259521484375,
+      "validateFirstMs": 1.8070000000000164,
+      "validateMs": 0.1680419999999856,
+      "htmlMs": 0.2173750000000041,
+      "textMs": 0.12224999999997976,
+      "snapshotMs": 0.18087500000001455
+    },
+    {
+      "scenario": "nodes-100",
+      "peakRssMb": 89.140625,
+      "assembleMs": 1.5726669999999956,
+      "runtimeHeapMb": 0.222564697265625,
+      "validateFirstMs": 1.9625830000000235,
+      "validateMs": 0.17062500000000114,
+      "htmlMs": 0.22374999999999545,
+      "textMs": 0.1274169999999799,
+      "snapshotMs": 0.1796250000000157
+    },
+    {
+      "scenario": "nodes-100",
+      "peakRssMb": 88.125,
+      "assembleMs": 1.4624169999999879,
+      "runtimeHeapMb": 0.222503662109375,
+      "validateFirstMs": 1.9687920000000076,
+      "validateMs": 0.17762500000000614,
+      "htmlMs": 0.2479590000000087,
+      "textMs": 0.15683299999997757,
+      "snapshotMs": 0.20216599999997698
+    },
+    {
+      "scenario": "nodes-100",
+      "peakRssMb": 89.15625,
+      "assembleMs": 1.6590419999999995,
+      "runtimeHeapMb": 0.22247314453125,
+      "validateFirstMs": 1.622000000000014,
+      "validateMs": 0.17016699999999219,
+      "htmlMs": 0.22291699999999537,
+      "textMs": 0.1275410000000079,
+      "snapshotMs": 0.17625000000001023
+    },
+    {
+      "scenario": "nodes-1000",
+      "peakRssMb": 110.34375,
+      "assembleMs": 1.6027919999999938,
+      "runtimeHeapMb": 0.22376251220703125,
+      "validateFirstMs": 4.532125000000008,
+      "validateMs": 1.0982500000000073,
+      "htmlMs": 1.330500000000029,
+      "textMs": 1.1165000000000305,
+      "snapshotMs": 1.2504999999999882
+    },
+    {
+      "scenario": "nodes-1000",
+      "peakRssMb": 105.015625,
+      "assembleMs": 1.5532089999999812,
+      "runtimeHeapMb": 0.2226104736328125,
+      "validateFirstMs": 4.4417080000000055,
+      "validateMs": 1.0644160000000227,
+      "htmlMs": 1.4067499999999882,
+      "textMs": 1.1157499999999914,
+      "snapshotMs": 1.237374999999986
+    },
+    {
+      "scenario": "nodes-1000",
+      "peakRssMb": 110.8125,
+      "assembleMs": 1.4725839999999835,
+      "runtimeHeapMb": 0.2225341796875,
+      "validateFirstMs": 4.625625000000014,
+      "validateMs": 1.1218749999999886,
+      "htmlMs": 1.3472500000000025,
+      "textMs": 1.1492910000000052,
+      "snapshotMs": 1.253417000000013
+    },
+    {
+      "scenario": "nodes-1000",
+      "peakRssMb": 110.625,
+      "assembleMs": 1.7510829999999942,
+      "runtimeHeapMb": 0.22240447998046875,
+      "validateFirstMs": 4.3549580000000105,
+      "validateMs": 1.1222499999999798,
+      "htmlMs": 1.3986670000000174,
+      "textMs": 1.129624999999976,
+      "snapshotMs": 1.2805829999999787
+    },
+    {
+      "scenario": "nodes-1000",
+      "peakRssMb": 111.171875,
+      "assembleMs": 1.6516670000000033,
+      "runtimeHeapMb": 0.223724365234375,
+      "validateFirstMs": 4.411500000000018,
+      "validateMs": 1.0995000000000061,
+      "htmlMs": 1.3890420000000177,
+      "textMs": 1.106708000000026,
+      "snapshotMs": 1.29608300000001
+    },
+    {
+      "scenario": "nodes-4000",
+      "peakRssMb": 135.96875,
+      "assembleMs": 1.6082090000000164,
+      "runtimeHeapMb": 0.2225189208984375,
+      "validateFirstMs": 12.852042000000012,
+      "validateMs": 4.727083999999991,
+      "htmlMs": 5.983999999999924,
+      "textMs": 5.084540999999945,
+      "snapshotMs": 5.932667000000038
+    },
+    {
+      "scenario": "nodes-4000",
+      "peakRssMb": 135.703125,
+      "assembleMs": 1.5278339999999844,
+      "runtimeHeapMb": 0.2222747802734375,
+      "validateFirstMs": 13.545792000000006,
+      "validateMs": 4.639499999999998,
+      "htmlMs": 5.935790999999995,
+      "textMs": 5.051499999999919,
+      "snapshotMs": 5.851083000000017
+    },
+    {
+      "scenario": "nodes-4000",
+      "peakRssMb": 139.15625,
+      "assembleMs": 1.5551670000000115,
+      "runtimeHeapMb": 0.2224273681640625,
+      "validateFirstMs": 12.119584000000003,
+      "validateMs": 4.596249999999998,
+      "htmlMs": 5.945625000000007,
+      "textMs": 5.0038330000001,
+      "snapshotMs": 5.933250000000044
+    },
+    {
+      "scenario": "nodes-4000",
+      "peakRssMb": 142.765625,
+      "assembleMs": 1.5117500000000064,
+      "runtimeHeapMb": 0.22259521484375,
+      "validateFirstMs": 13.603125000000006,
+      "validateMs": 4.7118750000000205,
+      "htmlMs": 6.1628749999999854,
+      "textMs": 5.366499999999974,
+      "snapshotMs": 5.89429199999995
+    },
+    {
+      "scenario": "nodes-4000",
+      "peakRssMb": 150.78125,
+      "assembleMs": 1.800707999999986,
+      "runtimeHeapMb": 0.2222442626953125,
+      "validateFirstMs": 13.350500000000011,
+      "validateMs": 4.587791999999979,
+      "htmlMs": 5.920415999999989,
+      "textMs": 5.031790999999998,
+      "snapshotMs": 5.873707999999965
+    },
+    {
+      "scenario": "depth-1",
+      "peakRssMb": 87.984375,
+      "assembleMs": 1.5612910000000113,
+      "runtimeHeapMb": 0.22263336181640625,
+      "validateFirstMs": 1.9317499999999939,
+      "validateMs": 0.1706660000000113,
+      "htmlMs": 0.210125000000005,
+      "textMs": 0.11899999999999977,
+      "snapshotMs": 0.17533399999999233
+    },
+    {
+      "scenario": "depth-1",
+      "peakRssMb": 88.578125,
+      "assembleMs": 1.5671250000000043,
+      "runtimeHeapMb": 0.222503662109375,
+      "validateFirstMs": 1.8079160000000059,
+      "validateMs": 0.17216700000000174,
+      "htmlMs": 0.21370899999999438,
+      "textMs": 0.12583300000000008,
+      "snapshotMs": 0.17425000000000068
+    },
+    {
+      "scenario": "depth-1",
+      "peakRssMb": 89.0625,
+      "assembleMs": 1.4811249999999916,
+      "runtimeHeapMb": 0.2226409912109375,
+      "validateFirstMs": 2.0345000000000084,
+      "validateMs": 0.1628340000000037,
+      "htmlMs": 0.20633300000000077,
+      "textMs": 0.12587500000000773,
+      "snapshotMs": 0.17891600000001517
+    },
+    {
+      "scenario": "depth-1",
+      "peakRssMb": 88.484375,
+      "assembleMs": 1.4504579999999976,
+      "runtimeHeapMb": 0.22240447998046875,
+      "validateFirstMs": 1.7392499999999984,
+      "validateMs": 0.1787080000000003,
+      "htmlMs": 0.2082499999999925,
+      "textMs": 0.13108299999998962,
+      "snapshotMs": 0.17770799999999554
+    },
+    {
+      "scenario": "depth-1",
+      "peakRssMb": 88.671875,
+      "assembleMs": 1.6066669999999874,
+      "runtimeHeapMb": 0.222412109375,
+      "validateFirstMs": 1.7646250000000236,
+      "validateMs": 0.17545899999998937,
+      "htmlMs": 0.20291700000001356,
+      "textMs": 0.1262920000000065,
+      "snapshotMs": 0.18008299999999622
+    },
+    {
+      "scenario": "depth-8",
+      "peakRssMb": 92.34375,
+      "assembleMs": 1.852374999999995,
+      "runtimeHeapMb": 0.2224578857421875,
+      "validateFirstMs": 1.9129159999999956,
+      "validateMs": 0.19112499999999955,
+      "htmlMs": 0.24370800000002646,
+      "textMs": 0.13858399999998028,
+      "snapshotMs": 0.1823750000000075
+    },
+    {
+      "scenario": "depth-8",
+      "peakRssMb": 91.859375,
+      "assembleMs": 1.9110000000000014,
+      "runtimeHeapMb": 0.22185516357421875,
+      "validateFirstMs": 2.0278330000000153,
+      "validateMs": 0.20466600000000312,
+      "htmlMs": 0.2103749999999991,
+      "textMs": 0.13766700000002174,
+      "snapshotMs": 0.17762500000000614
+    },
+    {
+      "scenario": "depth-8",
+      "peakRssMb": 91.3125,
+      "assembleMs": 1.4932079999999814,
+      "runtimeHeapMb": 0.2219696044921875,
+      "validateFirstMs": 1.8097919999999874,
+      "validateMs": 0.19366600000000744,
+      "htmlMs": 0.23837499999999068,
+      "textMs": 0.13270799999997962,
+      "snapshotMs": 0.18604199999998627
+    },
+    {
+      "scenario": "depth-8",
+      "peakRssMb": 91.640625,
+      "assembleMs": 1.415791999999982,
+      "runtimeHeapMb": 0.2225494384765625,
+      "validateFirstMs": 1.7937499999999886,
+      "validateMs": 0.18391600000001063,
+      "htmlMs": 0.22995799999998212,
+      "textMs": 0.13637500000001523,
+      "snapshotMs": 0.1848749999999768
+    },
+    {
+      "scenario": "depth-8",
+      "peakRssMb": 91.46875,
+      "assembleMs": 1.7297920000000033,
+      "runtimeHeapMb": 0.222259521484375,
+      "validateFirstMs": 2.20233300000001,
+      "validateMs": 0.1925420000000031,
+      "htmlMs": 0.21270800000002055,
+      "textMs": 0.13529199999999264,
+      "snapshotMs": 0.18491699999998445
+    },
+    {
+      "scenario": "depth-16",
+      "peakRssMb": 91.53125,
+      "assembleMs": 1.559332999999981,
+      "runtimeHeapMb": 0.22271728515625,
+      "validateFirstMs": 1.8934999999999889,
+      "validateMs": 0.1916659999999979,
+      "htmlMs": 0.22791699999999082,
+      "textMs": 0.13791700000001583,
+      "snapshotMs": 0.19258399999998232
+    },
+    {
+      "scenario": "depth-16",
+      "peakRssMb": 91.375,
+      "assembleMs": 1.531708000000009,
+      "runtimeHeapMb": 0.2224273681640625,
+      "validateFirstMs": 1.936000000000007,
+      "validateMs": 0.19762499999998795,
+      "htmlMs": 0.23554199999998104,
+      "textMs": 0.13791600000001836,
+      "snapshotMs": 0.18975000000000364
+    },
+    {
+      "scenario": "depth-16",
+      "peakRssMb": 92.625,
+      "assembleMs": 1.5116669999999885,
+      "runtimeHeapMb": 0.22259521484375,
+      "validateFirstMs": 1.8674159999999915,
+      "validateMs": 0.19854200000000333,
+      "htmlMs": 0.241375000000005,
+      "textMs": 0.13875000000001592,
+      "snapshotMs": 0.1915000000000191
+    },
+    {
+      "scenario": "depth-16",
+      "peakRssMb": 91.390625,
+      "assembleMs": 1.4633750000000134,
+      "runtimeHeapMb": 0.222320556640625,
+      "validateFirstMs": 1.9952919999999779,
+      "validateMs": 0.20341700000000174,
+      "htmlMs": 0.2215829999999812,
+      "textMs": 0.13658300000000168,
+      "snapshotMs": 0.18366599999998812
+    },
+    {
+      "scenario": "depth-16",
+      "peakRssMb": 92.296875,
+      "assembleMs": 1.5896669999999915,
+      "runtimeHeapMb": 0.2226409912109375,
+      "validateFirstMs": 2.1609579999999937,
+      "validateMs": 0.19741600000000403,
+      "htmlMs": 0.23245800000000827,
+      "textMs": 0.13558399999999438,
+      "snapshotMs": 0.19804100000001768
+    },
+    {
+      "scenario": "depth-24",
+      "peakRssMb": 91.96875,
+      "assembleMs": 1.4790840000000003,
+      "runtimeHeapMb": 0.222442626953125,
+      "validateFirstMs": 1.9666249999999934,
+      "validateMs": 0.20037499999997976,
+      "htmlMs": 0.22983400000001097,
+      "textMs": 0.14462499999999068,
+      "snapshotMs": 0.18920800000000781
+    },
+    {
+      "scenario": "depth-24",
+      "peakRssMb": 91.59375,
+      "assembleMs": 1.6697080000000142,
+      "runtimeHeapMb": 0.222503662109375,
+      "validateFirstMs": 1.9872919999999965,
+      "validateMs": 0.19845799999998803,
+      "htmlMs": 0.24237499999998136,
+      "textMs": 0.142832999999996,
+      "snapshotMs": 0.18891700000000355
+    },
+    {
+      "scenario": "depth-24",
+      "peakRssMb": 92,
+      "assembleMs": 1.568458000000021,
+      "runtimeHeapMb": 0.2223663330078125,
+      "validateFirstMs": 1.9917909999999779,
+      "validateMs": 0.20750000000001023,
+      "htmlMs": 0.23870800000000258,
+      "textMs": 0.14220800000001077,
+      "snapshotMs": 0.18104199999999082
+    },
+    {
+      "scenario": "depth-24",
+      "peakRssMb": 91.953125,
+      "assembleMs": 1.5167500000000018,
+      "runtimeHeapMb": 0.22259521484375,
+      "validateFirstMs": 1.924999999999983,
+      "validateMs": 0.21404200000000628,
+      "htmlMs": 0.236582999999996,
+      "textMs": 0.1485839999999996,
+      "snapshotMs": 0.1907500000000084
+    },
+    {
+      "scenario": "depth-24",
+      "peakRssMb": 92.515625,
+      "assembleMs": 1.5214169999999854,
+      "runtimeHeapMb": 0.22259521484375,
+      "validateFirstMs": 1.915208999999976,
+      "validateMs": 0.2009169999999756,
+      "htmlMs": 0.22316599999999198,
+      "textMs": 0.14462499999999068,
+      "snapshotMs": 0.1856249999999875
+    },
+    {
+      "scenario": "characters-1000",
+      "peakRssMb": 88.546875,
+      "assembleMs": 1.4829169999999863,
+      "runtimeHeapMb": 0.2227783203125,
+      "validateFirstMs": 1.9824170000000265,
+      "validateMs": 0.17124999999998636,
+      "htmlMs": 0.21120899999999665,
+      "textMs": 0.12591699999998696,
+      "snapshotMs": 0.17895899999999187
+    },
+    {
+      "scenario": "characters-1000",
+      "peakRssMb": 88.046875,
+      "assembleMs": 1.5972919999999817,
+      "runtimeHeapMb": 0.2226104736328125,
+      "validateFirstMs": 1.7452499999999986,
+      "validateMs": 0.1680419999999856,
+      "htmlMs": 0.21429200000000037,
+      "textMs": 0.12133399999999028,
+      "snapshotMs": 0.17466699999999946
+    },
+    {
+      "scenario": "characters-1000",
+      "peakRssMb": 88.21875,
+      "assembleMs": 1.6209580000000017,
+      "runtimeHeapMb": 0.2226104736328125,
+      "validateFirstMs": 2.0731660000000147,
+      "validateMs": 0.16433399999999665,
+      "htmlMs": 0.21829199999999105,
+      "textMs": 0.12549999999998818,
+      "snapshotMs": 0.18158299999998917
+    },
+    {
+      "scenario": "characters-1000",
+      "peakRssMb": 88.28125,
+      "assembleMs": 1.5111250000000211,
+      "runtimeHeapMb": 0.2226409912109375,
+      "validateFirstMs": 1.6848329999999976,
+      "validateMs": 0.1655839999999955,
+      "htmlMs": 0.20991700000001856,
+      "textMs": 0.12333300000000236,
+      "snapshotMs": 0.1812919999999849
+    },
+    {
+      "scenario": "characters-1000",
+      "peakRssMb": 87.96875,
+      "assembleMs": 1.4799580000000105,
+      "runtimeHeapMb": 0.2238922119140625,
+      "validateFirstMs": 1.640749999999997,
+      "validateMs": 0.17795799999998962,
+      "htmlMs": 0.21391700000000924,
+      "textMs": 0.13033400000000483,
+      "snapshotMs": 0.17341600000000312
+    },
+    {
+      "scenario": "characters-10000",
+      "peakRssMb": 89.859375,
+      "assembleMs": 1.5855420000000038,
+      "runtimeHeapMb": 0.22259521484375,
+      "validateFirstMs": 1.8099169999999845,
+      "validateMs": 0.17037500000000705,
+      "htmlMs": 0.23904199999998355,
+      "textMs": 0.1263749999999959,
+      "snapshotMs": 0.17795800000001805
+    },
+    {
+      "scenario": "characters-10000",
+      "peakRssMb": 89.90625,
+      "assembleMs": 1.5581669999999974,
+      "runtimeHeapMb": 0.2226715087890625,
+      "validateFirstMs": 1.6902089999999816,
+      "validateMs": 0.16433299999999917,
+      "htmlMs": 0.22716700000000856,
+      "textMs": 0.12687499999998408,
+      "snapshotMs": 0.17970800000000509
+    },
+    {
+      "scenario": "characters-10000",
+      "peakRssMb": 88.96875,
+      "assembleMs": 1.8159159999999872,
+      "runtimeHeapMb": 0.2225189208984375,
+      "validateFirstMs": 1.6546249999999816,
+      "validateMs": 0.16612499999999386,
+      "htmlMs": 0.2487079999999935,
+      "textMs": 0.12654100000000312,
+      "snapshotMs": 0.1771659999999997
+    },
+    {
+      "scenario": "characters-10000",
+      "peakRssMb": 88.546875,
+      "assembleMs": 1.491624999999999,
+      "runtimeHeapMb": 0.2220458984375,
+      "validateFirstMs": 1.9324159999999893,
+      "validateMs": 0.1744160000000079,
+      "htmlMs": 0.2385409999999979,
+      "textMs": 0.13166599999999562,
+      "snapshotMs": 0.18420799999998394
+    },
+    {
+      "scenario": "characters-10000",
+      "peakRssMb": 88.515625,
+      "assembleMs": 1.4596659999999986,
+      "runtimeHeapMb": 0.2224578857421875,
+      "validateFirstMs": 1.775541000000004,
+      "validateMs": 0.17208299999998644,
+      "htmlMs": 0.2310420000000022,
+      "textMs": 0.1224160000000154,
+      "snapshotMs": 0.1809170000000222
+    },
+    {
+      "scenario": "characters-100000",
+      "peakRssMb": 92.6875,
+      "assembleMs": 1.5882919999999956,
+      "runtimeHeapMb": 0.2223968505859375,
+      "validateFirstMs": 1.6865840000000105,
+      "validateMs": 0.17449999999999477,
+      "htmlMs": 0.43199999999998795,
+      "textMs": 0.1322499999999991,
+      "snapshotMs": 0.20212500000002365
+    },
+    {
+      "scenario": "characters-100000",
+      "peakRssMb": 91.5625,
+      "assembleMs": 1.6096670000000017,
+      "runtimeHeapMb": 0.22259521484375,
+      "validateFirstMs": 1.7949579999999798,
+      "validateMs": 0.18545899999998028,
+      "htmlMs": 0.4186249999999916,
+      "textMs": 0.12341599999999175,
+      "snapshotMs": 0.20004199999999628
+    },
+    {
+      "scenario": "characters-100000",
+      "peakRssMb": 93.78125,
+      "assembleMs": 1.5979579999999771,
+      "runtimeHeapMb": 0.2225341796875,
+      "validateFirstMs": 1.7379999999999995,
+      "validateMs": 0.16783399999999915,
+      "htmlMs": 0.43445800000000645,
+      "textMs": 0.12608299999999417,
+      "snapshotMs": 0.21125000000000682
+    },
+    {
+      "scenario": "characters-100000",
+      "peakRssMb": 94.09375,
+      "assembleMs": 1.48683299999999,
+      "runtimeHeapMb": 0.2226409912109375,
+      "validateFirstMs": 1.7763750000000016,
+      "validateMs": 0.17304199999998104,
+      "htmlMs": 0.44062500000001137,
+      "textMs": 0.13008399999998232,
+      "snapshotMs": 0.20400000000000773
+    },
+    {
+      "scenario": "characters-100000",
+      "peakRssMb": 91.734375,
+      "assembleMs": 1.5622920000000136,
+      "runtimeHeapMb": 0.22210693359375,
+      "validateFirstMs": 2.1723340000000064,
+      "validateMs": 0.1761669999999924,
+      "htmlMs": 0.42508400000002666,
+      "textMs": 0.13249999999999318,
+      "snapshotMs": 0.20308399999998983
+    },
+    {
+      "scenario": "characters-900000",
+      "peakRssMb": 121.34375,
+      "assembleMs": 1.5692080000000033,
+      "runtimeHeapMb": 0.2225341796875,
+      "validateFirstMs": 1.8501249999999914,
+      "validateMs": 0.16474999999999795,
+      "htmlMs": 2.263165999999984,
+      "textMs": 0.1978340000000003,
+      "snapshotMs": 0.4444169999999872
+    },
+    {
+      "scenario": "characters-900000",
+      "peakRssMb": 118.046875,
+      "assembleMs": 1.7902500000000146,
+      "runtimeHeapMb": 0.222564697265625,
+      "validateFirstMs": 1.7720829999999808,
+      "validateMs": 0.1705000000000041,
+      "htmlMs": 2.1742080000000215,
+      "textMs": 0.1999169999999708,
+      "snapshotMs": 0.41679199999998673
+    },
+    {
+      "scenario": "characters-900000",
+      "peakRssMb": 122.203125,
+      "assembleMs": 1.8201249999999902,
+      "runtimeHeapMb": 0.222564697265625,
+      "validateFirstMs": 1.75,
+      "validateMs": 0.175625000000025,
+      "htmlMs": 2.0901669999999797,
+      "textMs": 0.21600000000000819,
+      "snapshotMs": 0.4234159999999747
+    },
+    {
+      "scenario": "characters-900000",
+      "peakRssMb": 125.546875,
+      "assembleMs": 1.606082999999984,
+      "runtimeHeapMb": 0.22259521484375,
+      "validateFirstMs": 1.6384580000000142,
+      "validateMs": 0.16724999999999568,
+      "htmlMs": 1.9620419999999967,
+      "textMs": 0.21216699999996536,
+      "snapshotMs": 0.410082999999986
+    },
+    {
+      "scenario": "characters-900000",
+      "peakRssMb": 121.71875,
+      "assembleMs": 1.65625,
+      "runtimeHeapMb": 0.2224884033203125,
+      "validateFirstMs": 1.735208,
+      "validateMs": 0.17016699999999219,
+      "htmlMs": 2.2152089999999873,
+      "textMs": 0.20512500000000955,
+      "snapshotMs": 0.4239579999999705
+    }
+  ],
+  "summary": {
+    "primitives-1": {
+      "assembleMs": {
+        "median": 1.3952500000000043,
+        "min": 1.3087079999999958,
+        "max": 1.5262080000000253
+      },
+      "runtimeHeapMb": {
+        "median": 0.14261627197265625,
+        "min": 0.14243316650390625,
+        "max": 0.14272308349609375
+      },
+      "validateFirstMs": {
+        "median": 1.7596670000000074,
+        "min": 1.6834580000000017,
+        "max": 2.0060000000000002
+      },
+      "validateMs": {
+        "median": 0.18029100000001108,
+        "min": 0.1722080000000119,
+        "max": 0.19083399999999529
+      },
+      "htmlMs": {
+        "median": 0.22358299999999076,
+        "min": 0.21245799999999804,
+        "max": 0.24716699999999037
+      },
+      "textMs": {
+        "median": 0.1259160000000179,
+        "min": 0.12220800000000054,
+        "max": 0.13037499999998658
+      },
+      "snapshotMs": {
+        "median": 0.1818749999999909,
+        "min": 0.17579200000000128,
+        "max": 0.1834999999999809
+      },
+      "peakRssMb": {
+        "median": 88.75,
+        "min": 88.4375,
+        "max": 89.375
+      }
+    },
+    "primitives-10": {
+      "assembleMs": {
+        "median": 1.5192910000000097,
+        "min": 1.4572919999999954,
+        "max": 1.8408749999999827
+      },
+      "runtimeHeapMb": {
+        "median": 0.22259521484375,
+        "min": 0.22247314453125,
+        "max": 0.22371673583984375
+      },
+      "validateFirstMs": {
+        "median": 1.8737079999999935,
+        "min": 1.678750000000008,
+        "max": 1.9047919999999863
+      },
+      "validateMs": {
+        "median": 0.17545899999998937,
+        "min": 0.16599999999999682,
+        "max": 0.18129099999998743
+      },
+      "htmlMs": {
+        "median": 0.21645800000001714,
+        "min": 0.21212499999998613,
+        "max": 0.22812500000000568
+      },
+      "textMs": {
+        "median": 0.12504200000000765,
+        "min": 0.12387499999999818,
+        "max": 0.12754200000000537
+      },
+      "snapshotMs": {
+        "median": 0.17770800000002396,
+        "min": 0.17137500000001182,
+        "max": 0.18924999999998704
+      },
+      "peakRssMb": {
+        "median": 89.1875,
+        "min": 88.71875,
+        "max": 89.515625
+      }
+    },
+    "primitives-50": {
+      "assembleMs": {
+        "median": 2.546791999999982,
+        "min": 2.2842080000000067,
+        "max": 2.7851670000000013
+      },
+      "runtimeHeapMb": {
+        "median": 0.5440292358398438,
+        "min": 0.54400634765625,
+        "max": 0.5448074340820312
+      },
+      "validateFirstMs": {
+        "median": 2.257916999999992,
+        "min": 2.0670000000000073,
+        "max": 2.3377499999999998
+      },
+      "validateMs": {
+        "median": 0.16945799999999167,
+        "min": 0.16650000000001342,
+        "max": 0.17379199999999173
+      },
+      "htmlMs": {
+        "median": 0.2201249999999959,
+        "min": 0.21691699999999514,
+        "max": 0.23962499999998954
+      },
+      "textMs": {
+        "median": 0.12600000000000477,
+        "min": 0.12375000000000114,
+        "max": 0.12891700000000128
+      },
+      "snapshotMs": {
+        "median": 0.18183299999998326,
+        "min": 0.18087500000001455,
+        "max": 0.18250000000000455
+      },
+      "peakRssMb": {
+        "median": 89.25,
+        "min": 88.6875,
+        "max": 89.984375
+      }
+    },
+    "primitives-200": {
+      "assembleMs": {
+        "median": 5.5283330000000035,
+        "min": 5.2126659999999845,
+        "max": 6.1010829999999885
+      },
+      "runtimeHeapMb": {
+        "median": 1.7273635864257812,
+        "min": 1.7267532348632812,
+        "max": 1.727691650390625
+      },
+      "validateFirstMs": {
+        "median": 3.992625000000004,
+        "min": 3.7163329999999917,
+        "max": 4.2723749999999825
+      },
+      "validateMs": {
+        "median": 0.1683749999999975,
+        "min": 0.16629199999999855,
+        "max": 0.17687499999999545
+      },
+      "htmlMs": {
+        "median": 0.23641699999998878,
+        "min": 0.23429100000001313,
+        "max": 0.23716699999999946
+      },
+      "textMs": {
+        "median": 0.13445899999999256,
+        "min": 0.1279169999999965,
+        "max": 0.13979199999999992
+      },
+      "snapshotMs": {
+        "median": 0.18229100000002063,
+        "min": 0.180499999999995,
+        "max": 0.18516700000000696
+      },
+      "peakRssMb": {
+        "median": 109.0625,
+        "min": 108.359375,
+        "max": 109.328125
+      }
+    },
+    "nodes-10": {
+      "assembleMs": {
+        "median": 1.663958000000008,
+        "min": 1.498625000000004,
+        "max": 1.7255830000000003
+      },
+      "runtimeHeapMb": {
+        "median": 0.22259521484375,
+        "min": 0.2223968505859375,
+        "max": 0.2227020263671875
+      },
+      "validateFirstMs": {
+        "median": 1.565792000000016,
+        "min": 1.4315420000000074,
+        "max": 1.6392910000000143
+      },
+      "validateMs": {
+        "median": 0.03441599999999312,
+        "min": 0.032457999999991216,
+        "max": 0.03870800000001395
+      },
+      "htmlMs": {
+        "median": 0.06679099999999494,
+        "min": 0.06616700000000719,
+        "max": 0.06887499999999136
+      },
+      "textMs": {
+        "median": 0.027290999999991072,
+        "min": 0.025959000000000287,
+        "max": 0.029875000000004093
+      },
+      "snapshotMs": {
+        "median": 0.039083000000005086,
+        "min": 0.03820900000002325,
+        "max": 0.03958400000001916
+      },
+      "peakRssMb": {
+        "median": 84.75,
+        "min": 84.625,
+        "max": 84.984375
+      }
+    },
+    "nodes-100": {
+      "assembleMs": {
+        "median": 1.5726669999999956,
+        "min": 1.4624169999999879,
+        "max": 1.6590419999999995
+      },
+      "runtimeHeapMb": {
+        "median": 0.222564697265625,
+        "min": 0.22247314453125,
+        "max": 0.22266387939453125
+      },
+      "validateFirstMs": {
+        "median": 1.8880829999999946,
+        "min": 1.622000000000014,
+        "max": 1.9687920000000076
+      },
+      "validateMs": {
+        "median": 0.17062500000000114,
+        "min": 0.1680419999999856,
+        "max": 0.17762500000000614
+      },
+      "htmlMs": {
+        "median": 0.22291699999999537,
+        "min": 0.21162499999999795,
+        "max": 0.2479590000000087
+      },
+      "textMs": {
+        "median": 0.1274169999999799,
+        "min": 0.12224999999997976,
+        "max": 0.15683299999997757
+      },
+      "snapshotMs": {
+        "median": 0.18037499999999795,
+        "min": 0.17625000000001023,
+        "max": 0.20216599999997698
+      },
+      "peakRssMb": {
+        "median": 88.859375,
+        "min": 88.125,
+        "max": 89.15625
+      }
+    },
+    "nodes-1000": {
+      "assembleMs": {
+        "median": 1.6027919999999938,
+        "min": 1.4725839999999835,
+        "max": 1.7510829999999942
+      },
+      "runtimeHeapMb": {
+        "median": 0.2226104736328125,
+        "min": 0.22240447998046875,
+        "max": 0.22376251220703125
+      },
+      "validateFirstMs": {
+        "median": 4.4417080000000055,
+        "min": 4.3549580000000105,
+        "max": 4.625625000000014
+      },
+      "validateMs": {
+        "median": 1.0995000000000061,
+        "min": 1.0644160000000227,
+        "max": 1.1222499999999798
+      },
+      "htmlMs": {
+        "median": 1.3890420000000177,
+        "min": 1.330500000000029,
+        "max": 1.4067499999999882
+      },
+      "textMs": {
+        "median": 1.1165000000000305,
+        "min": 1.106708000000026,
+        "max": 1.1492910000000052
+      },
+      "snapshotMs": {
+        "median": 1.253417000000013,
+        "min": 1.237374999999986,
+        "max": 1.29608300000001
+      },
+      "peakRssMb": {
+        "median": 110.625,
+        "min": 105.015625,
+        "max": 111.171875
+      }
+    },
+    "nodes-4000": {
+      "assembleMs": {
+        "median": 1.5551670000000115,
+        "min": 1.5117500000000064,
+        "max": 1.800707999999986
+      },
+      "runtimeHeapMb": {
+        "median": 0.2224273681640625,
+        "min": 0.2222442626953125,
+        "max": 0.22259521484375
+      },
+      "validateFirstMs": {
+        "median": 13.350500000000011,
+        "min": 12.119584000000003,
+        "max": 13.603125000000006
+      },
+      "validateMs": {
+        "median": 4.639499999999998,
+        "min": 4.587791999999979,
+        "max": 4.727083999999991
+      },
+      "htmlMs": {
+        "median": 5.945625000000007,
+        "min": 5.920415999999989,
+        "max": 6.1628749999999854
+      },
+      "textMs": {
+        "median": 5.051499999999919,
+        "min": 5.0038330000001,
+        "max": 5.366499999999974
+      },
+      "snapshotMs": {
+        "median": 5.89429199999995,
+        "min": 5.851083000000017,
+        "max": 5.933250000000044
+      },
+      "peakRssMb": {
+        "median": 139.15625,
+        "min": 135.703125,
+        "max": 150.78125
+      }
+    },
+    "depth-1": {
+      "assembleMs": {
+        "median": 1.5612910000000113,
+        "min": 1.4504579999999976,
+        "max": 1.6066669999999874
+      },
+      "runtimeHeapMb": {
+        "median": 0.222503662109375,
+        "min": 0.22240447998046875,
+        "max": 0.2226409912109375
+      },
+      "validateFirstMs": {
+        "median": 1.8079160000000059,
+        "min": 1.7392499999999984,
+        "max": 2.0345000000000084
+      },
+      "validateMs": {
+        "median": 0.17216700000000174,
+        "min": 0.1628340000000037,
+        "max": 0.1787080000000003
+      },
+      "htmlMs": {
+        "median": 0.2082499999999925,
+        "min": 0.20291700000001356,
+        "max": 0.21370899999999438
+      },
+      "textMs": {
+        "median": 0.12587500000000773,
+        "min": 0.11899999999999977,
+        "max": 0.13108299999998962
+      },
+      "snapshotMs": {
+        "median": 0.17770799999999554,
+        "min": 0.17425000000000068,
+        "max": 0.18008299999999622
+      },
+      "peakRssMb": {
+        "median": 88.578125,
+        "min": 87.984375,
+        "max": 89.0625
+      }
+    },
+    "depth-8": {
+      "assembleMs": {
+        "median": 1.7297920000000033,
+        "min": 1.415791999999982,
+        "max": 1.9110000000000014
+      },
+      "runtimeHeapMb": {
+        "median": 0.222259521484375,
+        "min": 0.22185516357421875,
+        "max": 0.2225494384765625
+      },
+      "validateFirstMs": {
+        "median": 1.9129159999999956,
+        "min": 1.7937499999999886,
+        "max": 2.20233300000001
+      },
+      "validateMs": {
+        "median": 0.1925420000000031,
+        "min": 0.18391600000001063,
+        "max": 0.20466600000000312
+      },
+      "htmlMs": {
+        "median": 0.22995799999998212,
+        "min": 0.2103749999999991,
+        "max": 0.24370800000002646
+      },
+      "textMs": {
+        "median": 0.13637500000001523,
+        "min": 0.13270799999997962,
+        "max": 0.13858399999998028
+      },
+      "snapshotMs": {
+        "median": 0.1848749999999768,
+        "min": 0.17762500000000614,
+        "max": 0.18604199999998627
+      },
+      "peakRssMb": {
+        "median": 91.640625,
+        "min": 91.3125,
+        "max": 92.34375
+      }
+    },
+    "depth-16": {
+      "assembleMs": {
+        "median": 1.531708000000009,
+        "min": 1.4633750000000134,
+        "max": 1.5896669999999915
+      },
+      "runtimeHeapMb": {
+        "median": 0.22259521484375,
+        "min": 0.222320556640625,
+        "max": 0.22271728515625
+      },
+      "validateFirstMs": {
+        "median": 1.936000000000007,
+        "min": 1.8674159999999915,
+        "max": 2.1609579999999937
+      },
+      "validateMs": {
+        "median": 0.19762499999998795,
+        "min": 0.1916659999999979,
+        "max": 0.20341700000000174
+      },
+      "htmlMs": {
+        "median": 0.23245800000000827,
+        "min": 0.2215829999999812,
+        "max": 0.241375000000005
+      },
+      "textMs": {
+        "median": 0.13791600000001836,
+        "min": 0.13558399999999438,
+        "max": 0.13875000000001592
+      },
+      "snapshotMs": {
+        "median": 0.1915000000000191,
+        "min": 0.18366599999998812,
+        "max": 0.19804100000001768
+      },
+      "peakRssMb": {
+        "median": 91.53125,
+        "min": 91.375,
+        "max": 92.625
+      }
+    },
+    "depth-24": {
+      "assembleMs": {
+        "median": 1.5214169999999854,
+        "min": 1.4790840000000003,
+        "max": 1.6697080000000142
+      },
+      "runtimeHeapMb": {
+        "median": 0.222503662109375,
+        "min": 0.2223663330078125,
+        "max": 0.22259521484375
+      },
+      "validateFirstMs": {
+        "median": 1.9666249999999934,
+        "min": 1.915208999999976,
+        "max": 1.9917909999999779
+      },
+      "validateMs": {
+        "median": 0.2009169999999756,
+        "min": 0.19845799999998803,
+        "max": 0.21404200000000628
+      },
+      "htmlMs": {
+        "median": 0.236582999999996,
+        "min": 0.22316599999999198,
+        "max": 0.24237499999998136
+      },
+      "textMs": {
+        "median": 0.14462499999999068,
+        "min": 0.14220800000001077,
+        "max": 0.1485839999999996
+      },
+      "snapshotMs": {
+        "median": 0.18891700000000355,
+        "min": 0.18104199999999082,
+        "max": 0.1907500000000084
+      },
+      "peakRssMb": {
+        "median": 91.96875,
+        "min": 91.59375,
+        "max": 92.515625
+      }
+    },
+    "characters-1000": {
+      "assembleMs": {
+        "median": 1.5111250000000211,
+        "min": 1.4799580000000105,
+        "max": 1.6209580000000017
+      },
+      "runtimeHeapMb": {
+        "median": 0.2226409912109375,
+        "min": 0.2226104736328125,
+        "max": 0.2238922119140625
+      },
+      "validateFirstMs": {
+        "median": 1.7452499999999986,
+        "min": 1.640749999999997,
+        "max": 2.0731660000000147
+      },
+      "validateMs": {
+        "median": 0.1680419999999856,
+        "min": 0.16433399999999665,
+        "max": 0.17795799999998962
+      },
+      "htmlMs": {
+        "median": 0.21391700000000924,
+        "min": 0.20991700000001856,
+        "max": 0.21829199999999105
+      },
+      "textMs": {
+        "median": 0.12549999999998818,
+        "min": 0.12133399999999028,
+        "max": 0.13033400000000483
+      },
+      "snapshotMs": {
+        "median": 0.17895899999999187,
+        "min": 0.17341600000000312,
+        "max": 0.18158299999998917
+      },
+      "peakRssMb": {
+        "median": 88.21875,
+        "min": 87.96875,
+        "max": 88.546875
+      }
+    },
+    "characters-10000": {
+      "assembleMs": {
+        "median": 1.5581669999999974,
+        "min": 1.4596659999999986,
+        "max": 1.8159159999999872
+      },
+      "runtimeHeapMb": {
+        "median": 0.2225189208984375,
+        "min": 0.2220458984375,
+        "max": 0.2226715087890625
+      },
+      "validateFirstMs": {
+        "median": 1.775541000000004,
+        "min": 1.6546249999999816,
+        "max": 1.9324159999999893
+      },
+      "validateMs": {
+        "median": 0.17037500000000705,
+        "min": 0.16433299999999917,
+        "max": 0.1744160000000079
+      },
+      "htmlMs": {
+        "median": 0.2385409999999979,
+        "min": 0.22716700000000856,
+        "max": 0.2487079999999935
+      },
+      "textMs": {
+        "median": 0.12654100000000312,
+        "min": 0.1224160000000154,
+        "max": 0.13166599999999562
+      },
+      "snapshotMs": {
+        "median": 0.17970800000000509,
+        "min": 0.1771659999999997,
+        "max": 0.18420799999998394
+      },
+      "peakRssMb": {
+        "median": 88.96875,
+        "min": 88.515625,
+        "max": 89.90625
+      }
+    },
+    "characters-100000": {
+      "assembleMs": {
+        "median": 1.5882919999999956,
+        "min": 1.48683299999999,
+        "max": 1.6096670000000017
+      },
+      "runtimeHeapMb": {
+        "median": 0.2225341796875,
+        "min": 0.22210693359375,
+        "max": 0.2226409912109375
+      },
+      "validateFirstMs": {
+        "median": 1.7763750000000016,
+        "min": 1.6865840000000105,
+        "max": 2.1723340000000064
+      },
+      "validateMs": {
+        "median": 0.17449999999999477,
+        "min": 0.16783399999999915,
+        "max": 0.18545899999998028
+      },
+      "htmlMs": {
+        "median": 0.43199999999998795,
+        "min": 0.4186249999999916,
+        "max": 0.44062500000001137
+      },
+      "textMs": {
+        "median": 0.13008399999998232,
+        "min": 0.12341599999999175,
+        "max": 0.13249999999999318
+      },
+      "snapshotMs": {
+        "median": 0.20308399999998983,
+        "min": 0.20004199999999628,
+        "max": 0.21125000000000682
+      },
+      "peakRssMb": {
+        "median": 92.6875,
+        "min": 91.5625,
+        "max": 94.09375
+      }
+    },
+    "characters-900000": {
+      "assembleMs": {
+        "median": 1.65625,
+        "min": 1.5692080000000033,
+        "max": 1.8201249999999902
+      },
+      "runtimeHeapMb": {
+        "median": 0.222564697265625,
+        "min": 0.2224884033203125,
+        "max": 0.22259521484375
+      },
+      "validateFirstMs": {
+        "median": 1.75,
+        "min": 1.6384580000000142,
+        "max": 1.8501249999999914
+      },
+      "validateMs": {
+        "median": 0.17016699999999219,
+        "min": 0.16474999999999795,
+        "max": 0.175625000000025
+      },
+      "htmlMs": {
+        "median": 2.1742080000000215,
+        "min": 1.9620419999999967,
+        "max": 2.263165999999984
+      },
+      "textMs": {
+        "median": 0.20512500000000955,
+        "min": 0.1978340000000003,
+        "max": 0.21600000000000819
+      },
+      "snapshotMs": {
+        "median": 0.4234159999999747,
+        "min": 0.410082999999986,
+        "max": 0.4444169999999872
+      },
+      "peakRssMb": {
+        "median": 121.71875,
+        "min": 118.046875,
+        "max": 125.546875
+      }
+    }
+  }
+}
