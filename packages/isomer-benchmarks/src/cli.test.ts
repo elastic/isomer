@@ -324,6 +324,43 @@ describe('bench charts with an engine', { timeout: SPAWNS }, () => {
     expect(pngHeightPx % 2).toBe(0);
   });
 
+  it('keeps the parent and its children in production, whatever a config sets', () => {
+    writeFileSync(
+      join(dir, 'env.engine.cjs'),
+      `if (process.env.NODE_ENV !== 'production') throw new Error('engine loaded under NODE_ENV ' + process.env.NODE_ENV);
+      module.exports = { createRenderers: () => [{
+        id: 'env', environments: ['node'], supports: () => true, render: () => 'drawn',
+      }] };`
+    );
+    const file = join(dir, 'env.cjs');
+    writeFileSync(
+      file,
+      `if (process.env.NODE_ENV !== 'production') throw new Error('config loaded under NODE_ENV ' + process.env.NODE_ENV);
+      process.env.NODE_ENV = 'development';
+      module.exports = ${JSON.stringify({
+        name: 'env',
+        entries: ['@elastic/isomer-primitives-charts'],
+        charts: { engine: './env.engine.cjs' },
+      })};`
+    );
+    const { status, stdout, stderr } = bench(
+      'charts',
+      '--runs',
+      '1',
+      '--json',
+      '--config',
+      file,
+      '--scenarios',
+      'env:one'
+    );
+    expect(stderr).toBe('');
+    expect(status).toBe(0);
+    const { environment } = JSON.parse(stdout) as {
+      environment: { env: { NODE_ENV: string | null } };
+    };
+    expect(environment.env.NODE_ENV).toBe('production');
+  });
+
   it('fails a grid the engine draws only some panels of', () => {
     const { status, stderr } = draw(
       'partial',

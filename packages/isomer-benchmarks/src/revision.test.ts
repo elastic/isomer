@@ -6,7 +6,13 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -67,6 +73,17 @@ describe('revision', () => {
       expect(revision(outside)).toEqual({ commit: null });
     } finally {
       rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it("throws with Git's message when the checkout's state can't be read", () => {
+    const index = join(repo, '.git/index');
+    const kept = readFileSync(index);
+    writeFileSync(index, 'not an index');
+    try {
+      expect(() => revision(repo)).toThrow(/git status failed[^]*index/);
+    } finally {
+      writeFileSync(index, kept);
     }
   });
 });

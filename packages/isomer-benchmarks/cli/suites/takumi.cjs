@@ -136,13 +136,20 @@ const prepare = async (picked) => {
       ),
     };
   });
+  // An invalid slide stops the suite rather than benchmarking fallback markup.
+  const strict = { onValidationError: 'throw' };
   const image = (slide) => {
-    const { html, css, width, height, heightMode } = snapshot.render(slide);
+    const { html, css, width, height, heightMode } = snapshot.render(
+      slide,
+      strict
+    );
     return { html, css, width, height, heightMode };
   };
   const paged = (list) => {
-    const { pages, css, width, height, heightMode } =
-      snapshot.renderPages(list);
+    const { pages, css, width, height, heightMode } = snapshot.renderPages(
+      list,
+      strict
+    );
     return {
       pages: pages.map(({ html }) => ({ html })),
       css,

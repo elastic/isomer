@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 
 /** What a benchmark writes, so refreshing one baseline doesn't mark the next run as changed. */
 const OUTPUTS = [
@@ -14,23 +14,21 @@ const OUTPUTS = [
   ':!docs/benchmarks/results.md',
 ];
 
-const git = (repo: string, ...args: string[]): string | null => {
-  try {
-    return execFileSync('git', args, {
-      cwd: repo,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'inherit'],
-    }).trim();
-  } catch {
-    return null;
-  }
-};
+const git = (repo: string, ...args: string[]) =>
+  spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
 
-/** The commit `repo` has checked out, and whether tracked files besides the benchmark's own outputs differ from it. */
+/**
+ * The commit `repo` has checked out, and whether tracked files besides the
+ * benchmark's own outputs differ from it. Outside a checkout, or without Git,
+ * there is no commit to record; a checkout whose state can't be read throws.
+ */
 export const revision = (
   repo: string
 ): { commit: string | null; uncommitted?: boolean } => {
-  const commit = git(repo, 'rev-parse', 'HEAD');
+  const head = git(repo, 'rev-parse', 'HEAD');
+  if (head.status !== 0) {
+    return { commit: null };
+  }
   const status = git(
     repo,
     'status',
@@ -40,8 +38,8 @@ export const revision = (
     '.',
     ...OUTPUTS
   );
-  return {
-    commit,
-    ...(status === null ? {} : { uncommitted: status !== '' }),
-  };
+  if (status.status !== 0) {
+    throw new Error(`git status failed in ${repo}:\n${status.stderr}`);
+  }
+  return { commit: head.stdout.trim(), uncommitted: status.stdout !== '' };
 };

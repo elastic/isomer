@@ -140,8 +140,17 @@ const runsOption = (args, fallback) => {
   return runs;
 };
 
-const loadConfigs = (paths) =>
-  paths.map((path) => {
+/**
+ * Set before anything loads React, and inherited by children, so every build
+ * loaded is the production one a production host loads; the environment
+ * records it from here.
+ */
+const setProduction = () => {
+  process.env.NODE_ENV = 'production';
+};
+
+const loadConfigs = (paths) => {
+  const configs = paths.map((path) => {
     const file = fromStart(path);
     const config = require(file);
     const problem = helpers().benchConfigProblem(config);
@@ -158,6 +167,10 @@ const loadConfigs = (paths) =>
     }
     return { ...config, dir: dirname(file) };
   });
+  // A config may set it, say by loading an env file; children and the result stay production.
+  setProduction();
+  return configs;
+};
 
 const pick = (suiteName, planned, names) => {
   const seen = new Set();
@@ -475,10 +488,7 @@ const report = async (args) => {
 
 const main = async () => {
   const args = process.argv.slice(2);
-  // Set before anything loads React, and inherited by children, so every
-  // build loaded is the production one a production host loads; the
-  // environment records it from here.
-  process.env.NODE_ENV = 'production';
+  setProduction();
   if (args[0] === '--child') {
     await child(args[1], args[2], args[3]);
   } else if (args[0] === 'report') {
