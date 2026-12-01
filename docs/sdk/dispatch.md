@@ -56,7 +56,7 @@ text: (node, { scope }) =>
 
 **Picture swap.** When a collector is passed and the node's type was declared a picture by its pack, the node never reaches its renderer: the dispatcher renders its _text_ as alt text, allocates a file reference, and emits an `image` block. That is how a chart arrives in Slack as a PNG rather than as a markdown approximation of one.
 
-**Markdown fallback.** With no Slack renderer, the dispatcher converts the node's mandatory markdown to Block Kit. A missing renderer degrades; it does not disappear. Like a renderer's blocks, the fallback's are fitted to Slack's limits only by [`renderSlackEnvelope`](rendering.md#how-slack-output-is-fitted), so an empty table cell stays empty until the envelope keeps its table and shows `—`.
+**Markdown fallback.** With no Slack renderer, the dispatcher converts the node's mandatory markdown to Block Kit. A missing renderer degrades; it does not disappear. An empty table cell in the fallback stays empty; [`renderSlackEnvelope`](rendering.md#how-slack-output-is-fitted) shows `—` in it when it keeps the table.
 
 **Relative links.** `renderSlack`'s `baseUrl` reaches the renderer as `env.baseUrl` and the markdown fallback as its base, and the `scope` a Slack renderer is handed carries it to every child it renders through `scope.renderSlack` or `scope.renderOn('slack', …)`, so a container forwards nothing. A leaf renderer that builds its own links passes it on: `link(href, label, baseUrl)` or `slackLinkUrl(href, baseUrl)`. [URL trust](url-trust.md#relative-links-on-slack) covers what resolves.
 
