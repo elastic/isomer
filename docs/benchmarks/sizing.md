@@ -77,9 +77,9 @@ What takumi costs on its own, drawing the slides pack's 33-slide `isomer-every-s
 
 ### Under repeated draws
 
-Over 20 passes of the deck, RSS keeps rising ([`png-repeat`](results.md#rasterizing-with-takumi), [`pdf-repeat`](results.md#rasterizing-with-takumi)):
+Between the first and last of 20 passes of the deck, RSS increased ([`png-repeat`](results.md#rasterizing-with-takumi), [`pdf-repeat`](results.md#rasterizing-with-takumi)):
 
-- **PNG:** about 24 MB past the first pass after 660 PNGs, about 40 KB each, steadily. Turning takumi's resource cache off with `cacheMaxBytes: 0` makes no difference for this deck, which has no images, so the growth isn't that cache.
+- **PNG:** about 24 MB past the first pass after 660 PNGs, about 40 KB per PNG averaged over the measured interval. The two RSS samples cannot distinguish sustained growth from an early rise followed by a plateau. Turning takumi's resource cache off with `cacheMaxBytes: 0` makes no difference for this deck, which has no images, so the growth isn't that cache.
 - **PDF:** about 65 MB past the first PDF after 20. Separate runs of 2 and 10 PDFs grew by about 27 and 52 MB, so it slowed. The growth slowed over these 20 PDFs but hadn't stopped, and the suite doesn't measure the worker's WebAssembly memory apart from the rest, so don't assume it levels off at any given size.
 
 Both were measured on macOS only. A long-running render process should watch its RSS, and a process that only draws PDFs now and then can `close()` the worker between them.

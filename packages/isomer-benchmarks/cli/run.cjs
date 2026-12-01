@@ -250,6 +250,7 @@ const runSuite = async (suiteName, args) => {
   if (passed.length > 0 && !suite.usesConfigs) {
     throw new Error(`${suiteName} measures its own pack; it takes no --config`);
   }
+  const before = revision();
   const configs = suite.usesConfigs
     ? loadConfigs(
         passed.length > 0
@@ -274,7 +275,6 @@ const runSuite = async (suiteName, args) => {
       );
     }
   }
-  const before = revision();
   const { scenarios, records } = await measure(suiteName, {
     runs,
     configs,
@@ -306,10 +306,12 @@ const runSuite = async (suiteName, args) => {
       packages: Object.fromEntries([
         ...VERSIONED.map((name) => [name, versionFrom(PACKAGE, name)]),
         // takumi's own dependencies resolve only from its package.
-        ...['@takumi-rs/core', 'takumi-pdf'].map((name) => [
-          name,
-          versionFrom(join(PACKAGE, '../isomer-image-takumi'), name),
-        ]),
+        ...(suiteName === 'takumi'
+          ? ['@takumi-rs/core', 'takumi-pdf'].map((name) => [
+              name,
+              versionFrom(join(PACKAGE, '../isomer-image-takumi'), name),
+            ])
+          : []),
       ]),
       nodeFlags: NODE_FLAGS,
     }),

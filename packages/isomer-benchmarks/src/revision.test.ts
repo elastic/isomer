@@ -77,6 +77,12 @@ describe('revision', () => {
     }
   });
 
+  it('does not attribute an archive to its enclosing repository', () => {
+    const archive = join(repo, 'archive');
+    mkdirSync(archive, { recursive: true });
+    expect(revision(archive)).toEqual({ commit: null });
+  });
+
   it("throws with Git's message when the checkout's state can't be read", () => {
     const index = join(repo, '.git/index');
     const kept = readFileSync(index);
