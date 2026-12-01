@@ -6,14 +6,19 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
-import type { DefaultPackTypes } from '../../define/primitive_module';
+import {
+  type DefaultPackTypes,
+  definePrimitiveFor,
+} from '../../define/primitive_module';
 import type {
   CaptionNode,
   FixtureNode,
   GroupNode,
 } from '../../testing/sdk.fixtures';
 import { fixtureDefinitions } from '../../testing/sdk.fixtures';
+import { md } from '../markdown/builder';
 import { createPrimitiveDispatcher } from '../primitive_dispatch';
 
 import type { SlackAssetCollector } from './assets';
@@ -294,6 +299,50 @@ describe('Slack envelope transforms', () => {
             .join('');
     const cellTexts = (cell: SlackTableCell): string[] =>
       cell.type === 'raw_text' ? [cell.text] : cell.elements.map(elementText);
+
+    it('prints a blank heading as nothing in a markdown table it turns into rich text', () => {
+      interface SheetNode {
+        type: 'sheet';
+        filler: boolean;
+      }
+      const sheet = definePrimitiveFor<SlackPackTypes>()<SheetNode>({
+        type: 'sheet',
+        catalog: {
+          type: 'sheet',
+          purpose: 'sheet',
+          useWhen: [],
+          avoidWhen: [],
+          example: { type: 'sheet', filler: false },
+        },
+        examples: [{ type: 'sheet', filler: false }],
+        schema: z.object({ type: z.literal('sheet'), filler: z.boolean() }),
+        renderers: {
+          react: () => null,
+          text: () => 'sheet',
+          markdown: ({ filler }) =>
+            filler
+              ? md.table(['H'], [['x'.repeat(budget - 1)]])
+              : md.table(['', 'Errors'], [['payments', '3']]),
+        },
+      });
+      const { blocks } = renderPostable(
+        {
+          type: 'view',
+          body: [
+            { type: 'sheet', filler: true },
+            { type: 'sheet', filler: false },
+          ],
+        },
+        createPrimitiveDispatcher<SheetNode, SlackPackTypes>([sheet])
+      );
+      expect(blocks.at(-1)).toEqual({
+        type: 'rich_text',
+        elements: [
+          section(text('payments'), text('\n')),
+          section(...lead('Errors'), text('3')),
+        ],
+      });
+    });
 
     it.each<[string, SlackTableCell[][], SlackRichTextBlockElement[]]>([
       [

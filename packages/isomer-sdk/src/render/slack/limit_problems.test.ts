@@ -457,6 +457,18 @@ describe('slackLimitProblems', () => {
       'blocks[1] (divider) is wrapped in `unmodeledSlackBlock`, but Isomer models `divider` blocks: return it unwrapped so its limits are fitted.',
     ]);
   });
+
+  it('names a wrapped table whose cell has no text rather than throwing', () => {
+    const type: string = 'table';
+    expect(
+      slackLimitProblems({
+        text: 'T',
+        blocks: [unmodeledSlackBlock({ type, rows: [[{ type: 'number' }]] })],
+      })
+    ).toEqual([
+      'blocks[0] (table) is wrapped in `unmodeledSlackBlock`, but Isomer models `table` blocks: return it unwrapped so its limits are fitted.',
+    ]);
+  });
 });
 
 describe('slackLimitProblems inside a container', () => {
