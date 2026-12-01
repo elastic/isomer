@@ -26,8 +26,9 @@ export interface BenchConfig {
   /**
    * Marks a charts pack for the `charts` suite, which draws its examples with
    * no engine. With `engine`, a module relative to the config exporting
-   * `{ createRenderers, stylesheet? }`, it draws them with that engine instead,
-   * which must draw both metric and xy charts.
+   * `{ createRenderers, stylesheet? }`, it draws them with that engine instead.
+   * The `draw` and `engine` rows need it to draw metric and xy charts; the
+   * other rows draw only xy charts.
    */
   charts?: { engine?: string };
   /** Per suite, what `bench <suite> --check` holds this config's scenarios to. */

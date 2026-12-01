@@ -277,6 +277,7 @@ describe('bench charts with an engine', { timeout: SPAWNS }, () => {
       'charts',
       '--runs',
       '1',
+      '--json',
       '--config',
       file,
       '--scenarios',
@@ -297,8 +298,8 @@ describe('bench charts with an engine', { timeout: SPAWNS }, () => {
     );
   });
 
-  it('draws with a frozen engine whose methods read private fields', () => {
-    const { status, stderr } = draw(
+  it('draws with a frozen engine whose methods read private fields, and reports its PNG in pixels', () => {
+    const { status, stdout, stderr } = draw(
       'private',
       `class Engine {
         #kinds = new Set(['xy']);
@@ -311,6 +312,16 @@ describe('bench charts with an engine', { timeout: SPAWNS }, () => {
     );
     expect(stderr).toBe('');
     expect(status).toBe(0);
+    const {
+      runs: [{ pngWidthPx, pngHeightPx }],
+    } = JSON.parse(stdout) as {
+      runs: [{ pngWidthPx: number; pngHeightPx: number }];
+    };
+    // The charts frame's default width, 960, at 2×; the height fits the content.
+    expect(pngWidthPx).toBe(1920);
+    expect(pngHeightPx).toBeGreaterThan(0);
+    expect(pngHeightPx).toBeLessThan(pngWidthPx);
+    expect(pngHeightPx % 2).toBe(0);
   });
 
   it('fails a grid the engine draws only some panels of', () => {
