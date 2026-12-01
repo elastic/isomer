@@ -54,26 +54,26 @@ Median of 5 runs per scenario. Node v22.22.0, darwin arm64, Apple M4 Pro (14 cor
 
 A generated pack whose renderers each return one element or line, so the cost is the SDK's and the runtime's: assembling a runtime (which builds the composition schema), validating, and rendering. Each axis moves alone from 10 primitive types, 100 flat nodes and 800 label characters. Every composition uses one of the pack's types, so the primitive axis changes only the pack. Assembling excludes defining the pack, which a host has already done. Each surface's `render` validates first, so the render columns include a validate. Times past the first validate are the median of repeated calls in the same process.
 
-Median of 5 runs per scenario. Node v22.22.0, darwin arm64, Apple M4 Pro (14 cores), 48 GB, NODE_ENV production, commit `2f4e503c`.
+Median of 5 runs per scenario. Node v22.22.0, darwin arm64, Apple M4 Pro (14 cores), 48 GB, NODE_ENV production, commit `a5c47f16`.
 
 | Scenario            | Assemble (ms) | Runtime heap (MB) | First validate (ms) | Validate (ms) | Validate + HTML (ms) | Validate + text (ms) | Validate + snapshot (ms) | Peak RSS (MB) |
 | ------------------- | ------------: | ----------------: | ------------------: | ------------: | -------------------: | -------------------: | -----------------------: | ------------: |
-| `primitives-1`      |           1.4 |               0.1 |                1.80 |          0.17 |                 0.22 |                 0.12 |                     0.18 |            90 |
-| `primitives-10`     |           1.6 |               0.2 |                1.87 |          0.18 |                 0.22 |                 0.13 |                     0.18 |            90 |
-| `primitives-50`     |           2.9 |               0.5 |                2.40 |          0.18 |                 0.24 |                 0.13 |                     0.19 |            91 |
-| `primitives-200`    |           6.9 |               1.7 |                5.39 |          0.19 |                 0.26 |                 0.14 |                     0.20 |           111 |
-| `nodes-10`          |           1.8 |               0.2 |                2.24 |          0.04 |                 0.07 |                 0.03 |                     0.04 |            86 |
-| `nodes-100`         |           1.9 |               0.2 |                2.08 |          0.19 |                 0.25 |                 0.14 |                     0.19 |            91 |
-| `nodes-1000`        |           2.0 |               0.2 |                5.20 |          1.42 |                 1.74 |                 1.31 |                     1.50 |           107 |
-| `nodes-4000`        |           1.8 |               0.2 |               19.31 |          8.26 |                 9.55 |                 7.24 |                     9.72 |           143 |
-| `depth-1`           |           1.8 |               0.2 |                2.28 |          0.19 |                 0.24 |                 0.14 |                     0.18 |            90 |
-| `depth-8`           |           1.7 |               0.2 |                2.13 |          0.19 |                 0.24 |                 0.14 |                     0.19 |            93 |
-| `depth-16`          |           1.8 |               0.2 |                1.93 |          0.19 |                 0.25 |                 0.14 |                     0.19 |            93 |
-| `depth-24`          |           1.8 |               0.2 |                1.99 |          0.21 |                 0.24 |                 0.14 |                     0.20 |            93 |
-| `characters-1000`   |           1.9 |               0.2 |                1.89 |          0.17 |                 0.22 |                 0.13 |                     0.18 |            90 |
-| `characters-10000`  |           1.8 |               0.2 |                2.08 |          0.18 |                 0.24 |                 0.13 |                     0.19 |            91 |
-| `characters-100000` |           1.8 |               0.2 |                1.92 |          0.18 |                 0.42 |                 0.13 |                     0.21 |            95 |
-| `characters-900000` |           1.8 |               0.2 |                1.83 |          0.18 |                 2.09 |                 0.21 |                     0.42 |           123 |
+| `primitives-1`      |           1.4 |               0.1 |                1.76 |          0.18 |                 0.22 |                 0.13 |                     0.18 |            89 |
+| `primitives-10`     |           1.5 |               0.2 |                1.87 |          0.18 |                 0.22 |                 0.13 |                     0.18 |            89 |
+| `primitives-50`     |           2.5 |               0.5 |                2.26 |          0.17 |                 0.22 |                 0.13 |                     0.18 |            89 |
+| `primitives-200`    |           5.5 |               1.7 |                3.99 |          0.17 |                 0.24 |                 0.13 |                     0.18 |           109 |
+| `nodes-10`          |           1.7 |               0.2 |                1.57 |          0.03 |                 0.07 |                 0.03 |                     0.04 |            85 |
+| `nodes-100`         |           1.6 |               0.2 |                1.89 |          0.17 |                 0.22 |                 0.13 |                     0.18 |            89 |
+| `nodes-1000`        |           1.6 |               0.2 |                4.44 |          1.10 |                 1.39 |                 1.12 |                     1.25 |           111 |
+| `nodes-4000`        |           1.6 |               0.2 |               13.35 |          4.64 |                 5.95 |                 5.05 |                     5.89 |           139 |
+| `depth-1`           |           1.6 |               0.2 |                1.81 |          0.17 |                 0.21 |                 0.13 |                     0.18 |            89 |
+| `depth-8`           |           1.7 |               0.2 |                1.91 |          0.19 |                 0.23 |                 0.14 |                     0.18 |            92 |
+| `depth-16`          |           1.5 |               0.2 |                1.94 |          0.20 |                 0.23 |                 0.14 |                     0.19 |            92 |
+| `depth-24`          |           1.5 |               0.2 |                1.97 |          0.20 |                 0.24 |                 0.14 |                     0.19 |            92 |
+| `characters-1000`   |           1.5 |               0.2 |                1.75 |          0.17 |                 0.21 |                 0.13 |                     0.18 |            88 |
+| `characters-10000`  |           1.6 |               0.2 |                1.78 |          0.17 |                 0.24 |                 0.13 |                     0.18 |            89 |
+| `characters-100000` |           1.6 |               0.2 |                1.78 |          0.17 |                 0.43 |                 0.13 |                     0.20 |            93 |
+| `characters-900000` |           1.7 |               0.2 |                1.75 |          0.17 |                 2.17 |                 0.21 |                     0.42 |           122 |
 
 - `primitives-1`: a pack of 1 primitive type
 - `primitives-10`: a pack of 10 primitive types
@@ -96,7 +96,7 @@ Each added unit along an axis costs, in microseconds, from the axis's first and 
 
 | Axis       | Per                        | Assemble (µs) | Validate (µs) | Validate + HTML (µs) | Validate + snapshot (µs) |
 | ---------- | -------------------------- | ------------: | ------------: | -------------------: | -----------------------: |
-| primitives | primitive type in the pack |          27.8 |           0.1 |                  0.2 |                      0.1 |
-| nodes      | node                       |           0.0 |           2.1 |                  2.4 |                      2.4 |
-| depth      | level of nesting           |           2.0 |           0.9 |                  0.3 |                      0.6 |
-| characters | 1,000 label characters     |          -0.1 |           0.0 |                  2.1 |                      0.3 |
+| primitives | primitive type in the pack |          20.8 |          -0.1 |                  0.1 |                      0.0 |
+| nodes      | node                       |           0.0 |           1.2 |                  1.5 |                      1.5 |
+| depth      | level of nesting           |          -1.7 |           1.2 |                  1.2 |                      0.5 |
+| characters | 1,000 label characters     |           0.2 |           0.0 |                  2.2 |                      0.3 |
