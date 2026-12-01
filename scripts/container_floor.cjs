@@ -145,19 +145,17 @@ const KEEP = 64 * 1024;
 const tail = (kept, chunk) => (kept + chunk).slice(-KEEP);
 /** V8's diagnostic for running out of heap, looked for across the whole stream, not just what is kept. */
 const HEAP_MESSAGE = /FATAL ERROR: [^\n]*JavaScript heap out of memory/;
+/** Calls run in their own process group, since one cut off midway by the terminal's Ctrl-C could leave a container this run can't name. */
+const SHIELDED = new Set(['create', 'ps', 'rm']);
 
-/** Docker calls in flight. An interrupt stops only attached runs, and waits for the rest. */
-const running = new Map();
-let shuttingDown = false;
-
-const docker = (args, { cleanup = false } = {}) => {
-  if (shuttingDown && !cleanup) {
-    return Promise.reject(new Error('interrupted'));
-  }
-  const [file, argv] = dockerCommand(args);
-  const child = spawn(file, argv, { cwd: REPO });
-  child.attached = args[0] === 'start';
-  const call = new Promise((done, fail) => {
+const docker = (args) =>
+  new Promise((done, fail) => {
+    const [file, argv] = dockerCommand(args);
+    const child = spawn(file, argv, {
+      cwd: REPO,
+      detached: SHIELDED.has(args[0]),
+      windowsHide: true,
+    });
     let stdout = '';
     let stderr = '';
     let heapMessage = false;
@@ -169,26 +167,25 @@ const docker = (args, { cleanup = false } = {}) => {
       heapMessage ||= HEAP_MESSAGE.test(stderr.slice(-256) + chunk);
       stderr = tail(stderr, chunk);
     });
-    child.on('error', (error) => {
-      running.delete(child);
-      fail(error);
-    });
+    child.on('error', fail);
     child.on('close', (status) => {
-      running.delete(child);
       done({ status, stdout: stdout.trim(), stderr, heapMessage });
     });
   });
-  running.set(child, call);
-  return call;
-};
 
-/** Containers this run created, by ID; cleanup removes these and no others. */
-const created = new Set();
-const runId = randomUUID();
+const LABEL = `isomer-floor=${randomUUID()}`;
+/** Set by Ctrl-C: no further step starts, and each attempt's `finally` removes its container. */
+let stopping = false;
+/** The container the attempt in progress holds, which Ctrl-C kills to end its attached run. */
+let current;
 
-/** A Docker call whose output is read as state, refused with Docker's own message when it fails. */
+/** One step of the search, refused once Ctrl-C has asked it to stop. */
+const step = (args) =>
+  stopping ? Promise.reject(new Error('interrupted')) : docker(args);
+
+/** A step whose output is read as state, refused with Docker's own message when it fails. */
 const probe = async (args) => {
-  const result = await docker(args);
+  const result = await step(args);
   if (result.status !== 0) {
     throw new Error(`docker ${args[0]} failed:\n${result.stderr}`);
   }
@@ -203,11 +200,11 @@ const attemptIn =
       '-e',
       `${key}=${value}`,
     ]);
-    const create = await docker([
+    const create = await step([
       'create',
       '--init',
       '--label',
-      `isomer-floor=${runId}`,
+      LABEL,
       `--memory=${limit}m`,
       `--memory-swap=${limit}m`,
       ...env,
@@ -218,7 +215,7 @@ const attemptIn =
       throw new Error(`docker create failed:\n${create.stderr}`);
     }
     const id = create.stdout.split('\n').at(-1);
-    created.add(id);
+    current = id;
     try {
       const limits = await probe([
         'inspect',
@@ -232,7 +229,7 @@ const attemptIn =
           `${limit} MB: Docker set the limits to ${limits.stdout}, not ${bytes}`
         );
       }
-      const started = await docker(['start', '--attach', id]);
+      const started = await step(['start', '--attach', id]);
       const inspected = await probe([
         'inspect',
         '--format',
@@ -256,87 +253,56 @@ const attemptIn =
       }
       return outcome;
     } finally {
+      current = undefined;
       await remove([id]);
     }
   };
 
-/** Removals started, by ID, so a later cleanup waits for one in flight instead of repeating it. */
-const removing = new Map();
+const failed = (error) => ({ status: 1, stdout: '', stderr: String(error) });
+const RETRY_ALL = `docker rm -f $(docker ps -aq --filter label=${LABEL})`;
 
-const removeNow = async (ids) => {
-  const result = await docker(['rm', '-f', ...ids], { cleanup: true }).catch(
-    (error) => ({
-      status: 1,
-      stderr: String(error),
-    })
-  );
-  if (result.status === 0) {
-    ids.forEach((id) => created.delete(id));
-  } else {
-    ids.forEach((id) => removing.delete(id));
+/** Removes `ids`, saying how to retry when Docker can't. */
+const remove = async (ids) => {
+  const result = await docker(['rm', '-f', ...ids]).catch(failed);
+  if (result.status !== 0) {
     process.stderr.write(
       `Couldn't remove ${ids.join(' ')}:\n${result.stderr}\nRetry with: docker rm -f ${ids.join(' ')}\n`
     );
   }
 };
 
-/** Removes `ids`, saying which are left behind and how to retry when Docker can't. */
-const remove = async (requested) => {
-  const ids = requested.filter((id) => !removing.has(id));
-  if (ids.length > 0) {
-    const removal = removeNow(ids);
-    ids.forEach((id) => removing.set(id, removal));
-  }
-  await Promise.all(new Set(requested.map((id) => removing.get(id))));
-};
-
-/**
- * Waits until no create or remove is in flight, including one an interrupted
- * attempt starts. Attached runs aren't waited for: removing their containers
- * ends them, whether or not the command heeds a signal.
- */
-const drain = async () => {
-  const pending = () =>
-    [...running].filter(([child]) => !child.attached).map(([, call]) => call);
-  do {
-    await Promise.allSettled(pending());
-    await new Promise((done) => setImmediate(done));
-  } while (pending().length > 0);
-};
-
-/**
- * Removes every container this run made: those it holds IDs for, and any the
- * daemon created under this run's label before `docker create` returned one.
- */
-const cleanUp = async () => {
-  const listed = await docker(
-    ['ps', '-aq', '--no-trunc', '--filter', `label=isomer-floor=${runId}`],
-    { cleanup: true }
-  ).catch((error) => ({ status: 1, stdout: '', stderr: String(error) }));
+/** Removes whatever is left under this run's label, such as a container a failed `docker create` never named. */
+const sweep = async () => {
+  const listed = await docker([
+    'ps',
+    '-aq',
+    '--no-trunc',
+    '--filter',
+    `label=${LABEL}`,
+  ]).catch(failed);
   if (listed.status !== 0) {
     process.stderr.write(
-      `Couldn't list this run's containers:\n${listed.stderr}\nRetry with: docker rm -f $(docker ps -aq --filter label=isomer-floor=${runId})\n`
+      `Couldn't list this run's containers:\n${listed.stderr}\nRetry with: ${RETRY_ALL}\n`
     );
+    return;
   }
-  for (const id of listed.status === 0 ? listed.stdout.split('\n') : []) {
-    if (id !== '') {
-      created.add(id);
-    }
+  const ids = listed.stdout.split('\n').filter((id) => id !== '');
+  if (ids.length > 0) {
+    await remove(ids);
   }
-  await remove([...created]);
 };
 
 const describeHost = async (image) => {
-  const { stdout: info } = await docker([
+  const { stdout: info } = await step([
     'info',
     '--format',
     '{{.OSType}} {{.Architecture}}, {{.NCPU}} CPUs, {{.MemTotal}} bytes, kernel {{.KernelVersion}}',
   ]);
-  const { stdout: node } = await docker([
+  const { stdout: node } = await step([
     'run',
     '--rm',
     '--label',
-    `isomer-floor=${runId}`,
+    LABEL,
     image,
     'node',
     '-v',
@@ -363,7 +329,7 @@ const main = async () => {
       );
     }
   }
-  const { stdout: enforced } = await docker([
+  const { stdout: enforced } = await step([
     'info',
     '--format',
     '{{.MemoryLimit}} {{.SwapLimit}}',
@@ -374,7 +340,7 @@ const main = async () => {
     );
   }
   if (!options.includes('--no-build')) {
-    const build = await docker([
+    const build = await step([
       'build',
       '-q',
       '-f',
@@ -388,7 +354,7 @@ const main = async () => {
     }
   }
   // One image for the whole search, even if another checkout rebuilds the tag meanwhile.
-  const { stdout: image, status } = await docker([
+  const { stdout: image, status } = await step([
     'image',
     'inspect',
     '--format',
@@ -398,33 +364,16 @@ const main = async () => {
   if (status !== 0) {
     throw new Error(`No ${IMAGE} image; run without --no-build.`);
   }
-  process.on('SIGINT', () => {
-    if (shuttingDown) {
-      process.stderr.write(
-        `Stopped before cleanup finished. Once its Docker calls end, remove what's left with: docker rm -f $(docker ps -aq --filter label=isomer-floor=${runId})\n`
-      );
-      process.exit(130);
-    }
-    shuttingDown = true;
-    // Stop attached clients; let a create or remove in flight finish, so its container is known.
-    for (const [child] of running) {
-      if (child.attached) {
-        child.kill('SIGTERM');
-      }
-    }
-    void drain()
-      .then(cleanUp)
-      .finally(() => process.exit(130));
-  });
 
-  const lines = [
-    await describeHost(image),
-    `Command: \`${command.join(' ')}\``,
-    '',
-    '| Profile | Floor | Bounded by |',
-    '| --- | --- | --- |',
-  ];
+  const lines = [];
   try {
+    lines.push(
+      await describeHost(image),
+      `Command: \`${command.join(' ')}\``,
+      '',
+      '| Profile | Floor | Bounded by |',
+      '| --- | --- | --- |'
+    );
     for (const profile of profiles.length > 0
       ? profiles
       : Object.keys(PROFILES)) {
@@ -448,15 +397,36 @@ const main = async () => {
       process.stderr.write(`${profile}: ${floor}\n`);
     }
   } finally {
-    await cleanUp();
+    await sweep();
   }
   process.stdout.write(`${lines.join('\n')}\n`);
+};
+
+const interrupt = () => {
+  if (stopping) {
+    process.stderr.write(
+      `Stopped before cleanup finished. Once its Docker calls end, remove what's left with: ${RETRY_ALL}\n`
+    );
+    process.exit(130);
+  }
+  stopping = true;
+  process.stderr.write(
+    "Stopping: removing this run's containers. Ctrl-C again to quit now.\n"
+  );
+  if (current !== undefined) {
+    void docker(['kill', current]).catch(() => {});
+  }
 };
 
 module.exports = { PROFILES, classify, findFloor, searchOptions };
 
 if (require.main === module) {
+  process.on('SIGINT', interrupt);
   main().catch((error) => {
+    if (stopping) {
+      process.exitCode = 130;
+      return;
+    }
     process.stderr.write(`${error.stack ?? error}\n`);
     process.exitCode = 1;
   });

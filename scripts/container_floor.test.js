@@ -141,21 +141,26 @@ describe('the runner, against a stub Docker', () => {
   const dir = mkdtempSync(join(tmpdir(), 'isomer-floor-'));
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
   const log = join(dir, 'calls.log');
+  const containers = join(dir, 'containers');
   const stub = join(dir, 'docker.cjs');
-  // Answers each Docker call the runner makes; MODE picks what `start` does.
+  // Answers each Docker call the runner makes; MODE picks what `create` and `start` do.
   writeFileSync(
     stub,
-    `const { appendFileSync } = require('node:fs');
+    `const { appendFileSync, readFileSync, writeFileSync } = require('node:fs');
 const args = process.argv.slice(2);
-const record = () => appendFileSync(process.env.STUB_LOG, args.join(' ') + '\\n');
-// A removal is logged only once it ends, so a runner that exits before then misses it.
+const { STUB_LOG: log, STUB_CONTAINERS: containers, STUB_MODE: mode } = process.env;
+const record = () => appendFileSync(log, args.join(' ') + '\\n');
+// Each line is a container's ID and label.
+const listed = () => readFileSync(containers, 'utf8').split('\\n').filter(Boolean).map((line) => line.split(' '));
+const after = (flag) => args[args.indexOf(flag) + 1] ?? '';
+const format = after('--format');
 if (args[0] === 'rm') {
-  setTimeout(record, 500);
+  writeFileSync(containers, listed().filter(([id]) => !args.includes(id)).map((each) => each.join(' ') + '\\n').join(''));
+  // Logged only once it ends, so a runner that exits before then misses it.
+  setTimeout(record, 300);
 } else {
   record();
 }
-const mode = process.env.STUB_MODE;
-const format = args[args.indexOf('--format') + 1] ?? '';
 if (args[0] === 'info') {
   console.log(format.includes('MemoryLimit') ? 'true true' : 'linux arm64');
 } else if (args[0] === 'image') {
@@ -163,19 +168,37 @@ if (args[0] === 'info') {
 } else if (args[0] === 'run') {
   console.log('v24.0.0');
 } else if (args[0] === 'create') {
+  appendFileSync(containers, 'container-a ' + after('--label') + '\\n');
+  if (mode === 'lost-create') {
+    process.exit(1);
+  }
   setTimeout(() => console.log('container-a'), mode === 'slow-create' ? 3000 : 0);
 } else if (args[0] === 'ps') {
-  console.log('container-a');
+  // As Docker filters: \`key=value\` exactly, or a bare \`key\` with any value.
+  const label = after('--filter').slice('label='.length);
+  listed().filter(([, each]) => each === label || each.startsWith(label + '=')).forEach(([id]) => console.log(id));
 } else if (args[0] === 'inspect' && format.includes('HostConfig')) {
   console.log('2147483648 2147483648');
 } else if (args[0] === 'start') {
   if (mode === 'hang') {
-    setTimeout(() => {}, 60000);
+    // Ignores signals, as a hung workload might; only killing the container ends it.
+    setInterval(() => {
+      if (readFileSync(log, 'utf8').includes('kill container-a')) {
+        process.exit(137);
+      }
+    }, 50);
+  } else if (mode === 'heap') {
+    // V8's diagnostic, split across writes, then more stderr than the runner keeps.
+    process.stderr.write('FATAL ERROR: Reached heap limit Allocation failed - JavaScr');
+    setTimeout(() => {
+      process.stderr.write('ipt heap out of memory\\n' + 'x'.repeat(100 * 1024));
+      process.exitCode = 134;
+    }, 50);
   } else {
     process.exit(1);
   }
 } else if (args[0] === 'inspect') {
-  console.log(mode === 'lost-running' ? 'running false 0' : 'exited false 0');
+  console.log({ 'lost-running': 'running false 0', heap: 'exited false 134' }[mode] ?? 'exited false 0');
 }
 `
   );
@@ -183,32 +206,57 @@ if (args[0] === 'info') {
     ...process.env,
     ISOMER_FLOOR_DOCKER: stub,
     STUB_LOG: log,
+    STUB_CONTAINERS: containers,
     STUB_MODE: mode,
   });
   const command = [RUNNER, '--no-build', '--profile', 'default', '--', 'node'];
+  const reset = () => {
+    writeFileSync(log, '');
+    writeFileSync(containers, 'other-run isomer-floor=another-run\n');
+  };
+  const removals = () =>
+    readFileSync(log, 'utf8')
+      .split('\n')
+      .filter((line) => line.startsWith('rm '));
+  const run = (mode) =>
+    spawnSync(process.execPath, command, { env: env(mode), encoding: 'utf8' });
 
   it.each([
     ['lost-running', 'the container is running, not exited'],
     ['lost-exited', 'docker start exited 1 for a container that exited 0'],
   ])('never counts a run the client lost as a pass (%s)', (mode, message) => {
-    writeFileSync(log, '');
-    const { status, stderr } = spawnSync(process.execPath, command, {
-      env: env(mode),
-      encoding: 'utf8',
-    });
+    reset();
+    const { status, stderr } = run(mode);
     expect(status).toBe(1);
     expect(stderr).toContain(message);
-    expect(readFileSync(log, 'utf8')).toContain('rm -f container-a');
+    expect(removals()).toEqual(['rm -f container-a']);
+  });
+
+  it('removes a container `docker create` made but never named, and no other run’s', () => {
+    reset();
+    const { status, stderr } = run('lost-create');
+    expect(status).toBe(1);
+    expect(stderr).toContain('docker create failed');
+    expect(removals()).toEqual(['rm -f container-a']);
+  });
+
+  it("finds V8's diagnostic split across chunks and past the stderr it keeps", () => {
+    reset();
+    const { status, stdout } = run('heap');
+    expect(status).toBe(0);
+    expect(stdout).toContain(
+      "| `default` | fails at 2048 MB, the maximum tried | V8's heap limit |"
+    );
   });
 
   // Windows delivers no SIGINT a script can handle.
   it.skipIf(process.platform === 'win32').each([
-    ['an attached run', 'hang', 'start --attach'],
+    ['an attached run that ignores signals', 'hang', 'start --attach'],
     ['a create still in flight', 'slow-create', 'create '],
   ])(
     'removes only its own container when interrupted during %s',
     async (_, mode, during) => {
-      writeFileSync(log, '');
+      reset();
       const child = spawn(process.execPath, command, { env: env(mode) });
       for (let wait = 0; wait < 100; wait += 1) {
         if (readFileSync(log, 'utf8').includes(during)) {
@@ -219,10 +267,10 @@ if (args[0] === 'info') {
       child.kill('SIGINT');
       const code = await new Promise((done) => child.on('close', done));
       expect(code).toBe(130);
-      const removals = readFileSync(log, 'utf8')
-        .split('\n')
-        .filter((line) => line.startsWith('rm '));
-      expect(removals).toEqual(['rm -f container-a']);
+      expect(removals()).toEqual(['rm -f container-a']);
+      if (mode === 'slow-create') {
+        expect(readFileSync(log, 'utf8')).not.toContain('start --attach');
+      }
     },
     30_000
   );
