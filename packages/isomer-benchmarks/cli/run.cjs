@@ -149,10 +149,12 @@ const setProduction = () => {
   process.env.NODE_ENV = 'production';
 };
 
-const loadConfigs = (paths) => {
-  const configs = paths.map((path) => {
+const loadConfigs = (paths) =>
+  paths.map((path) => {
     const file = fromStart(path);
     const config = require(file);
+    // A config may set it, say by loading an env file; the next config, children and the result stay production.
+    setProduction();
     const problem = helpers().benchConfigProblem(config);
     if (problem !== undefined) {
       throw new Error(`${path}: ${problem}`);
@@ -167,10 +169,6 @@ const loadConfigs = (paths) => {
     }
     return { ...config, dir: dirname(file) };
   });
-  // A config may set it, say by loading an env file; children and the result stay production.
-  setProduction();
-  return configs;
-};
 
 const pick = (suiteName, planned, names) => {
   const seen = new Set();

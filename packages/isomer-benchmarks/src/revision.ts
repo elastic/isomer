@@ -6,6 +6,8 @@
  */
 
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** What a benchmark writes, so refreshing one baseline doesn't mark the next run as changed. */
 const OUTPUTS = [
@@ -19,15 +21,19 @@ const git = (repo: string, ...args: string[]) =>
 
 /**
  * The commit `repo` has checked out, and whether tracked files besides the
- * benchmark's own outputs differ from it. Outside a checkout, or without Git,
- * there is no commit to record; a checkout whose state can't be read throws.
+ * benchmark's own outputs differ from it. Without Git, or with no `.git` in
+ * `repo`, there is no commit to record; a checkout Git can't read throws.
  */
 export const revision = (
   repo: string
 ): { commit: string | null; uncommitted?: boolean } => {
   const head = git(repo, 'rev-parse', 'HEAD');
   if (head.status !== 0) {
-    return { commit: null };
+    // `error` is set when Git itself couldn't start.
+    if (head.error !== undefined || !existsSync(join(repo, '.git'))) {
+      return { commit: null };
+    }
+    throw new Error(`git rev-parse HEAD failed in ${repo}:\n${head.stderr}`);
   }
   const status = git(
     repo,

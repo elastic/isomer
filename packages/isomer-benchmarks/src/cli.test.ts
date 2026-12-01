@@ -324,34 +324,60 @@ describe('bench charts with an engine', { timeout: SPAWNS }, () => {
     expect(pngHeightPx % 2).toBe(0);
   });
 
-  it('keeps the parent and its children in production, whatever a config sets', () => {
+  it('keeps every config, child and the result in production, whatever a config sets', () => {
+    const production = (who: string) =>
+      `if (process.env.NODE_ENV !== 'production') throw new Error('${who} under NODE_ENV ' + process.env.NODE_ENV);`;
+    // Runs in each child before `run.cjs` does, so it sees the environment the child inherited.
+    const preload = join(dir, 'env.preload.cjs');
+    writeFileSync(
+      preload,
+      `if (process.argv.includes('--child')) { ${production('child started')} }`
+    );
     writeFileSync(
       join(dir, 'env.engine.cjs'),
-      `if (process.env.NODE_ENV !== 'production') throw new Error('engine loaded under NODE_ENV ' + process.env.NODE_ENV);
-      module.exports = { createRenderers: () => [{
+      `module.exports = { createRenderers: () => [{
         id: 'env', environments: ['node'], supports: () => true, render: () => 'drawn',
       }] };`
     );
-    const file = join(dir, 'env.cjs');
-    writeFileSync(
-      file,
-      `if (process.env.NODE_ENV !== 'production') throw new Error('config loaded under NODE_ENV ' + process.env.NODE_ENV);
-      process.env.NODE_ENV = 'development';
-      module.exports = ${JSON.stringify({
-        name: 'env',
-        entries: ['@elastic/isomer-primitives-charts'],
-        charts: { engine: './env.engine.cjs' },
-      })};`
-    );
-    const { status, stdout, stderr } = bench(
-      'charts',
-      '--runs',
-      '1',
-      '--json',
-      '--config',
-      file,
-      '--scenarios',
-      'env:one'
+    const config = (name: string, body: object, after = '') => {
+      const file = join(dir, `${name}.cjs`);
+      writeFileSync(
+        file,
+        `${production(`${name} loaded`)} ${after}
+        module.exports = ${JSON.stringify({
+          name,
+          entries: ['@elastic/isomer-primitives-charts'],
+          ...body,
+        })};`
+      );
+      return file;
+    };
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      [
+        RUN,
+        'charts',
+        '--runs',
+        '1',
+        '--json',
+        '--config',
+        config(
+          'env',
+          { charts: { engine: './env.engine.cjs' } },
+          "process.env.NODE_ENV = 'development';"
+        ),
+        '--config',
+        config('env-next', { charts: {} }),
+        '--scenarios',
+        'env:one',
+      ],
+      {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          NODE_OPTIONS: `--require ${JSON.stringify(preload)}`,
+        },
+      }
     );
     expect(stderr).toBe('');
     expect(status).toBe(0);

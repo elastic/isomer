@@ -81,9 +81,21 @@ describe('revision', () => {
     const kept = readFileSync(index);
     writeFileSync(index, 'not an index');
     try {
-      expect(() => revision(repo)).toThrow(/git status failed[^]*index/);
+      expect(() => revision(repo)).toThrow(/^git status failed in [^\n]+:\n\S/);
     } finally {
       writeFileSync(index, kept);
+    }
+  });
+
+  it("throws with Git's message when a checkout's commit can't be read", () => {
+    const empty = mkdtempSync(join(tmpdir(), 'isomer-unborn-'));
+    try {
+      execFileSync('git', ['init', '-q'], { cwd: empty });
+      expect(() => revision(empty)).toThrow(
+        /^git rev-parse HEAD failed in [^\n]+:\n\S/
+      );
+    } finally {
+      rmSync(empty, { recursive: true, force: true });
     }
   });
 });
