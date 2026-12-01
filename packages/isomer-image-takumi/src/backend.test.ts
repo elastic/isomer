@@ -751,6 +751,25 @@ describe('createTakumiImageBackend', () => {
       }
     });
 
+    it('points the `outline` bookmark at its page', async () => {
+      const backend = createTakumiImageBackend();
+      try {
+        const pdf = text(
+          await backend.pdf(headed, { ...stable, outline: true })
+        );
+        const object = (id: string | undefined) =>
+          pdf.match(new RegExp(`\\b${id} 0 obj\\s*([\\s\\S]*?)endobj`))?.[1];
+        const item = pdf.match(/<<[^<>]*\(Heading\)[^<>]*>>/)?.[0];
+        const [, inline, ref] =
+          item?.match(/\/Dest\s*(?:\[\s*(\d+) 0 R|(\d+) 0 R)/) ?? [];
+        const page = inline ?? object(ref)?.match(/^\s*\[\s*(\d+) 0 R/)?.[1];
+
+        expect(object(page)).toMatch(/\/Type\s*\/Page\b(?!s)/);
+      } finally {
+        await backend.close();
+      }
+    });
+
     it('forwards `backgroundColor` to the document', async () => {
       const backend = createTakumiImageBackend();
       try {
