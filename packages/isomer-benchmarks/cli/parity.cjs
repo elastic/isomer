@@ -9,6 +9,26 @@
 // example of every primitive in the charts pack, light and dark, through the
 // `snapshot` surface and to PNG at 1×, each hashed, markup and PNG apart.
 
+const failureCauses = (error) => {
+  const pending = [error];
+  const seen = new Set();
+  const messages = [];
+  for (const current of pending) {
+    if (seen.has(current)) {
+      continue;
+    }
+    seen.add(current);
+    messages.push(String(current?.message ?? current));
+    if (current?.cause !== undefined) {
+      pending.push(current.cause);
+    }
+    if (current instanceof AggregateError) {
+      pending.push(...current.errors);
+    }
+  }
+  return messages.slice(1);
+};
+
 const audit =
   process.env.ISOMER_BENCH_AUDIT === '1' ? require('./audit_shared.cjs') : null;
 
@@ -192,7 +212,10 @@ const run = async ({
               png: hash(Buffer.from(png)),
             };
       } catch (error) {
-        drawn[key] = { failed: String(error?.message ?? error) };
+        drawn[key] = {
+          failed: String(error?.message ?? error),
+          causes: failureCauses(error),
+        };
       } finally {
         audit?.recordScope(null);
       }

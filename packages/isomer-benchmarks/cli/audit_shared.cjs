@@ -42,10 +42,17 @@ const withoutTrace = (run) => {
     suppressed--;
   }
 };
-const recordUnresolved = (specifier, issuer, error, paths) => {
+const recordUnresolved = (
+  specifier,
+  issuer,
+  error,
+  paths,
+  consumed = false
+) => {
   if (!active || suppressed > 0) {
     return;
   }
+  const report = consumed ? recordPath : (file) => recordHint(file, error);
   try {
     if (
       ![
@@ -67,7 +74,7 @@ const recordUnresolved = (specifier, issuer, error, paths) => {
       }
       const { name } = JSON.parse(readFileSync(file, 'utf8'));
       if (name === target) {
-        recordHint(file, error);
+        report(file);
       }
       return stopUnnamed || typeof name === 'string';
     };
@@ -97,7 +104,7 @@ const recordUnresolved = (specifier, issuer, error, paths) => {
       if (existsSync(file)) {
         const own = JSON.parse(readFileSync(file, 'utf8'));
         if (own.name === name && own.name === target) {
-          recordHint(file, error);
+          report(file);
         }
         break;
       }
@@ -122,5 +129,13 @@ module.exports = {
   recordUnresolved,
   withoutTrace,
   rejectWorker,
+  recordReference: (specifier, issuer, paths) =>
+    recordUnresolved(
+      specifier,
+      issuer,
+      { code: 'MODULE_NOT_FOUND' },
+      paths,
+      true
+    ),
   recordScope: (scope) => record({ scope }),
 };

@@ -827,7 +827,10 @@ const compare = async (args, deps, state = {}) => {
               const failedScopes = new Map(
                 Object.entries(parsed.drawn ?? {})
                   .filter(([, drawing]) => drawing?.failed !== undefined)
-                  .map(([key, drawing]) => [key, drawing.failed])
+                  .map(([key, drawing]) => [
+                    key,
+                    [drawing.failed, ...(drawing.causes ?? [])].join('\n'),
+                  ])
               );
               if (failedScopes.size > 0) {
                 inspectCopies(

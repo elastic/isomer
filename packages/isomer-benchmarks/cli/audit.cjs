@@ -13,6 +13,7 @@ const {
   active,
   recordPath,
   recordUnresolved,
+  recordReference,
   rejectWorker,
 } = require('./audit_shared.cjs');
 
@@ -31,8 +32,37 @@ if (active) {
       return Reflect.construct(Target, args, newTarget);
     },
   });
+  const references = new Map();
+  const resolve = Module._resolveFilename;
+  Module._resolveFilename = function (request, parent, ...args) {
+    const file = resolve.call(this, request, parent, ...args);
+    const target = process.env.ISOMER_BENCH_TARGET;
+    if (
+      typeof file === 'string' &&
+      (request === target || request.startsWith(`${target}/`))
+    ) {
+      const byIssuer = references.get(file) ?? new Map();
+      const key = `${parent?.filename}\0${request}`;
+      if (!byIssuer.has(key)) {
+        byIssuer.set(key, {
+          request,
+          issuer: parent?.filename,
+          paths: Module._resolveLookupPaths(request, parent),
+        });
+      }
+      references.set(file, byIssuer);
+    }
+    return file;
+  };
+  const consumed = (file) => {
+    recordPath(file);
+    for (const { request, issuer, paths } of references.get(file)?.values() ??
+      []) {
+      recordReference(request, issuer, paths);
+    }
+  };
   const descriptors = new Map();
-  const actualPath = (file) => {
+  const inputPaths = (file) => {
     if (file instanceof URL) {
       file = fileURLToPath(file);
     }
@@ -42,16 +72,17 @@ if (active) {
     if (typeof file !== 'string') {
       return undefined;
     }
+    file = absolute(file);
     try {
-      return fs.realpathSync(absolute(file));
+      return [...new Set([file, fs.realpathSync(file)])];
     } catch {
-      return undefined;
+      return [file];
     }
   };
   const openSync = fs.openSync;
   fs.openSync = function (file, ...args) {
     const fd = openSync.call(this, file, ...args);
-    descriptors.set(fd, actualPath(file));
+    descriptors.set(fd, inputPaths(file));
     return fd;
   };
   const closeSync = fs.closeSync;
@@ -62,16 +93,24 @@ if (active) {
   };
   const open = fs.open;
   fs.open = function (file, ...args) {
+    if (typeof args.at(-1) !== 'function') {
+      return open.call(this, file, ...args);
+    }
     const callback = args.pop();
     return open.call(this, file, ...args, function (error, fd) {
       if (!error) {
-        descriptors.set(fd, actualPath(file));
+        descriptors.set(fd, inputPaths(file));
       }
       return callback.call(this, error, fd);
     });
   };
   const close = fs.close;
   fs.close = function (fd, ...args) {
+    if (typeof args.at(-1) !== 'function') {
+      const value = close.call(this, fd, ...args);
+      descriptors.delete(fd);
+      return value;
+    }
     const callback = args.pop();
     return close.call(this, fd, ...args, function (error) {
       if (!error) {
@@ -83,14 +122,14 @@ if (active) {
   const openPromise = fs.promises.open;
   fs.promises.open = async function (file, ...args) {
     const handle = await openPromise.call(this, file, ...args);
-    const path = actualPath(file);
+    const path = inputPaths(file);
     descriptors.set(handle.fd, path);
     for (const method of ['readFile', 'read', 'readv']) {
       const original = handle[method];
       handle[method] = async function (...values) {
         const result = await original.apply(this, values);
         if (path !== undefined) {
-          recordPath(path);
+          path.forEach(consumed);
         }
         return result;
       };
@@ -108,9 +147,9 @@ if (active) {
         ? descriptors.get(file)
         : typeof file?.fd === 'number'
           ? descriptors.get(file.fd)
-          : actualPath(file);
+          : inputPaths(file);
     if (path !== undefined) {
-      recordPath(path);
+      path.forEach(consumed);
     }
   };
   const readSync = fs.readFileSync;
@@ -121,6 +160,9 @@ if (active) {
   };
   const read = fs.readFile;
   fs.readFile = function (file, ...args) {
+    if (typeof args.at(-1) !== 'function') {
+      return read.call(this, file, ...args);
+    }
     const callback = args.pop();
     return read.call(this, file, ...args, function (error, ...values) {
       if (!error) {
@@ -151,13 +193,13 @@ if (active) {
   };
   Module.syncBuiltinESMExports();
   for (const file of Object.keys(Module._cache)) {
-    recordPath(file);
+    consumed(file);
   }
   Module._cache = new Proxy(Module._cache, {
     set(cache, file, value) {
       const changed = Reflect.set(cache, file, value);
       if (changed && typeof file === 'string') {
-        recordPath(file);
+        consumed(file);
       }
       return changed;
     },
