@@ -20,9 +20,16 @@ export const resolve = async (specifier, context, nextResolve) => {
 };
 
 export const load = async (url, context, nextLoad) => {
-  const result = await nextLoad(url, context);
-  if (url.startsWith('file:')) {
-    audit.recordPath(fileURLToPath(url));
+  try {
+    const result = await nextLoad(url, context);
+    if (url.startsWith('file:')) {
+      audit.recordPath(fileURLToPath(url));
+    }
+    return result;
+  } catch (error) {
+    if (url.startsWith('file:')) {
+      audit.recordLoadFailure(url, error);
+    }
+    throw error;
   }
-  return result;
 };

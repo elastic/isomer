@@ -44,17 +44,25 @@ const withoutTrace = (run) => {
     suppressed--;
   }
 };
-const recordUnresolved = (specifier, issuer, error, paths) => {
+const recordUnresolved = (
+  specifier,
+  issuer,
+  error,
+  paths,
+  resolved = false
+) => {
   if (!active || suppressed > 0) {
     return;
   }
   const report = (file) => recordHint(file, error);
   try {
     if (
+      !resolved &&
       ![
         'MODULE_NOT_FOUND',
         'ERR_MODULE_NOT_FOUND',
         'ERR_PACKAGE_PATH_NOT_EXPORTED',
+        'ERR_UNSUPPORTED_DIR_IMPORT',
       ].includes(error?.code)
     ) {
       return;
@@ -125,6 +133,8 @@ module.exports = {
   recordUnresolved,
   withoutTrace,
   rejectWorker,
+  recordLoadFailure: (file, error) =>
+    recordUnresolved(file, undefined, error, undefined, true),
   recordReport: (values, level, output) =>
     record({
       reported: true,

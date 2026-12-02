@@ -651,7 +651,19 @@ const compare = async (args, deps, state = {}) => {
       : {};
     const labels = { a: 'Installed', b: 'Swapped' };
 
-    const usedCopies = new Set();
+    const usedCopies = new Set(state.confirmed ?? []);
+    const history = new Set(state.history ?? []);
+    const fingerprint = JSON.stringify([
+      [...installed].sort(),
+      [...usedCopies].sort(),
+      [...new Set(state.rejected ?? [])].sort(),
+    ]);
+    if (history.has(fingerprint)) {
+      throw new Error(
+        'compare: discovery repeated a staging state without progress; the installed build is restored'
+      );
+    }
+    history.add(fingerprint);
     const inspectCopies = (dirs, confirmed = true) => {
       const loaded = dirs.map((file) => {
         file = realpathSync(file);
@@ -1218,13 +1230,21 @@ const compare = async (args, deps, state = {}) => {
       return;
     }
     if (pruned !== undefined) {
-      return compare(args, deps, { before, discovered: pruned, rejected });
+      return compare(args, deps, {
+        before,
+        discovered: pruned,
+        rejected,
+        confirmed: [...usedCopies],
+        history: [...history],
+      });
     }
     if (discovered !== undefined) {
       return compare(args, deps, {
         before,
         discovered: [...(state.discovered ?? []), ...discovered],
         rejected: state.rejected,
+        confirmed: [...usedCopies],
+        history: [...history],
       });
     }
     if (installed.length === 0) {

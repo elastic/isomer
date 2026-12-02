@@ -1132,6 +1132,9 @@ Module._load = function(request, ...rest) {
   it.each([
     'require',
     'import',
+    'import-json',
+    'import-text',
+    'import-directory',
     'absolute',
     'legacy',
     'logged-exit',
@@ -1222,7 +1225,7 @@ Module._load = function(request, ...rest) {
           ? `try {require(${JSON.stringify(kind === 'logged-cause-absolute' ? './node_modules/fixture-pkg/dist/new.js' : 'fixture-pkg/new')});} catch(error) {${report}process.exitCode=1;}`
           : kind === 'legacy'
             ? "require('legacy-entry');"
-            : kind !== 'import'
+            : kind !== 'import' && !kind.startsWith('import-')
               ? "require('fixture-pkg');"
               : "module.exports=import('fixture-pkg/new');"
       );
@@ -1279,6 +1282,29 @@ Module._load = function(request, ...rest) {
         join(nested, 'package.json'),
         '{"name":"fixture-pkg","version":"1.0.0","exports":{".":"./index.js"}}'
       );
+      if (kind.startsWith('import-')) {
+        const legacy =
+          kind === 'import-json'
+            ? 'legacy.json'
+            : kind === 'import-text'
+              ? 'legacy.txt'
+              : 'legacy';
+        write(
+          join(nested, 'package.json'),
+          JSON.stringify({
+            name: 'fixture-pkg',
+            version: '1.0.0',
+            exports: { '.': './index.js', './new': `./${legacy}` },
+          })
+        );
+        write(
+          join(
+            nested,
+            kind === 'import-directory' ? 'legacy/index.js' : legacy
+          ),
+          kind === 'import-json' ? '{"legacy":true}' : 'module.exports={};'
+        );
+      }
       write(join(nested, 'dist/package.json'), '{"type":"commonjs"}');
       const candidate = build(`b-new-export-${kind}`);
       write(
@@ -1305,7 +1331,9 @@ Module._load = function(request, ...rest) {
         config,
         '--alias',
         `adapter=${kind === 'logged-utf8' ? join(other, 'index.js') : 'other-adapter'}`,
-        ...(kind !== 'import' && !kind.startsWith('logged-')
+        ...(kind !== 'import' &&
+        !kind.startsWith('import-') &&
+        !kind.startsWith('logged-')
           ? [
               '--alias',
               `${kind === 'legacy' ? 'legacy-entry' : 'fixture-pkg'}=${kind === 'absolute' ? join(nested, 'dist/new.js') : 'fixture-pkg/new'}`,
@@ -1320,6 +1348,66 @@ Module._load = function(request, ...rest) {
     },
     60_000
   );
+
+  it('retains discovery evidence when the candidate removes a legacy fallback load', () => {
+    const { dir, config, pkg } = installed(['adapter']);
+    write(
+      join(dir, 'node_modules/adapter/package.json'),
+      '{"name":"adapter","main":"index.js"}'
+    );
+    write(join(dir, 'node_modules/adapter/index.js'), 'module.exports={};');
+    const other = join(dir, 'node_modules/other-adapter');
+    write(
+      join(other, 'package.json'),
+      '{"name":"other-adapter","main":"index.js"}'
+    );
+    const marker = join(tmp(), 'measured-build');
+    write(
+      join(other, 'index.js'),
+      `let current=false;try {require.resolve('fixture-pkg/new');current=true;} catch {require('fixture-pkg');}if(!process.env.ISOMER_BENCH_AUDIT)require('node:fs').appendFileSync(${JSON.stringify(marker)},current?'new':'old');`
+    );
+    const nested = join(other, 'node_modules/fixture-pkg');
+    fixture(nested, '1.0.0');
+    dependency(nested, 'nested-dep');
+    write(
+      join(nested, 'package.json'),
+      '{"name":"fixture-pkg","version":"1.0.0","exports":{".":"./index.js"}}'
+    );
+    const candidate = build('b-removes-legacy-load');
+    write(
+      join(candidate, 'package.json'),
+      '{"name":"fixture-pkg","version":"2.0.0","exports":{".":"./index.js","./new":"./new.js"}}'
+    );
+    write(join(candidate, 'new.js'), 'module.exports={};');
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      [
+        RUN,
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        'adapter',
+        '--config',
+        config,
+        '--alias',
+        'adapter=other-adapter',
+        '--swap',
+        `fixture-pkg=${candidate}`,
+      ],
+      {
+        encoding: 'utf8',
+        timeout: 25_000,
+        env: { ...process.env, FIXTURE_LOG: log },
+      }
+    );
+    expect(status, stderr).toBe(0);
+    expect(readFileSync(marker, 'utf8')).toBe('new');
+    expect(readFileSync(log, 'utf8')).toBe('');
+    expect(versionOf(pkg)).toBe('1.0.0');
+    expect(versionOf(nested)).toBe('1.0.0');
+  }, 60_000);
 
   it.each([false, true])(
     'refuses lookup-only candidate copies with another loaded copy=%s',
