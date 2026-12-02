@@ -20,7 +20,13 @@ const PACKAGE = resolve(__dirname, '..');
 
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-const run = async ({ base, engine, corpusFile, collect = false }) => {
+const run = async ({
+  base,
+  engine,
+  corpusFile,
+  collect = false,
+  coverage = false,
+}) => {
   const requireFrom = createRequire(join(base, 'noop.js'));
   const { createIsomerRuntime } = requireFrom('@elastic/isomer-runtime');
   const { isVisibleOnSurface, primitiveExamples } = requireFrom(
@@ -78,7 +84,7 @@ const run = async ({ base, engine, corpusFile, collect = false }) => {
   // A chart the engine fails on would draw the same failure note on both sides.
   const renderers = createRenderers();
   const pack = createChartsPack({
-    sceneRenderers: renderers,
+    sceneRenderers: coverage ? renderers.map(counted) : renderers,
     onFailure: (error) => {
       throw error;
     },
@@ -89,17 +95,6 @@ const run = async ({ base, engine, corpusFile, collect = false }) => {
     formats: takumi.formats,
   });
 
-  const coverage = createIsomerRuntime({
-    packs: [
-      createChartsPack({
-        sceneRenderers: createRenderers().map(counted),
-        onFailure: (error) => {
-          throw error;
-        },
-      }),
-    ],
-    frames: { charts: chartsFrame },
-  });
   const drawn = {};
   const identify = (node, id) =>
     node.type === 'grid'
@@ -158,24 +153,26 @@ const run = async ({ base, engine, corpusFile, collect = false }) => {
             theme,
           }
         );
-        const tracked = tracker.inspect(
-          coverage.surfaces.snapshot.render(
-            { ...validation.composition, body: [node] },
-            { theme }
-          ).html
-        );
         const input = snapshot;
-        const expected = new Set(chartIds(node));
-        const drawnIds = new Set(
-          [...tracked.drawn].filter((id) => expected.has(id))
-        );
-        const missed = [...tracked.attempted].filter(
-          (id) => expected.has(id) && !drawnIds.has(id)
-        );
-        if (missed.length > 0) {
-          throw new Error(
-            `the engine drew nothing for ${missed.length} of this example's charts`
+        if (coverage) {
+          const tracked = tracker.inspect(snapshot.html);
+          const expected = new Set(chartIds(node));
+          const drawnIds = new Set(
+            [...tracked.drawn].filter((id) => expected.has(id))
           );
+          const missed = [...tracked.attempted].filter(
+            (id) => expected.has(id) && !drawnIds.has(id)
+          );
+          if (missed.length > 0) {
+            throw new Error(
+              `the engine drew nothing for ${missed.length} of this example's charts`
+            );
+          }
+          drawn[key] = {
+            engineCharts: drawnIds.size,
+            fallbackCharts: expected.size - drawnIds.size,
+          };
+          continue;
         }
         const css = stylesheet
           ? `${stylesheet(theme)}\n${input.css}`
@@ -186,8 +183,6 @@ const run = async ({ base, engine, corpusFile, collect = false }) => {
         drawn[key] = {
           markup: hash(`${input.html}\n${css}`),
           png: hash(Buffer.from(png)),
-          engineCharts: drawnIds.size,
-          fallbackCharts: expected.size - drawnIds.size,
         };
       } catch (error) {
         drawn[key] = { failed: String(error?.message ?? error) };

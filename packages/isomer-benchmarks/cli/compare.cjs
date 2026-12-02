@@ -157,8 +157,10 @@ const installedCopies = (roots, name) => {
 
 /** Candidate module graphs, with each installed copy retaining its own dependency context. */
 const candidateRoots = async (roots, plans, target, candidate, aliases) => {
+  candidate = realpathSync(candidate);
   const { build } = require('esbuild');
   const found = new Set();
+  const aliasOwners = new Set();
   const ownerOf = (file) => {
     for (let dir = dirname(file); ; dir = dirname(dir)) {
       if (
@@ -178,7 +180,8 @@ const candidateRoots = async (roots, plans, target, candidate, aliases) => {
   symlinkSync(candidate, link, 'dir');
   const code = /\.[cm]?[jt]sx?$/;
   const entries = roots.filter(
-    ({ file }) => file !== undefined && code.test(file)
+    ({ file, traverse }) =>
+      traverse !== false && file !== undefined && code.test(file)
   );
   const plugin = ({ node = false, external = [] } = {}) => ({
     name: 'candidate-context',
@@ -213,10 +216,8 @@ const candidateRoots = async (roots, plans, target, candidate, aliases) => {
         }
         const commonjs =
           args.kind === 'require-call' || args.kind === 'require-resolve';
-        const request =
-          commonjs && Object.hasOwn(aliases, args.path)
-            ? aliases[args.path]
-            : args.path;
+        const aliased = commonjs && Object.hasOwn(aliases, args.path);
+        const request = aliased ? aliases[args.path] : args.path;
         if (isBuiltin(request) || external.includes(packageName(request))) {
           return { path: request, external: true };
         }
@@ -224,7 +225,9 @@ const candidateRoots = async (roots, plans, target, candidate, aliases) => {
           args.namespace === 'candidate' ? JSON.parse(args.importer) : null;
         if (
           context !== null &&
-          (request.startsWith('.') || isAbsolute(request))
+          (request.startsWith('.') ||
+            isAbsolute(request) ||
+            request.startsWith('#'))
         ) {
           const [owner, importer] = context;
           const result = await resolved(request, dirname(importer), args.kind);
@@ -245,6 +248,19 @@ const candidateRoots = async (roots, plans, target, candidate, aliases) => {
           !isAbsolute(request) &&
           packageName(request) === target
         ) {
+          if (!node) {
+            const original = await resolved(
+              request,
+              args.resolveDir,
+              args.kind
+            );
+            if (!original.external && original.errors?.length === 0) {
+              const owner = ownerOf(original.path);
+              if (owner === null || manifest(owner).name !== target) {
+                return original;
+              }
+            }
+          }
           const owner = packageDir(args.resolveDir, target);
           if (owner !== null) {
             found.add(owner);
@@ -260,6 +276,9 @@ const candidateRoots = async (roots, plans, target, candidate, aliases) => {
           return result;
         }
         const owner = ownerOf(result.path);
+        if (aliased && owner !== null) {
+          aliasOwners.add(owner);
+        }
         if (owner !== null && manifest(owner).name === target) {
           found.add(owner);
           const replacement = join(candidate, relative(owner, result.path));
@@ -290,15 +309,17 @@ const candidateRoots = async (roots, plans, target, candidate, aliases) => {
               ? 'json'
               : extension === 'tsx'
                 ? 'tsx'
-                : extension === 'ts'
+                : ['ts', 'mts', 'cts'].includes(extension)
                   ? 'ts'
-                  : 'js',
+                  : extension === 'jsx'
+                    ? 'jsx'
+                    : 'js',
         };
       });
     },
   });
   try {
-    if (Object.keys(aliases).length > 0) {
+    if (entries.length > 0) {
       await build({
         entryPoints: entries.map((_, index) => String(index)),
         bundle: true,
@@ -316,7 +337,12 @@ const candidateRoots = async (roots, plans, target, candidate, aliases) => {
       }
       const size = require('./suites/size.cjs');
       for (const { spec } of picked) {
-        const external = size.externalsFor(spec.base, spec.entry);
+        const owner = size.entryOwner(spec.base, spec.entry);
+        const external = size.externalsFor(
+          spec.base,
+          spec.entry,
+          owner?.name === target ? manifest(candidate) : owner
+        );
         for (const platform of spec.nodeOnly ? ['node'] : ['node', 'browser']) {
           await size.resolvedInputs(
             { ...spec, platform, external },
@@ -325,7 +351,10 @@ const candidateRoots = async (roots, plans, target, candidate, aliases) => {
         }
       }
     }
-    return [...found].map((dir) => ({ dir, names: [], traverse: false }));
+    return [
+      ...[...found].map((dir) => ({ dir, names: [], traverse: false })),
+      ...[...aliasOwners].map((dir) => ({ dir, names: [] })),
+    ];
   } finally {
     rmSync(shim, { recursive: true, force: true });
   }
@@ -368,7 +397,7 @@ const workloadRoots = async (plans, engines, PACKAGE, REPO, target) => {
         dir,
         names: relativeEntry && bundle === undefined ? [target] : [],
         file,
-        request: specifier,
+        request: bundle === undefined ? specifier : file,
         base,
         traverse: bundle?.kind !== 'import-statement',
         external: bundle?.external,
@@ -803,11 +832,9 @@ const compare = async (args, deps) => {
       engineNames.add(engineName);
     }
     const roots = await workloadRoots(plans, engines, PACKAGE, REPO, name);
-    if (aliased || suiteNames.includes('size')) {
-      roots.push(
-        ...(await candidateRoots(roots, plans, name, other.dir, aliases))
-      );
-    }
+    roots.push(
+      ...(await candidateRoots(roots, plans, name, other.dir, aliases))
+    );
     const installed = installedCopies(roots, name);
     if (installed.length === 0) {
       throw new Error(`--swap ${name}: not installed for any config`);
@@ -982,8 +1009,25 @@ const compare = async (args, deps) => {
               engine: resolve(config.dir, config.charts.engine),
             },
           });
+          const { drawn: coverage } = await run(side, 'parity', {
+            name: `${config.name}:coverage`,
+            spec: {
+              base: config.dir,
+              corpusFile: corpus[config.name],
+              engine: resolve(config.dir, config.charts.engine),
+              coverage: true,
+            },
+          });
           for (const [example, hashes] of Object.entries(each)) {
-            drawn[side][`${config.name}:${example}`] = hashes;
+            const counted = coverage[example];
+            drawn[side][`${config.name}:${example}`] =
+              'failed' in hashes
+                ? hashes
+                : counted === undefined
+                  ? { failed: 'coverage record missing' }
+                  : 'failed' in counted
+                    ? counted
+                    : { ...hashes, ...counted };
           }
         }
       }

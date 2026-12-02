@@ -390,11 +390,197 @@ describe('bench compare with two builds', () => {
     expect(JSON.parse(result.output[3] ?? 'null')).toEqual(plan);
   }, 60_000);
 
+  it.each(['jsx', 'mts', 'cts'])(
+    'preserves the candidate .%s loader in size discovery',
+    (extension) => {
+      const { config } = installed(['fixture-pkg'], {
+        nodeOnly: ['fixture-pkg'],
+      });
+      const candidate = build(`b-loader-${extension}`);
+      write(
+        join(candidate, 'package.json'),
+        JSON.stringify({
+          name: 'fixture-pkg',
+          version: '2.0.0',
+          main: `entry.${extension}`,
+        })
+      );
+      write(
+        join(candidate, `entry.${extension}`),
+        extension === 'jsx'
+          ? 'export const value = <div>chart</div>;'
+          : 'export const value: number = 1;'
+      );
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'size',
+        '--scenarios',
+        'fixture-pkg',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${candidate}`
+      );
+      expect(status, stderr).toBe(0);
+    },
+    60_000
+  );
+
+  it.each(['load', 'size'])(
+    'discovers an extracted candidate through real paths for %s',
+    (suite) => {
+      const { config, pkg } = installed(['fixture-pkg'], {
+        nodeOnly: ['fixture-pkg'],
+      });
+      const candidate = build(`b-extracted-${suite}`);
+      const archive = join(tmp(), 'candidate.tgz');
+      const contents = join(tmp(), 'package');
+      cpSync(candidate, contents, { recursive: true });
+      execFileSync('tar', [
+        '-czf',
+        archive,
+        '-C',
+        dirname(contents),
+        'package',
+      ]);
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        suite,
+        '--runs',
+        '1',
+        '--scenarios',
+        'fixture-pkg',
+        '--config',
+        config,
+        ...(suite === 'load' ? ['--alias', 'fixture-dep=fixture-dep'] : []),
+        '--swap',
+        `fixture-pkg=${archive}`
+      );
+      expect(status, stderr).toBe(0);
+      expect(versionOf(pkg)).toBe('1.0.0');
+    },
+    60_000
+  );
+
+  it('uses private imports and newly added peer externals from the candidate manifest', () => {
+    const { config } = installed(['fixture-pkg'], {
+      nodeOnly: ['fixture-pkg'],
+    });
+    const candidate = build('b-private-imports');
+    write(
+      join(candidate, 'package.json'),
+      JSON.stringify({
+        name: 'fixture-pkg',
+        version: '2.0.0',
+        main: 'index.js',
+        imports: { '#value': './value.js' },
+        peerDependencies: { 'missing-peer': '*' },
+      })
+    );
+    write(
+      join(candidate, 'index.js'),
+      "exports.value = require('#value'); require('missing-peer/sub');"
+    );
+    write(join(candidate, 'value.js'), 'module.exports = 1;');
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'size',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status, stderr).toBe(0);
+  }, 60_000);
+
+  it('does not compare an installed package shadowed by a size path mapping', () => {
+    const dir = realpathSync(
+      mkdtempSync(join(tmpdir(), 'isomer-size-shadow-'))
+    );
+    afterAll(() => rmSync(dir, { recursive: true, force: true }));
+    fixture(join(dir, 'node_modules/fixture-pkg'), '1.0.0');
+    write(join(dir, 'package.json'), '{"name":"shadow-source"}');
+    write(
+      join(dir, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: {
+          baseUrl: '.',
+          paths: { 'fixture-pkg': ['./local.ts'] },
+        },
+      })
+    );
+    write(join(dir, 'index.ts'), "export { value } from 'fixture-pkg';");
+    write(join(dir, 'local.ts'), 'export const value = 1;');
+    const config = join(dir, 'isomer-bench.config.cjs');
+    write(
+      config,
+      "module.exports = {name:'shadow', entries:['./index.ts'], nodeOnly:['./index.ts']};"
+    );
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'size',
+      '--scenarios',
+      './index.ts',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${build('b-shadow')}`
+    );
+    expect(status).toBe(1);
+    expect(stderr).toContain('not installed for any config');
+  }, 60_000);
+
+  it('discovers declared dependencies loaded through createRequire behind an alias', () => {
+    const { dir, config } = installed();
+    const adapter = join(dir, 'node_modules/adapter');
+    write(
+      join(adapter, 'package.json'),
+      '{"name":"adapter","main":"index.cjs","dependencies":{"fixture-pkg":"*"}}'
+    );
+    write(
+      join(adapter, 'index.cjs'),
+      "require('node:module').createRequire(__filename)('fixture-pkg');"
+    );
+    const nested = join(adapter, 'node_modules/fixture-pkg');
+    fixture(nested, '0.5.0');
+    const candidate = build('b-create-require', {
+      body: "require('alias-only');",
+    });
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--alias',
+      'alias-only=adapter',
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status).toBe(1);
+    expect(stderr).toContain('different versions');
+    expect(stderr).toContain(nested);
+  }, 60_000);
+
   it('substitutes candidate files beneath a nameless module scope', () => {
-    const { dir, config, pkg } = installed();
+    const { dir, config, pkg } = installed(['./entry.cjs']);
     const main = 'dist/cjs/index.js';
     fixture(pkg, '1.0.0', { main });
     write(join(pkg, 'dist/cjs/package.json'), '{"type":"commonjs"}');
+    write(
+      join(dir, 'entry.cjs'),
+      `require(${JSON.stringify(join(pkg, main))});`
+    );
     const adapter = join(dir, 'node_modules/adapter');
     write(
       join(adapter, 'package.json'),
@@ -415,7 +601,7 @@ describe('bench compare with two builds', () => {
       '--runs',
       '1',
       '--scenarios',
-      'fixture-pkg',
+      './entry.cjs',
       '--config',
       config,
       '--alias',
@@ -577,34 +763,44 @@ describe('bench compare with two builds', () => {
     }
   }, 60_000);
 
-  it('discovers copies introduced by the candidate size bundle', () => {
-    const { dir, config } = installed(['fixture-pkg'], {
-      nodeOnly: ['fixture-pkg'],
-    });
-    const helper = join(dir, 'node_modules/helper');
-    write(join(helper, 'package.json'), '{"name":"helper","main":"index.js"}');
-    write(join(helper, 'index.js'), "module.exports = require('fixture-pkg');");
-    const nested = join(helper, 'node_modules/fixture-pkg');
-    fixture(nested, '0.5.0');
-    dependency(nested, 'nested');
-    const candidate = build('b-size-new-dependency', {
-      body: "require('helper');",
-    });
-    const { status, stderr } = bench(
-      {},
-      'compare',
-      'size',
-      '--scenarios',
-      'fixture-pkg',
-      '--config',
-      config,
-      '--swap',
-      `fixture-pkg=${candidate}`
-    );
-    expect(status).toBe(1);
-    expect(stderr).toContain('different versions');
-    expect(stderr).toContain(nested);
-  }, 60_000);
+  it.each(['size', 'load'])(
+    'discovers copies introduced by the candidate %s graph',
+    (suite) => {
+      const { dir, config } = installed(['fixture-pkg'], {
+        nodeOnly: ['fixture-pkg'],
+      });
+      const helper = join(dir, 'node_modules/helper');
+      write(
+        join(helper, 'package.json'),
+        '{"name":"helper","main":"index.js"}'
+      );
+      write(
+        join(helper, 'index.js'),
+        "module.exports = require('fixture-pkg');"
+      );
+      const nested = join(helper, 'node_modules/fixture-pkg');
+      fixture(nested, '0.5.0');
+      dependency(nested, 'nested');
+      const candidate = build('b-size-new-dependency', {
+        body: "require('helper');",
+      });
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        suite,
+        '--scenarios',
+        'fixture-pkg',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${candidate}`
+      );
+      expect(status).toBe(1);
+      expect(stderr).toContain('different versions');
+      expect(stderr).toContain(nested);
+    },
+    60_000
+  );
 
   it('ignores unused aliases even when their destinations have different target versions', () => {
     const { dir, config, pkg } = installed();
@@ -1924,6 +2120,46 @@ const example = ${JSON.stringify(placement)} === 'root' ? node : {
     60_000
   );
 
+  it('isolates coverage from module-level renderer factory state', () => {
+    const { dir, config, pkg } = installed(['fixture-pkg'], {
+      charts: { engine: './engine.cjs' },
+    });
+    const candidate = build('b-module-state');
+    for (const [path, version] of [
+      [pkg, '1.0.0'],
+      [candidate, '2.0.0'],
+    ] as const) {
+      fixture(path, version, {
+        body: `const React = require('react');
+let factories = 0;
+exports.createRenderers = () => {
+  const active = ++factories > 1;
+  return [{id:'module-state',environments:['node'],sized:true,supports:()=>true,render:()=>active ? React.createElement('b', null, 'chart') : null}];
+};`,
+      });
+    }
+    write(join(dir, 'engine.cjs'), "module.exports = require('fixture-pkg');");
+    examplePack(
+      dir,
+      "definition.type === 'xyChart' ? definition.examples.slice(0, 1) : []"
+    );
+    const { status, stderr, stdout } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status, stderr).toBe(1);
+    expect(stdout).toContain('engine drew nothing');
+  }, 60_000);
+
   it('checks first-render coverage with independent renderer instances', () => {
     const { dir, config, pkg } = installed(['fixture-pkg'], {
       charts: { engine: './engine.cjs' },
@@ -2143,6 +2379,12 @@ exports.createRenderers = () => engine.createRenderers().map((renderer) => ({
   ...renderer, render: (scene) => React.createElement('div', null, JSON.stringify(scene)),
 }));`
     );
+    const implementation = join(dir, 'charts-implementation');
+    cpSync(dirname(dirname(realCharts)), implementation, { recursive: true });
+    write(
+      join(implementation, 'package.json'),
+      '{"name":"fixture-charts-implementation","main":"index.js"}'
+    );
     const proxy = (into: string, index: number) => {
       write(
         join(into, 'package.json'),
@@ -2154,7 +2396,7 @@ exports.createRenderers = () => engine.createRenderers().map((renderer) => ({
       );
       write(
         join(into, 'index.cjs'),
-        `const real = require(${JSON.stringify(realCharts)});
+        `const real = require(${JSON.stringify(join(implementation, 'entries/index.js'))});
 module.exports = { ...real, createChartsPack: (options) => {
   const pack = real.createChartsPack(options);
   return { ...pack, primitives: pack.primitives.map((definition) => ({

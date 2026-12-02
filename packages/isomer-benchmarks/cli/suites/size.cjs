@@ -178,11 +178,8 @@ const ownerOf = (base, entry) => {
   }
 };
 
-const externalsFor = (base, entry) => [
-  ...new Set([
-    ...HOST_PROVIDED,
-    ...Object.keys(ownerOf(base, entry)?.peerDependencies ?? {}),
-  ]),
+const externalsFor = (base, entry, owner = ownerOf(base, entry)) => [
+  ...new Set([...HOST_PROVIDED, ...Object.keys(owner?.peerDependencies ?? {})]),
 ];
 
 /** The largest packages in each entry's Node bundle besides the entry's own. */
@@ -208,6 +205,7 @@ module.exports = {
   resolvedInputs: async (spec, plugin) =>
     (await bundle(require('esbuild'), spec, plugin)).files,
   externalsFor,
+  entryOwner: ownerOf,
   title: 'Bundling each entry',
   about:
     "What each public entry adds to a host that bundles it, such as a render service or a browser app: esbuild bundles the entry's ESM build, minified, with the entry's peers and React and zod left external, since the host brings them. A peer such as `@elastic/charts` is not counted. The browser column is empty for an entry that only runs on Node. Sizes repeat exactly with the same resolved dependencies, esbuild and Node, whose zlib makes the gzip columns.",
