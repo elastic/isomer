@@ -7,13 +7,12 @@
 
 const Module = require('node:module');
 const fs = require('node:fs');
-const { resolve: absolute } = require('node:path');
+const { isAbsolute, sep } = require('node:path');
 const { fileURLToPath } = require('node:url');
 const {
   active,
   recordPath,
   recordUnresolved,
-  recordReference,
   rejectWorker,
 } = require('./audit_shared.cjs');
 
@@ -32,35 +31,6 @@ if (active) {
       return Reflect.construct(Target, args, newTarget);
     },
   });
-  const references = new Map();
-  const resolve = Module._resolveFilename;
-  Module._resolveFilename = function (request, parent, ...args) {
-    const file = resolve.call(this, request, parent, ...args);
-    const target = process.env.ISOMER_BENCH_TARGET;
-    if (
-      typeof file === 'string' &&
-      (request === target || request.startsWith(`${target}/`))
-    ) {
-      const byIssuer = references.get(file) ?? new Map();
-      const key = `${parent?.filename}\0${request}`;
-      if (!byIssuer.has(key)) {
-        byIssuer.set(key, {
-          request,
-          issuer: parent?.filename,
-          paths: Module._resolveLookupPaths(request, parent),
-        });
-      }
-      references.set(file, byIssuer);
-    }
-    return file;
-  };
-  const consumed = (file) => {
-    recordPath(file);
-    for (const { request, issuer, paths } of references.get(file)?.values() ??
-      []) {
-      recordReference(request, issuer, paths);
-    }
-  };
   const descriptors = new Map();
   const inputPaths = (file) => {
     if (file instanceof URL) {
@@ -72,11 +42,16 @@ if (active) {
     if (typeof file !== 'string') {
       return undefined;
     }
-    file = absolute(file);
     try {
-      return [...new Set([file, fs.realpathSync(file)])];
+      const real = fs.realpathSync.native(file);
+      const requested = isAbsolute(file)
+        ? file
+        : `${process.cwd()}${sep}${file}`;
+      return file.split(/[\\/]/).includes('..')
+        ? [real]
+        : [...new Set([requested, real])];
     } catch {
-      return [file];
+      return undefined;
     }
   };
   const openSync = fs.openSync;
@@ -129,7 +104,7 @@ if (active) {
       handle[method] = async function (...values) {
         const result = await original.apply(this, values);
         if (path !== undefined) {
-          path.forEach(consumed);
+          path.forEach(recordPath);
         }
         return result;
       };
@@ -149,7 +124,7 @@ if (active) {
           ? descriptors.get(file.fd)
           : inputPaths(file);
     if (path !== undefined) {
-      path.forEach(consumed);
+      path.forEach(recordPath);
     }
   };
   const readSync = fs.readFileSync;
@@ -193,13 +168,13 @@ if (active) {
   };
   Module.syncBuiltinESMExports();
   for (const file of Object.keys(Module._cache)) {
-    consumed(file);
+    recordPath(file);
   }
   Module._cache = new Proxy(Module._cache, {
     set(cache, file, value) {
       const changed = Reflect.set(cache, file, value);
       if (changed && typeof file === 'string') {
-        consumed(file);
+        recordPath(file);
       }
       return changed;
     },

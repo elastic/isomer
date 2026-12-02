@@ -1402,7 +1402,7 @@ Module._load = function(request, ...rest) {
     );
     write(
       join(dir, 'index.js'),
-      `const fs=require('node:fs');const value=fs.readFileSync(require.resolve('fixture-pkg/data.txt'),'utf8');if(!process.env.ISOMER_BENCH_AUDIT)fs.appendFileSync(process.env.FIXTURE_LOG,value+'\\n');`
+      `const fs=require('node:fs');const value=fs.readFileSync(require('node:path').join(__dirname,'node_modules/fixture-pkg/data.txt'),'utf8');if(!process.env.ISOMER_BENCH_AUDIT)fs.appendFileSync(process.env.FIXTURE_LOG,value+'\\n');`
     );
     const { status, stderr } = bench(
       {},
@@ -1420,6 +1420,112 @@ Module._load = function(request, ...rest) {
     expect(status, stderr).toBe(0);
     expect(loaded()).toEqual(['candidate', 'installed']);
     expect(versionOf(pkg)).toBe('1.0.0');
+  }, 60_000);
+
+  it.each(['options-paths', 'skipped-subpath'])(
+    'uses the actually loaded copy for %s resolution',
+    (kind) => {
+      const { dir, pkg } = installed();
+      const consumer = join(dir, 'consumer');
+      const near = join(consumer, 'node_modules/fixture-pkg');
+      fixture(near, '0.5.0');
+      dependency(near, 'unused-dep');
+      write(join(pkg, 'sub.js'), `module.exports=require('./index.js');`);
+      const candidate = build(`b-actual-${kind}`);
+      write(join(candidate, 'sub.js'), `module.exports=require('./index.js');`);
+      const config = join(consumer, 'isomer-bench.config.cjs');
+      write(
+        config,
+        `module.exports={name:'actual-copy',entries:['./index.js']};`
+      );
+      write(
+        join(consumer, 'index.js'),
+        kind === 'options-paths'
+          ? `require(require.resolve('fixture-pkg',{paths:[${JSON.stringify(dir)}]}));`
+          : `require('fixture-pkg/sub');`
+      );
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        './index.js',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${candidate}`
+      );
+      expect(status, stderr).toBe(0);
+      expect(loaded()).toEqual(['1.0.0 installed-dep', '2.0.0 installed-dep']);
+      expect(versionOf(near)).toBe('0.5.0');
+      expect(versionOf(pkg)).toBe('1.0.0');
+    },
+    60_000
+  );
+
+  it('does not credit a discarded asset lookup followed by an independent read', () => {
+    const { dir, config, pkg } = installed(['./index.js']);
+    const shared = join(tmp(), 'shared.txt');
+    write(shared, 'shared');
+    symlinkSync(shared, join(pkg, 'data.txt'), 'file');
+    write(
+      join(dir, 'index.js'),
+      `require.resolve('fixture-pkg/data.txt');require('node:fs').readFileSync(${JSON.stringify(shared)});`
+    );
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      './index.js',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${build('b-discarded-reference')}`
+    );
+    expect(status).toBe(1);
+    expect(stderr).toContain('not installed for any config');
+    expect(readFileSync(log, 'utf8')).toBe('');
+    expect(versionOf(pkg)).toBe('1.0.0');
+  }, 60_000);
+
+  it('uses physical traversal for directory symlinks followed by dot-dot', () => {
+    const { dir, config, pkg } = installed(['./index.js']);
+    fixture(pkg, '0.5.0');
+    const outside = tmp();
+    write(join(outside, 'base/deep/marker'), '');
+    const actual = join(outside, 'base/node_modules/fixture-pkg');
+    fixture(actual, '1.0.0');
+    write(join(actual, 'data.txt'), 'installed');
+    const candidate = build('b-physical-traversal');
+    write(join(candidate, 'data.txt'), 'candidate');
+    symlinkSync(join(outside, 'base/deep'), join(dir, 'path'), 'dir');
+    const input = `${dir}/path/../node_modules/fixture-pkg/data.txt`;
+    write(
+      join(dir, 'index.js'),
+      `const fs=require('node:fs');const value=fs.readFileSync(${JSON.stringify(input)},'utf8');if(!process.env.ISOMER_BENCH_AUDIT)fs.appendFileSync(process.env.FIXTURE_LOG,value+'\\n');`
+    );
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      './index.js',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status, stderr).toBe(0);
+    expect(loaded()).toEqual(['candidate', 'installed']);
+    expect(versionOf(pkg)).toBe('0.5.0');
+    expect(versionOf(actual)).toBe('1.0.0');
   }, 60_000);
 
   it('preserves callback-free asynchronous file closes', () => {
@@ -3341,6 +3447,59 @@ exports.createRenderers = () => {
     expect(stderr).toContain('not installed for any config');
     expect(loaded()).toEqual(['']);
   }, 60_000);
+
+  it.each(['null-prototype', 'throwing-getter', 'cycle'])(
+    'preserves parity failures with %s causes',
+    (kind) => {
+      const { dir, config, pkg } = installed(['fixture-pkg'], {
+        charts: { engine: './engine.cjs' },
+      });
+      const candidate = build(`b-unreadable-cause-${kind}`);
+      for (const [path, version] of [
+        [pkg, '1.0.0'],
+        [candidate, '2.0.0'],
+      ] as const) {
+        engine(path, version, 'throw');
+        const file = join(path, 'index.js');
+        const setup =
+          kind === 'null-prototype'
+            ? 'error.cause=Object.create(null);'
+            : kind === 'cycle'
+              ? 'error.cause=error;'
+              : `Object.defineProperty(error,'cause',{get(){throw Error('unreadable cause');}});`;
+        write(
+          file,
+          readFileSync(file, 'utf8').replace(
+            "throw 'draw failed';",
+            `const error=new Error('draw failed');${setup}throw error;`
+          )
+        );
+      }
+      write(join(dir, 'engine.cjs'), `module.exports=require('fixture-pkg');`);
+      examplePack(
+        dir,
+        "definition.type === 'xyChart' ? definition.examples.slice(0, 1) : []"
+      );
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        'fixture-pkg',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${candidate}`
+      );
+      expect(status).toBe(1);
+      expect(stderr).toContain('examples drew differently');
+      expect(stderr).not.toContain('failed on side');
+      expect(versionOf(pkg)).toBe('1.0.0');
+    },
+    60_000
+  );
 
   it('keeps unrelated optional hints out of failed parity examples', () => {
     const { dir, config, pkg } = installed(['fixture-pkg'], {

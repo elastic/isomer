@@ -42,17 +42,11 @@ const withoutTrace = (run) => {
     suppressed--;
   }
 };
-const recordUnresolved = (
-  specifier,
-  issuer,
-  error,
-  paths,
-  consumed = false
-) => {
+const recordUnresolved = (specifier, issuer, error, paths) => {
   if (!active || suppressed > 0) {
     return;
   }
-  const report = consumed ? recordPath : (file) => recordHint(file, error);
+  const report = (file) => recordHint(file, error);
   try {
     if (
       ![
@@ -129,13 +123,5 @@ module.exports = {
   recordUnresolved,
   withoutTrace,
   rejectWorker,
-  recordReference: (specifier, issuer, paths) =>
-    recordUnresolved(
-      specifier,
-      issuer,
-      { code: 'MODULE_NOT_FOUND' },
-      paths,
-      true
-    ),
   recordScope: (scope) => record({ scope }),
 };

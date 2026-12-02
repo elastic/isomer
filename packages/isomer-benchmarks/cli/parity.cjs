@@ -9,6 +9,13 @@
 // example of every primitive in the charts pack, light and dark, through the
 // `snapshot` surface and to PNG at 1×, each hashed, markup and PNG apart.
 
+const failureMessage = (error) => {
+  try {
+    return String(error?.message ?? error);
+  } catch {
+    return undefined;
+  }
+};
 const failureCauses = (error) => {
   const pending = [error];
   const seen = new Set();
@@ -18,15 +25,19 @@ const failureCauses = (error) => {
       continue;
     }
     seen.add(current);
-    messages.push(String(current?.message ?? current));
-    if (current?.cause !== undefined) {
-      pending.push(current.cause);
-    }
-    if (current instanceof AggregateError) {
-      pending.push(...current.errors);
+    messages.push(failureMessage(current));
+    try {
+      if (current?.cause !== undefined) {
+        pending.push(current.cause);
+      }
+      if (current instanceof AggregateError) {
+        pending.push(...current.errors);
+      }
+    } catch {
+      continue;
     }
   }
-  return messages.slice(1);
+  return messages.slice(1).filter((message) => message !== undefined);
 };
 
 const audit =
@@ -213,7 +224,7 @@ const run = async ({
             };
       } catch (error) {
         drawn[key] = {
-          failed: String(error?.message ?? error),
+          failed: failureMessage(error) ?? 'Drawing failed',
           causes: failureCauses(error),
         };
       } finally {
