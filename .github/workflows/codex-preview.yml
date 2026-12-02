@@ -45,7 +45,7 @@ jobs:
         with:
           files: |
             docset.yml
-            redirects.yml
+            index.md
             docs/**
             packages/*/docs/**
           files_ignore: |

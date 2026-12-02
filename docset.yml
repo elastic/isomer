@@ -6,7 +6,7 @@
 project: 'Isomer'
 # Package pages are built where they are authored, in packages/*/docs.
 toc:
-  - file: docs/index.md
+  - file: index.md
   - toc: packages/isomer-runtime/docs
   - toc: packages/isomer-sdk/docs
   - toc: packages/isomer-primitives-slides/docs
@@ -21,7 +21,15 @@ toc:
 exclude:
   - 'node_modules/**'
   - '**/node_modules/**'
-  - '*.md'
+  - 'AGENTS.md'
+  - 'CHANGELOG.md'
+  - 'CODE_OF_CONDUCT.md'
+  - 'CONTRIBUTING.md'
+  - 'README.md'
+  - 'RELEASING.md'
+  - 'SECURITY.md'
+  - 'SUPPORT.md'
+  - 'THIRD_PARTY_LICENSES.md'
   - 'packages/*/*.md'
   - 'packages/*/src/**'
   - 'packages/*/lib/**'

@@ -47,11 +47,11 @@ A composition is made one of two ways, and the runtime treats them differently.
 
 ### The product path
 
-Code owns the composition. A team registers a view with `defineView({ id, title, answers, input, build })`: a stable id, a Zod input schema, and a builder that fetches data and returns a composition. A host requests it by id, the registry validates the input, runs the builder, and validates the result. Nothing model-authored touches this path. See [View registry](../packages/isomer-runtime/docs/view-registry.md).
+Code owns the composition. A team registers a view with `defineView({ id, title, answers, input, build })`: a stable id, a Zod input schema, and a builder that fetches data and returns a composition. A host requests it by id, the registry validates the input, runs the builder, and validates the result. Nothing model-authored touches this path. See [View registry](packages/isomer-runtime/docs/view-registry.md).
 
 ### The agent path
 
-A model owns the composition. The runtime hands it `getAuthoringContext()`: a JSON Schema projected from the same Zod schemas the validator uses, the catalog with one example per primitive, and the list of registered views it may request instead. The host runs `parse` on what comes back, feeds errors back for a retry, and renders only what validates. See [Authoring context](../packages/isomer-runtime/docs/authoring-context.md).
+A model owns the composition. The runtime hands it `getAuthoringContext()`: a JSON Schema projected from the same Zod schemas the validator uses, the catalog with one example per primitive, and the list of registered views it may request instead. The host runs `parse` on what comes back, feeds errors back for a retry, and renders only what validates. See [Authoring context](packages/isomer-runtime/docs/authoring-context.md).
 
 ### Inside a render
 
@@ -64,16 +64,16 @@ A model owns the composition. The runtime hands it `getAuthoringContext()`: a JS
 
 | Package | Role |
 | --- | --- |
-| [`@elastic/isomer-sdk`](../packages/isomer-sdk/docs/index.md) | The contracts everything else is written against: `definePrimitive`, `definePrimitivePack`, the composition schema, validator and parser, the dispatcher, per-surface envelopes, URL trust, the JSX authoring front, the agent prompt builder, and a conformance harness for packs. Subpath entries keep `react-dom` off everything but HTML rendering, so a Slack bot never loads it. |
-| [`@elastic/isomer-runtime`](../packages/isomer-runtime/docs/index.md) | Assembles packs and frames into a runtime: validate, parse, the surfaces, the view registry, renderer overrides, and the authoring context. One entry point, no Node built-ins, runs in a browser, a server, or an edge function. |
-| [`@elastic/isomer-primitives-slides`](../packages/isomer-primitives-slides/docs/index.md) | The reference pack, and the one to copy: slide-deck primitives, a theme with one authoring source per rendered value, a fixed 16:9 frame, and committed output for an example deck. |
-| [`@elastic/isomer-primitives-charts`](../packages/isomer-primitives-charts/docs/index.md) | Chart primitives on one shared core, a dashboard `grid`, and an `unsupported` placeholder, published for hosts and materializers to build against. |
-| [`@elastic/isomer-charts-elastic`](../packages/isomer-charts-elastic/docs/index.md) | A `SceneRenderer` that draws chart Scenes in the browser with Elastic Charts, as Kibana draws its panels. |
-| [`@elastic/isomer-image-takumi`](../packages/isomer-image-takumi/docs/index.md) | Turns the `svg` surface's element and stylesheet into PNG, SVG, or PDF bytes with Takumi. Declares the input shape structurally, so it depends on no Isomer package. |
-| [`@elastic/isomer-studio`](../packages/isomer-studio/docs/index.md) | A gallery, per-primitive docs, a JSX editor and a preview of every surface for any pack, run as a dev server, a static site, or a CI check that renders every example. A command-line tool with EUI and Monaco bundled; the reference pack's Studio is at [studio-app](https://elastic.github.io/isomer/studio-app/). |
-| [`@elastic/isomer-evals`](../packages/isomer-evals/docs/index.md) | A harness a pack author runs against their own runtime: how often a model's compositions parse, validate, recover on retry, pick the right primitives, and answer the question. Runs with no credentials on a replayed corpus. |
-| [`@elastic/isomer-benchmarks`](../packages/isomer-benchmarks/docs/index.md) | Measures what each package, and any pack, costs to load, run and ship, apart from any host, with a summary and guidance for sizing a host. Runs from this repository. |
-| [`@elastic/isomer-agent-tools`](../packages/isomer-agent-tools/docs/index.md) | Turns any runtime into transport-neutral agent tools, resources, and a prompt: authoring guide, primitive lookups, validate, render, and registered views. The host brings the transport: MCP, the AI SDK, or its own framework. Not on npm yet. |
+| [`@elastic/isomer-sdk`](packages/isomer-sdk/docs/index.md) | The contracts everything else is written against: `definePrimitive`, `definePrimitivePack`, the composition schema, validator and parser, the dispatcher, per-surface envelopes, URL trust, the JSX authoring front, the agent prompt builder, and a conformance harness for packs. Subpath entries keep `react-dom` off everything but HTML rendering, so a Slack bot never loads it. |
+| [`@elastic/isomer-runtime`](packages/isomer-runtime/docs/index.md) | Assembles packs and frames into a runtime: validate, parse, the surfaces, the view registry, renderer overrides, and the authoring context. One entry point, no Node built-ins, runs in a browser, a server, or an edge function. |
+| [`@elastic/isomer-primitives-slides`](packages/isomer-primitives-slides/docs/index.md) | The reference pack, and the one to copy: slide-deck primitives, a theme with one authoring source per rendered value, a fixed 16:9 frame, and committed output for an example deck. |
+| [`@elastic/isomer-primitives-charts`](packages/isomer-primitives-charts/docs/index.md) | Chart primitives on one shared core, a dashboard `grid`, and an `unsupported` placeholder, published for hosts and materializers to build against. |
+| [`@elastic/isomer-charts-elastic`](packages/isomer-charts-elastic/docs/index.md) | A `SceneRenderer` that draws chart Scenes in the browser with Elastic Charts, as Kibana draws its panels. |
+| [`@elastic/isomer-image-takumi`](packages/isomer-image-takumi/docs/index.md) | Turns the `svg` surface's element and stylesheet into PNG, SVG, or PDF bytes with Takumi. Declares the input shape structurally, so it depends on no Isomer package. |
+| [`@elastic/isomer-studio`](packages/isomer-studio/docs/index.md) | A gallery, per-primitive docs, a JSX editor and a preview of every surface for any pack, run as a dev server, a static site, or a CI check that renders every example. A command-line tool with EUI and Monaco bundled; the reference pack's Studio is at [studio-app](https://elastic.github.io/isomer/studio-app/). |
+| [`@elastic/isomer-evals`](packages/isomer-evals/docs/index.md) | A harness a pack author runs against their own runtime: how often a model's compositions parse, validate, recover on retry, pick the right primitives, and answer the question. Runs with no credentials on a replayed corpus. |
+| [`@elastic/isomer-benchmarks`](packages/isomer-benchmarks/docs/index.md) | Measures what each package, and any pack, costs to load, run and ship, apart from any host, with a summary and guidance for sizing a host. Runs from this repository. |
+| [`@elastic/isomer-agent-tools`](packages/isomer-agent-tools/docs/index.md) | Turns any runtime into transport-neutral agent tools, resources, and a prompt: authoring guide, primitive lookups, validate, render, and registered views. The host brings the transport: MCP, the AI SDK, or its own framework. Not on npm yet. |
 
 Every package except the reference pack, evals, the benchmarks, the Studio, and the agent tools publishes together at one version. A host installs the SDK and the runtime. The reference pack is there to copy from or to render slide decks with, the rasterizer is added by a host that draws images, the eval harness is something a pack author runs against their own runtime, the benchmarks run from this repository, and the Studio stays in this repository as a pack's dev dependency. The agent tools stay in the repository until their API settles.
 
@@ -99,12 +99,12 @@ Every package except the reference pack, evals, the benchmarks, the Studio, and 
 
 | You want to | Start with |
 | --- | --- |
-| Render compositions in a host | The runtime's [quick start](../packages/isomer-runtime/docs/quick-start.md), then [Surfaces](../packages/isomer-runtime/docs/surfaces.md) and [View registry](../packages/isomer-runtime/docs/view-registry.md) |
-| Write primitives, a theme, or a frame | The SDK's [quick start](../packages/isomer-sdk/docs/quick-start.md) and [Primitives](../packages/isomer-sdk/docs/primitives.md), then the slides pack's [Authoring a primitive](../packages/isomer-primitives-slides/docs/primitives.md) and [Theme](../packages/isomer-primitives-slides/docs/theme.md) |
-| Wire up an agent | The runtime's [Authoring context](../packages/isomer-runtime/docs/authoring-context.md) and the SDK's [Authoring](../packages/isomer-sdk/docs/authoring.md), or [Agent tools](../packages/isomer-agent-tools/docs/index.md) for a ready-made tool set |
-| Turn images into PNG | [Takumi image backend](../packages/isomer-image-takumi/docs/index.md) |
-| Measure a model against your pack | [Evals](../packages/isomer-evals/docs/index.md), including how to read the numbers |
-| Size a host, or measure what your pack costs | [Benchmarks](../packages/isomer-benchmarks/docs/index.md), then [Sizing a host](../packages/isomer-benchmarks/docs/sizing.md) |
+| Render compositions in a host | The runtime's [quick start](packages/isomer-runtime/docs/quick-start.md), then [Surfaces](packages/isomer-runtime/docs/surfaces.md) and [View registry](packages/isomer-runtime/docs/view-registry.md) |
+| Write primitives, a theme, or a frame | The SDK's [quick start](packages/isomer-sdk/docs/quick-start.md) and [Primitives](packages/isomer-sdk/docs/primitives.md), then the slides pack's [Authoring a primitive](packages/isomer-primitives-slides/docs/primitives.md) and [Theme](packages/isomer-primitives-slides/docs/theme.md) |
+| Wire up an agent | The runtime's [Authoring context](packages/isomer-runtime/docs/authoring-context.md) and the SDK's [Authoring](packages/isomer-sdk/docs/authoring.md), or [Agent tools](packages/isomer-agent-tools/docs/index.md) for a ready-made tool set |
+| Turn images into PNG | [Takumi image backend](packages/isomer-image-takumi/docs/index.md) |
+| Measure a model against your pack | [Evals](packages/isomer-evals/docs/index.md), including how to read the numbers |
+| Size a host, or measure what your pack costs | [Benchmarks](packages/isomer-benchmarks/docs/index.md), then [Sizing a host](packages/isomer-benchmarks/docs/sizing.md) |
 | Contribute or release | [CONTRIBUTING.md](https://github.com/elastic/isomer/blob/main/CONTRIBUTING.md), [RELEASING.md](https://github.com/elastic/isomer/blob/main/RELEASING.md), and [AGENTS.md](https://github.com/elastic/isomer/blob/main/AGENTS.md) for the invariants |
 
 Package pages are authored in each package's own `docs/` directory, and the site builds them there.

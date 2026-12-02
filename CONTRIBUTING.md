@@ -36,7 +36,7 @@ Useful individual scripts:
 
 Documentation and instruction prose alone do not require the full local gate, including before a PR. Run `pnpm lint:md` and `git diff --check`, and check changed local links and section anchors. The Markdown configuration excludes `.github/**` and `.okf/**`; validate changed instructions there explicitly.
 
-Run `pnpm review-instructions --check` when implementation instructions change. For `.libra/` edits, first regenerate with `pnpm review-instructions`. Package docs build where they are authored; when you move, rename, or remove a page, add its old path to `redirects.yml` so published links keep working. Follow the [OKF workflow](#agent-knowledge-bundle-okf) when changing that bundle.
+Run `pnpm review-instructions --check` when implementation instructions change. For `.libra/` edits, first regenerate with `pnpm review-instructions`. Package docs build where they are authored. Follow the [OKF workflow](#agent-knowledge-bundle-okf) when changing that bundle.
 
 Executable examples, config, generators, and build behavior are not prose-only. Report commands/results and omitted checks; CI still runs the full gate.
 

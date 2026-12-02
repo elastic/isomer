@@ -32,12 +32,10 @@ jobs:
           prefix: isomer
       # The Studio's docs build to packages/isomer-studio/docs/; the runnable app gets its own path. The
       # site is assembled in a fresh directory because the docs builder may leave its output root-owned.
-      # Pages ignores redirects.json, so each moved page gets a page that sends readers on.
       - name: Assemble the site with the slides Studio
         run: |
           mkdir -p .artifacts/site
           cp -R .artifacts/docs/html/. .artifacts/site/
-          node scripts/write_redirect_pages.js .artifacts/site isomer
           pnpm exec isomer-studio build \
             --config packages/isomer-primitives-slides/isomer-studio.config.ts \
             --out .artifacts/site/studio-app \
