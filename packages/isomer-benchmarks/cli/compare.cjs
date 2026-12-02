@@ -683,7 +683,7 @@ const compare = async (args, deps, state = {}) => {
         }
       );
     };
-    const copiesFromTrace = (trace, hints = false, scopes) => {
+    const copiesFromTrace = (trace, hints = false, scopes, stderr = '') => {
       let scope = null;
       const found = new Set();
       const owners = new Map();
@@ -696,6 +696,9 @@ const compare = async (args, deps, state = {}) => {
           ? item.failure.filter((message) => typeof message === 'string')
           : []
       );
+      if (failures.length === 0 && stderr !== '') {
+        failures.push(stderr);
+      }
       for (const item of items) {
         if (
           hints &&
@@ -814,7 +817,12 @@ const compare = async (args, deps, state = {}) => {
             );
             if (code !== 0) {
               inspectCopies(
-                copiesFromTrace(Buffer.concat(trace).toString('utf8'), true)
+                copiesFromTrace(
+                  Buffer.concat(trace).toString('utf8'),
+                  true,
+                  undefined,
+                  Buffer.concat(stderr).toString('utf8')
+                )
               );
             }
           } catch (error) {

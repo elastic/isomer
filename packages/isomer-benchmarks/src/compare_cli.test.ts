@@ -1129,7 +1129,7 @@ Module._load = function(request, ...rest) {
     expect(versionOf(nested)).toBe('1.0.0');
   }, 120_000);
 
-  it.each(['require', 'import', 'absolute', 'legacy'])(
+  it.each(['require', 'import', 'absolute', 'legacy', 'logged-exit'])(
     'discovers a second copy through a candidate-only export via %s',
     (kind) => {
       const { dir, config, pkg } = installed(['adapter']);
@@ -1152,11 +1152,13 @@ Module._load = function(request, ...rest) {
       );
       write(
         join(other, 'index.js'),
-        kind === 'legacy'
-          ? "require('legacy-entry');"
-          : kind !== 'import'
-            ? "require('fixture-pkg');"
-            : "module.exports = import('fixture-pkg/new');"
+        kind === 'logged-exit'
+          ? `try {require('fixture-pkg/new');} catch(error) {console.error(error);process.exitCode=1;}`
+          : kind === 'legacy'
+            ? "require('legacy-entry');"
+            : kind !== 'import'
+              ? "require('fixture-pkg');"
+              : "module.exports = import('fixture-pkg/new');"
       );
       const nested = join(other, 'node_modules/fixture-pkg');
       fixture(nested, '1.0.0');
@@ -1191,7 +1193,7 @@ Module._load = function(request, ...rest) {
         config,
         '--alias',
         'adapter=other-adapter',
-        ...(kind !== 'import'
+        ...(!['import', 'logged-exit'].includes(kind)
           ? [
               '--alias',
               `${kind === 'legacy' ? 'legacy-entry' : 'fixture-pkg'}=${kind === 'absolute' ? join(nested, 'dist/new.js') : 'fixture-pkg/new'}`,
@@ -1801,7 +1803,7 @@ Module._load = function(request, ...rest) {
       );
       write(
         join(helper, 'index.cjs'),
-        `try {require.resolve('fixture-pkg/optional');} catch {}`
+        `try {require.resolve('fixture-pkg/optional');} catch(error) {${kind === 'wrapped' ? 'console.error(error);' : ''}}`
       );
       const failure =
         kind === 'wrapped'
