@@ -683,11 +683,29 @@ const compare = async (args, deps, state = {}) => {
         }
       );
     };
-    const copiesFromTrace = (trace, hints = false) => {
+    const copiesFromTrace = (trace, hints = false, scopes) => {
+      let scope = null;
       const found = new Set();
       const owners = new Map();
       for (const line of trace.split('\n').filter(Boolean)) {
         const item = JSON.parse(line);
+        if (
+          typeof item === 'object' &&
+          item !== null &&
+          Object.hasOwn(item, 'scope')
+        ) {
+          scope = item.scope;
+          continue;
+        }
+        if (
+          hints &&
+          scopes !== undefined &&
+          (!scopes.has(scope) ||
+            typeof item?.error !== 'string' ||
+            !scopes.get(scope).includes(item.error))
+        ) {
+          continue;
+        }
         if (item?.unsupported) {
           throw new Error(item.unsupported);
         }
@@ -806,13 +824,18 @@ const compare = async (args, deps, state = {}) => {
               ) {
                 throw new Error('expected scenario and peakRssMb');
               }
-              if (
-                Object.values(parsed.drawn ?? {}).some(
-                  (drawing) => drawing?.failed !== undefined
-                )
-              ) {
+              const failedScopes = new Map(
+                Object.entries(parsed.drawn ?? {})
+                  .filter(([, drawing]) => drawing?.failed !== undefined)
+                  .map(([key, drawing]) => [key, drawing.failed])
+              );
+              if (failedScopes.size > 0) {
                 inspectCopies(
-                  copiesFromTrace(Buffer.concat(trace).toString('utf8'), true)
+                  copiesFromTrace(
+                    Buffer.concat(trace).toString('utf8'),
+                    true,
+                    failedScopes
+                  )
                 );
               }
               if (!Array.isArray(parsed)) {

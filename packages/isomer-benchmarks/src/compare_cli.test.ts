@@ -1246,19 +1246,107 @@ Module._load = function(request, ...rest) {
     60_000
   );
 
-  it('audits inherited worker loads from a second installed copy', () => {
+  it.each([false, true])(
+    'audits inherited worker loads with subclass=%s',
+    (subclass) => {
+      const { dir, config, pkg } = installed(['./index.js']);
+      const helper = join(dir, 'worker');
+      const nested = join(helper, 'node_modules/fixture-pkg');
+      fixture(nested, '1.0.0', { label: 'worker-a' });
+      dependency(nested, 'worker-dep');
+      write(join(helper, 'worker.cjs'), `require('fixture-pkg');`);
+      write(
+        join(dir, 'index.js'),
+        `require('fixture-pkg');const {Worker}=require('node:worker_threads');class CustomWorker extends Worker { check() {return 123;} } const Thread = ${subclass ? 'CustomWorker' : 'Worker'};const thread = new Thread(require('node:path').join(__dirname, 'worker/worker.cjs'));${subclass ? 'if(thread.check() !== 123) throw Error("lost subclass");' : ''}`
+      );
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        './index.js',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${build(`b-worker-inherited-${subclass}`)}`
+      );
+      expect(status, stderr).toBe(0);
+      expect(loaded()).toEqual([
+        '1.0.0 installed-dep',
+        '2.0.0 installed-dep',
+        '2.0.0 worker-dep',
+        'worker-a worker-dep',
+      ]);
+      expect(versionOf(pkg)).toBe('1.0.0');
+      expect(versionOf(nested)).toBe('1.0.0');
+    },
+    60_000
+  );
+
+  it.each(['path', 'symlink', 'stream-fd', 'async-fd', 'promise-handle'])(
+    'discovers package assets read via %s',
+    (kind) => {
+      const { dir, config, pkg } = installed(['./index.js']);
+      write(join(pkg, 'data.txt'), 'installed');
+      const candidate = build(`b-asset-${kind}`);
+      write(join(candidate, 'data.txt'), 'candidate');
+      const link = join(dir, 'asset.txt');
+      symlinkSync(join(pkg, 'data.txt'), link, 'file');
+      const ignored = join(dir, 'nested/node_modules/fixture-pkg');
+      fixture(ignored, '0.5.0');
+      write(join(ignored, 'data.txt'), 'ignored');
+      const content =
+        kind === 'async-fd'
+          ? `fs.open(require.resolve('fixture-pkg/data.txt'), 'r', (error,fd) => {if(error)throw error;const stream=fs.createReadStream(${JSON.stringify(join(ignored, 'data.txt'))},{fd});let value='';stream.on('data',part=>{value+=part;});stream.on('end',()=>append(value));});`
+          : kind === 'promise-handle'
+            ? `fs.promises.open(require.resolve('fixture-pkg/data.txt'), 'r').then(async handle => {try {append(await handle.readFile('utf8'));} finally {await handle.close();}});`
+            : kind === 'stream-fd'
+              ? `const fd = fs.openSync(require.resolve('fixture-pkg/data.txt'), 'r');const stream = fs.createReadStream(${JSON.stringify(join(ignored, 'data.txt'))}, {fd});let value='';stream.on('data', part => {value += part;});stream.on('end', () => append(value));`
+              : `append(fs.readFileSync(${kind === 'symlink' ? JSON.stringify(link) : "require.resolve('fixture-pkg/data.txt')"}, 'utf8'));`;
+      write(
+        join(dir, 'index.js'),
+        `const fs = require('node:fs');const append = value => {if (!process.env.ISOMER_BENCH_AUDIT) fs.appendFileSync(process.env.FIXTURE_LOG, value+'\\n');};${content}`
+      );
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        './index.js',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${candidate}`
+      );
+      expect(status, stderr).toBe(0);
+      expect(loaded()).toEqual(['candidate', 'installed']);
+      expect(versionOf(pkg)).toBe('1.0.0');
+      expect(versionOf(ignored)).toBe('0.5.0');
+    },
+    60_000
+  );
+
+  it('discovers target modules preloaded only in inherited workers', () => {
     const { dir, config, pkg } = installed(['./index.js']);
-    const helper = join(dir, 'worker');
-    const nested = join(helper, 'node_modules/fixture-pkg');
-    fixture(nested, '1.0.0', { label: 'worker-a' });
-    dependency(nested, 'worker-dep');
-    write(join(helper, 'worker.cjs'), `require('fixture-pkg');`);
+    const nested = join(dir, 'worker/node_modules/fixture-pkg');
+    fixture(nested, '1.0.0');
+    dependency(nested, 'preloaded-dep');
+    const preload = join(dir, 'preload.cjs');
+    write(
+      preload,
+      `if (!require('node:worker_threads').isMainThread) require(${JSON.stringify(nested)});`
+    );
+    write(join(dir, 'worker/child.cjs'), '');
     write(
       join(dir, 'index.js'),
-      `require('fixture-pkg');new (require('node:worker_threads').Worker)(require('node:path').join(__dirname, 'worker/worker.cjs'));`
+      `new (require('node:worker_threads').Worker)(require('node:path').join(__dirname, 'worker/child.cjs'));`
     );
     const { status, stderr } = bench(
-      {},
+      { NODE_OPTIONS: `--require ${JSON.stringify(preload)}` },
       'compare',
       'load',
       '--runs',
@@ -1268,27 +1356,19 @@ Module._load = function(request, ...rest) {
       '--config',
       config,
       '--swap',
-      `fixture-pkg=${build('b-worker-inherited')}`
+      `fixture-pkg=${build('b-preloaded-worker')}`
     );
     expect(status, stderr).toBe(0);
-    expect(loaded()).toEqual([
-      '1.0.0 installed-dep',
-      '2.0.0 installed-dep',
-      '2.0.0 worker-dep',
-      'worker-a worker-dep',
-    ]);
+    expect(loaded()).toEqual(['1.0.0 preloaded-dep', '2.0.0 preloaded-dep']);
     expect(versionOf(pkg)).toBe('1.0.0');
     expect(versionOf(nested)).toBe('1.0.0');
   }, 60_000);
 
-  it('discovers package assets read without loading their module', () => {
+  it('does not enumerate the module cache for repeated cached loads', () => {
     const { dir, config, pkg } = installed(['./index.js']);
-    write(join(pkg, 'data.txt'), 'installed');
-    const candidate = build('b-asset');
-    write(join(candidate, 'data.txt'), 'candidate');
     write(
       join(dir, 'index.js'),
-      `const fs = require('node:fs');const value = fs.readFileSync(require.resolve('fixture-pkg/data.txt'), 'utf8');if (!process.env.ISOMER_BENCH_AUDIT) fs.appendFileSync(process.env.FIXTURE_LOG, value+'\\n');`
+      `require('fixture-pkg');const keys=Object.keys;let enumerations=0;Object.keys=function(value){if(value===require.cache) enumerations++;return keys(value);};try {for(let i=0;i<1000;i++) require('fixture-pkg');if(enumerations > 1) throw Error('repeated module-cache enumeration');} finally {Object.keys=keys;}`
     );
     const { status, stderr } = bench(
       {},
@@ -1301,10 +1381,10 @@ Module._load = function(request, ...rest) {
       '--config',
       config,
       '--swap',
-      `fixture-pkg=${candidate}`
+      `fixture-pkg=${build('b-cached-loads')}`
     );
     expect(status, stderr).toBe(0);
-    expect(loaded()).toEqual(['candidate', 'installed']);
+    expect(loaded()).toEqual(['1.0.0 installed-dep', '2.0.0 installed-dep']);
     expect(versionOf(pkg)).toBe('1.0.0');
   }, 60_000);
 
@@ -3202,6 +3282,52 @@ exports.createRenderers = () => {
     expect(status).toBe(1);
     expect(stderr).toContain('not installed for any config');
     expect(loaded()).toEqual(['']);
+  }, 60_000);
+
+  it('keeps unrelated optional hints out of failed parity examples', () => {
+    const { dir, config, pkg } = installed(['fixture-pkg'], {
+      charts: { engine: './engine.cjs' },
+    });
+    engine(pkg, '1.0.0', 'throw');
+    const helper = join(dir, 'helper');
+    const nested = join(helper, 'node_modules/fixture-pkg');
+    fixture(nested, '0.5.0');
+    write(
+      join(nested, 'package.json'),
+      '{"name":"fixture-pkg","version":"0.5.0","exports":{".":"./index.js"}}'
+    );
+    write(
+      join(helper, 'index.cjs'),
+      `try {require('fixture-pkg/optional');} catch {}`
+    );
+    write(
+      join(dir, 'engine.cjs'),
+      `const backend=require('fixture-pkg');exports.createRenderers=()=>backend.createRenderers().map(renderer=>({...renderer,render:()=>{require('./helper/index.cjs');return renderer.render();}}));`
+    );
+    examplePack(
+      dir,
+      "definition.type === 'xyChart' ? definition.examples.slice(0, 1) : []"
+    );
+    const candidate = build('b-parity-unrelated-hints');
+    engine(candidate, '2.0.0', 'throw');
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status).toBe(1);
+    expect(stderr).toContain('examples drew differently');
+    expect(stderr).not.toContain('different versions');
+    expect(versionOf(pkg)).toBe('1.0.0');
+    expect(versionOf(nested)).toBe('0.5.0');
   }, 60_000);
 
   it('uses failed parity example hints to stage candidate-only exports', () => {

@@ -9,6 +9,9 @@
 // example of every primitive in the charts pack, light and dark, through the
 // `snapshot` surface and to PNG at 1×, each hashed, markup and PNG apart.
 
+const audit =
+  process.env.ISOMER_BENCH_AUDIT === '1' ? require('./audit_shared.cjs') : null;
+
 const { createHash } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const { createRequire } = require('node:module');
@@ -136,6 +139,7 @@ const run = async ({
   )) {
     for (const theme of ['light', 'dark']) {
       const key = `${example} ${theme}`;
+      audit?.recordScope(key);
       try {
         const validation = runtime.validate({ type: 'view', body: [original] });
         if (!validation.valid) {
@@ -189,6 +193,8 @@ const run = async ({
             };
       } catch (error) {
         drawn[key] = { failed: String(error?.message ?? error) };
+      } finally {
+        audit?.recordScope(null);
       }
     }
   }

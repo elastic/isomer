@@ -26,7 +26,8 @@ const record = (value) => {
   }
 };
 const recordPath = (file) => record(file);
-const recordHint = (file) => record({ hint: file });
+const recordHint = (file, error) =>
+  record({ hint: file, error: String(error?.message ?? error) });
 const rejectWorker = () => {
   const message =
     'compare: workload workers and forked Node processes cannot be audited';
@@ -66,7 +67,7 @@ const recordUnresolved = (specifier, issuer, error, paths) => {
       }
       const { name } = JSON.parse(readFileSync(file, 'utf8'));
       if (name === target) {
-        recordHint(file);
+        recordHint(file, error);
       }
       return stopUnnamed || typeof name === 'string';
     };
@@ -96,7 +97,7 @@ const recordUnresolved = (specifier, issuer, error, paths) => {
       if (existsSync(file)) {
         const own = JSON.parse(readFileSync(file, 'utf8'));
         if (own.name === name && own.name === target) {
-          recordHint(file);
+          recordHint(file, error);
         }
         break;
       }
@@ -121,4 +122,5 @@ module.exports = {
   recordUnresolved,
   withoutTrace,
   rejectWorker,
+  recordScope: (scope) => record({ scope }),
 };
