@@ -68,7 +68,7 @@ importers:
         specifier: workspace:*
         version: link:packages/isomer-studio
       '@eslint/js':
-        specifier: ^9.25.1
+        specifier: ^9.39.5
         version: 9.39.5
       '@fontsource/inter':
         specifier: ^5.3.0
@@ -98,7 +98,7 @@ importers:
         specifier: 0.28.2
         version: 0.28.2
       eslint:
-        specifier: ^9.25.1
+        specifier: ^9.39.5
         version: 9.39.5(jiti@2.6.1)
       eslint-config-prettier:
         specifier: ^10.1.8
