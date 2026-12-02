@@ -119,7 +119,7 @@ const iconOutcome = (
   { type, icon }: AnyPrimitiveDefinition
 ): Outcome => {
   const found = pack.icons?.[type] ?? icon;
-  if (!found) {
+  if (found === undefined) {
     return {
       status: 'skipped',
       message: `\`${type}\` has no icon; the host supplies its own.`,
