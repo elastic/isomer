@@ -806,6 +806,15 @@ const compare = async (args, deps, state = {}) => {
               ) {
                 throw new Error('expected scenario and peakRssMb');
               }
+              if (
+                Object.values(parsed.drawn ?? {}).some(
+                  (drawing) => drawing?.failed !== undefined
+                )
+              ) {
+                inspectCopies(
+                  copiesFromTrace(Buffer.concat(trace).toString('utf8'), true)
+                );
+              }
               if (!Array.isArray(parsed)) {
                 inspectCopies(JSON.parse(parsed.__isomerLoaded ?? '[]'));
                 delete parsed.__isomerLoaded;
