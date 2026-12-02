@@ -27,11 +27,13 @@ const {
   writeFileSync,
 } = require('node:fs');
 const { cp } = require('node:fs/promises');
+const { isBuiltin } = require('node:module');
 const { constants, tmpdir } = require('node:os');
 const {
   basename,
   dirname,
   join,
+  isAbsolute,
   relative,
   resolve,
   sep,
@@ -43,13 +45,28 @@ const LOCK = '.isomer-bench-lock';
 /** Suites whose resolution happens in esbuild, which `alias.cjs` can't reach. */
 const BUNDLED = new Set(['size']);
 
+const lockedMessage = (dir) =>
+  `${dir} is locked by another compare. If its process has ended, recover any parked install before removing ${dir}${LOCK}.`;
+
+const checkLock = (dir) => {
+  if (existsSync(`${dir}${LOCK}`)) {
+    throw new Error(lockedMessage(dir));
+  }
+};
+
 /** The directory of package `name` as Node resolves it from `from`, or `null`. */
 const packageDir = (from, name) => {
   for (let dir = from; ; dir = dirname(dir)) {
     let candidate = join(dir, 'node_modules', name);
+    const links = new Set();
     while (lstatSync(candidate, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      if (links.has(candidate)) {
+        throw new Error(`cyclic package symlink at ${candidate}`);
+      }
+      links.add(candidate);
       candidate = resolve(dirname(candidate), readlinkSync(candidate));
     }
+    checkLock(candidate);
     const recovery = leftover(candidate);
     if (recovery !== undefined) {
       throw new Error(recovery);
@@ -124,30 +141,65 @@ const installedCopies = (roots, name) => {
   return [...found];
 };
 
+/** Resolves a bundled entry with the same platform and import kind as its suite. */
+const bundledEntry = async (base, specifier, platform, kind) => {
+  let file;
+  const { build } = require('esbuild');
+  await build({
+    stdin: {
+      contents:
+        kind === 'require-call'
+          ? `require(${JSON.stringify(specifier)})`
+          : `export * from ${JSON.stringify(specifier)}`,
+      resolveDir: base,
+    },
+    bundle: true,
+    platform,
+    write: false,
+    logLevel: 'silent',
+    plugins: [
+      {
+        name: 'resolve-entry',
+        setup: (builder) => {
+          builder.onResolve({ filter: /.*/ }, async (args) => {
+            if (args.pluginData === 'resolving') {
+              return undefined;
+            }
+            const found = await builder.resolve(args.path, {
+              resolveDir: args.resolveDir,
+              kind,
+              pluginData: 'resolving',
+            });
+            if (found.errors.length > 0) {
+              return { errors: found.errors };
+            }
+            file = found.path;
+            return { path: found.path, external: true };
+          });
+        },
+      },
+    ],
+  });
+  return file;
+};
+
 /** Resolution roots of the selected workloads, including relative entry files. */
-const workloadRoots = (plans, engines, PACKAGE, REPO, target) => {
+const workloadRoots = async (plans, engines, PACKAGE, REPO, target) => {
   const roots = [];
-  const entry = (base, specifier, bundled = false) => {
-    let packageRoot;
-    if (!specifier.startsWith('.') && !specifier.startsWith('/')) {
-      packageRoot = packageDir(base, packageName(specifier));
-    }
-    let file;
-    try {
-      file = require.resolve(specifier, { paths: [base] });
-    } catch (error) {
-      if (!bundled || packageRoot === null || packageRoot === undefined) {
-        throw error;
-      }
-      roots.push({ dir: packageRoot, names: [] });
+  const entry = async (base, specifier, bundle) => {
+    if (isBuiltin(specifier)) {
       return;
     }
+    const relativeEntry = specifier.startsWith('.') || isAbsolute(specifier);
+    if (!relativeEntry) {
+      packageDir(base, packageName(specifier));
+    }
+    const file =
+      bundle === undefined
+        ? require.resolve(specifier, { paths: [base] })
+        : await bundledEntry(base, specifier, bundle.platform, bundle.kind);
     const dir = dirname(file);
-    roots.push({
-      dir,
-      names:
-        specifier.startsWith('.') || specifier.startsWith('/') ? [target] : [],
-    });
+    roots.push({ dir, names: relativeEntry ? [target] : [] });
     for (let owner = dir; ; owner = dirname(owner)) {
       if (
         existsSync(join(owner, 'package.json')) &&
@@ -173,46 +225,81 @@ const workloadRoots = (plans, engines, PACKAGE, REPO, target) => {
       }
     }
   };
-  const charts = (base, engine) => {
+  const raster = async (base) => {
+    await entry(base, '@elastic/isomer-image-takumi');
+    await entry(
+      PACKAGE,
+      '@fontsource/inter/files/inter-latin-400-normal.woff2'
+    );
+  };
+  const charts = async (base, engine, png) => {
     for (const id of [
       '@elastic/isomer-sdk',
       '@elastic/isomer-runtime',
       '@elastic/isomer-primitives-charts',
-      '@elastic/isomer-image-takumi',
     ]) {
-      entry(base, id);
+      await entry(base, id);
     }
     if (engine) {
-      entry(base, engine);
+      await entry(base, engine);
+    }
+    if (png) {
+      await raster(base);
     }
   };
   for (const { suiteName, picked } of plans) {
+    if (
+      (suiteName === 'size' && picked.length > 0) ||
+      (suiteName === 'load' &&
+        picked.some(({ spec }) =>
+          spec.load.some((each) => typeof each === 'object')
+        ))
+    ) {
+      await entry(PACKAGE, 'esbuild');
+    }
     for (const { spec } of picked) {
       if (suiteName === 'load') {
         for (const each of spec.load) {
-          entry(spec.base, typeof each === 'string' ? each : each.source);
+          await entry(
+            spec.base,
+            typeof each === 'string' ? each : each.source,
+            typeof each === 'string'
+              ? undefined
+              : { platform: 'node', kind: 'require-call' }
+          );
         }
       } else if (suiteName === 'size') {
-        entry(spec.base, spec.entry, true);
+        for (const platform of spec.nodeOnly ? ['node'] : ['node', 'browser']) {
+          await entry(spec.base, spec.entry, {
+            platform,
+            kind: 'import-statement',
+          });
+        }
       } else if (suiteName === 'charts') {
-        charts(spec.base, spec.engine);
+        await charts(spec.base, spec.engine, spec.stage === 'png');
       } else if (suiteName === 'synthetic') {
-        entry(PACKAGE, '@elastic/isomer-runtime');
-        entry(PACKAGE, '@elastic/isomer-sdk');
+        await entry(PACKAGE, '@elastic/isomer-runtime');
+        await entry(PACKAGE, '@elastic/isomer-sdk');
       } else if (suiteName === 'takumi') {
-        entry(PACKAGE, '@elastic/isomer-image-takumi');
+        await entry(PACKAGE, '@elastic/isomer-image-takumi');
+        for (const font of [
+          '@fontsource/inter/files/inter-latin-400-normal.woff2',
+          '@fontsource/roboto-mono/files/roboto-mono-latin-400-normal.woff2',
+        ]) {
+          await entry(PACKAGE, font);
+        }
         const slides = join(REPO, 'packages/isomer-primitives-slides');
         for (const id of [
           '@elastic/isomer-runtime',
           '@elastic/isomer-primitives-slides',
         ]) {
-          entry(slides, id);
+          await entry(slides, id);
         }
       }
     }
   }
   for (const config of engines) {
-    charts(config.dir, resolve(config.dir, config.charts.engine));
+    await charts(config.dir, resolve(config.dir, config.charts.engine), true);
   }
   return roots;
 };
@@ -269,9 +356,7 @@ const swapper = async (installed, other, checkStopped = () => {}) => {
         mkdirSync(`${dir}${LOCK}`);
       } catch (error) {
         if (error.code === 'EEXIST') {
-          throw new Error(
-            `${dir} is locked by another compare. If its process has ended, recover any parked install before removing ${dir}${LOCK}.`
-          );
+          throw new Error(lockedMessage(dir));
         }
         throw error;
       }
@@ -413,8 +498,17 @@ const compare = async (args, deps) => {
   );
   const names = option(args, '--scenarios', undefined)?.split(',');
 
-  const other = otherBuild(fromStart(path));
+  let running;
+  let stopped;
+  const stop = (signal) => {
+    stopped = signal;
+    running?.kill(signal);
+  };
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
+  let other;
   try {
+    other = otherBuild(fromStart(path));
     const found = manifest(other.dir).name;
     if (found !== name) {
       throw new Error(`--swap ${name}=${path}: that build is ${found}`);
@@ -470,7 +564,7 @@ const compare = async (args, deps) => {
       ({ charts }) => charts?.engine !== undefined
     );
     const installed = installedCopies(
-      workloadRoots(plans, engines, PACKAGE, REPO, name),
+      await workloadRoots(plans, engines, PACKAGE, REPO, name),
       name
     );
     if (installed.length === 0) {
@@ -495,8 +589,6 @@ const compare = async (args, deps) => {
       : {};
     const labels = { a: 'Installed', b: 'Swapped' };
 
-    let running;
-    let stopped;
     /** A fresh Node process, its record read from `RECORD_FD`; a signal to this one stops it. */
     const spawnOn = (side, what, argv, flags = []) =>
       new Promise((resolvePromise, reject) => {
@@ -588,12 +680,7 @@ const compare = async (args, deps) => {
     const records = { a: {}, b: {} };
     const drawn = { a: {}, b: {} };
     let swap;
-    const stop = (signal) => {
-      stopped = signal;
-      running?.kill(signal);
-    };
-    process.on('SIGINT', stop);
-    process.on('SIGTERM', stop);
+    let corpusDir;
     try {
       swap = await swapper(installed, other.dir, () => {
         if (stopped !== undefined) {
@@ -602,12 +689,16 @@ const compare = async (args, deps) => {
       });
       other.cleanup();
       const corpus = {};
+      if (engines.length > 0) {
+        corpusDir = mkdtempSync(join(tmpdir(), 'isomer-bench-corpus-'));
+      }
       for (const config of engines) {
         const { corpus: examples } = await run('a', 'parity', {
           name: `${config.name}:corpus`,
           spec: { base: config.dir, collect: true },
         });
-        corpus[config.name] = examples;
+        corpus[config.name] = join(corpusDir, `${config.name}.json`);
+        writeFileSync(corpus[config.name], JSON.stringify(examples));
       }
       const rounds = Math.max(...plans.map((plan) => plan.runs));
       for (let round = 0; round < rounds; round += 1) {
@@ -633,7 +724,7 @@ const compare = async (args, deps) => {
             name: `${config.name}:parity`,
             spec: {
               base: config.dir,
-              corpus: corpus[config.name],
+              corpusFile: corpus[config.name],
               engine: join(config.dir, config.charts.engine),
             },
           });
@@ -642,19 +733,25 @@ const compare = async (args, deps) => {
           }
         }
       }
+    } catch (error) {
+      if (stopped === undefined) {
+        throw error;
+      }
     } finally {
       try {
         swap?.restore();
       } finally {
-        process.off('SIGINT', stop);
-        process.off('SIGTERM', stop);
+        if (corpusDir !== undefined) {
+          rmSync(corpusDir, { recursive: true, force: true });
+        }
       }
-      if (stopped !== undefined) {
-        process.stderr.write(
-          `compare: stopped by ${stopped}; the installed build is back.\n`
-        );
-        process.exit(128 + constants.signals[stopped]);
-      }
+    }
+    if (stopped !== undefined) {
+      process.stderr.write(
+        `compare: stopped by ${stopped}; the installed build is back.\n`
+      );
+      process.exitCode = 128 + constants.signals[stopped];
+      return;
     }
     const after = revision();
 
@@ -783,8 +880,13 @@ const compare = async (args, deps) => {
       process.exitCode = 1;
     }
   } finally {
-    other.cleanup();
+    try {
+      other?.cleanup();
+    } finally {
+      process.off('SIGINT', stop);
+      process.off('SIGTERM', stop);
+    }
   }
 };
 
-module.exports = { compare, swapper };
+module.exports = { compare, installedCopies, swapper, workloadRoots };

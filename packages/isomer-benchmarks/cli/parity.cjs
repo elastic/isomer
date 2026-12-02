@@ -14,11 +14,13 @@ const { readFileSync } = require('node:fs');
 const { createRequire } = require('node:module');
 const { join, resolve } = require('node:path');
 
+const { drawingHasContent } = require('../lib/cjs/drawing.js');
+
 const PACKAGE = resolve(__dirname, '..');
 
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-const run = async ({ base, engine, corpus, collect = false }) => {
+const run = async ({ base, engine, corpusFile, collect = false }) => {
   const requireFrom = createRequire(join(base, 'noop.js'));
   const { createIsomerRuntime } = requireFrom('@elastic/isomer-runtime');
   const { primitiveExamples } = requireFrom('@elastic/isomer-sdk');
@@ -52,7 +54,7 @@ const run = async ({ base, engine, corpus, collect = false }) => {
     supports: (kind) => renderer.supports(kind),
     render: (scene, env) => {
       const drawing = renderer.render(scene, env);
-      if (drawing !== null && drawing !== undefined && drawing !== false) {
+      if (drawingHasContent(drawing)) {
         drawnIds.add(env.nodeId);
       }
       return drawing;
@@ -93,6 +95,16 @@ const run = async ({ base, engine, corpus, collect = false }) => {
     node.type === 'grid'
       ? {
           ...node,
+          sections: node.sections?.map((section, sectionIndex) => ({
+            ...section,
+            panels: section.panels.map((panel, index) => ({
+              ...panel,
+              node: identify(
+                panel.node,
+                `${id}-section-${sectionIndex}-${index}`
+              ),
+            })),
+          })),
           panels: node.panels.map((panel, index) => ({
             ...panel,
             node: identify(panel.node, `${id}-${index}`),
@@ -101,11 +113,20 @@ const run = async ({ base, engine, corpus, collect = false }) => {
       : { ...node, id };
   const chartIds = (node) =>
     node.type === 'grid'
-      ? node.panels.flatMap(({ node: panel }) => chartIds(panel))
+      ? [
+          ...node.panels.flatMap(({ node: panel }) => chartIds(panel)),
+          ...(node.sections ?? [])
+            .filter(({ collapsed }) => !collapsed)
+            .flatMap(({ panels }) =>
+              panels.flatMap(({ node: panel }) => chartIds(panel))
+            ),
+        ]
       : node.type === 'unsupported'
         ? []
         : [node.id];
-  for (const { key: example, node: original } of corpus) {
+  for (const { key: example, node: original } of JSON.parse(
+    readFileSync(corpusFile, 'utf8')
+  )) {
     const node = identify(original, 'chart');
     for (const theme of ['light', 'dark']) {
       const key = `${example} ${theme}`;

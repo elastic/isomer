@@ -14,6 +14,8 @@ const { readFileSync } = require('node:fs');
 const { createRequire } = require('node:module');
 const { join, resolve } = require('node:path');
 
+const { drawingHasContent } = require('../../lib/cjs/drawing.js');
+
 const PACKAGE = resolve(__dirname, '../..');
 const HOUR = 3_600_000;
 const PANELS = 40;
@@ -181,7 +183,7 @@ const run = async ({
     supports: (kind) => renderer.supports(kind),
     render: (scene, env) => {
       const drawing = renderer.render(scene, env);
-      if (drawing !== null && drawing !== undefined && drawing !== false) {
+      if (drawingHasContent(drawing)) {
         drawnIds.add(env.nodeId);
       }
       return drawing;

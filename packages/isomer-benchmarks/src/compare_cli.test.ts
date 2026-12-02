@@ -13,19 +13,34 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 const RUN = fileURLToPath(new URL('../cli/run.cjs', import.meta.url));
-const { swapper } = createRequire(import.meta.url)('../cli/compare.cjs') as {
+const { installedCopies, swapper, workloadRoots } = createRequire(
+  import.meta.url
+)('../cli/compare.cjs') as {
+  installedCopies: (
+    roots: { dir: string; names: string[] }[],
+    name: string
+  ) => string[];
+  workloadRoots: (
+    plans: { suiteName: string; picked: { spec: Record<string, unknown> }[] }[],
+    engines: never[],
+    PACKAGE: string,
+    REPO: string,
+    target: string
+  ) => Promise<{ dir: string; names: string[] }[]>;
   swapper: (
     installed: string[],
     other: string
@@ -102,6 +117,7 @@ const tmp = () => mkdtempSync(join(root, 'tmp-'));
 const bench = (env: Record<string, string>, ...args: string[]) =>
   spawnSync(process.execPath, [RUN, ...args], {
     encoding: 'utf8',
+    timeout: 30_000,
     env: { ...process.env, FIXTURE_LOG: log, ...env },
   });
 
@@ -138,7 +154,7 @@ const ready = async (
     await new Promise<void>((resolve, reject) => {
       early = () =>
         reject(new Error(`child exited before readiness: ${stderr}`));
-      child.once('exit', early);
+      child.once('close', early);
       timer = setTimeout(
         () => reject(new Error(`readiness timed out: ${stderr}`)),
         10_000
@@ -152,7 +168,7 @@ const ready = async (
   } finally {
     clearTimeout(timer!);
     clearInterval(poll!);
-    child.off('exit', early!);
+    child.off('close', early!);
   }
 };
 
@@ -400,36 +416,268 @@ describe('bench compare with two builds', () => {
     expect(versionOf(pkg)).toBe('1.0.0');
   }, 60_000);
 
-  it('cleans a staging copy interrupted by SIGTERM', () => {
-    const { pkg, config } = installed();
-    const preload = join(tmp(), 'interrupt.cjs');
-    write(
-      preload,
-      `const fs = require('node:fs/promises');
+  it.each(['directory', 'tarball'])(
+    'cleans %s staging interrupted by SIGTERM',
+    (kind) => {
+      const { pkg, config } = installed();
+      const preload = join(tmp(), 'interrupt.cjs');
+      write(
+        preload,
+        `const fs = require('node:fs/promises');
 const cp = fs.cp;
 fs.cp = async (...args) => {
   process.kill(process.pid, 'SIGTERM');
   await new Promise((resolve) => setImmediate(resolve));
   return cp(...args);
 };`
-    );
-    const { status, stderr } = bench(
-      { NODE_OPTIONS: `--require=${preload}` },
-      'compare',
-      'load',
-      '--runs',
-      '1',
-      '--scenarios',
-      'fixture-pkg',
-      '--config',
-      config,
-      '--swap',
-      `fixture-pkg=${build('b-stage-interrupt')}`
-    );
-    expect(status).toBe(143);
-    expect(stderr).toContain('stopped by SIGTERM');
+      );
+      const extractions = tmp();
+      let other = build(`b-stage-interrupt-${kind}`);
+      if (kind === 'tarball') {
+        const into = tmp();
+        cpSync(other, join(into, 'package'), { recursive: true });
+        execFileSync('tar', [
+          '-czf',
+          join(into, 'candidate.tgz'),
+          '-C',
+          into,
+          'package',
+        ]);
+        other = join(into, 'candidate.tgz');
+      }
+      const { status, stderr } = bench(
+        { NODE_OPTIONS: `--require=${preload}`, TMPDIR: extractions },
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        'fixture-pkg',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${other}`
+      );
+      expect(status).toBe(143);
+      expect(stderr).toContain('stopped by SIGTERM');
+      expect(versionOf(pkg)).toBe('1.0.0');
+      expect(leftovers(pkg)).toEqual([]);
+      expect(readdirSync(extractions)).toEqual([]);
+    },
+    60_000
+  );
+
+  it.each([false, true])(
+    'refuses cyclic package symlinks, two links: %s',
+    (two) => {
+      const { pkg, config } = installed();
+      rmSync(pkg, { recursive: true });
+      symlinkSync(two ? 'other-link' : 'fixture-pkg', pkg, 'dir');
+      if (two) {
+        symlinkSync('fixture-pkg', join(dirname(pkg), 'other-link'), 'dir');
+      }
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--scenarios',
+        'fixture-pkg',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${build(`b-cycle-${at}`)}`
+      );
+      expect(status).toBe(1);
+      expect(stderr).toContain('cyclic package symlink');
+    }
+  );
+
+  it('reports an active lock before suggesting recovery of a live swapped copy', async () => {
+    const { pkg, config } = installed();
+    const other = build('b-live');
+    const swap = await swapper([pkg], other);
+    try {
+      swap.use('b');
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--scenarios',
+        'fixture-pkg',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${other}`
+      );
+      expect(status).toBe(1);
+      expect(stderr).toContain('locked by another compare');
+      expect(stderr).not.toContain(
+        `remove ${pkg}, which holds the other build`
+      );
+      expect(versionOf(pkg)).toBe('2.0.0');
+    } finally {
+      swap.restore();
+    }
     expect(versionOf(pkg)).toBe('1.0.0');
     expect(leftovers(pkg)).toEqual([]);
+  });
+
+  it.each(['load', 'size'])(
+    'resolves extensionless TypeScript entries with esbuild for %s',
+    (suite) => {
+      const entry = './src/index';
+      const { dir, pkg, config } = installed([entry], {
+        build: 'source',
+        nodeOnly: [entry],
+      });
+      write(
+        join(dir, 'src/index.ts'),
+        "import value from 'fixture-pkg'; export { value };"
+      );
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        suite,
+        '--runs',
+        '1',
+        '--scenarios',
+        entry,
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${build(`b-typescript-${suite}`)}`
+      );
+      expect(status, stderr).toBe(0);
+      expect(versionOf(pkg)).toBe('1.0.0');
+      expect(leftovers(pkg)).toEqual([]);
+      if (suite === 'load') {
+        expect(loaded()).toEqual([
+          '1.0.0 installed-dep',
+          '2.0.0 installed-dep',
+        ]);
+      }
+    },
+    60_000
+  );
+
+  it('does not discover unrelated packages through a built-in entry', async () => {
+    const roots = await workloadRoots(
+      [
+        {
+          suiteName: 'load',
+          picked: [{ spec: { base: cache, load: ['fs', 'node:fs'] } }],
+        },
+      ],
+      [],
+      cache,
+      cache,
+      'esbuild'
+    );
+    expect(installedCopies(roots, 'esbuild')).toEqual([]);
+  });
+
+  it('excludes harness dependencies when a suite has no selected rows', async () => {
+    const roots = await workloadRoots(
+      [{ suiteName: 'size', picked: [] }],
+      [],
+      cache,
+      cache,
+      'esbuild'
+    );
+    expect(installedCopies(roots, 'esbuild')).toEqual([]);
+  });
+
+  it.each(['load', 'size'])(
+    'discovers esbuild used by the harness for %s',
+    async (suiteName) => {
+      const { dir } = installed();
+      const harness = tmp();
+      const esbuild = join(harness, 'node_modules/esbuild');
+      write(join(harness, 'package.json'), '{"name":"fixture-harness"}');
+      write(
+        join(esbuild, 'package.json'),
+        '{"name":"esbuild","version":"1.0.0","main":"index.js"}'
+      );
+      write(join(esbuild, 'index.js'), 'exports.version = "fixture";');
+      write(join(harness, 'source.ts'), 'export const value: number = 1;');
+      const spec =
+        suiteName === 'load'
+          ? { base: harness, load: [{ source: './source.ts' }] }
+          : { base: dir, entry: 'fixture-pkg', nodeOnly: true };
+      const roots = await workloadRoots(
+        [{ suiteName, picked: [{ spec }] }],
+        [],
+        harness,
+        harness,
+        'esbuild'
+      );
+      expect(installedCopies(roots, 'esbuild')).toEqual([esbuild]);
+    }
+  );
+
+  it('compares resolve-only charts without installing Takumi beside the config', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'isomer-resolve-only-'));
+    try {
+      const pkg = join(dir, 'node_modules/fixture-pkg');
+      fixture(pkg, '1.0.0');
+      dependency(pkg, 'installed-dep');
+      for (const name of ['isomer-sdk', 'isomer-runtime']) {
+        const into = join(dir, 'node_modules/@elastic', name);
+        mkdirSync(dirname(into), { recursive: true });
+        symlinkSync(
+          realpathSync(join(dirname(cache), '@elastic', name)),
+          into,
+          'dir'
+        );
+      }
+      const realCharts = createRequire(import.meta.url).resolve(
+        '@elastic/isomer-primitives-charts'
+      );
+      const charts = join(
+        dir,
+        'node_modules/@elastic/isomer-primitives-charts'
+      );
+      write(
+        join(charts, 'package.json'),
+        '{"name":"@elastic/isomer-primitives-charts","version":"1.0.0","main":"index.cjs","dependencies":{"fixture-pkg":"*"}}'
+      );
+      write(
+        join(charts, 'resolve.js'),
+        `module.exports = require(${JSON.stringify(createRequire(import.meta.url).resolve('@elastic/isomer-primitives-charts/resolve'))});`
+      );
+      write(
+        join(charts, 'index.cjs'),
+        `require('fixture-pkg'); module.exports = require(${JSON.stringify(realCharts)});`
+      );
+      expect(() =>
+        createRequire(join(dir, 'noop.cjs')).resolve(
+          '@elastic/isomer-image-takumi'
+        )
+      ).toThrow();
+      const config = join(dir, 'isomer-bench.config.cjs');
+      write(
+        config,
+        "module.exports = { name: 'outside', entries: ['fixture-pkg'], charts: {} };"
+      );
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'charts',
+        '--runs',
+        '1',
+        '--scenarios',
+        'outside:resolve',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${build('b-without-takumi')}`
+      );
+      expect(status, stderr).toBe(0);
+      expect(versionOf(pkg)).toBe('1.0.0');
+      expect(loaded()).toEqual(['1.0.0 installed-dep', '2.0.0 installed-dep']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   }, 60_000);
 
   it('swaps the copy a dependency resolves, not only what a config resolves', () => {
@@ -633,10 +881,121 @@ describe('drawing parity through compare', () => {
 exports.createRenderers = () => [{
   id: 'fixture', environments: ['node'], sized: true,
   supports: () => ${behavior === 'skip' ? 'false' : 'true'},
-  render: () => { ${behavior === 'throw' ? "throw 'draw failed';" : `return React.createElement('div', {style: {width: 20, height: 20, background: '${behavior}'}}, '${behavior}');`} }
+  render: () => { ${behavior === 'throw' ? "throw 'draw failed';" : behavior === 'empty-array' ? 'return [];' : behavior === 'empty-string' ? "return '';" : `return React.createElement('div', {style: {width: 20, height: 20, background: '${behavior}'}}, '${behavior}');`} }
 }];`,
     });
   };
+
+  const examplePack = (dir: string, definitions: string, setup = '') => {
+    const charts = join(dir, 'node_modules/@elastic/isomer-primitives-charts');
+    write(
+      join(charts, 'package.json'),
+      '{"name":"@elastic/isomer-primitives-charts","version":"1.0.0","main":"index.cjs"}'
+    );
+    write(
+      join(charts, 'index.cjs'),
+      `const real = require(${JSON.stringify(realCharts)});
+${setup}
+module.exports = { ...real, createChartsPack: (options) => {
+  const pack = real.createChartsPack(options);
+  return { ...pack, primitives: pack.primitives.map((definition) => ({
+    ...definition, examples: ${definitions},
+  })) };
+}};`
+    );
+  };
+
+  it('transfers a corpus larger than a Linux argument and removes its temporary file', () => {
+    const { dir, pkg, config } = installed(['fixture-pkg'], {
+      charts: { engine: './engine.cjs' },
+    });
+    engine(pkg, '1.0.0', 'red');
+    write(join(dir, 'engine.cjs'), "module.exports = require('fixture-pkg');");
+    const rows = Array.from({ length: 12_000 }, (_, index) => [
+      index * 3_600_000,
+      index,
+    ]);
+    expect(Buffer.byteLength(JSON.stringify(rows))).toBeGreaterThan(128 * 1024);
+    examplePack(
+      dir,
+      "definition.type === 'xyChart' ? [large] : []",
+      `const node = real.xyChartExamples[0].node;
+const large = { ...node, data: { ...node.data, rows: ${JSON.stringify(rows)} } };`
+    );
+    const other = build('b-large-corpus');
+    engine(other, '2.0.0', 'red');
+    const temporary = tmp();
+    const { status, stderr, stdout } = bench(
+      { TMPDIR: temporary },
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${other}`
+    );
+    expect(status, stderr).toBe(0);
+    expect(stdout).toContain('2 engine-drawn examples');
+    expect(readdirSync(temporary)).toEqual([]);
+    expect(versionOf(pkg)).toBe('1.0.0');
+  }, 60_000);
+
+  it.each(['red', 'skip'])(
+    'checks charts in open sections with a %s engine and exempts collapsed sections',
+    (behavior) => {
+      const { dir, pkg, config } = installed(['fixture-pkg'], {
+        charts: { engine: './engine.cjs' },
+      });
+      engine(pkg, '1.0.0', behavior);
+      write(
+        join(dir, 'engine.cjs'),
+        "module.exports = require('fixture-pkg');"
+      );
+      examplePack(
+        dir,
+        "definition.type === 'grid' ? [grid] : []",
+        `const node = real.xyChartExamples[0].node;
+const panel = { x: 0, y: 0, w: 48, h: 6, node };
+const grid = { type: 'grid', panels: [], sections: [
+  { id: 'open', title: 'Open', y: 0, panels: [panel] },
+  { id: 'closed', title: 'Closed', y: 10, collapsed: true, panels: [panel] },
+] };`
+      );
+      const other = build(`b-sections-${behavior}`);
+      engine(other, '2.0.0', behavior);
+      const temporary = tmp();
+      const { status, stderr, stdout } = bench(
+        { TMPDIR: temporary },
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        'fixture-pkg',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${other}`
+      );
+      expect(status, stderr).toBe(behavior === 'red' ? 0 : 1);
+      if (behavior === 'red') {
+        expect(stdout).toContain('2 engine-drawn examples');
+      } else {
+        expect(stdout).toContain(
+          ':grid#0 light: failed with Installed: the engine drew nothing for 1'
+        );
+        expect(stdout).toContain('failed with Swapped');
+        expect(stdout).toContain('2 of 2 examples differ');
+      }
+      expect(readdirSync(temporary)).toEqual([]);
+      expect(versionOf(pkg)).toBe('1.0.0');
+    },
+    60_000
+  );
 
   it('draws one installed corpus when the candidate changes its example inputs', () => {
     const { dir, pkg, config } = installed(['fixture-pkg'], {
@@ -699,13 +1058,19 @@ module.exports = { ...real, createChartsPack: (options) => {
     ['blue', 1, 'markup and PNG differ'],
     ['skip', 1, 'engine drew nothing'],
     ['throw', 1, 'draw failed'],
+    ['empty-array', 1, 'engine drew nothing'],
+    ['empty-string', 1, 'engine drew nothing'],
   ] as const)(
     'checks real snapshot and PNG output with a %s engine',
     (behavior, status, reason) => {
       const { dir, pkg, config } = installed(['fixture-pkg'], {
         charts: { engine: './engine.cjs' },
       });
-      engine(pkg, '1.0.0', behavior === 'throw' ? 'throw' : 'red');
+      engine(
+        pkg,
+        '1.0.0',
+        behavior === 'throw' || behavior.startsWith('empty-') ? behavior : 'red'
+      );
       write(
         join(dir, 'engine.cjs'),
         "module.exports = require('fixture-pkg');"

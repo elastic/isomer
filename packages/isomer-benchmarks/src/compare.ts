@@ -64,13 +64,19 @@ const signed = (value: number, digits: number) => {
 };
 
 const cell = (value: string): string =>
-  value.replace(
-    /[&<>\\|`*_[\]\r\n\u2028\u2029]/g,
-    (char) => `&#${char.charCodeAt(0)};`
-  );
+  value
+    .replace(
+      /[&<>\\|`~*_[\]\r\n\u2028\u2029]/g,
+      (char) => `&#${char.charCodeAt(0)};`
+    )
+    .replace(/^\s+|\s+$/gu, (space) =>
+      [...space].map((char) => `&#${char.charCodeAt(0)};`).join('')
+    );
 
 const scenarioCell = (value: string): string =>
-  value === '' || /[&<>\\|`\r\n\u2028\u2029]/.test(value)
+  value === '' ||
+  value.trim() !== value ||
+  /[&<>\\|`\r\n\u2028\u2029]/.test(value)
     ? `<code>${cell(value)}</code>`
     : `\`${value}\``;
 

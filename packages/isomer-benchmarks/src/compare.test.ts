@@ -58,11 +58,11 @@ describe('compareSummaries', () => {
 });
 
 describe('comparisonToMarkdown', () => {
-  it.each(['scenario|\\`\nnext', ''])(
+  it.each(['scenario|\\`\nnext', '', ' one '])(
     'round-trips all escaped characters with scenario %j',
     (name) => {
       const label =
-        'pipe| backslash\\ tick` &amp; <b> *_[] " {}\r\n\u2028\u2029next';
+        ' ~~peak~~ pipe| backslash\\ tick` &amp; <b> *_[] " {}\r\n\u2028\u2029next ';
       const table = comparisonToMarkdown({
         measures: [{ key: 'x', label, digits: 0 }],
         scenarios: [{ name, about: '' }],
