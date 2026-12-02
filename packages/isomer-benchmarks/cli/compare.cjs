@@ -456,6 +456,11 @@ const swapper = async (installed, other, checkStopped = () => {}) => {
 };
 
 const compare = async (args, deps, state = {}) => {
+  if ((state.pass ?? 0) >= 32) {
+    throw new Error(
+      'compare: discovery did not stabilize after 32 passes; the installed build is restored'
+    );
+  }
   const {
     DEFAULT_CONFIGS,
     PACKAGE,
@@ -653,7 +658,7 @@ const compare = async (args, deps, state = {}) => {
 
     const usedCopies = new Set();
     const observedCopies = new Set(state.confirmed ?? []);
-    const loadedRequests = new Map(state.requests ?? []);
+    const loadedRequests = new Set(state.requests ?? []);
     const failedRequests = new Set(state.failedRequests ?? []);
     const matchedRequests = new Set(state.matchedRequests ?? []);
     const history = new Set(state.history ?? []);
@@ -666,15 +671,6 @@ const compare = async (args, deps, state = {}) => {
     const repeated = history.has(fingerprint);
     const initialOwners = observedCopies.size;
     const initialMatches = matchedRequests.size;
-    const matchRequest = (key, file) => {
-      const [dir, request] = JSON.parse(key);
-      matchedRequests.add(
-        JSON.stringify([
-          dir,
-          isAbsolute(request) || request.startsWith('.') ? file : request,
-        ])
-      );
-    };
     history.add(fingerprint);
     const stablePath = (file) => {
       file = realpathSync(file);
@@ -1019,10 +1015,9 @@ const compare = async (args, deps, state = {}) => {
               if (typeof item?.loadedRequest === 'string') {
                 for (const dir of copiesFromTrace(JSON.stringify(item.file))) {
                   const key = requestKey(dir, item.loadedRequest, item.issuer);
-                  const file = stablePath(item.file);
-                  loadedRequests.set(key, file);
+                  loadedRequests.add(key);
                   if (failedRequests.has(key)) {
-                    matchRequest(key, file);
+                    matchedRequests.add(key);
                   }
                 }
               }
@@ -1042,7 +1037,7 @@ const compare = async (args, deps, state = {}) => {
                   if (installed.includes(stable)) {
                     failedRequests.add(key);
                     if (loadedRequests.has(key)) {
-                      matchRequest(key, loadedRequests.get(key));
+                      matchedRequests.add(key);
                       usedCopies.add(stable);
                     }
                   }
@@ -1316,6 +1311,7 @@ const compare = async (args, deps, state = {}) => {
     if (pruned !== undefined) {
       return compare(args, deps, {
         before,
+        pass: (state.pass ?? 0) + 1,
         discovered: pruned,
         rejected,
         confirmed: [...observedCopies],
@@ -1328,6 +1324,7 @@ const compare = async (args, deps, state = {}) => {
     if (discovered !== undefined) {
       return compare(args, deps, {
         before,
+        pass: (state.pass ?? 0) + 1,
         discovered: [...(state.discovered ?? []), ...discovered],
         rejected: state.rejected,
         confirmed: [...observedCopies],

@@ -1417,6 +1417,101 @@ Module._load = function(request, ...rest) {
     60_000
   );
 
+  it('attributes generated CommonJS files removed before probe exit', () => {
+    const { pkg, config } = installed();
+    const candidate = build('b-deleted-generation');
+    for (const [dir, value] of [
+      [pkg, 'installed'],
+      [candidate, 'candidate'],
+    ] as const) {
+      write(
+        join(dir, 'index.js'),
+        `const fs=require('node:fs'),path=require('node:path');const file=path.join(__dirname,'generated.cjs');fs.writeFileSync(file,'module.exports='+JSON.stringify(${JSON.stringify(value)})+';');module.exports=require(file);fs.unlinkSync(file);if(!process.env.ISOMER_BENCH_AUDIT)fs.appendFileSync(process.env.FIXTURE_LOG,${JSON.stringify(value)}+'\\n');`
+      );
+    }
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status, stderr).toBe(0);
+    expect(readFileSync(log, 'utf8')).toContain('candidate');
+    expect(existsSync(join(pkg, 'generated.cjs'))).toBe(false);
+    expect(versionOf(pkg)).toBe('1.0.0');
+  }, 60_000);
+
+  it('bounds discovery when each staging cycle matches another optional subpath', () => {
+    const { dir, config, pkg } = installed(['adapter']);
+    write(
+      join(dir, 'node_modules/adapter/package.json'),
+      '{"name":"adapter","main":"index.js"}'
+    );
+    write(
+      join(dir, 'node_modules/adapter/index.js'),
+      "require('fixture-pkg');"
+    );
+    const other = join(dir, 'node_modules/other-adapter');
+    const count = join(tmp(), 'count');
+    write(
+      join(other, 'package.json'),
+      '{"name":"other-adapter","main":"index.js"}'
+    );
+    write(
+      join(other, 'index.js'),
+      `const fs=require('node:fs');const file=${JSON.stringify(count)};let count=fs.existsSync(file)?Number(fs.readFileSync(file,'utf8')):0;try{require.resolve('fixture-pkg/new');count++;fs.writeFileSync(file,String(count));}catch{}try{require('fixture-pkg/slot-'+count);}catch{}`
+    );
+    const nested = join(other, 'node_modules/fixture-pkg');
+    fixture(nested, '1.0.0');
+    dependency(nested, 'nested-dep');
+    write(
+      join(nested, 'package.json'),
+      '{"name":"fixture-pkg","version":"1.0.0","exports":{"./slot-*":"./index.js"}}'
+    );
+    const candidate = build('b-unbounded-new-subpaths');
+    write(
+      join(candidate, 'package.json'),
+      '{"name":"fixture-pkg","version":"2.0.0","exports":{".":"./index.js","./new":"./new.js"}}'
+    );
+    write(join(candidate, 'new.js'), 'module.exports={};');
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      [
+        RUN,
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        'adapter',
+        '--config',
+        config,
+        '--alias',
+        'adapter=other-adapter',
+        '--swap',
+        `fixture-pkg=${candidate}`,
+      ],
+      {
+        encoding: 'utf8',
+        timeout: 60_000,
+        env: { ...process.env, FIXTURE_LOG: log },
+      }
+    );
+    expect(status, stderr).toBe(1);
+    expect(stderr).toContain('did not stabilize after 32 passes');
+    expect(Number(readFileSync(count, 'utf8'))).toBeGreaterThan(8);
+    expect(readFileSync(log, 'utf8')).toBe('');
+    expect(versionOf(pkg)).toBe('1.0.0');
+    expect(versionOf(nested)).toBe('1.0.0');
+  }, 90_000);
+
   it('coalesces identical successful cached requests in audit children', () => {
     const { pkg } = installed();
     const entry = join(pkg, 'index.js');
@@ -1453,58 +1548,70 @@ Module._load = function(request, ...rest) {
     expect(requests[0].issuer).toBeUndefined();
   });
 
-  it('allows newly matched optional requests to stabilize a repeated staging state', () => {
-    const { dir, config, pkg } = installed(['adapter']);
-    write(
-      join(dir, 'node_modules/adapter/package.json'),
-      '{"name":"adapter","main":"index.js"}'
-    );
-    write(
-      join(dir, 'node_modules/adapter/index.js'),
-      "require('fixture-pkg');"
-    );
-    const other = join(dir, 'node_modules/other-adapter');
-    const count = join(tmp(), 'count');
-    write(
-      join(other, 'package.json'),
-      '{"name":"other-adapter","main":"index.js"}'
-    );
-    write(
-      join(other, 'index.js'),
-      `const fs=require('node:fs');const file=${JSON.stringify(count)};const count=fs.existsSync(file)?Number(fs.readFileSync(file,'utf8'))+1:1;fs.writeFileSync(file,String(count));try{require(count===1||count===3?'fixture-pkg/first':'fixture-pkg/second');}catch{if(!process.env.ISOMER_BENCH_AUDIT)fs.appendFileSync(process.env.FIXTURE_LOG,'fallback\\n');}`
-    );
-    const nested = join(other, 'node_modules/fixture-pkg');
-    fixture(nested, '1.0.0');
-    dependency(nested, 'nested-dep');
-    write(
-      join(nested, 'package.json'),
-      '{"name":"fixture-pkg","version":"1.0.0","exports":{"./first":"./index.js","./second":"./index.js"}}'
-    );
-    const candidate = build('b-new-optional-progress');
-    write(
-      join(candidate, 'package.json'),
-      '{"name":"fixture-pkg","version":"2.0.0","exports":{".":"./index.js"}}'
-    );
-    const { status, stderr } = cycleBench(
-      'compare',
-      'load',
-      '--runs',
-      '1',
-      '--scenarios',
-      'adapter',
-      '--config',
-      config,
-      '--alias',
-      'adapter=other-adapter',
-      '--swap',
-      `fixture-pkg=${candidate}`
-    );
-    expect(status, stderr).toBe(0);
-    expect(Number(readFileSync(count, 'utf8'))).toBeGreaterThanOrEqual(6);
-    expect(readFileSync(log, 'utf8')).toContain('fallback');
-    expect(versionOf(pkg)).toBe('1.0.0');
-    expect(versionOf(nested)).toBe('1.0.0');
-  }, 60_000);
+  it.each([false, true])(
+    'allows newly matched optional requests with distinct issuers=%s',
+    (distinct) => {
+      const { dir, config, pkg } = installed(['adapter']);
+      write(
+        join(dir, 'node_modules/adapter/package.json'),
+        '{"name":"adapter","main":"index.js"}'
+      );
+      write(
+        join(dir, 'node_modules/adapter/index.js'),
+        "require('fixture-pkg');"
+      );
+      const other = join(dir, 'node_modules/other-adapter');
+      const count = join(tmp(), 'count');
+      write(
+        join(other, 'package.json'),
+        '{"name":"other-adapter","main":"index.js"}'
+      );
+      write(
+        join(other, 'index.js'),
+        `const fs=require('node:fs');const file=${JSON.stringify(count)};const count=fs.existsSync(file)?Number(fs.readFileSync(file,'utf8'))+1:1;fs.writeFileSync(file,String(count));require('./consumer-'+(${distinct}&&count>=6?'b':'a')+'.cjs')(count===1||count===3?'fixture-pkg/first':'fixture-pkg/second');`
+      );
+      for (const consumer of ['a', 'b']) {
+        write(
+          join(other, `consumer-${consumer}.cjs`),
+          "module.exports=(specifier)=>{try{require(specifier);}catch{if(!process.env.ISOMER_BENCH_AUDIT)require('node:fs').appendFileSync(process.env.FIXTURE_LOG,'fallback\\n');}};"
+        );
+      }
+      const nested = join(other, 'node_modules/fixture-pkg');
+      fixture(nested, '1.0.0');
+      dependency(nested, 'nested-dep');
+      write(
+        join(nested, 'package.json'),
+        '{"name":"fixture-pkg","version":"1.0.0","exports":{"./first":"./index.js","./second":"./index.js"}}'
+      );
+      const candidate = build('b-new-optional-progress');
+      write(
+        join(candidate, 'package.json'),
+        '{"name":"fixture-pkg","version":"2.0.0","exports":{".":"./index.js"}}'
+      );
+      const { status, stderr } = cycleBench(
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        'adapter',
+        '--config',
+        config,
+        '--alias',
+        'adapter=other-adapter',
+        '--swap',
+        `fixture-pkg=${candidate}`
+      );
+      expect(status, stderr).toBe(0);
+      expect(Number(readFileSync(count, 'utf8'))).toBeGreaterThanOrEqual(
+        distinct ? 8 : 6
+      );
+      expect(readFileSync(log, 'utf8')).toContain('fallback');
+      expect(versionOf(pkg)).toBe('1.0.0');
+      expect(versionOf(nested)).toBe('1.0.0');
+    },
+    60_000
+  );
 
   it('does not credit a failed optional request for a different previously loaded subpath', () => {
     const { dir, config, pkg } = installed(['./index.js']);
