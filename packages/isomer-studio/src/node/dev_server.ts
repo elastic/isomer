@@ -59,10 +59,7 @@ class BodyTooLargeError extends Error {
   }
 }
 
-const isBodyTooLarge = (error: unknown): boolean =>
-  error instanceof Error && error.name === 'BodyTooLargeError';
-
-/** Drains a body past the limit instead of destroying the socket, so the client can read the 413. */
+/** Rejects as soon as a body passes the limit, then drains the rest instead of destroying the socket, so the client can read the 413. */
 const readBody = (request: IncomingMessage): Promise<string> =>
   new Promise((resolve, reject) => {
     let chunks: Buffer[] = [];
@@ -71,15 +68,16 @@ const readBody = (request: IncomingMessage): Promise<string> =>
       size += chunk.length;
       if (size <= MAX_BODY_BYTES) {
         chunks.push(chunk);
-      } else if (chunks.length > 0) {
+      } else if (size - chunk.length <= MAX_BODY_BYTES) {
         chunks = [];
+        reject(new BodyTooLargeError());
       }
     });
-    request.on('end', () =>
-      size > MAX_BODY_BYTES
-        ? reject(new BodyTooLargeError())
-        : resolve(Buffer.concat(chunks).toString('utf8'))
-    );
+    request.on('end', () => {
+      if (size <= MAX_BODY_BYTES) {
+        resolve(Buffer.concat(chunks).toString('utf8'));
+      }
+    });
     request.on('error', reject);
   });
 
@@ -134,7 +132,7 @@ const reportRequestError = (
   log: (line: string) => void
 ) => {
   log(`${route} failed: ${describeError(error)}`);
-  if (isBodyTooLarge(error)) {
+  if (error instanceof BodyTooLargeError) {
     sendText(response, 413, BODY_TOO_LARGE);
     return;
   }

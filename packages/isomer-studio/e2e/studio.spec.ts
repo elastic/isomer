@@ -2012,7 +2012,8 @@ test.describe('dev server', () => {
   });
 
   test('answers a body over 8 MiB with 413 and the limit', async ({ page }) => {
-    const body = Buffer.alloc(MAX_DEV_BODY_BYTES + 1, ' ');
+    // Two bytes a character: over the limit in bytes, under it in characters.
+    const body = Buffer.from('é'.repeat(MAX_DEV_BODY_BYTES / 2 + 1));
     for (const route of ['transform', 'png', 'pdf']) {
       const response = await page.request.post(`${dev.url}${route}`, {
         data: body,
