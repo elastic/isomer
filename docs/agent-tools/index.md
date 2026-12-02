@@ -7,7 +7,7 @@ description: Turns any Isomer runtime into transport-neutral agent tools, resour
 
 `@elastic/isomer-agent-tools` turns any Isomer runtime into agent tools: read the authoring guide, look up the primitives it indexes, validate a composition, render it, and, when the runtime registers views, list them and request one. Beside them it offers the guide and the composition JSON Schema as resources, and a `compose` prompt. Everything is plain data with a Zod schema, so the host brings the transport: an [MCP](https://modelcontextprotocol.io) server, the [AI SDK](https://ai-sdk.dev), or its own agent framework. The package depends on the SDK alone, and never on `@modelcontextprotocol/sdk`.
 
-It is not published to npm yet; it lives in this repository until its API settles.
+It is not published to npm yet; it lives in this repository until its API settles. `react` and `zod` are peers, because the SDK entries it loads need them; a pack's runtime brings both already.
 
 ```ts
 import {

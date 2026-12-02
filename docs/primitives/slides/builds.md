@@ -40,7 +40,7 @@ The `html` surface takes the same id: `runtime.surfaces.html.render(composition,
 
 `slideBuilds(composition, primitives)` is the number of clicks the slide takes. `showSlideBuild(root, composition, step, primitives)` shows the first `step` parts and hides the rest; call it again with a lower step to go back. It first shows anything an earlier call hid, so it is safe after React reuses elements across slides. A node whose parts it cannot find stays whole. Both walk only this pack's primitives unless given `primitives`, which misses a buildable node inside another pack's container. Pass the full inventory, such as `runtime.primitives`, to both: given different inventories, the count can stop before the parts `showSlideBuild` hides are shown.
 
-The enhancement adds only [node anchors](../../sdk/rendering.md#node-anchors), which is how `showSlideBuild` finds each node through `findNodeElementPairs`. It ships no script. A render without the enhancement, or with no ordered primitive, carries no anchors.
+The enhancement, `slideBuildsEnhancement` in the pack's `enhancements`, adds only [node anchors](../../sdk/rendering.md#node-anchors), which is how `showSlideBuild` finds each node through `findNodeElementPairs`. It ships no script. A render without the enhancement, or with no ordered primitive, carries no anchors.
 
 ## Making a primitive build
 
