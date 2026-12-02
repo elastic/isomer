@@ -123,6 +123,13 @@ module.exports = {
   recordUnresolved,
   withoutTrace,
   rejectWorker,
+  recordStderr: (stderr) => record({ stderr }),
+  recordReport: (values) =>
+    record({
+      reported: values.flatMap((value) =>
+        require('./failure.cjs').failureMessages(value)
+      ),
+    }),
   recordFailure: (error) =>
     record({ failure: require('./failure.cjs').failureMessages(error) }),
   recordScope: (scope) => record({ scope }),

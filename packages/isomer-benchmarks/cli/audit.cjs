@@ -14,11 +14,29 @@ const {
   recordPath,
   recordUnresolved,
   recordFailure,
+  recordReport,
+  recordStderr,
   rejectWorker,
 } = require('./audit_shared.cjs');
 
 if (active) {
   process.on('uncaughtExceptionMonitor', recordFailure);
+  const stderrWrite = process.stderr.write;
+  process.stderr.write = function (chunk, ...args) {
+    const value = stderrWrite.call(this, chunk, ...args);
+    recordStderr(
+      typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8')
+    );
+    return value;
+  };
+  for (const method of ['error', 'warn']) {
+    const report = console[method];
+    console[method] = function (...args) {
+      const value = report.apply(this, args);
+      recordReport(args);
+      return value;
+    };
+  }
   require('node:child_process').fork = rejectWorker;
   const threads = require('node:worker_threads');
   threads.Worker = new Proxy(threads.Worker, {

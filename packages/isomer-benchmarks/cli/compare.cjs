@@ -696,8 +696,29 @@ const compare = async (args, deps, state = {}) => {
           ? item.failure.filter((message) => typeof message === 'string')
           : []
       );
-      if (failures.length === 0 && stderr !== '') {
-        const lines = stderr.split('\n');
+      let reported;
+      let tail = '';
+      for (const item of items) {
+        if (Array.isArray(item?.reported)) {
+          reported = item.reported;
+          tail = '';
+        } else if (typeof item?.stderr === 'string') {
+          tail += item.stderr;
+        }
+      }
+      const diagnostic =
+        tail.trim() !== '' ? tail : reported === undefined ? stderr : '';
+      if (
+        failures.length === 0 &&
+        diagnostic === '' &&
+        reported !== undefined
+      ) {
+        failures.push(
+          ...reported.filter((message) => typeof message === 'string')
+        );
+      }
+      if (failures.length === 0 && diagnostic !== '') {
+        const lines = diagnostic.split('\n');
         const last = lines.findLastIndex((line) =>
           /^(?:[A-Za-z_$][\w$]*Error|Error|[A-Za-z_$][\w$]*Exception)(?: \[[^\]\r\n]*\])?:/.test(
             line
@@ -712,7 +733,11 @@ const compare = async (args, deps, state = {}) => {
           hints &&
           scopes === undefined &&
           (typeof item?.error !== 'string' ||
-            !failures.some((message) => message.includes(item.error)))
+            (!failures.some((message) => message.includes(item.error)) &&
+              !(
+                failures.length === 0 &&
+                diagnostic.trimEnd().endsWith(item.error.trimEnd())
+              )))
         ) {
           continue;
         }

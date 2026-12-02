@@ -1129,7 +1129,17 @@ Module._load = function(request, ...rest) {
     expect(versionOf(nested)).toBe('1.0.0');
   }, 120_000);
 
-  it.each(['require', 'import', 'absolute', 'legacy', 'logged-exit'])(
+  it.each([
+    'require',
+    'import',
+    'absolute',
+    'legacy',
+    'logged-exit',
+    'logged-message',
+    'logged-prefix',
+    'logged-cause',
+    'logged-write',
+  ])(
     'discovers a second copy through a candidate-only export via %s',
     (kind) => {
       const { dir, config, pkg } = installed(['adapter']);
@@ -1152,15 +1162,15 @@ Module._load = function(request, ...rest) {
       );
       write(
         join(other, 'index.js'),
-        kind === 'logged-exit'
-          ? `try {require('fixture-pkg/new');} catch(error) {console.error(error);process.exitCode=1;}`
+        kind.startsWith('logged-')
+          ? `try {require('fixture-pkg/new');} catch(error) {${kind === 'logged-message' ? 'console.error(error.message);' : kind === 'logged-prefix' ? "console.error('Load failed:',error);" : kind === 'logged-cause' ? "console.error(new Error('Load failed',{cause:error}));" : kind === 'logged-write' ? "process.stderr.write(error.message+'\\n');" : 'console.error(error);'}process.exitCode=1;}`
           : kind === 'legacy'
             ? "require('legacy-entry');"
             : kind !== 'import'
               ? "require('fixture-pkg');"
               : "module.exports = import('fixture-pkg/new');"
       );
-      if (kind === 'logged-exit') {
+      if (kind.startsWith('logged-')) {
         const optional = join(other, 'optional');
         const unused = join(optional, 'node_modules/fixture-pkg');
         fixture(unused, '0.5.0');
@@ -1211,7 +1221,7 @@ Module._load = function(request, ...rest) {
         config,
         '--alias',
         'adapter=other-adapter',
-        ...(!['import', 'logged-exit'].includes(kind)
+        ...(kind !== 'import' && !kind.startsWith('logged-')
           ? [
               '--alias',
               `${kind === 'legacy' ? 'legacy-entry' : 'fixture-pkg'}=${kind === 'absolute' ? join(nested, 'dist/new.js') : 'fixture-pkg/new'}`,
