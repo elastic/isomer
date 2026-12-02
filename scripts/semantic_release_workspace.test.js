@@ -71,6 +71,10 @@ describe('shipsChange', () => {
       ['docs/index.md', 'packages/isomer-sdk/src/index.ts'],
     ],
     ['a published manifest', ['packages/isomer-runtime/package.json']],
+    [
+      'a source file named like the benchmark harness',
+      ['packages/isomer-sdk/src/bench/index.ts'],
+    ],
   ])('counts %s', (_, files) => {
     expect(ships(files)).toBe(true);
   });
@@ -93,6 +97,13 @@ describe('shipsChange', () => {
       [
         'packages/isomer-primitives-slides/package.json',
         'packages/isomer-sdk/THIRD_PARTY_LICENSES.md',
+      ],
+    ],
+    [
+      "a published package's benchmark config and engine",
+      [
+        'packages/isomer-sdk/isomer-bench.config.cjs',
+        'packages/isomer-sdk/bench/engine.cjs',
       ],
     ],
     [
