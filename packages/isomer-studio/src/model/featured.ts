@@ -10,7 +10,7 @@ import { FEATURED_COUNT } from '../config';
 import type { PrimitiveDoc } from './describe_runtime';
 
 /**
- * The primitives Home features: the config's `featured`, in its order, skipping types the runtime lacks;
+ * The primitives Home features: the config's `featured`, in its order, skipping types the runtime lacks and repeats;
  * or, without one, up to {@link FEATURED_COUNT} drawn at random without repeats.
  */
 export const pickFeatured = (
@@ -19,7 +19,7 @@ export const pickFeatured = (
   random: () => number = Math.random
 ): PrimitiveDoc[] => {
   if (featured !== undefined) {
-    return featured.flatMap((type) => {
+    return [...new Set(featured)].flatMap((type) => {
       const doc = primitives.find((candidate) => candidate.type === type);
       return doc ? [doc] : [];
     });

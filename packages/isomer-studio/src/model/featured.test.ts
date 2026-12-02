@@ -29,6 +29,14 @@ describe('pickFeatured', () => {
     expect(pickFeatured(primitives, [])).toEqual([]);
   });
 
+  it('features a repeated type once, where it first appears', () => {
+    expect(
+      pickFeatured(primitives, ['callout', 'statGroup', 'callout']).map(
+        ({ type }) => type
+      )
+    ).toEqual(['callout', 'statGroup']);
+  });
+
   it('draws distinct primitives at random without a configured list', () => {
     const picked = pickFeatured(primitives, undefined, () => 0);
     expect(picked.map(({ type }) => type)).toEqual(types);
