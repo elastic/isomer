@@ -188,14 +188,40 @@ describe('checkStudio', () => {
       {
         primitive: 'note',
         check: 'icon',
-        status: 'failed',
-        message: '`note` has no icon.',
+        status: 'skipped',
+        message: '`note` has no icon; the host supplies its own.',
       },
     ]);
     expect(find(results, { primitive: 'divider', status: 'failed' })).toEqual(
       []
     );
-    expect(failed).toBe(4);
+    expect(failed).toBe(3);
+  });
+
+  it('fails a primitive icon that breaks the rules, or is supplied but empty', async () => {
+    const pack = definePrimitivePack({
+      id: 'bad-icons',
+      primitives: [
+        { ...callout, icon: { svg: '<svg><script /></svg>' } },
+        { ...divider, icon: '' as never },
+        iconless,
+      ],
+    });
+    const { results } = await checkStudio(
+      { runtime: runtimeOf([pack]) },
+      { renderToString, surfaces: [] }
+    );
+
+    expect(
+      find(results, { check: 'icon' }).map(({ primitive, status }) => ({
+        primitive,
+        status,
+      }))
+    ).toEqual([
+      { primitive: 'callout', status: 'failed' },
+      { primitive: 'divider', status: 'failed' },
+      { primitive: 'note', status: 'skipped' },
+    ]);
   });
 
   it('fails an example the composer rejects and checks the rest', async () => {

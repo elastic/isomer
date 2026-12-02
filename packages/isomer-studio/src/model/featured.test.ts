@@ -12,7 +12,7 @@ import { FEATURED_COUNT } from '../config';
 import { componentsPack } from '../fixtures/components_pack';
 
 import { describeRuntime } from './describe_runtime';
-import { featuredProblems, pickFeatured } from './featured';
+import { featuredProblems, pickFeatured, usableFeatured } from './featured';
 
 const { primitives } = describeRuntime(
   createIsomerRuntime<unknown, StyledRenderContext>({ packs: [componentsPack] })
@@ -46,6 +46,22 @@ describe('pickFeatured', () => {
       type: `p${index}`,
     }));
     expect(pickFeatured(many, undefined)).toHaveLength(FEATURED_COUNT);
+  });
+});
+
+describe('usableFeatured', () => {
+  it('keeps the first of each string, in order, and leaves an absent value absent', () => {
+    expect(usableFeatured(['callout', 7, 'statGroup', 'callout'])).toEqual([
+      'callout',
+      'statGroup',
+    ]);
+    expect(usableFeatured(undefined)).toBeUndefined();
+  });
+
+  it('features nothing from a value that is not an array', () => {
+    expect(usableFeatured(new Set(['callout']))).toEqual([]);
+    expect(usableFeatured('callout')).toEqual([]);
+    expect(usableFeatured(7)).toEqual([]);
   });
 });
 

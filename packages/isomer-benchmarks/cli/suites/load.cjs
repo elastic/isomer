@@ -123,6 +123,10 @@ const prepare = async (picked) => {
   const { bundleSourceEntry } = require(
     join(PACKAGE, 'lib/cjs/bundle_source.js')
   );
+  const audit =
+    process.env.ISOMER_BENCH_AUDIT === '1'
+      ? require('../audit_shared.cjs')
+      : null;
   const bundles = new Map();
   for (const { spec } of picked) {
     for (const each of spec.load) {
@@ -133,6 +137,16 @@ const prepare = async (picked) => {
             entry: each.source,
             resolveDir: each.dir,
             outfile: each.outfile,
+            ...(audit?.active
+              ? {
+                  onFile: audit.recordPath,
+                  onUnresolved: (specifier, importer, message) =>
+                    audit.recordUnresolved(specifier, importer, {
+                      code: 'MODULE_NOT_FOUND',
+                      message,
+                    }),
+                }
+              : {}),
           })
         );
       }

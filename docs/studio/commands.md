@@ -111,7 +111,7 @@ Validates and renders every example of every primitive, composed through the con
 
 For each primitive and example, `check` runs:
 
-- **`icon`:** the primitive has an icon, from the pack's `icons` or its definition, and it passes `assertPackIconsValid`.
+- **`icon`:** the primitive's icon, from the pack's `icons` or its definition, passes `assertPackIconsValid`. An icon is optional, as in the SDK, so a primitive without one is skipped, not failed.
 - **`props`:** the composed example validates against the runtime. When it throws or the composition is invalid, every surface for that example is skipped.
 - **One check per surface:** the surface renders without throwing. React renders through `react-dom/server` from the config's React. Slack output is also held to `SLACK_LIMITS` through `slackLimitProblems` from `@elastic/isomer-sdk/slack`, and fails on a block wrapped in `unmodeledSlackBlock` whose type Isomer now models. A surface the primitive has no native renderer for is skipped, not failed.
 - **`png`,** with `--png`: the composition rasterizes.

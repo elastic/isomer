@@ -2215,13 +2215,14 @@ test.describe('dev server reload', () => {
   const writeOptions = async (
     title: string,
     framed: boolean,
-    images = true
+    images = true,
+    featured?: unknown
   ) => {
     // Vite ignores another write to the same file within its 50ms watcher debounce.
     await delay(100);
     writeFileSync(
       join(dir, 'options.ts'),
-      `export const title = ${JSON.stringify(title)};\nexport const framed = ${framed};\nexport const images = ${images};\n`
+      `export const title = ${JSON.stringify(title)};\nexport const framed = ${framed};\nexport const images = ${images};\nexport const featured = ${JSON.stringify(featured)};\n`
     );
   };
 
@@ -2258,7 +2259,7 @@ test.describe('dev server reload', () => {
         "import { createElement } from 'react';",
         "import { createIsomerRuntime } from '@elastic/isomer-runtime';",
         `import { componentsPack } from ${JSON.stringify(join(packageDir, 'src/fixtures/components_pack'))};`,
-        "import { framed, images, title } from './options';",
+        "import { featured, framed, images, title } from './options';",
         '',
         'const card = {',
         '  defaultWidth: 320,',
@@ -2270,6 +2271,7 @@ test.describe('dev server reload', () => {
         'export default {',
         '  title,',
         '  images,',
+        '  featured,',
         "  apps: [{ id: 'counter', title: 'Counter', load: () => import('./counter') }],",
         "  imageFonts: './fonts.ts',",
         '  runtime: createIsomerRuntime({',
@@ -2385,6 +2387,64 @@ test.describe('dev server reload', () => {
     await delay(100);
     writeFonts('[]');
     await expect.poll(postPdf, { timeout: 60_000 }).toBe('200 ');
+  });
+
+  test('features a repeated type once, and none from a value that is not an array, without remounting Home', async ({
+    page,
+  }) => {
+    const home = page.getByRole('region', { name: 'Featured primitives' });
+    const featuredTypes = () =>
+      page
+        .getByTestId('featured-primitive')
+        .evaluateAll((cards) =>
+          cards.map(
+            (card) =>
+              card
+                .querySelector('a[href^="#/docs/"]')
+                ?.getAttribute('href')
+                ?.split('/')[2]
+          )
+        );
+
+    await page.goto(dev.url);
+    await expect(home).toBeVisible();
+    await page.getByTestId('home').evaluate((element) => {
+      element.dataset.mounted = 'featured';
+    });
+
+    await writeOptions('Featured repeat', false, true, [
+      'callout',
+      'statGroup',
+      'callout',
+    ]);
+    await expect(page).toHaveTitle('Featured repeat', { timeout: 60_000 });
+    await expect(
+      page
+        .getByText('featured[2] ("callout") repeats an earlier entry.')
+        .first()
+    ).toBeVisible();
+    expect(await featuredTypes()).toEqual(['callout', 'statGroup']);
+
+    await writeOptions('Featured number', false, true, 7);
+    await expect(page).toHaveTitle('Featured number', { timeout: 60_000 });
+    await expect(
+      page.getByText('featured must be an array of primitive types.').first()
+    ).toBeVisible();
+    await expect(home).toBeVisible();
+    expect(await featuredTypes()).toEqual([]);
+    await expect(page.getByTestId('home')).toHaveAttribute(
+      'data-mounted',
+      'featured'
+    );
+
+    await page
+      .getByTestId('home')
+      .getByRole('link', { name: 'Compose' })
+      .click();
+    const workbench = page.getByRole('region', {
+      name: 'Composition workbench',
+    });
+    await expect(workbench.getByText('Valid', { exact: true })).toBeVisible();
   });
 });
 

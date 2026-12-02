@@ -35,6 +35,24 @@ export const pickFeatured = (
   return picked;
 };
 
+/** A `featured` value the Studio can use, whatever a hot update sent: its distinct strings in order, none from a value that is not an array, or undefined when absent. */
+export const usableFeatured = (
+  featured: unknown
+): readonly string[] | undefined => {
+  if (featured === undefined) {
+    return undefined;
+  }
+  return Array.isArray(featured)
+    ? [
+        ...new Set(
+          featured.filter(
+            (type: unknown): type is string => typeof type === 'string'
+          )
+        ),
+      ]
+    : [];
+};
+
 /** The primitive types a runtime reports, or none when `runtime` is not one; `featuredProblems` then names every entry. */
 export const runtimePrimitiveTypes = (runtime: unknown): string[] => {
   const primitives =
