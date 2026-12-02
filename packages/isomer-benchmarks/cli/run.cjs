@@ -17,13 +17,13 @@
 // Paths are relative to where the command was started, even through
 // `pnpm --filter`. Run `pnpm build` first.
 
-const { execFileSync, spawnSync } = require('node:child_process');
+const { spawnSync } = require('node:child_process');
 const { existsSync, readFileSync, writeFileSync } = require('node:fs');
 const { dirname, join, relative, resolve } = require('node:path');
 
 const PACKAGE = resolve(__dirname, '..');
 const REPO = resolve(PACKAGE, '../..');
-const SUITES = ['load', 'synthetic', 'size', 'charts'];
+const SUITES = ['load', 'synthetic', 'size', 'charts', 'takumi'];
 const NODE_FLAGS = ['--disallow-code-generation-from-strings', '--expose-gc'];
 /** What a child writes its one JSON record to, apart from anything a package logs. */
 const RECORD_FD = 3;
@@ -103,16 +103,9 @@ const versionFrom = (base, name) => {
   }
 };
 
-const commit = () => {
-  try {
-    return execFileSync('git', ['rev-parse', 'HEAD'], {
-      cwd: REPO,
-      encoding: 'utf8',
-    }).trim();
-  } catch {
-    return null;
-  }
-};
+// Its own file, so recording the checkout loads nothing the suites measure.
+const revision = () =>
+  require(join(PACKAGE, 'lib/cjs/revision.js')).revision(REPO);
 
 // The child gets only the scenario's spec, never a config, so nothing a
 // config imports is loaded where the suite measures.
@@ -147,10 +140,21 @@ const runsOption = (args, fallback) => {
   return runs;
 };
 
+/**
+ * Set before anything loads React, and inherited by children, so every build
+ * loaded is the production one a production host loads; the environment
+ * records it from here.
+ */
+const setProduction = () => {
+  process.env.NODE_ENV = 'production';
+};
+
 const loadConfigs = (paths) =>
   paths.map((path) => {
     const file = fromStart(path);
     const config = require(file);
+    // A config may set it, say by loading an env file; the next config, children and the result stay production.
+    setProduction();
     const problem = helpers().benchConfigProblem(config);
     if (problem !== undefined) {
       throw new Error(`${path}: ${problem}`);
@@ -212,9 +216,6 @@ const spawnChild = (suiteName, { name, spec }) => {
 
 /** Plans, picks and prepares a suite's scenarios, then runs each `runs` times. */
 const measure = async (suiteName, { runs, configs, names }) => {
-  // Children inherit it, so React and others load their production builds, as
-  // a production host's do; the environment records it from here.
-  process.env.NODE_ENV = 'production';
   const suite = suiteOf(suiteName);
   const picked = pick(suiteName, await suite.scenarios(configs), names);
   const scenarios = (await suite.prepare?.(picked)) ?? picked;
@@ -249,6 +250,7 @@ const runSuite = async (suiteName, args) => {
   if (passed.length > 0 && !suite.usesConfigs) {
     throw new Error(`${suiteName} measures its own pack; it takes no --config`);
   }
+  const before = revision();
   const configs = suite.usesConfigs
     ? loadConfigs(
         passed.length > 0
@@ -281,16 +283,36 @@ const runSuite = async (suiteName, args) => {
       : option(args, '--scenarios', undefined)?.split(','),
   });
 
+  // A checkout that changed during the run can't reproduce it either.
+  const after = revision();
+  const checkout = {
+    commit: before.commit,
+    ...(before.uncommitted === undefined
+      ? {}
+      : {
+          uncommitted:
+            before.uncommitted ||
+            after.uncommitted === true ||
+            before.commit !== after.commit,
+        }),
+  };
   const { describeEnvironment, summarize } = helpers();
   const result = {
     schemaVersion: 1,
     suite: suiteName,
     about: suite.about,
     environment: describeEnvironment({
-      commit: commit(),
-      packages: Object.fromEntries(
-        VERSIONED.map((name) => [name, versionFrom(PACKAGE, name)])
-      ),
+      ...checkout,
+      packages: Object.fromEntries([
+        ...VERSIONED.map((name) => [name, versionFrom(PACKAGE, name)]),
+        // takumi's own dependencies resolve only from its package.
+        ...(suiteName === 'takumi'
+          ? ['@takumi-rs/core', 'takumi-pdf'].map((name) => [
+              name,
+              versionFrom(join(PACKAGE, '../isomer-image-takumi'), name),
+            ])
+          : []),
+      ]),
       nodeFlags: NODE_FLAGS,
     }),
     // The versions each pack's rows load, of those it installs.
@@ -395,9 +417,12 @@ const smoke = async () => {
 
 const suiteSection = (result) => {
   const { describeEnvironmentLine, summarize, toMarkdown } = helpers();
-  const { suite, environment, runsPerScenario, scenarios, measures } = result;
+  const { suite, environment, runsPerScenario, scenarios } = result;
   // From the suite's code and the raw runs, so neither a saved description nor a saved summary drifts.
-  const { about } = suiteOf(suite);
+  const { about, measures: labels } = suiteOf(suite);
+  const measures = result.measures.map(
+    (measure) => labels.find(({ key }) => key === measure.key) ?? measure
+  );
   const summary = summarize(result.runs, scenarios, measures);
   const notes = suiteOf(suite).notes?.({ ...result, summary }) ?? [];
   return [
@@ -463,6 +488,7 @@ const report = async (args) => {
 
 const main = async () => {
   const args = process.argv.slice(2);
+  setProduction();
   if (args[0] === '--child') {
     await child(args[1], args[2], args[3]);
   } else if (args[0] === 'report') {

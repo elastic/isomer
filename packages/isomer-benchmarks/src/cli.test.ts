@@ -5,12 +5,14 @@
  * 2.0.
  */
 
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -25,6 +27,99 @@ const SPAWNS = 60_000;
 const RUN = fileURLToPath(new URL('../cli/run.cjs', import.meta.url));
 const bench = (...args: string[]) =>
   spawnSync(process.execPath, [RUN, ...args], { encoding: 'utf8' });
+
+describe('bench revision across config loading', { timeout: SPAWNS }, () => {
+  const repo = mkdtempSync(join(tmpdir(), 'isomer-bench-revision-'));
+  afterAll(() => rmSync(repo, { recursive: true, force: true }));
+
+  it('retains the starting commit and marks a checkout switched by a config as changed', () => {
+    const env = { ...process.env };
+    const localGitVariables = execFileSync(
+      'git',
+      ['rev-parse', '--local-env-vars'],
+      {
+        encoding: 'utf8',
+      }
+    )
+      .trim()
+      .split('\n');
+    for (const name of localGitVariables) {
+      delete env[name];
+    }
+    const source = dirname(dirname(RUN));
+    const target = join(repo, 'packages/isomer-benchmarks');
+    mkdirSync(target, { recursive: true });
+    cpSync(join(source, 'cli'), join(target, 'cli'), { recursive: true });
+    symlinkSync(join(source, 'lib'), join(target, 'lib'), 'junction');
+    symlinkSync(
+      join(source, 'node_modules'),
+      join(target, 'node_modules'),
+      'junction'
+    );
+    symlinkSync(
+      join(source, 'node_modules'),
+      join(repo, 'node_modules'),
+      'junction'
+    );
+    const git = (...args: string[]) =>
+      execFileSync(
+        'git',
+        [
+          '-c',
+          'user.name=t',
+          '-c',
+          'user.email=t@t',
+          '-c',
+          'commit.gpgsign=false',
+          '-c',
+          'core.hooksPath=/dev/null',
+          ...args,
+        ],
+        { cwd: repo, encoding: 'utf8', env }
+      ).trim();
+    const config = join(repo, 'pack.cjs');
+    const body =
+      "module.exports = { name: 'revision', entries: ['@elastic/isomer-primitives-charts/scene'] };";
+    writeFileSync(
+      config,
+      `require('node:child_process').execFileSync('git', ['checkout', '-q', 'next'], { cwd: __dirname });\n${body}`
+    );
+    git('init', '-q');
+    git('add', 'pack.cjs');
+    git('commit', '-q', '-m', 'starting config');
+    const starting = git('rev-parse', 'HEAD');
+    writeFileSync(config, body);
+    git('add', 'pack.cjs');
+    git('commit', '-q', '-m', 'next config');
+    git('branch', 'next');
+    git('checkout', '-q', starting);
+    expect(git('status', '--porcelain', '--untracked-files=no')).toBe('');
+
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      [
+        join(target, 'cli/run.cjs'),
+        'load',
+        '--runs',
+        '1',
+        '--json',
+        '--config',
+        config,
+        '--scenarios',
+        'node',
+      ],
+      { cwd: repo, encoding: 'utf8', env }
+    );
+    expect(stderr).toBe('');
+    expect(status).toBe(0);
+    const { environment } = JSON.parse(stdout) as {
+      environment: { commit: string; uncommitted: boolean };
+    };
+    expect(environment).toMatchObject({ commit: starting, uncommitted: true });
+    expect(git('rev-parse', 'HEAD')).not.toBe(starting);
+    expect(git('status', '--porcelain', '--untracked-files=no')).toBe('');
+  });
+});
 
 describe('bench --check', { timeout: SPAWNS }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'isomer-bench-'));
@@ -314,14 +409,85 @@ describe('bench charts with an engine', { timeout: SPAWNS }, () => {
     expect(status).toBe(0);
     const {
       runs: [{ pngWidthPx, pngHeightPx }],
+      environment,
     } = JSON.parse(stdout) as {
       runs: [{ pngWidthPx: number; pngHeightPx: number }];
+      environment: { packages: Record<string, string | null> };
     };
+    expect(environment.packages).not.toHaveProperty('@takumi-rs/core');
+    expect(environment.packages).not.toHaveProperty('takumi-pdf');
     // The charts frame's default width, 960, at 2×; the height fits the content.
     expect(pngWidthPx).toBe(1920);
     expect(pngHeightPx).toBeGreaterThan(0);
     expect(pngHeightPx).toBeLessThan(pngWidthPx);
     expect(pngHeightPx % 2).toBe(0);
+  });
+
+  it('keeps every config, child and the result in production, whatever a config sets', () => {
+    const production = (who: string) =>
+      `if (process.env.NODE_ENV !== 'production') throw new Error('${who} under NODE_ENV ' + process.env.NODE_ENV);`;
+    // Runs in each child before `run.cjs` does, so it sees the environment the child inherited.
+    const preload = join(dir, 'env.preload.cjs');
+    writeFileSync(
+      preload,
+      `if (process.argv.includes('--child')) { ${production('child started')} }`
+    );
+    writeFileSync(
+      join(dir, 'env.engine.cjs'),
+      `module.exports = { createRenderers: () => [{
+        id: 'env', environments: ['node'], supports: () => true, render: () => 'drawn',
+      }] };`
+    );
+    const config = (name: string, body: object, after = '') => {
+      const file = join(dir, `${name}.cjs`);
+      writeFileSync(
+        file,
+        `${production(`${name} loaded`)} ${after}
+        module.exports = ${JSON.stringify({
+          name,
+          entries: ['@elastic/isomer-primitives-charts'],
+          ...body,
+        })};`
+      );
+      return file;
+    };
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      [
+        RUN,
+        'charts',
+        '--runs',
+        '1',
+        '--json',
+        '--config',
+        config(
+          'env',
+          { charts: { engine: './env.engine.cjs' } },
+          "process.env.NODE_ENV = 'development';"
+        ),
+        '--config',
+        config(
+          'env-next',
+          { charts: {} },
+          "process.env.NODE_ENV = 'development';"
+        ),
+        '--scenarios',
+        'env:one',
+      ],
+      {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          NODE_OPTIONS: `--require ${JSON.stringify(preload)}`,
+        },
+      }
+    );
+    expect(stderr).toBe('');
+    expect(status).toBe(0);
+    const { environment } = JSON.parse(stdout) as {
+      environment: { env: { NODE_ENV: string | null } };
+    };
+    expect(environment.env.NODE_ENV).toBe('production');
   });
 
   it('fails a grid the engine draws only some panels of', () => {
@@ -338,4 +504,134 @@ describe('bench charts with an engine', { timeout: SPAWNS }, () => {
       "the engine drew nothing for 20 of this composition's charts, such as panel-1"
     );
   });
+});
+
+describe('bench takumi', { timeout: SPAWNS }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'isomer-takumi-test-'));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it.each(['png-first', 'pdf-page'])(
+    'rejects invalid but renderable input for %s',
+    (scenario) => {
+      const suite = join(dirname(RUN), 'suites/takumi.cjs');
+      const runtime = join(dirname(RUN), '../../isomer-runtime');
+      const { status, stderr } = spawnSync(
+        process.execPath,
+        [
+          '-e',
+          `
+      const { createRequire } = require('node:module');
+      const fromRuntime = createRequire(${JSON.stringify(runtime)} + '/noop.cjs');
+      const runtimeEntry = fromRuntime.resolve('@elastic/isomer-runtime');
+      const api = fromRuntime(runtimeEntry);
+      const create = api.createIsomerRuntime;
+      const createIsomerRuntime = (...args) => {
+        const runtime = create(...args);
+        for (const method of ['render', 'renderPages']) {
+          const original = runtime.surfaces.snapshot[method];
+          runtime.surfaces.snapshot[method] = (input, options) => {
+            const invalid = structuredClone(input);
+            (Array.isArray(invalid) ? invalid[0] : invalid).body[0].body[0].title = '';
+            original(invalid, { onValidationError: 'collect' });
+            return original(invalid, options);
+          };
+        }
+        return runtime;
+      };
+      require.cache[runtimeEntry].exports = { ...api, createIsomerRuntime };
+      const suite = require(${JSON.stringify(suite)});
+      suite.scenarios().then(rows => suite.prepare(rows.filter(({name}) => name === ${JSON.stringify(scenario)})))
+        .then(() => { throw new Error('accepted invalid input'); }, error => {
+          if (error.name !== 'CompositionValidationError') throw error;
+        }).catch(error => { console.error(error); process.exitCode = 1; });
+    `,
+        ],
+        { encoding: 'utf8' }
+      );
+      expect(stderr).toBe('');
+      expect(status).toBe(0);
+    }
+  );
+
+  it('passes cacheMaxBytes: 0 only for the no-cache comparison', () => {
+    const preload = join(dir, 'cache.cjs');
+    writeFileSync(
+      preload,
+      `
+      if (process.argv.includes('--child')) {
+        const { createRequire } = require('node:module');
+        const fromBench = createRequire(${JSON.stringify(RUN)});
+        const api = fromBench('@elastic/isomer-image-takumi');
+        const create = api.createTakumiImageBackend;
+        api.createTakumiImageBackend = options => {
+          const expected = process.argv.includes('png-repeat-nocache') ? 0 : undefined;
+          if (options.cacheMaxBytes !== expected) throw new Error('wrong cache setting');
+          return create(options);
+        };
+      }
+    `
+    );
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      [
+        RUN,
+        'takumi',
+        '--runs',
+        '1',
+        '--json',
+        '--scenarios',
+        'png-repeat,png-repeat-nocache',
+      ],
+      {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          NODE_OPTIONS: `--require ${JSON.stringify(preload)}`,
+        },
+      }
+    );
+    expect(stderr).toBe('');
+    expect(status).toBe(0);
+    const { runs, environment } = JSON.parse(stdout) as {
+      runs: Array<{ outputs: number }>;
+      environment: { packages: Record<string, string | null> };
+    };
+    expect(runs.map(({ outputs }: { outputs: number }) => outputs)).toEqual([
+      660, 660,
+    ]);
+    expect(environment.packages['@takumi-rs/core']).toEqual(expect.any(String));
+  }, 120_000);
+
+  it('draws every slide, repeats the repeated rows and reports their growth', () => {
+    const { status, stdout, stderr } = bench(
+      'takumi',
+      '--runs',
+      '1',
+      '--json',
+      '--scenarios',
+      'backend,png-deck,pdf-repeat,pdf-page'
+    );
+    expect(stderr).toBe('');
+    expect(status).toBe(0);
+    const { runs } = JSON.parse(stdout) as {
+      runs: Array<{
+        scenario: string;
+        peakRssMb: number;
+        rssAfterMb: number;
+        [key: string]: unknown;
+      }>;
+    };
+    for (const { peakRssMb, rssAfterMb } of runs) {
+      expect(peakRssMb).toBeGreaterThanOrEqual(rssAfterMb);
+    }
+    const row = (name: string) =>
+      runs.find(({ scenario }) => scenario === name);
+    expect(row('backend')).toMatchObject({ outputs: 0 });
+    expect(row('backend')).not.toHaveProperty('inputKb');
+    expect(row('png-deck')).toMatchObject({ outputs: 33 });
+    expect(row('png-deck')).not.toHaveProperty('growthMb');
+    expect(row('pdf-repeat')).toMatchObject({ outputs: 20, pages: 33 });
+    expect(row('pdf-repeat')).toHaveProperty('growthMb');
+    expect(row('pdf-page')).toMatchObject({ outputs: 1, pages: 1 });
+  }, 120_000);
 });
