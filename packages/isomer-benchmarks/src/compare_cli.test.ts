@@ -4472,18 +4472,19 @@ exports.createRenderers = () => {
         [pkg, '1.0.0'],
         [candidate, '2.0.0'],
       ] as const) {
-        engine(path, version, 'throw');
+        engine(path, version, kind === 'single-read-message' ? 'red' : 'throw');
         const file = join(path, 'index.js');
         const declaration =
           kind === 'dom-message'
             ? "new DOMException('DOM drawing failed')"
             : "new Error('draw failed')";
+        const failure = `const error=${declaration};${setups[kind] ?? ''}throw error;`;
+        const source = readFileSync(file, 'utf8');
         write(
           file,
-          readFileSync(file, 'utf8').replace(
-            "throw 'draw failed';",
-            `const error=${declaration};${setups[kind] ?? ''}throw error;`
-          )
+          kind === 'single-read-message'
+            ? `${source}\nexports.stylesheet=()=>{${failure}};`
+            : source.replace("throw 'draw failed';", failure)
         );
       }
       write(join(dir, 'engine.cjs'), `module.exports=require('fixture-pkg');`);
