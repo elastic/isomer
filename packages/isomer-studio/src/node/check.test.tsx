@@ -188,14 +188,14 @@ describe('checkStudio', () => {
       {
         primitive: 'note',
         check: 'icon',
-        status: 'failed',
-        message: '`note` has no icon.',
+        status: 'skipped',
+        message: '`note` has no icon; the host supplies its own.',
       },
     ]);
     expect(find(results, { primitive: 'divider', status: 'failed' })).toEqual(
       []
     );
-    expect(failed).toBe(4);
+    expect(failed).toBe(3);
   });
 
   it('fails an example the composer rejects and checks the rest', async () => {

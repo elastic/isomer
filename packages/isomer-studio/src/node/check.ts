@@ -120,7 +120,10 @@ const iconOutcome = (
 ): Outcome => {
   const found = pack.icons?.[type] ?? icon;
   if (!found) {
-    return { status: 'failed', message: `\`${type}\` has no icon.` };
+    return {
+      status: 'skipped',
+      message: `\`${type}\` has no icon; the host supplies its own.`,
+    };
   }
   return attempt(() => {
     assertPackIconsValid({ icons: { [type]: found }, primitives: [] });
