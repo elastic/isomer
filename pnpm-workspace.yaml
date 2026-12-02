@@ -5,3 +5,8 @@
 
 packages:
   - packages/*
+
+# Renovate resolves the lockfile from a cold cache, about 1,000 metadata
+# requests; ride out its runner's dropped connections instead of failing.
+fetchRetries: 5
+fetchRetryMaxtimeout: 120000
