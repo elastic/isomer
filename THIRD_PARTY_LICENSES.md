@@ -689,7 +689,7 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `@standard-schema/spec` | 1.1.0 | MIT | `node_modules/.pnpm/@standard-schema+spec@1.1.0/node_modules/@standard-schema/spec` |  |
 | `@standard-schema/utils` | 0.3.0 | MIT | `node_modules/.pnpm/@standard-schema+utils@0.3.0/node_modules/@standard-schema/utils` |  |
 | `@testing-library/jest-dom` | 7.0.1 | MIT | `node_modules/.pnpm/@testing-library+jest-dom@7.0.1_@testing-library+dom@10.4.2_vitest@4.1.11/node_modules/@testing-library/jest-dom` |  |
-| `@testing-library/react` | 16.3.2 | MIT | `node_modules/.pnpm/@testing-library+react@16.3.2_@testing-library+dom@10.4.2_@types+react-dom@18.3.7_@type_daff88022cc58198e4af56e91a2a62c5/node_modules/@testing-library/react` |  |
+| `@testing-library/react` | 16.3.3 | MIT | `node_modules/.pnpm/@testing-library+react@16.3.3_@testing-library+dom@10.4.2_@types+react-dom@18.3.7_@type_809c729d1fddca0fdf8901a9c90b17aa/node_modules/@testing-library/react` |  |
 | `@tootallnate/once` | 2.0.1 | MIT | `node_modules/.pnpm/@tootallnate+once@2.0.1/node_modules/@tootallnate/once` |  |
 | `@tufjs/canonical-json` | 2.0.0 | MIT | `node_modules/.pnpm/npm@11.19.1/node_modules/npm/node_modules/@tufjs/canonical-json` |  |
 | `@tufjs/models` | 4.1.0 | MIT | `node_modules/.pnpm/npm@11.19.1/node_modules/npm/node_modules/@tufjs/models` |  |
