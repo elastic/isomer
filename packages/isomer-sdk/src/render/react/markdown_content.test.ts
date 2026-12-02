@@ -5,6 +5,7 @@
  * 2.0.
  */
 
+import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
@@ -187,10 +188,85 @@ describe('renderMarkdownContent', () => {
     }
   });
 
-  it('renders footnotes as labelled text', () => {
-    expect(html(md.authored('Text[^1].\n\n[^1]: Note.'))).toBe(
-      '<p>Text[^1].</p><p>[^1]: Note.</p>'
+  it('pads a short table row and drops cells past the header', () => {
+    expect(
+      html(md.authored('| a | b |\n| :- | -: |\n| 1 |\n| 1 | 2 | 3 |'))
+    ).toBe(
+      '<table><thead><tr><th style="text-align:left">a</th><th style="text-align:right">b</th></tr></thead>' +
+        '<tbody><tr><td style="text-align:left">1</td><td style="text-align:right"></td></tr>' +
+        '<tr><td style="text-align:left">1</td><td style="text-align:right">2</td></tr></tbody></table>'
     );
+  });
+
+  describe('footnotes', () => {
+    // The id prefix comes from `useId`, whose form differs across React versions.
+    const notes = (source: string): string => {
+      const out = html(md.authored(source));
+      const prefix = /id="([^"]*?)fn(?:ref)?-\d/.exec(out)?.[1];
+      return prefix === undefined ? out : out.split(prefix).join('ID-');
+    };
+    const ref = (n: number, call = 1): string =>
+      `<sup><a href="#ID-fn-${n}" id="ID-fnref-${n}${call > 1 ? `-${call}` : ''}" data-footnote-ref="">${n}</a></sup>`;
+    const back = (n: number, call = 1): string =>
+      call > 1
+        ? ` <a href="#ID-fnref-${n}-${call}" data-footnote-backref="" aria-label="Back to reference ${n}-${call}">↩<sup>${call}</sup></a>`
+        : ` <a href="#ID-fnref-${n}" data-footnote-backref="" aria-label="Back to reference ${n}">↩</a>`;
+    const section = (...items: string[]): string =>
+      `<section class="footnotes" data-footnotes="" aria-label="Footnotes"><ol>${items.join('')}</ol></section>`;
+
+    it('numbers references by first use and lists cited definitions after the content', () => {
+      expect(
+        notes(
+          'One[^b], two[^a], again[^b].\n\n[^a]: Alpha.\n[^b]: Beta.\n[^c]: Unused.'
+        )
+      ).toBe(
+        `<p>One${ref(1)}, two${ref(2)}, again${ref(1, 2)}.</p>` +
+          section(
+            `<li id="ID-fn-1"><p>Beta.${back(1)}${back(1, 2)}</p></li>`,
+            `<li id="ID-fn-2"><p>Alpha.${back(2)}</p></li>`
+          )
+      );
+    });
+
+    it('closes a definition ending in another block with its back-reference', () => {
+      expect(
+        notes('Text[^a].\n\n[^a]: First.\n\n    ```\n    code\n    ```')
+      ).toBe(
+        `<p>Text${ref(1)}.</p>` +
+          section(
+            `<li id="ID-fn-1"><p>First.</p><pre><code>code</code></pre>${back(1)}</li>`
+          )
+      );
+    });
+
+    it('numbers a note cited only from another note after those listed', () => {
+      expect(notes('Text[^a].\n\n[^a]: See[^b].\n[^b]: Deep.')).toBe(
+        `<p>Text${ref(1)}.</p>` +
+          section(
+            `<li id="ID-fn-1"><p>See${ref(2)}.${back(1)}</p></li>`,
+            `<li id="ID-fn-2"><p>Deep.${back(2)}</p></li>`
+          )
+      );
+    });
+
+    it('gives each render its own ids', () => {
+      const content = md.authored('Text[^a].\n\n[^a]: Note.');
+      const out = renderToStaticMarkup(
+        createElement(
+          'div',
+          null,
+          renderMarkdownContent(content),
+          renderMarkdownContent(content)
+        )
+      );
+      const ids = [...out.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
+      expect(ids).toHaveLength(4);
+      expect(new Set(ids).size).toBe(4);
+    });
+
+    it('prints a reference without a definition as its label', () => {
+      expect(notes('Text[^a].')).toBe('<p>Text[^a].</p>');
+    });
   });
 
   it('renders nothing for empty content', () => {
