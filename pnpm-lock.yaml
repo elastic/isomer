@@ -128,7 +128,7 @@ importers:
         specifier: 20.0.1
         version: 20.0.1
       lint-staged:
-        specifier: ^16.1.2
+        specifier: ^16.4.0
         version: 16.4.0
       markdownlint-cli2:
         specifier: ^0.23.3
