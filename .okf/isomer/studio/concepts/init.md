@@ -23,7 +23,7 @@ sources:
 
 # Definition
 
-`isomer-studio init` writes a config registering every pack the package's entry exports, and `dev`, `build` and `check` point at it when no config exists; the entry it reads, the `npx` resolution rules and the React 18 requirement are documented in [Commands](https://github.com/elastic/isomer/blob/main/packages/isomer-studio/docs/commands.md#init) and [How the config loads](https://github.com/elastic/isomer/blob/main/packages/isomer-studio/docs/config.md#how-the-config-loads).
+`isomer-studio init` writes a config registering every pack the package's entry exports, and `dev`, `build` and `check` point at it when no config exists; the entry it reads, the `npx` resolution rules and the React 18 requirement are documented in [Commands](https://github.com/elastic/isomer/blob/main/docs/studio/commands.md#init) and [How the config loads](https://github.com/elastic/isomer/blob/main/docs/studio/config.md#how-the-config-loads).
 
 The project is the real directory of the `package.json` nearest the config. Two rules apply in Node, Vite and esbuild: `react`, `react-dom`, `@elastic/isomer-sdk` and `zod` imported from outside the project resolve from it, and `@elastic/isomer-runtime` and `@elastic/isomer-studio` resolve from the Studio's install when the project lacks them. In Node the binary registers them with `module.registerHooks` (Node 22.15 and later, covering `import` and `require`), or with `module.register` for `import` and a wrapped CommonJS resolver for `require`; a `require` from another parent resolves through `createRequire`, and an `import` that lands on an ESM build made for bundlers takes that package's CommonJS build.[^resolution][^hooks]
 

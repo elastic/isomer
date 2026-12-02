@@ -2,13 +2,13 @@
 type: Concept
 title: One source per rendered value
 description: Every number, length, ratio, and glyph the pack draws has one authoring source in its theme.
-resource: https://github.com/elastic/isomer/blob/main/packages/isomer-primitives-slides/docs/primitives.md
+resource: https://github.com/elastic/isomer/blob/main/docs/primitives/slides/primitives.md
 tags: [isomer, slides, theme]
 status: stable
 stale_after: 2027-03-18
 sources:
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-primitives-slides/docs/primitives.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/primitives/slides/primitives.md
     title: Authoring a primitive
   - id: agents
     resource: https://github.com/elastic/isomer/blob/main/AGENTS.md

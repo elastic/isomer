@@ -8,7 +8,7 @@ status: stable
 stale_after: 2027-03-18
 sources:
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-image-takumi/docs/index.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/image-takumi/index.md
     title: Package docs
   - id: backend
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-image-takumi/src/backend.ts

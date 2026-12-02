@@ -59,7 +59,7 @@ One composition, every surface.
 Isomer · elastic.github.io/isomer
 ```
 
-Slack gets a `header` block, the eyebrow and footer as `context` blocks, the tagline as a `section`, and the list as a native `rich_text` list, and HTML gets a `section.isomer` with only the CSS the slide uses. The reference pack's [worked example](packages/isomer-primitives-slides/docs/example.md) has the rest of its output.
+Slack gets a `header` block, the eyebrow and footer as `context` blocks, the tagline as a `section`, and the list as a native `rich_text` list, and HTML gets a `section.isomer` with only the CSS the slide uses. The reference pack's [worked example](docs/primitives/slides/example.md) has the rest of its output.
 
 ## Two ways a composition is made
 
@@ -120,8 +120,8 @@ Slack gets its blocks through the Markdown fallback, because the pack wrote no S
 
 | You want to | Start with |
 | --- | --- |
-| Render compositions in a host: a Kibana plugin, a Slack bot, an MCP server | [`@elastic/isomer-runtime`](packages/isomer-runtime/README.md), then its [quick start](packages/isomer-runtime/docs/quick-start.md) |
-| Write primitives, a theme, or a frame | [`@elastic/isomer-sdk`](packages/isomer-sdk/README.md), then its [quick start](packages/isomer-sdk/docs/quick-start.md) |
+| Render compositions in a host: a Kibana plugin, a Slack bot, an MCP server | [`@elastic/isomer-runtime`](packages/isomer-runtime/README.md), then its [quick start](docs/runtime/quick-start.md) |
+| Write primitives, a theme, or a frame | [`@elastic/isomer-sdk`](packages/isomer-sdk/README.md), then its [quick start](docs/sdk/quick-start.md) |
 | Copy a working pack | [`@elastic/isomer-primitives-slides`](packages/isomer-primitives-slides/README.md), the in-repo reference pack |
 | Draw charts, dashboards and placeholders | [`@elastic/isomer-primitives-charts`](packages/isomer-primitives-charts/README.md) |
 | Draw chart Scenes in the browser as Kibana does | [`@elastic/isomer-charts-elastic`](packages/isomer-charts-elastic/README.md) |

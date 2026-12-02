@@ -7,7 +7,7 @@ Read the [root instructions](../AGENTS.md) first.
 - Verification, peer targets, or consumers: [Development](../CONTRIBUTING.md#development) and [The build](../CONTRIBUTING.md#the-build).
 - Workspace discovery: [Adding a package](../CONTRIBUTING.md#adding-a-package) and the existing helpers in this directory.
 - Releases or snapshots: [Releasing](../RELEASING.md); validate through dry runs or isolated fixtures, not a production publish.
-- Workflow or action behavior: [CI](../.github/workflows/ci.yml) and the [Studio action contract](../packages/isomer-studio/docs/ci.md) where applicable.
+- Workflow or action behavior: [CI](../.github/workflows/ci.yml) and the [Studio action contract](../docs/studio/ci.md) where applicable.
 
 ## When changing a gate or workflow
 

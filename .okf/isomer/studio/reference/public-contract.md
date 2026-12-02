@@ -13,7 +13,7 @@ sources:
 
 # Definition
 
-`@elastic/isomer-studio` is a published CLI package, not a React library; its requirements, install and Workbench behavior are documented in the [Studio docs](https://github.com/elastic/isomer/blob/main/packages/isomer-studio/docs/index.md#requirements) and [Commands](https://github.com/elastic/isomer/blob/main/packages/isomer-studio/docs/commands.md#comparing-outputs).
+`@elastic/isomer-studio` is a published CLI package, not a React library; its requirements, install and Workbench behavior are documented in the [Studio docs](https://github.com/elastic/isomer/blob/main/docs/studio/index.md#requirements) and [Commands](https://github.com/elastic/isomer/blob/main/docs/studio/commands.md#comparing-outputs).
 
 - Published to npm by the release workflow, at the same version as the other published packages. Source available under the Elastic License 2.0 (SPDX: `Elastic-2.0`).[^package]
 - One entry, `.`, with `types`, `module` and `import` (ESM for bundlers under `lib/esm/`), and `node`, `require` and `default` (CommonJS under `lib/cjs/`), and the `isomer-studio` bin, a CommonJS shim that requires `lib/cjs/cli.js` and loads Vite with `import()`. The tarball carries `bin`, `lib` (including the prebuilt `lib/app/` assets), `docs`, `README.md`, `LICENSE.txt`, `NOTICE.txt` and `THIRD_PARTY_LICENSES.md`.

@@ -130,7 +130,10 @@ const exampleOf = (page: string, block: string): Example => {
 /** The `ts` blocks of a docs page that follow a `<!-- marker -->` line. */
 const examplesIn = (page: string, marker: string): Example[] =>
   [
-    ...readFileSync(join(__dirname, '..', 'docs', page), 'utf8').matchAll(
+    ...readFileSync(
+      join(__dirname, '..', '..', '..', 'docs', 'primitives', 'charts', page),
+      'utf8'
+    ).matchAll(
       new RegExp(
         `^<!-- ${marker} -->\\n\\n\`\`\`ts\\n([\\s\\S]*?)^\`\`\``,
         'gm'

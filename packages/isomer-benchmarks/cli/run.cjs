@@ -27,7 +27,7 @@ const SUITES = ['load', 'synthetic', 'size', 'charts'];
 const NODE_FLAGS = ['--disallow-code-generation-from-strings', '--expose-gc'];
 /** What a child writes its one JSON record to, apart from anything a package logs. */
 const RECORD_FD = 3;
-const RESULTS_PAGE = join(PACKAGE, 'docs/results.md');
+const RESULTS_PAGE = join(REPO, 'docs/benchmarks/results.md');
 /** The in-repo configs a suite measures when no `--config` is passed. */
 const DEFAULT_CONFIGS = [
   'packages/isomer-primitives-slides/isomer-bench.config.cjs',
@@ -452,7 +452,7 @@ const report = async (args) => {
   if (args.includes('--check')) {
     if (readFileSync(RESULTS_PAGE, 'utf8') !== page) {
       process.stderr.write(
-        'docs/results.md differs from baselines/; run `pnpm --filter @elastic/isomer-benchmarks bench report`.\n'
+        'docs/benchmarks/results.md differs from baselines/; run `pnpm --filter @elastic/isomer-benchmarks bench report`.\n'
       );
       process.exitCode = 1;
     }

@@ -7,7 +7,7 @@ status: stable
 stale_after: 2027-03-18
 sources:
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-primitives-slides/docs/primitives.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/primitives/slides/primitives.md
     title: Authoring a primitive
 ---
 

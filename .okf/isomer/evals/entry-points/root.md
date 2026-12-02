@@ -14,6 +14,6 @@ sources:
 
 # Definition
 
-One entry exporting `runEvals`, `runAgentEvals`, their report formatters, the score functions, and their types. See the [package doc's API section](https://github.com/elastic/isomer/blob/main/packages/isomer-evals/docs/index.md#api).
+One entry exporting `runEvals`, `runAgentEvals`, their report formatters, the score functions, and their types. See the [package doc's API section](https://github.com/elastic/isomer/blob/main/docs/evals/index.md#api).
 
 Related: [scoring](/evals/concepts/scoring.md), [public contract](/evals/reference/public-contract.md).

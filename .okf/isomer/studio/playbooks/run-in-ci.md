@@ -10,7 +10,7 @@ sources:
     resource: https://github.com/elastic/isomer/blob/main/.github/actions/isomer-studio/action.yml
     title: Composite action
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-studio/docs/ci.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/studio/ci.md
     title: Package docs
 ---
 

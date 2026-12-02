@@ -30,7 +30,7 @@ jobs:
         uses: elastic/docs-builder@main
         with:
           prefix: isomer
-      # The Studio's docs build to packages/isomer-studio/docs/; the runnable app gets its own path. The
+      # The Studio's docs build to studio/; the runnable app gets its own path. The
       # site is assembled in a fresh directory because the docs builder may leave its output root-owned.
       - name: Assemble the site with the slides Studio
         run: |

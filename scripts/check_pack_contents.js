@@ -44,11 +44,6 @@ const PUBLISH_HOOKS = [
   'postpublish',
 ];
 
-// A link into a sibling package's docs. GitHub and the docs site, which builds
-// every package's docs in place, resolve it; a tarball installed on its own cannot, because
-// sibling docs are not in it. Exempt rather than a broken link.
-const CROSS_PACKAGE_DOC_LINK = /^\.\.\/\.\.\/isomer-[^/]+\/docs\//;
-
 const markdownTargets = (source) =>
   [...source.matchAll(/!?\[[^\]]*\]\(([^)\s]+)(?:\s+["'][^)]*["'])?\)/g)]
     .map((match) => match[1].replace(/^<|>$/g, ''))
@@ -56,8 +51,7 @@ const markdownTargets = (source) =>
       (target) =>
         !target.startsWith('#') &&
         !target.startsWith('/') &&
-        !/^[a-z][a-z\d+.-]*:/i.test(target) &&
-        !CROSS_PACKAGE_DOC_LINK.test(target)
+        !/^[a-z][a-z\d+.-]*:/i.test(target)
     );
 
 const packedPath = (from, target) => {

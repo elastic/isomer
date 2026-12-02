@@ -8,10 +8,7 @@
 # elastic/catalog-info and to the vault role codex/build@v1 derives from it,
 # so do not rename it.
 #
-# This inlines elastic/docs-actions/.github/workflows/codex-preview.yml@v1
-# rather than calling it, because the reusable workflow only builds when
-# docs/** changes, and the docset at the repository root also builds the
-# pages in packages/*/docs.
+# This inlines elastic/docs-actions/.github/workflows/codex-preview.yml@v1.
 name: elastic-internal-docs
 
 on:
@@ -43,11 +40,7 @@ jobs:
         id: check-files
         uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
         with:
-          files: |
-            docset.yml
-            index.md
-            docs/**
-            packages/*/docs/**
+          files: docs/**
           files_ignore: |
             .github/**
             README.md

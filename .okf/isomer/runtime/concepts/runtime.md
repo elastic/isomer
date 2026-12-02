@@ -11,7 +11,7 @@ sources:
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-runtime/src/assemble/runtime.ts
     title: createIsomerRuntime
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-runtime/docs/runtime.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/runtime/runtime.md
     title: Runtime
 ---
 
