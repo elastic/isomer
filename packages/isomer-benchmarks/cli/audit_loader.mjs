@@ -12,12 +12,17 @@ import audit from './audit_shared.cjs';
 export const resolve = async (specifier, context, nextResolve) => {
   try {
     const result = await nextResolve(specifier, context);
-    if (result.url.startsWith('file:')) {
-      audit.recordPath(fileURLToPath(result.url));
-    }
     return result;
   } catch (error) {
     audit.recordUnresolved(specifier, context.parentURL, error);
     throw error;
   }
+};
+
+export const load = async (url, context, nextLoad) => {
+  const result = await nextLoad(url, context);
+  if (url.startsWith('file:')) {
+    audit.recordPath(fileURLToPath(url));
+  }
+  return result;
 };

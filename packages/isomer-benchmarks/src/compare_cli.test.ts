@@ -1153,6 +1153,8 @@ Module._load = function(request, ...rest) {
     'logged-unrelated-warn',
     'logged-cleanup-lookup',
     'logged-cleanup-lookup-same',
+    'logged-cleanup-error-lookup',
+    'logged-cleanup-error-lookup-same',
   ])(
     'discovers a second copy through a candidate-only export via %s',
     (kind) => {
@@ -1196,6 +1198,10 @@ Module._load = function(request, ...rest) {
           "console.error(error);console.warn(new Error('cleanup warning'));",
         'logged-nested':
           "const prefix={[require('node:util').inspect.custom](){console.warn('formatter warning');return 'Load failed:';}};console.error(prefix,error);",
+        'logged-cleanup-error-lookup':
+          "console.error(error);require('./cleanup/probe.cjs');",
+        'logged-cleanup-error-lookup-same':
+          "console.error(error);require('./cleanup/probe.cjs');",
         'logged-cleanup-lookup':
           "console.error(error);require('./cleanup/probe.cjs');",
         'logged-cleanup-lookup-same':
@@ -1238,7 +1244,10 @@ Module._load = function(request, ...rest) {
           `require('./optional/probe.cjs');\n${readFileSync(entry, 'utf8')}`
         );
       }
-      if (kind.startsWith('logged-cleanup-lookup')) {
+      if (
+        kind.startsWith('logged-cleanup-lookup') ||
+        kind.startsWith('logged-cleanup-error-lookup')
+      ) {
         const cleanup = join(other, 'cleanup');
         const unused = join(cleanup, 'node_modules/fixture-pkg');
         const version = kind.endsWith('-same') ? '1.0.0' : '0.5.0';
@@ -1253,7 +1262,14 @@ Module._load = function(request, ...rest) {
         );
         write(
           join(cleanup, 'probe.cjs'),
-          `try {require.resolve('fixture-pkg/cleanup');} catch(error) {console.warn(error);}`
+          `try {require.resolve('fixture-pkg/cleanup');} catch(error) {console.${kind.startsWith('logged-cleanup-error') ? 'error' : 'warn'}(error);}`
+        );
+      }
+      if (kind === 'logged-cleanup-error-lookup-same') {
+        const entry = join(other, 'index.js');
+        write(
+          entry,
+          `${readFileSync(entry, 'utf8')}\nif(!process.env.ISOMER_BENCH_AUDIT){const version=JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'cleanup/node_modules/fixture-pkg/package.json'),'utf8')).version;if(version!=='1.0.0')throw Error('unused cleanup copy remained staged during timing');}`
         );
       }
       const nested = join(other, 'node_modules/fixture-pkg');
@@ -1304,6 +1320,98 @@ Module._load = function(request, ...rest) {
     },
     60_000
   );
+
+  it.each([false, true])(
+    'refuses lookup-only candidate copies with another loaded copy=%s',
+    (loadBaseline) => {
+      const { dir, config, pkg } = installed(['adapter']);
+      write(
+        join(dir, 'node_modules/adapter/package.json'),
+        '{"name":"adapter","main":"index.js"}'
+      );
+      write(
+        join(dir, 'node_modules/adapter/index.js'),
+        loadBaseline ? "require('fixture-pkg');" : 'module.exports={};'
+      );
+      const other = join(dir, 'node_modules/other-adapter');
+      write(
+        join(other, 'package.json'),
+        '{"name":"other-adapter","main":"index.js"}'
+      );
+      write(
+        join(other, 'index.js'),
+        `try {require.resolve('fixture-pkg/new');} catch(error) {console.error(error);process.exitCode=1;}`
+      );
+      const nested = join(other, 'node_modules/fixture-pkg');
+      fixture(nested, '1.0.0');
+      write(
+        join(nested, 'package.json'),
+        '{"name":"fixture-pkg","version":"1.0.0","exports":{".":"./index.js"}}'
+      );
+      const candidate = build(`b-lookup-only-${loadBaseline}`);
+      write(
+        join(candidate, 'package.json'),
+        '{"name":"fixture-pkg","version":"2.0.0","exports":{".":"./index.js","./new":"./new.js"}}'
+      );
+      write(join(candidate, 'new.js'), 'module.exports={};');
+      const { status, stderr } = spawnSync(
+        process.execPath,
+        [
+          RUN,
+          'compare',
+          'load',
+          '--runs',
+          '1',
+          '--scenarios',
+          'adapter',
+          '--config',
+          config,
+          '--alias',
+          'adapter=other-adapter',
+          '--swap',
+          `fixture-pkg=${candidate}`,
+        ],
+        {
+          encoding: 'utf8',
+          timeout: 25_000,
+          env: { ...process.env, FIXTURE_LOG: log },
+        }
+      );
+      expect(status, stderr).toBe(1);
+      expect(stderr).toContain(
+        loadBaseline
+          ? 'not defined by "exports"'
+          : 'no selected workload loaded'
+      );
+      expect(readFileSync(log, 'utf8')).toBe('');
+      expect(versionOf(pkg)).toBe('1.0.0');
+      expect(versionOf(nested)).toBe('1.0.0');
+    },
+    60_000
+  );
+
+  it('does not count import.meta.resolve as an ESM module load', () => {
+    const { dir, config, pkg } = installed(['./index.js']);
+    write(join(dir, 'index.js'), `module.exports=import('./metadata.mjs');`);
+    write(join(dir, 'metadata.mjs'), `import.meta.resolve('fixture-pkg');`);
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      './index.js',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${build('b-esm-metadata-only')}`
+    );
+    expect(status).toBe(1);
+    expect(stderr).toContain('not installed for any config');
+    expect(readFileSync(log, 'utf8')).toBe('');
+    expect(versionOf(pkg)).toBe('1.0.0');
+  }, 60_000);
 
   it('names an incompatible installed copy when the primary logged export fails', () => {
     const { dir, config, pkg } = installed(['adapter']);

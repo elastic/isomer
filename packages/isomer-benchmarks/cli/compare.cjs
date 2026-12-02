@@ -651,7 +651,8 @@ const compare = async (args, deps, state = {}) => {
       : {};
     const labels = { a: 'Installed', b: 'Swapped' };
 
-    const inspectCopies = (dirs) => {
+    const usedCopies = new Set();
+    const inspectCopies = (dirs, confirmed = true) => {
       const loaded = dirs.map((file) => {
         file = realpathSync(file);
         for (const dir of [...installed].sort((a, b) => a.length - b.length)) {
@@ -662,8 +663,19 @@ const compare = async (args, deps, state = {}) => {
         }
         return file;
       });
+      if (confirmed) {
+        for (const dir of loaded) {
+          usedCopies.add(dir);
+        }
+      }
       const unknown = [
-        ...new Set(loaded.filter((dir) => !installed.includes(dir))),
+        ...new Set(
+          loaded.filter(
+            (dir) =>
+              !installed.includes(dir) &&
+              (confirmed || !(state.rejected ?? []).includes(dir))
+          )
+        ),
       ];
       if (unknown.length === 0) {
         return;
@@ -774,6 +786,9 @@ const compare = async (args, deps, state = {}) => {
           });
           cursor = end;
         }
+        const matchingError = reports.findLast(
+          ({ level, matches }) => level === 'error' && matches
+        );
         const error = reports.findLast(({ level }) => level === 'error');
         const laterWarnings = reports.filter(
           ({ level, start }) => level === 'warn' && start >= (error?.end ?? 0)
@@ -781,10 +796,15 @@ const compare = async (args, deps, state = {}) => {
         const warning =
           laterWarnings.findLast(({ matches }) => matches) ??
           laterWarnings.findLast(({ tied }) => tied);
-        const reported = error?.matches ? error : (warning ?? error);
+        const reported = matchingError ?? warning ?? error;
         let position = reported?.end ?? 0;
         for (const report of reports) {
-          const ignored = report.level === 'warn' && report !== reported;
+          const ignored =
+            (report.level === 'warn' && report !== reported) ||
+            (reported?.matches &&
+              report.level === 'error' &&
+              report.tied &&
+              !report.matches);
           if (!ignored || report.start < position) {
             continue;
           }
@@ -953,7 +973,8 @@ const compare = async (args, deps, state = {}) => {
                   true,
                   undefined,
                   Buffer.concat(stderr).toString('utf8')
-                )
+                ),
+                false
               );
             }
           } catch (error) {
@@ -993,7 +1014,8 @@ const compare = async (args, deps, state = {}) => {
                     Buffer.concat(trace).toString('utf8'),
                     true,
                     failedScopes
-                  )
+                  ),
+                  false
                 );
               }
               if (!Array.isArray(parsed)) {
@@ -1067,6 +1089,8 @@ const compare = async (args, deps, state = {}) => {
     let swap;
     let corpusDir;
     let discovered;
+    let pruned;
+    let rejected;
     try {
       swap = await swapper(installed, other.dir, () => {
         if (stopped !== undefined) {
@@ -1133,6 +1157,22 @@ const compare = async (args, deps, state = {}) => {
       if (installed.length === 0) {
         throw new Error(`--swap ${name}: not installed for any config`);
       }
+      const unused = installed.filter((dir) => !usedCopies.has(dir));
+      if (unused.length > 0) {
+        if (usedCopies.size === 0) {
+          throw new Error(
+            `--swap ${name}: no selected workload loaded the discovered package copies`
+          );
+        }
+        throw Object.assign(
+          new Error('compare: removing unused advisory copies'),
+          {
+            code: 'ISOMER_BENCH_PRUNE',
+            dirs: [...usedCopies],
+            rejected: [...(state.rejected ?? []), ...unused],
+          }
+        );
+      }
       const rounds = Math.max(...plans.map((plan) => plan.runs));
       for (let round = 0; round < rounds; round += 1) {
         // Alternate which side goes first, so drift over the run falls on both.
@@ -1154,6 +1194,9 @@ const compare = async (args, deps, state = {}) => {
       if (stopped === undefined) {
         if (error.code === 'ISOMER_BENCH_DISCOVERED') {
           discovered = error.dirs;
+        } else if (error.code === 'ISOMER_BENCH_PRUNE') {
+          pruned = error.dirs;
+          rejected = error.rejected;
         } else {
           throw error;
         }
@@ -1174,10 +1217,14 @@ const compare = async (args, deps, state = {}) => {
       process.exitCode = 128 + constants.signals[stopped];
       return;
     }
+    if (pruned !== undefined) {
+      return compare(args, deps, { before, discovered: pruned, rejected });
+    }
     if (discovered !== undefined) {
       return compare(args, deps, {
         before,
         discovered: [...(state.discovered ?? []), ...discovered],
+        rejected: state.rejected,
       });
     }
     if (installed.length === 0) {
