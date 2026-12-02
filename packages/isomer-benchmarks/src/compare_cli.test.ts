@@ -1349,9 +1349,13 @@ Module._load = function(request, ...rest) {
     60_000
   );
 
-  it.each([false, true])(
-    'keeps actual optional loads staged with a package symlink=%s',
-    (linked) => {
+  it.each(
+    ['package', 'relative', 'absolute'].flatMap((kind) =>
+      [false, true].map((linked) => ({ kind, linked }))
+    )
+  )(
+    'keeps actual optional loads staged via $kind with a package symlink=$linked',
+    ({ kind, linked }) => {
       const { dir, config, pkg } = installed(['adapter']);
       write(
         join(dir, 'node_modules/adapter/package.json'),
@@ -1368,14 +1372,18 @@ Module._load = function(request, ...rest) {
       );
       write(
         join(other, 'index.js'),
-        "try {module.exports=require('fixture-pkg/new');} catch {if(!process.env.ISOMER_BENCH_AUDIT)require('node:fs').appendFileSync(process.env.FIXTURE_LOG,'fallback\\n'); module.exports={};}"
+        `try {module.exports=require(${JSON.stringify(kind === 'package' ? 'fixture-pkg/new' : kind === 'relative' ? './node_modules/fixture-pkg/optional.cjs' : join(other, 'node_modules/fixture-pkg/optional.cjs'))});} catch {if(!process.env.ISOMER_BENCH_AUDIT)require('node:fs').appendFileSync(process.env.FIXTURE_LOG,'fallback\\n'); module.exports={};}`
       );
       const nested = join(other, 'node_modules/fixture-pkg');
       fixture(nested, '1.0.0');
       dependency(nested, 'nested-dep');
       write(
+        join(nested, 'optional.cjs'),
+        "module.exports=require('./index.js');"
+      );
+      write(
         join(nested, 'package.json'),
-        '{"name":"fixture-pkg","version":"1.0.0","exports":{".":"./index.js","./new":"./index.js"}}'
+        '{"name":"fixture-pkg","version":"1.0.0","exports":{".":"./index.js","./new":"./optional.cjs"}}'
       );
       if (linked) {
         const stored = join(tmp(), 'stored-package');
@@ -1478,36 +1486,49 @@ Module._load = function(request, ...rest) {
     expect(versionOf(pkg)).toBe('1.0.0');
   }, 60_000);
 
-  it('audits assets consumed by inherited ESM loaders', () => {
-    const { dir, config, pkg } = installed(['./index.js']);
-    write(join(pkg, 'asset.txt'), 'installed');
-    write(join(dir, 'index.js'), "module.exports=import('./consumer.custom');");
-    write(join(dir, 'consumer.custom'), '');
-    const loader = join(dir, 'loader.mjs');
-    write(
-      loader,
-      `import {readFileSync} from 'node:fs'; export const load=async(url,context,nextLoad)=>{if(url.endsWith('/consumer.custom')){const value=readFileSync(${JSON.stringify(join(pkg, 'asset.txt'))},'utf8');return {format:'module',shortCircuit:true,source:'import {appendFileSync} from "node:fs"; if(!process.env.ISOMER_BENCH_AUDIT)appendFileSync(process.env.FIXTURE_LOG,'+JSON.stringify(value+'\\n')+'); export default '+JSON.stringify(value)+';'};}return nextLoad(url,context);};`
-    );
-    const candidate = build('b-loader-asset');
-    write(join(candidate, 'asset.txt'), 'candidate');
-    const { status, stderr } = bench(
-      { NODE_OPTIONS: `--experimental-loader=${loader}` },
-      'compare',
-      'load',
-      '--runs',
-      '1',
-      '--scenarios',
-      './index.js',
-      '--config',
-      config,
-      '--swap',
-      `fixture-pkg=${candidate}`
-    );
-    expect(status, stderr).toBe(0);
-    expect(readFileSync(log, 'utf8')).toContain('installed');
-    expect(readFileSync(log, 'utf8')).toContain('candidate');
-    expect(versionOf(pkg)).toBe('1.0.0');
-  }, 60_000);
+  it.each([false, true])(
+    'audits assets consumed by inherited ESM loaders with source symlink=%s',
+    (linked) => {
+      const { dir, config, pkg } = installed(['./index.js']);
+      const source = join(tmp(), 'consumer.custom');
+      write(source, 'installed');
+      if (linked) {
+        symlinkSync(source, join(pkg, 'asset.txt'));
+      } else {
+        write(join(pkg, 'asset.txt'), 'installed');
+      }
+      write(
+        join(dir, 'index.js'),
+        "module.exports=import('./consumer.custom');"
+      );
+      write(join(dir, 'consumer.custom'), '');
+      const loader = join(dir, 'loader.mjs');
+      write(
+        loader,
+        `import {readFileSync} from 'node:fs';import {pathToFileURL} from 'node:url'; export const resolve=(specifier,context,nextResolve)=>${linked}&&specifier==='./consumer.custom'?{url:pathToFileURL(${JSON.stringify(source)}).href,shortCircuit:true}:nextResolve(specifier,context); export const load=async(url,context,nextLoad)=>{if(url.endsWith('/consumer.custom')){const value=readFileSync(${JSON.stringify(join(pkg, 'asset.txt'))},'utf8');return {format:'module',shortCircuit:true,source:'import {appendFileSync} from "node:fs"; if(!process.env.ISOMER_BENCH_AUDIT)appendFileSync(process.env.FIXTURE_LOG,'+JSON.stringify(value+'\\n')+'); export default '+JSON.stringify(value)+';'};}return nextLoad(url,context);};`
+      );
+      const candidate = build('b-loader-asset');
+      write(join(candidate, 'asset.txt'), 'candidate');
+      const { status, stderr } = bench(
+        { NODE_OPTIONS: `--experimental-loader=${loader}` },
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        './index.js',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${candidate}`
+      );
+      expect(status, stderr).toBe(0);
+      expect(readFileSync(log, 'utf8')).toContain('installed');
+      expect(readFileSync(log, 'utf8')).toContain('candidate');
+      expect(versionOf(pkg)).toBe('1.0.0');
+    },
+    60_000
+  );
 
   it.each(['generic', 'nameless', '@scope/nameless'])(
     'does not attribute an unrelated ESM load failure through %s',
@@ -1603,7 +1624,7 @@ Module._load = function(request, ...rest) {
       const marker = join(tmp(), 'measured-build');
       write(
         join(other, 'index.js'),
-        `let current=false;try {require.resolve('fixture-pkg/new');current=true;} catch {require('fixture-pkg');}if(!process.env.ISOMER_BENCH_AUDIT)require('node:fs').appendFileSync(${JSON.stringify(marker)},current?'new':'old');`
+        `const fs=require('node:fs'),path=require('node:path');const req=require('node:module').createRequire(path.join(fs.mkdtempSync(path.join(__dirname,'issuer-')),'noop.cjs'));let current=false;try {req.resolve(path.join(__dirname,'node_modules/fixture-pkg/new.js'));current=true;} catch {req(path.join(__dirname,'node_modules/fixture-pkg/index.js'));}if(!process.env.ISOMER_BENCH_AUDIT)require('node:fs').appendFileSync(${JSON.stringify(marker)},current?'new':'old');`
       );
       const nested = join(other, 'node_modules/fixture-pkg');
       fixture(nested, '1.0.0');

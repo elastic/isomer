@@ -32,14 +32,14 @@ const active =
   process.env.ISOMER_BENCH_AUDIT === '1' &&
   process.env.ISOMER_BENCH_AUDIT_PID === String(process.pid);
 let suppressed = 0;
-const asyncSuppression = new AsyncLocalStorage();
+const sourceLoads = new AsyncLocalStorage();
 const record = (value) => {
   if (active && suppressed === 0) {
     writeSync(4, `${JSON.stringify(value)}\n`);
   }
 };
 const recordPath = (file) => {
-  if (file !== asyncSuppression.getStore()) {
+  if (file !== sourceLoads.getStore()?.source) {
     record(file);
   }
 };
@@ -190,7 +190,10 @@ module.exports = {
   active,
   recordPath,
   recordPaths: (paths) => {
-    if (paths.at(-1) !== asyncSuppression.getStore()) {
+    const context = sourceLoads.getStore();
+    if (context && paths.at(-1) === context.source) {
+      context.reads.push(...paths);
+    } else {
       paths.forEach(recordPath);
     }
   },
@@ -198,20 +201,24 @@ module.exports = {
     record({ loadedRequest: request, issuer, file }),
   recordUnresolved,
   withoutTrace,
-  withoutTraceAsync: (file, run) =>
-    asyncSuppression.run(
-      file.startsWith('file:')
-        ? withoutTrace(() => {
-            const path = fileURLToPath(file);
-            try {
-              return realpathSync(path);
-            } catch {
-              return path;
-            }
-          })
-        : undefined,
-      run
-    ),
+  withSourceLoad: async (file, run) => {
+    const source = file.startsWith('file:')
+      ? withoutTrace(() => {
+          const path = fileURLToPath(file);
+          try {
+            return realpathSync(path);
+          } catch {
+            return path;
+          }
+        })
+      : undefined;
+    const context = { source, reads: [] };
+    return sourceLoads.run(context, async () => {
+      const result = await run();
+      context.reads.forEach(record);
+      return result;
+    });
+  },
   rejectWorker,
   recordLoadFailure,
   recordReport: (values, level, output) =>

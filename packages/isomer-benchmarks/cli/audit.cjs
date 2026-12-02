@@ -371,7 +371,11 @@ if (active) {
     const frame = { request: destination, parent: rest[0], owners: [] };
     frames.push(frame);
     try {
-      return load.call(this, request, ...rest);
+      const result = load.call(this, request, ...rest);
+      if (frame.finalFile !== undefined) {
+        recordRequest(destination, frame.parent?.filename, frame.finalFile);
+      }
+      return result;
     } finally {
       for (const { file, manifest } of frame.owners) {
         if (file === frame.finalFile) {

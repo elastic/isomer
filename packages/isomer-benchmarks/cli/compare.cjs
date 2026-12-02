@@ -658,7 +658,6 @@ const compare = async (args, deps, state = {}) => {
     const fingerprint = JSON.stringify([
       [...installed].sort(),
       [...observedCopies].sort(),
-      [...loadedRequests].sort(),
       [...new Set(state.rejected ?? [])].sort(),
     ]);
     if (history.has(fingerprint)) {
