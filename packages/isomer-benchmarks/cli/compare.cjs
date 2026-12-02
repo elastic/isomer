@@ -455,13 +455,17 @@ const swapper = async (installed, other, checkStopped = () => {}) => {
   return { use, restore };
 };
 
-const discoveryBudget = (installed, state = {}) => {
-  const passes = (state.passes ?? 0) + 1;
-  if (passes > 256) {
+const checkDiscoveryLimit = (passes) => {
+  if (passes >= 256) {
     throw new Error(
       'compare: discovery did not stabilize after 256 passes; the installed build is restored'
     );
   }
+};
+
+const discoveryBudget = (installed, state = {}) => {
+  checkDiscoveryLimit(state.passes ?? 0);
+  const passes = (state.passes ?? 0) + 1;
   const stagingHistory = new Set(state.stagingHistory ?? []);
   const key = JSON.stringify([...installed].sort());
   const revisits = (state.revisits ?? 0) + Number(stagingHistory.has(key));
@@ -475,6 +479,7 @@ const discoveryBudget = (installed, state = {}) => {
 };
 
 const compare = async (args, deps, state = {}) => {
+  checkDiscoveryLimit(state.passes ?? 0);
   const {
     DEFAULT_CONFIGS,
     PACKAGE,
