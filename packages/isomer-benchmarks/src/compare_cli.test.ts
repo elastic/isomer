@@ -1138,7 +1138,12 @@ Module._load = function(request, ...rest) {
     'logged-message',
     'logged-prefix',
     'logged-cause',
+    'logged-cause-absolute',
     'logged-write',
+    'logged-utf8',
+    'logged-fd2',
+    'logged-cleanup',
+    'logged-cleanup-error',
   ])(
     'discovers a second copy through a candidate-only export via %s',
     (kind) => {
@@ -1155,7 +1160,12 @@ Module._load = function(request, ...rest) {
         join(dir, 'node_modules/adapter/index.js'),
         "require('fixture-pkg');"
       );
-      const other = join(dir, 'node_modules/other-adapter');
+      const other = join(
+        dir,
+        kind === 'logged-utf8'
+          ? 'node_modules/other-adaptér'
+          : 'node_modules/other-adapter'
+      );
       write(
         join(other, 'package.json'),
         '{"name":"other-adapter","main":"index.js"}'
@@ -1163,7 +1173,7 @@ Module._load = function(request, ...rest) {
       write(
         join(other, 'index.js'),
         kind.startsWith('logged-')
-          ? `try {require('fixture-pkg/new');} catch(error) {${kind === 'logged-message' ? 'console.error(error.message);' : kind === 'logged-prefix' ? "console.error('Load failed:',error);" : kind === 'logged-cause' ? "console.error(new Error('Load failed',{cause:error}));" : kind === 'logged-write' ? "process.stderr.write(error.message+'\\n');" : 'console.error(error);'}process.exitCode=1;}`
+          ? `try {require(${JSON.stringify(kind === 'logged-cause-absolute' ? './node_modules/fixture-pkg/dist/new.js' : 'fixture-pkg/new')});} catch(error) {${kind === 'logged-message' ? 'console.error(error.message);' : kind === 'logged-prefix' ? "console.error('Load failed:',error);" : ['logged-cause', 'logged-cause-absolute'].includes(kind) ? "console.error(new Error('Load failed',{cause:error}));" : kind === 'logged-write' ? "process.stderr.write(error.message+'\\n');" : kind === 'logged-fd2' ? "require('node:fs').writeSync(2,error.message+'\\n');" : kind === 'logged-utf8' ? "const bytes=Buffer.from(error.message+'\\n');const at=bytes.indexOf(Buffer.from('é'));if(at<0)throw Error('unicode fixture missing');process.stderr.write(bytes.subarray(0,at+1));process.stderr.write(bytes.subarray(at+1));" : kind === 'logged-cleanup' ? "console.error(error);console.warn('cleanup complete');" : kind === 'logged-cleanup-error' ? "console.error(error);console.warn(new Error('cleanup warning'));" : 'console.error(error);'}process.exitCode=1;}`
           : kind === 'legacy'
             ? "require('legacy-entry');"
             : kind !== 'import'
@@ -1180,7 +1190,7 @@ Module._load = function(request, ...rest) {
         );
         write(
           join(optional, 'probe.cjs'),
-          `try {require.resolve('fixture-pkg/optional');} catch(error) {console.error(error);}`
+          `try {require.resolve('fixture-pkg/optional');} catch(error) {console.${['logged-fd2', 'logged-utf8'].includes(kind) ? 'warn' : 'error'}(error);}`
         );
         const entry = join(other, 'index.js');
         write(
@@ -1220,7 +1230,7 @@ Module._load = function(request, ...rest) {
         '--config',
         config,
         '--alias',
-        'adapter=other-adapter',
+        `adapter=${kind === 'logged-utf8' ? join(other, 'index.js') : 'other-adapter'}`,
         ...(kind !== 'import' && !kind.startsWith('logged-')
           ? [
               '--alias',
@@ -1813,6 +1823,44 @@ Module._load = function(request, ...rest) {
       );
       expect(status, stderr).toBe(0);
       expect(loaded()).toEqual(['1.0.0 installed-dep', '2.0.0 installed-dep']);
+      expect(versionOf(pkg)).toBe('1.0.0');
+    },
+    60_000
+  );
+
+  it.each(['cause', 'message', 'coercion', 'proxy'])(
+    'does not evaluate lazy %s hooks while auditing console arguments',
+    (kind) => {
+      const { dir, config, pkg } = installed(['./index.js']);
+      const effect = `require('fixture-pkg');return 'lazy';`;
+      const object =
+        kind === 'proxy' ? `new Proxy({}, {get(){${effect}}})` : '{}';
+      const setup =
+        kind === 'coercion'
+          ? `Object.defineProperty(object,Symbol.toPrimitive,{value(){${effect}}});`
+          : kind === 'proxy'
+            ? ''
+            : `Object.defineProperty(object,${JSON.stringify(kind)},{enumerable:true,get(){${effect}}});`;
+      write(
+        join(dir, 'index.js'),
+        `const object=${object};${setup}console.error(object);console.warn(object);`
+      );
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        './index.js',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${build(`b-lazy-logger-${kind}`)}`
+      );
+      expect(status).toBe(1);
+      expect(stderr).toContain('not installed for any config');
+      expect(readFileSync(log, 'utf8')).toBe('');
       expect(versionOf(pkg)).toBe('1.0.0');
     },
     60_000

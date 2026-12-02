@@ -696,26 +696,41 @@ const compare = async (args, deps, state = {}) => {
           ? item.failure.filter((message) => typeof message === 'string')
           : []
       );
-      let reported;
-      let tail = '';
+      const reports = [];
+      let cursor = 0;
       for (const item of items) {
-        if (Array.isArray(item?.reported)) {
-          reported = item.reported;
-          tail = '';
-        } else if (typeof item?.stderr === 'string') {
-          tail += item.stderr;
+        if (item?.reported !== true || typeof item.output !== 'string') {
+          continue;
         }
+        const output = Buffer.from(item.output, 'base64').toString('utf8');
+        if (output === '') {
+          continue;
+        }
+        const start = stderr.indexOf(output, cursor);
+        if (start < 0) {
+          continue;
+        }
+        const end = start + output.length;
+        reports.push({ ...item, text: output, start, end });
+        cursor = end;
       }
-      const diagnostic =
-        tail.trim() !== '' ? tail : reported === undefined ? stderr : '';
+      const reported = reports.findLast(({ level }) => level === 'error');
+      let position = reported?.end ?? 0;
+      let diagnostic = '';
+      for (const report of reports) {
+        if (report.level !== 'warn' || report.start < position) {
+          continue;
+        }
+        diagnostic += stderr.slice(position, report.start);
+        position = report.end;
+      }
+      diagnostic += stderr.slice(position);
       if (
         failures.length === 0 &&
-        diagnostic === '' &&
+        diagnostic.trim() === '' &&
         reported !== undefined
       ) {
-        failures.push(
-          ...reported.filter((message) => typeof message === 'string')
-        );
+        failures.push(reported.text);
       }
       if (failures.length === 0 && diagnostic !== '') {
         const lines = diagnostic.split('\n');
@@ -728,12 +743,26 @@ const compare = async (args, deps, state = {}) => {
           failures.push(lines.slice(last).join('\n'));
         }
       }
+      const normalized = failures.map((message) =>
+        message
+          .split('\n')
+          .map((line) => line.trim())
+          .join('\n')
+      );
       for (const item of items) {
         if (
           hints &&
           scopes === undefined &&
           (typeof item?.error !== 'string' ||
             (!failures.some((message) => message.includes(item.error)) &&
+              !normalized.some((message) =>
+                message.includes(
+                  item.error
+                    .split('\n')
+                    .map((line) => line.trim())
+                    .join('\n')
+                )
+              ) &&
               !(
                 failures.length === 0 &&
                 diagnostic.trimEnd().endsWith(item.error.trimEnd())

@@ -15,25 +15,42 @@ const {
   recordUnresolved,
   recordFailure,
   recordReport,
-  recordStderr,
   rejectWorker,
 } = require('./audit_shared.cjs');
 
 if (active) {
   process.on('uncaughtExceptionMonitor', recordFailure);
+  const captures = [];
   const stderrWrite = process.stderr.write;
   process.stderr.write = function (chunk, ...args) {
     const value = stderrWrite.call(this, chunk, ...args);
-    recordStderr(
-      typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8')
-    );
+    if (captures.length > 0) {
+      const encoding =
+        typeof args[0] === 'string'
+          ? args[0]
+          : this._writableState.defaultEncoding;
+      const bytes =
+        typeof chunk === 'string'
+          ? Buffer.from(chunk, encoding)
+          : Buffer.from(chunk);
+      for (const capture of captures) {
+        capture.push(bytes);
+      }
+    }
     return value;
   };
   for (const method of ['error', 'warn']) {
     const report = console[method];
     console[method] = function (...args) {
-      const value = report.apply(this, args);
-      recordReport(args);
+      const chunks = [];
+      captures.push(chunks);
+      let value;
+      try {
+        value = report.apply(this, args);
+      } finally {
+        captures.pop();
+      }
+      recordReport(method, Buffer.concat(chunks).toString('base64'));
       return value;
     };
   }

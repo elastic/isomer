@@ -5,12 +5,32 @@
  * 2.0.
  */
 
-const failureMessage = (error) => {
-  try {
-    return String(error?.message ?? error);
-  } catch {
+const {
+  types: { isProxy },
+} = require('node:util');
+const descriptor = Object.getOwnPropertyDescriptor;
+const text = String;
+const data = (value, key) => {
+  if (
+    value === null ||
+    !['object', 'function'].includes(typeof value) ||
+    isProxy(value)
+  ) {
     return undefined;
   }
+  const own = descriptor(value, key);
+  return own && Object.hasOwn(own, 'value') ? own.value : undefined;
+};
+const failureMessage = (error) => {
+  const value =
+    error !== null && ['object', 'function'].includes(typeof error)
+      ? data(error, 'message')
+      : error;
+  return value !== null && ['object', 'function'].includes(typeof value)
+    ? undefined
+    : value === undefined && error !== undefined
+      ? undefined
+      : text(value);
 };
 const inspectFailure = (error) => {
   const pending = [error];
@@ -22,20 +42,22 @@ const inspectFailure = (error) => {
     }
     seen.add(current);
     messages.push(failureMessage(current));
-    try {
-      if (current?.cause !== undefined) {
-        pending.push(current.cause);
+    const cause = data(current, 'cause');
+    if (cause !== undefined) {
+      pending.push(cause);
+    }
+    const errors = data(current, 'errors');
+    if (Array.isArray(errors) && !isProxy(errors)) {
+      for (let index = 0; index < errors.length; index++) {
+        const item = data(errors, text(index));
+        if (item !== undefined) {
+          pending.push(item);
+        }
       }
-      if (current instanceof AggregateError) {
-        pending.push(...current.errors);
-      }
-    } catch {
-      continue;
     }
   }
   return messages;
 };
-
 const failureCauses = (error) =>
   inspectFailure(error)
     .slice(1)
