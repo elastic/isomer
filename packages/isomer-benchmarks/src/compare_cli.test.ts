@@ -1350,7 +1350,7 @@ Module._load = function(request, ...rest) {
   );
 
   it.each(
-    ['package', 'relative', 'absolute'].flatMap((kind) =>
+    ['package', 'relative', 'absolute', 'manual'].flatMap((kind) =>
       [false, true].map((linked) => ({ kind, linked }))
     )
   )(
@@ -1372,7 +1372,7 @@ Module._load = function(request, ...rest) {
       );
       write(
         join(other, 'index.js'),
-        `try {module.exports=require(${JSON.stringify(kind === 'package' ? 'fixture-pkg/new' : kind === 'relative' ? './node_modules/fixture-pkg/optional.cjs' : join(other, 'node_modules/fixture-pkg/optional.cjs'))});} catch {if(!process.env.ISOMER_BENCH_AUDIT)require('node:fs').appendFileSync(process.env.FIXTURE_LOG,'fallback\\n'); module.exports={};}`
+        `try {module.exports=${kind === 'manual' ? "new(require('node:module').Module)().require" : 'require'}(${JSON.stringify(kind === 'package' ? 'fixture-pkg/new' : kind === 'relative' ? './node_modules/fixture-pkg/optional.cjs' : join(other, 'node_modules/fixture-pkg/optional.cjs'))});} catch {if(!process.env.ISOMER_BENCH_AUDIT)require('node:fs').appendFileSync(process.env.FIXTURE_LOG,'fallback\\n'); module.exports={};}`
       );
       const nested = join(other, 'node_modules/fixture-pkg');
       fixture(nested, '1.0.0');
@@ -1416,6 +1416,95 @@ Module._load = function(request, ...rest) {
     },
     60_000
   );
+
+  it('coalesces identical successful cached requests in audit children', () => {
+    const { pkg } = installed();
+    const entry = join(pkg, 'index.js');
+    const { status, stderr, output } = spawnSync(
+      process.execPath,
+      [
+        '--require',
+        join(dirname(RUN), 'audit.cjs'),
+        '-e',
+        `const module=new(require('node:module').Module)();for(let i=0;i<1000;i++)module.require(${JSON.stringify(entry)});`,
+      ],
+      {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          ISOMER_BENCH_AUDIT: '1',
+          ISOMER_BENCH_AUDIT_PID: '',
+          ISOMER_BENCH_TARGET: 'fixture-pkg',
+          FIXTURE_LOG: log,
+        },
+        stdio: ['ignore', 'pipe', 'pipe', 'ignore', 'pipe'],
+      }
+    );
+    expect(status, stderr).toBe(0);
+    const requests = String(output[4])
+      .split('\n')
+      .filter(Boolean)
+      .map(
+        (line) =>
+          JSON.parse(line) as { loadedRequest?: string; issuer?: string }
+      )
+      .filter(({ loadedRequest }) => loadedRequest === entry);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].issuer).toBeUndefined();
+  });
+
+  it('allows newly matched optional requests to stabilize a repeated staging state', () => {
+    const { dir, config, pkg } = installed(['adapter']);
+    write(
+      join(dir, 'node_modules/adapter/package.json'),
+      '{"name":"adapter","main":"index.js"}'
+    );
+    write(
+      join(dir, 'node_modules/adapter/index.js'),
+      "require('fixture-pkg');"
+    );
+    const other = join(dir, 'node_modules/other-adapter');
+    const count = join(tmp(), 'count');
+    write(
+      join(other, 'package.json'),
+      '{"name":"other-adapter","main":"index.js"}'
+    );
+    write(
+      join(other, 'index.js'),
+      `const fs=require('node:fs');const file=${JSON.stringify(count)};const count=fs.existsSync(file)?Number(fs.readFileSync(file,'utf8'))+1:1;fs.writeFileSync(file,String(count));try{require(count===1||count===3?'fixture-pkg/first':'fixture-pkg/second');}catch{if(!process.env.ISOMER_BENCH_AUDIT)fs.appendFileSync(process.env.FIXTURE_LOG,'fallback\\n');}`
+    );
+    const nested = join(other, 'node_modules/fixture-pkg');
+    fixture(nested, '1.0.0');
+    dependency(nested, 'nested-dep');
+    write(
+      join(nested, 'package.json'),
+      '{"name":"fixture-pkg","version":"1.0.0","exports":{"./first":"./index.js","./second":"./index.js"}}'
+    );
+    const candidate = build('b-new-optional-progress');
+    write(
+      join(candidate, 'package.json'),
+      '{"name":"fixture-pkg","version":"2.0.0","exports":{".":"./index.js"}}'
+    );
+    const { status, stderr } = cycleBench(
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'adapter',
+      '--config',
+      config,
+      '--alias',
+      'adapter=other-adapter',
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status, stderr).toBe(0);
+    expect(Number(readFileSync(count, 'utf8'))).toBeGreaterThanOrEqual(6);
+    expect(readFileSync(log, 'utf8')).toContain('fallback');
+    expect(versionOf(pkg)).toBe('1.0.0');
+    expect(versionOf(nested)).toBe('1.0.0');
+  }, 60_000);
 
   it('does not credit a failed optional request for a different previously loaded subpath', () => {
     const { dir, config, pkg } = installed(['./index.js']);

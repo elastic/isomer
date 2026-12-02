@@ -653,18 +653,28 @@ const compare = async (args, deps, state = {}) => {
 
     const usedCopies = new Set();
     const observedCopies = new Set(state.confirmed ?? []);
-    const loadedRequests = new Set(state.requests ?? []);
+    const loadedRequests = new Map(state.requests ?? []);
+    const failedRequests = new Set(state.failedRequests ?? []);
+    const matchedRequests = new Set(state.matchedRequests ?? []);
     const history = new Set(state.history ?? []);
     const fingerprint = JSON.stringify([
       [...installed].sort(),
       [...observedCopies].sort(),
+      [...matchedRequests].sort(),
       [...new Set(state.rejected ?? [])].sort(),
     ]);
-    if (history.has(fingerprint)) {
-      throw new Error(
-        'compare: discovery repeated a staging state without progress; the installed build is restored'
+    const repeated = history.has(fingerprint);
+    const initialOwners = observedCopies.size;
+    const initialMatches = matchedRequests.size;
+    const matchRequest = (key, file) => {
+      const [dir, request] = JSON.parse(key);
+      matchedRequests.add(
+        JSON.stringify([
+          dir,
+          isAbsolute(request) || request.startsWith('.') ? file : request,
+        ])
       );
-    }
+    };
     history.add(fingerprint);
     const stablePath = (file) => {
       file = realpathSync(file);
@@ -1003,14 +1013,17 @@ const compare = async (args, deps, state = {}) => {
               JSON.stringify([
                 stablePath(dir),
                 request,
-                issuer === undefined ? null : stableIssuer(issuer),
+                typeof issuer === 'string' ? stableIssuer(issuer) : null,
               ]);
             for (const item of items) {
               if (typeof item?.loadedRequest === 'string') {
                 for (const dir of copiesFromTrace(JSON.stringify(item.file))) {
-                  loadedRequests.add(
-                    requestKey(dir, item.loadedRequest, item.issuer)
-                  );
+                  const key = requestKey(dir, item.loadedRequest, item.issuer);
+                  const file = stablePath(item.file);
+                  loadedRequests.set(key, file);
+                  if (failedRequests.has(key)) {
+                    matchRequest(key, file);
+                  }
                 }
               }
             }
@@ -1021,17 +1034,17 @@ const compare = async (args, deps, state = {}) => {
                 }
                 for (const dir of copiesFromTrace(JSON.stringify(item.hint))) {
                   const stable = stablePath(dir);
-                  if (
-                    installed.includes(stable) &&
-                    loadedRequests.has(
-                      requestKey(
-                        stable,
-                        item.attempt.request,
-                        item.attempt.issuer
-                      )
-                    )
-                  ) {
-                    usedCopies.add(stable);
+                  const key = requestKey(
+                    stable,
+                    item.attempt.request,
+                    item.attempt.issuer
+                  );
+                  if (installed.includes(stable)) {
+                    failedRequests.add(key);
+                    if (loadedRequests.has(key)) {
+                      matchRequest(key, loadedRequests.get(key));
+                      usedCopies.add(stable);
+                    }
                   }
                 }
               }
@@ -1290,6 +1303,16 @@ const compare = async (args, deps, state = {}) => {
       process.exitCode = 128 + constants.signals[stopped];
       return;
     }
+    if (
+      (pruned !== undefined || discovered !== undefined) &&
+      repeated &&
+      observedCopies.size === initialOwners &&
+      matchedRequests.size === initialMatches
+    ) {
+      throw new Error(
+        'compare: discovery repeated a staging state without progress; the installed build is restored'
+      );
+    }
     if (pruned !== undefined) {
       return compare(args, deps, {
         before,
@@ -1297,6 +1320,8 @@ const compare = async (args, deps, state = {}) => {
         rejected,
         confirmed: [...observedCopies],
         requests: [...loadedRequests],
+        failedRequests: [...failedRequests],
+        matchedRequests: [...matchedRequests],
         history: [...history],
       });
     }
@@ -1307,6 +1332,8 @@ const compare = async (args, deps, state = {}) => {
         rejected: state.rejected,
         confirmed: [...observedCopies],
         requests: [...loadedRequests],
+        failedRequests: [...failedRequests],
+        matchedRequests: [...matchedRequests],
         history: [...history],
       });
     }

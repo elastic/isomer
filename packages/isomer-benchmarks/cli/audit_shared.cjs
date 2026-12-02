@@ -43,6 +43,18 @@ const recordPath = (file) => {
     record(file);
   }
 };
+const requests = new Set();
+const recordRequest = (request, issuer, file) => {
+  if (!active || suppressed > 0) {
+    return;
+  }
+  issuer = typeof issuer === 'string' ? issuer : undefined;
+  const key = JSON.stringify([request, issuer, file]);
+  if (!requests.has(key)) {
+    requests.add(key);
+    record({ loadedRequest: request, issuer, file });
+  }
+};
 const recordHint = (file, error, attempt) =>
   record({ hint: file, error: String(error?.message ?? error), attempt });
 const rejectWorker = () => {
@@ -197,8 +209,7 @@ module.exports = {
       paths.forEach(recordPath);
     }
   },
-  recordRequest: (request, issuer, file) =>
-    record({ loadedRequest: request, issuer, file }),
+  recordRequest,
   recordUnresolved,
   withoutTrace,
   withSourceLoad: async (file, run) => {

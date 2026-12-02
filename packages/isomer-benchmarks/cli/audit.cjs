@@ -140,7 +140,13 @@ if (active) {
         paths,
         false,
         frame?.request === request && frame.parent === parent
-          ? { request, issuer: parent?.filename }
+          ? {
+              request,
+              issuer:
+                typeof parent?.filename === 'string'
+                  ? parent.filename
+                  : undefined,
+            }
           : false
       );
       throw error;
