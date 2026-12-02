@@ -33,9 +33,9 @@ import { createRenderers, imageFontsOf } from './rasterize';
 import { loadVite } from './vite';
 
 const HOST = '127.0.0.1';
-const MAX_BODY_BYTES = 256 * 1024;
-/** A whole deck's compositions. */
-const MAX_PDF_BODY_BYTES = 8 * 1024 * 1024;
+/** Covers a whole deck's compositions and any draft a link can carry, with room for JSON encoding. */
+const MAX_BODY_BYTES = 8 * 1024 * 1024;
+const BODY_TOO_LARGE = `The request body is over the dev server’s ${MAX_BODY_BYTES / 1024 / 1024} MiB limit.`;
 const ASSETS_DIR = join(APP_DIR, 'assets');
 
 const CONTENT_TYPES: Readonly<Record<string, string>> = {
@@ -52,23 +52,32 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
   '.woff2': 'font/woff2',
 };
 
-const readBody = (
-  request: IncomingMessage,
-  maxBytes = MAX_BODY_BYTES
-): Promise<string> =>
+class BodyTooLargeError extends Error {
+  constructor() {
+    super(BODY_TOO_LARGE);
+    this.name = 'BodyTooLargeError';
+  }
+}
+
+const isBodyTooLarge = (error: unknown): boolean =>
+  error instanceof Error && error.name === 'BodyTooLargeError';
+
+/** Drains a body past the limit instead of destroying the socket, so the client can read the 413. */
+const readBody = (request: IncomingMessage): Promise<string> =>
   new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
     request.on('data', (chunk: Buffer) => {
       size += chunk.length;
-      if (size > maxBytes) {
-        reject(new Error(`Request body is over ${maxBytes} bytes.`));
-        request.destroy();
-        return;
+      if (size <= MAX_BODY_BYTES) {
+        chunks.push(chunk);
       }
-      chunks.push(chunk);
     });
-    request.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    request.on('end', () =>
+      size > MAX_BODY_BYTES
+        ? reject(new BodyTooLargeError())
+        : resolve(Buffer.concat(chunks).toString('utf8'))
+    );
     request.on('error', reject);
   });
 
@@ -123,6 +132,10 @@ const reportRequestError = (
   log: (line: string) => void
 ) => {
   log(`${route} failed: ${describeError(error)}`);
+  if (isBodyTooLarge(error)) {
+    sendText(response, 413, BODY_TOO_LARGE);
+    return;
+  }
   sendText(response, status, publicMessage);
 };
 
@@ -281,9 +294,7 @@ export const startDevServer = async ({
       return;
     }
     try {
-      const body: unknown = JSON.parse(
-        await readBody(request, MAX_PDF_BODY_BYTES)
-      );
+      const body: unknown = JSON.parse(await readBody(request));
       if (!isPdfRequest(body)) {
         sendText(response, 400, 'Not one or more compositions.');
         return;

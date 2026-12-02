@@ -22,6 +22,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
+import { COMPILED_RESULT } from '../src/model/compile_jsx';
+import { MAX_SOURCE_BYTES } from '../src/model/compose_link';
+
 import type { StaticServer } from './serve_static';
 import { serveStatic } from './serve_static';
 
@@ -1982,6 +1985,41 @@ test.describe('dev server', () => {
         pageDev.child.kill('SIGTERM');
       }
       rmSync(pageErrorDir, { recursive: true, force: true });
+    }
+  });
+
+  test('compiles any draft a link can carry and rasterizes a padded composition', async ({
+    page,
+  }) => {
+    const element = '<div />';
+    const draft = `${' '.repeat(MAX_SOURCE_BYTES - element.length)}${element}`;
+    const transformed = await page.request.post(`${dev.url}transform`, {
+      data: `${COMPILED_RESULT} =\n${draft}`,
+    });
+    expect(transformed.status(), await transformed.text()).toBe(200);
+
+    const posted = page.waitForRequest(
+      (request) => request.url().endsWith('/png') && request.method() === 'POST'
+    );
+    await page.goto(`${dev.url}${EDIT_ROUTE}`);
+    const composition = (await posted).postData() ?? '';
+    const png = await page.request.post(`${dev.url}png`, {
+      data: `${composition}${' '.repeat(MAX_SOURCE_BYTES)}`,
+    });
+    expect(png.status(), await png.text()).toBe(200);
+    expect(png.headers()['content-type']).toBe('image/png');
+  });
+
+  test('answers a body over 8 MiB with 413 and the limit', async ({ page }) => {
+    const body = Buffer.alloc(8 * 1024 * 1024 + 1, ' ');
+    for (const route of ['transform', 'png', 'pdf']) {
+      const response = await page.request.post(`${dev.url}${route}`, {
+        data: body,
+      });
+      expect(response.status()).toBe(413);
+      expect(await response.text()).toBe(
+        'The request body is over the dev server’s 8 MiB limit.'
+      );
     }
   });
 
