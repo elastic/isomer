@@ -5,12 +5,14 @@
  * 2.0.
  */
 
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -25,6 +27,86 @@ const SPAWNS = 60_000;
 const RUN = fileURLToPath(new URL('../cli/run.cjs', import.meta.url));
 const bench = (...args: string[]) =>
   spawnSync(process.execPath, [RUN, ...args], { encoding: 'utf8' });
+
+describe('bench revision across config loading', { timeout: SPAWNS }, () => {
+  const repo = mkdtempSync(join(tmpdir(), 'isomer-bench-revision-'));
+  afterAll(() => rmSync(repo, { recursive: true, force: true }));
+
+  it('retains the starting commit and marks a checkout switched by a config as changed', () => {
+    const source = dirname(dirname(RUN));
+    const target = join(repo, 'packages/isomer-benchmarks');
+    mkdirSync(target, { recursive: true });
+    cpSync(join(source, 'cli'), join(target, 'cli'), { recursive: true });
+    symlinkSync(join(source, 'lib'), join(target, 'lib'), 'junction');
+    symlinkSync(
+      join(source, 'node_modules'),
+      join(target, 'node_modules'),
+      'junction'
+    );
+    symlinkSync(
+      join(source, 'node_modules'),
+      join(repo, 'node_modules'),
+      'junction'
+    );
+    const git = (...args: string[]) =>
+      execFileSync(
+        'git',
+        [
+          '-c',
+          'user.name=t',
+          '-c',
+          'user.email=t@t',
+          '-c',
+          'commit.gpgsign=false',
+          '-c',
+          'core.hooksPath=/dev/null',
+          ...args,
+        ],
+        { cwd: repo, encoding: 'utf8' }
+      ).trim();
+    const config = join(repo, 'pack.cjs');
+    const body =
+      "module.exports = { name: 'revision', entries: ['@elastic/isomer-primitives-charts/scene'] };";
+    writeFileSync(
+      config,
+      `require('node:child_process').execFileSync('git', ['checkout', '-q', 'next'], { cwd: __dirname });\n${body}`
+    );
+    git('init', '-q');
+    git('add', 'pack.cjs');
+    git('commit', '-q', '-m', 'starting config');
+    const starting = git('rev-parse', 'HEAD');
+    writeFileSync(config, body);
+    git('add', 'pack.cjs');
+    git('commit', '-q', '-m', 'next config');
+    git('branch', 'next');
+    git('checkout', '-q', starting);
+    expect(git('status', '--porcelain', '--untracked-files=no')).toBe('');
+
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      [
+        join(target, 'cli/run.cjs'),
+        'load',
+        '--runs',
+        '1',
+        '--json',
+        '--config',
+        config,
+        '--scenarios',
+        'node',
+      ],
+      { cwd: repo, encoding: 'utf8' }
+    );
+    expect(stderr).toBe('');
+    expect(status).toBe(0);
+    const { environment } = JSON.parse(stdout) as {
+      environment: { commit: string; uncommitted: boolean };
+    };
+    expect(environment).toMatchObject({ commit: starting, uncommitted: true });
+    expect(git('rev-parse', 'HEAD')).not.toBe(starting);
+    expect(git('status', '--porcelain', '--untracked-files=no')).toBe('');
+  });
+});
 
 describe('bench --check', { timeout: SPAWNS }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'isomer-bench-'));
