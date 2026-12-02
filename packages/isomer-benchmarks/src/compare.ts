@@ -63,15 +63,14 @@ const signed = (value: number, digits: number) => {
   return Number(text) > 0 ? `+${text}` : text;
 };
 
-const cell = (value: string): string =>
-  value
-    .replace(
-      /[&<>\\|`~*_[\]\r\n\u2028\u2029]/g,
-      (char) => `&#${char.charCodeAt(0)};`
-    )
-    .replace(/^\s+|\s+$/gu, (space) =>
-      [...space].map((char) => `&#${char.charCodeAt(0)};`).join('')
-    );
+const entity = (char: string): string => `&#${char.charCodeAt(0)};`;
+
+const cell = (value: string): string => {
+  const escaped = value.replace(/[&<>\\|`~*_[\]\r\n\u2028\u2029]/g, entity);
+  const start = escaped.length - escaped.trimStart().length;
+  const end = Math.max(start, escaped.trimEnd().length);
+  return `${escaped.slice(0, start).replace(/\s/gu, entity)}${escaped.slice(start, end)}${escaped.slice(end).replace(/\s/gu, entity)}`;
+};
 
 const scenarioCell = (value: string): string =>
   value === '' ||

@@ -58,7 +58,7 @@ describe('compareSummaries', () => {
 });
 
 describe('comparisonToMarkdown', () => {
-  it.each(['scenario|\\`\nnext', '', ' one '])(
+  it.each(['scenario|\\`\nnext', '', ' one ', '   '])(
     'round-trips all escaped characters with scenario %j',
     (name) => {
       const label =
@@ -95,6 +95,17 @@ describe('comparisonToMarkdown', () => {
       expect(text(node.children[1]!.children[1]!)).toBe(label);
     }
   );
+
+  it('handles long interior whitespace without a trailing whitespace search', () => {
+    const label = `x${' '.repeat(100_000)}x`;
+    const table = comparisonToMarkdown({
+      measures: [{ key: 'x', label, digits: 0 }],
+      scenarios,
+      comparison: { one: { x: { a: 1, b: 2, delta: 1, percent: 100 } } },
+      labels: { a: 'A', b: 'B' },
+    });
+    expect(table).toContain(label);
+  });
 
   it('signs the change and rounds each measure to its digits', () => {
     const table = comparisonToMarkdown({
