@@ -121,7 +121,7 @@ describe('bench compare', { timeout: SPAWNS }, () => {
     );
     // The median of the stand-in's 40, 20 and 10, which is not its first, its last or its mean.
     expect(stdout).toMatch(/\| `nodes-10` \| Assemble \(ms\) \| 20\.0 \| /);
-    expect(stdout).toContain('Median of 3 runs per scenario and checkout.');
+    expect(stdout).toContain('Median of 3 runs per scenario and side.');
     // Its commit changed between rounds, so its first commit can't reproduce the run.
     expect(stdout).toContain(
       'Against: commit `aaaaaaaa` with uncommitted changes.'
@@ -130,7 +130,7 @@ describe('bench compare', { timeout: SPAWNS }, () => {
       'Only Against has `elsewhere`, so nothing compares it.'
     );
     expect(stdout).toMatch(
-      /All [1-9]\d* examples drew the same markup and PNG in both checkouts, [1-9]\d* of them through an engine\./
+      /All [1-9]\d* examples drew the same markup and PNG on both sides, [1-9]\d* of them through an engine\./
     );
   });
 
@@ -184,7 +184,7 @@ describe('bench compare', { timeout: SPAWNS }, () => {
       'round 1 of 1: size, Against',
       'round 1 of 1: size, Here',
     ]);
-    expect(stdout).toContain('Median of 1 run per scenario and checkout.');
+    expect(stdout).toContain('Median of 1 run per scenario and side.');
   });
 
   it('exits 1 and names an example the other checkout draws differently', () => {
@@ -204,10 +204,10 @@ describe('bench compare', { timeout: SPAWNS }, () => {
     );
     // The tables still print, since the numbers are what the difference bought.
     expect(stdout).toContain('| `nodes-10` | Assemble (ms) |');
-    expect(stderr).toContain("The two checkouts don't draw the same");
+    expect(stderr).toContain("The two sides don't draw the same");
   });
 
-  it('exits 1 when no example was drawn by an engine in both checkouts', () => {
+  it('exits 1 when no example was drawn by an engine on both sides', () => {
     const { status, stdout } = bench(
       'compare',
       'synthetic',
@@ -220,7 +220,7 @@ describe('bench compare', { timeout: SPAWNS }, () => {
     );
     expect(status).toBe(1);
     expect(stdout).toContain(
-      '- no example was drawn by an engine in both checkouts'
+      '- no example was drawn by an engine on both sides'
     );
   });
 
@@ -246,7 +246,17 @@ describe('bench compare', { timeout: SPAWNS }, () => {
       'nothing: unknown suite',
     ],
     [['load', '--against', 'x', '--check'], 'compare takes no --check'],
-    [['load', '--against', 'x', '--config', 'y'], 'compare takes no --config'],
+    [['load', '--against', 'x', '--swap', 'y'], 'compare takes no --swap'],
+    [
+      ['load', '--against', 'x', '--config', 'y', '--against-config', 'z'],
+      'or --config <file> with --against-config <file>',
+    ],
+    [['load', '--config', 'y'], 'compare: give --against <checkout>'],
+    [['load', '--against-config', 'y'], 'compare: give --against <checkout>'],
+    [
+      ['load,synthetic', '--config', 'y', '--against-config', 'z'],
+      'synthetic measures its own pack; it takes no --config',
+    ],
     [
       ['load', '--against', dirname(RUN)],
       'no built checkout of this repository is there',
@@ -255,6 +265,64 @@ describe('bench compare', { timeout: SPAWNS }, () => {
     const { status, stderr } = bench('compare', ...args);
     expect(status).toBe(1);
     expect(stderr).toContain(message);
+  });
+});
+
+describe('bench compare with two pack configs', { timeout: SPAWNS }, () => {
+  // Under this package, so the SDK and the runtime resolve beside each pack.
+  const cache = join(dirname(RUN), '../node_modules/.cache');
+  mkdirSync(cache, { recursive: true });
+  const root = mkdtempSync(join(cache, 'compare-'));
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  it('measures each side with its own config, and draws parity from them', () => {
+    for (const [side, entry] of [
+      ['other', 'module.exports = 1;'],
+      [
+        'mine',
+        "module.exports = [require('./one.cjs'), require('./two.cjs')];",
+      ],
+    ] as const) {
+      mkdirSync(join(root, side));
+      writeFileSync(
+        join(root, side, 'isomer-bench.config.cjs'),
+        "module.exports = { name: 'fix', entries: ['./entry.cjs'] };"
+      );
+      writeFileSync(join(root, side, 'entry.cjs'), entry);
+      writeFileSync(join(root, side, 'one.cjs'), 'module.exports = 1;');
+      writeFileSync(join(root, side, 'two.cjs'), 'module.exports = 2;');
+    }
+    // Relative paths, from somewhere that is neither pack's directory.
+    const { status, stdout } = spawnSync(
+      process.execPath,
+      [
+        RUN,
+        'compare',
+        'load',
+        '--config',
+        'mine/isomer-bench.config.cjs',
+        '--against-config',
+        'other/isomer-bench.config.cjs',
+        '--runs',
+        '1',
+        '--scenarios',
+        './entry.cjs',
+      ],
+      { cwd: root, encoding: 'utf8' }
+    );
+    expect(status).toBe(0);
+    expect(stdout).toContain(
+      '# `mine/isomer-bench.config.cjs` against `other/isomer-bench.config.cjs`'
+    );
+    expect(stdout).toMatch(
+      /Against: `fix` with @elastic\/isomer-sdk \S+, @elastic\/isomer-runtime \S+/
+    );
+    // The other side's entry is one module; this side's requires two more.
+    expect(stdout).toContain('| `./entry.cjs` | CJS modules | 1 | 3 | +2 |');
+    // Neither config names an engine; this repository's own engine config would draw.
+    expect(stdout).toContain(
+      "Neither side's configs name a chart engine, so nothing was drawn."
+    );
   });
 });
 
@@ -275,43 +343,43 @@ describe('bench parity', { timeout: SPAWNS }, () => {
         render: (scene) => (scene.kind === 'metric' ? 'drawn' : null),
       }] };`
     );
-    const { status, output, stderr } = spawnSync(
-      process.execPath,
-      [
-        '--expose-gc',
-        RUN,
-        '--child',
-        'parity',
-        'some:parity',
-        JSON.stringify({ base: dir, engine }),
-      ],
-      { encoding: 'utf8', stdio: ['ignore', 'ignore', 'pipe', 'pipe'] }
+    const config = join(dir, 'isomer-bench.config.cjs');
+    writeFileSync(
+      config,
+      `module.exports = ${JSON.stringify({
+        name: 'some',
+        entries: ['@elastic/isomer-primitives-charts'],
+        charts: { engine: './engine.cjs' },
+      })};`
     );
+    const { status, stdout, stderr } = bench('parity', '--config', config);
     expect(stderr).toBe('');
     expect(status).toBe(0);
-    const { drawn } = JSON.parse(output[3]!) as {
+    const { drawn } = JSON.parse(stdout) as {
       drawn: Record<string, Record<string, unknown>>;
     };
-    expect(drawn['metric#0 light']).toEqual({
+    expect(drawn['some:metric#0 light']).toEqual({
       markup: expect.stringMatching(/^[0-9a-f]{64}$/) as unknown,
       png: expect.stringMatching(/^[0-9a-f]{64}$/) as unknown,
       engine: true,
     });
     // Light and dark draw differently, so a hash of something constant would show here.
-    expect(drawn['metric#0 dark']?.markup).not.toBe(
-      drawn['metric#0 light']?.markup
+    expect(drawn['some:metric#0 dark']?.markup).not.toBe(
+      drawn['some:metric#0 light']?.markup
     );
-    expect(drawn['metric#0 dark']?.png).not.toBe(drawn['metric#0 light']?.png);
-    expect(drawn['gauge#0 light']).toEqual({
+    expect(drawn['some:metric#0 dark']?.png).not.toBe(
+      drawn['some:metric#0 light']?.png
+    );
+    expect(drawn['some:gauge#0 light']).toEqual({
       failed: 'the engine drew nothing for a chart it supports',
     });
     // The pack draws what the engine doesn't support.
-    expect(drawn['xyChart#0 light']).toMatchObject({ engine: false });
+    expect(drawn['some:xyChart#0 light']).toMatchObject({ engine: false });
   });
 
-  it('takes no options', () => {
-    const { status, stderr } = bench('parity', '--config', 'x');
+  it('takes --config alone', () => {
+    const { status, stderr } = bench('parity', '--runs', '3');
     expect(status).toBe(1);
-    expect(stderr).toContain('it takes no --config');
+    expect(stderr).toContain('parity takes --config alone, not --runs');
   });
 });

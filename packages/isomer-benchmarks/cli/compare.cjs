@@ -5,18 +5,27 @@
  * 2.0.
  */
 
-// `bench compare`: runs suites in this checkout and in another checkout of
-// this repository, alternating which goes first, then reports each one's
-// medians and the change from the other to this one. It also checks that both
-// draw every charts-pack example the same. Each checkout is measured by its
-// own `bench`, so nothing here knows how either one is installed.
+// `bench compare`: runs suites on two sides, alternating which goes first,
+// then reports each side's medians and the change from the other to this one.
+// The sides are this checkout and another checkout of this repository, each
+// measured by its own `bench`; or two sets of pack configs, both measured by
+// this checkout. It also checks that both sides draw every charts-pack example
+// the same. Nothing here knows how either side is installed.
 
 const { spawnSync } = require('node:child_process');
 const { existsSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 
 const PACKAGE = 'packages/isomer-benchmarks';
-const OPTIONS = ['--against', '--runs', '--scenarios', '--write', '--json'];
+const OPTIONS = [
+  '--against',
+  '--config',
+  '--against-config',
+  '--runs',
+  '--scenarios',
+  '--write',
+  '--json',
+];
 const LABELS = { a: 'Against', b: 'Here' };
 
 /** What `bench <args>` prints as JSON in the checkout at `root`, run by that checkout's own CLI. */
@@ -36,7 +45,7 @@ const bench = (root, args) => {
   return JSON.parse(run.stdout);
 };
 
-/** One checkout's environment over all its runs: changed if any run saw a change, or another commit. */
+/** One side's environment over all its runs: changed if any run saw a change, or another commit. */
 const environmentOf = (results) => {
   const [first] = results.map(({ environment }) => environment);
   return first.uncommitted === undefined
@@ -55,9 +64,20 @@ const commitOf = ({ commit, uncommitted }) =>
     ? 'no commit recorded'
     : `commit \`${commit.slice(0, 8)}\`${uncommitted === true ? ' with uncommitted changes' : ''}`;
 
+/** Each pack a side measured, with the versions it loads of what it installs. */
+const packsOf = (packs) =>
+  packs
+    .map(({ name, packages }) => {
+      const versions = Object.entries(packages).map(
+        ([each, version]) => `${each} ${version}`
+      );
+      return `\`${name}\`${versions.length === 0 ? '' : ` with ${versions.join(', ')}`}`;
+    })
+    .join(', ');
+
 const compare = (
   args,
-  { REPO, fromStart, helpers, option, runsOption, suiteOf }
+  { REPO, fromStart, helpers, option, options, runsOption, suiteOf }
 ) => {
   const {
     compareSummaries,
@@ -83,33 +103,51 @@ const compare = (
     throw new Error('compare: name the suites to run, such as load,charts');
   }
   const against = option(args, '--against', undefined);
-  if (against === undefined) {
+  // Absolute, so the result names each file wherever it is read.
+  const configs = {
+    against: options(args, '--against-config').map(fromStart),
+    here: options(args, '--config').map(fromStart),
+  };
+  const withConfigs = against === undefined;
+  if (
+    withConfigs
+      ? configs.here.length === 0 || configs.against.length === 0
+      : configs.here.length > 0 || configs.against.length > 0
+  ) {
     throw new Error(
-      'compare: give --against <checkout>, another checkout of this repository'
+      'compare: give --against <checkout>, another checkout of this repository; or --config <file> with --against-config <file>, two pack configs for this checkout to measure'
     );
   }
-  const roots = { against: fromStart(against), here: REPO };
+  const roots = {
+    against: withConfigs ? REPO : fromStart(against),
+    here: REPO,
+  };
+  const configArgs = (side) =>
+    configs[side].flatMap((file) => ['--config', file]);
   if (!existsSync(join(roots.against, PACKAGE, 'lib/cjs/index.js'))) {
     throw new Error(
       `--against ${against}: no built checkout of this repository is there; run \`pnpm install\` and \`pnpm build\` in it`
     );
   }
   const runs = runsOption(args, 5);
-  // A suite whose results repeat exactly runs once per checkout.
+  // A suite whose results repeat exactly runs once per side.
   const suites = suiteNames.map((name) => {
-    const { title, deterministic } = suiteOf(name);
+    const { title, deterministic, usesConfigs } = suiteOf(name);
+    if (withConfigs && !usesConfigs) {
+      throw new Error(`${name} measures its own pack; it takes no --config`);
+    }
     return { name, title, rounds: deterministic ? 1 : runs };
   });
   const scenarios = option(args, '--scenarios', undefined);
 
   // First, so a checkout too old to have `parity` stops the run before it measures.
   const drawn = {
-    against: bench(roots.against, ['parity']).drawn,
-    here: bench(roots.here, ['parity']).drawn,
+    against: bench(roots.against, ['parity', ...configArgs('against')]).drawn,
+    here: bench(roots.here, ['parity', ...configArgs('here')]).drawn,
   };
   const results = { against: {}, here: {} };
   for (let round = 0; round < runs; round += 1) {
-    // Alternate which checkout goes first, so drift over the run falls on both.
+    // Alternate which side goes first, so drift over the run falls on both.
     for (const side of round % 2 === 0
       ? ['against', 'here']
       : ['here', 'against']) {
@@ -125,6 +163,7 @@ const compare = (
               '1',
               '--json',
               ...(scenarios === undefined ? [] : ['--scenarios', scenarios]),
+              ...configArgs(side),
             ])
           );
         }
@@ -137,7 +176,7 @@ const compare = (
     here: environmentOf(Object.values(results.here).flat()),
   };
   const sections = suites.map(({ name, title, rounds }) => {
-    // This checkout's rows and measures; one the other lacks has no median there, so no row.
+    // This side's rows and measures; one the other lacks has no median there, so no row.
     const [{ scenarios: rows, measures }] = results.here[name];
     const records = (side) => results[side][name].flatMap((each) => each.runs);
     const names = (side) =>
@@ -170,15 +209,22 @@ const compare = (
   ).length;
   const problems = parityProblems(drawn.against, drawn.here, LABELS);
   if (examples > 0 && problems.length === 0 && engineExamples === 0) {
-    problems.push('no example was drawn by an engine in both checkouts');
+    problems.push('no example was drawn by an engine on both sides');
   }
 
+  const sideOf = (side) => ({
+    checkout: roots[side],
+    configs: configs[side],
+    packs: Object.values(results[side])[0][0].packs,
+    environment: environments[side],
+  });
+  const typed = (name) =>
+    options(args, name)
+      .map((each) => `\`${each}\``)
+      .join(', ');
   const result = {
     schemaVersion: 1,
-    compare: {
-      against: { checkout: roots.against, environment: environments.against },
-      here: { checkout: roots.here, environment: environments.here },
-    },
+    compare: { against: sideOf('against'), here: sideOf('here') },
     suites: sections,
     parity: { examples, engineExamples, drawn, problems },
   };
@@ -191,9 +237,20 @@ const compare = (
   } else {
     process.stdout.write(
       [
-        `# This checkout against \`${against}\``,
+        ...(withConfigs
+          ? [
+              `# ${typed('--config')} against ${typed('--against-config')}`,
+              '',
+              // The commit is this checkout's; a config elsewhere has its own, which nothing here reads.
+              `Against: ${packsOf(result.compare.against.packs)}. Here: ${packsOf(result.compare.here.packs)}. This checkout measured both, at ${commitOf(environments.here)}.`,
+            ]
+          : [
+              `# This checkout against \`${against}\``,
+              '',
+              `Against: ${commitOf(environments.against)}. Here: ${commitOf(environments.here)}.`,
+            ]),
         '',
-        `Against: ${commitOf(environments.against)}. Here: ${commitOf(environments.here)}. Change is from Against to Here. Runs alternate between the two, each first in turn. ${describeEnvironmentLine({ ...environments.here, commit: null })}.`,
+        `Change is from Against to Here. Runs alternate between the two, each first in turn. ${describeEnvironmentLine({ ...environments.here, commit: null })}.`,
         '',
         ...sections.flatMap(
           ({
@@ -207,7 +264,7 @@ const compare = (
           }) => [
             `## ${title}`,
             '',
-            `Median of ${runsPerScenario} run${runsPerScenario === 1 ? '' : 's'} per scenario and checkout.`,
+            `Median of ${runsPerScenario} run${runsPerScenario === 1 ? '' : 's'} per scenario and side.`,
             '',
             comparisonToMarkdown({
               measures,
@@ -232,9 +289,9 @@ const compare = (
         '## Drawing parity',
         '',
         examples === 0
-          ? "Neither checkout's configs name a chart engine, so nothing was drawn."
+          ? "Neither side's configs name a chart engine, so nothing was drawn."
           : problems.length === 0
-            ? `All ${examples} examples drew the same markup and PNG in both checkouts, ${engineExamples} of them through an engine.`
+            ? `All ${examples} examples drew the same markup and PNG on both sides, ${engineExamples} of them through an engine.`
             : [
                 `${problems.length} problem${problems.length === 1 ? '' : 's'} over ${examples} examples:`,
                 '',
@@ -246,7 +303,7 @@ const compare = (
   }
   if (problems.length > 0) {
     process.stderr.write(
-      `The two checkouts don't draw the same: ${problems.length} problem${problems.length === 1 ? '' : 's'}.\n`
+      `The two sides don't draw the same: ${problems.length} problem${problems.length === 1 ? '' : 's'}.\n`
     );
     process.exitCode = 1;
   }

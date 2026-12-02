@@ -57,22 +57,34 @@ pnpm --filter @elastic/isomer-benchmarks bench synthetic --runs 3 --scenarios no
 
 The harness supports the commands on this page, in a checkout of this repository installed with pnpm, on macOS and Linux, where the baselines and CI's gates come from. Run one command at a time on a machine: a second competes for the processor and memory the first is measuring. Given anything else, a command stops with an error rather than adapting to it.
 
-## Comparing two checkouts
+## Comparing two builds
 
-`bench compare` answers what a change costs: a branch of this repository, or another build of a dependency, such as a pull request to `@elastic/charts`. It runs suites in this checkout and in another checkout of this repository, and reports each one's medians and the change from the other checkout to this one:
+`bench compare` answers what a change costs: a branch of this repository, another build of a dependency such as a pull request to `@elastic/charts`, or a change to a pack in another repository. It runs suites on two sides, and reports each side's medians and the change from the other side to this one. The sides are this checkout and another checkout of this repository:
 
 ```sh
 pnpm --filter @elastic/isomer-benchmarks bench compare load,charts --against ../isomer-main
 ```
 
-| Option                     | Default |                                                                                                                                           |
-| -------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `--against <checkout>`     |         | The root of the other checkout, which is the baseline. Required. Relative to the directory you ran the command in.                        |
-| `--runs <n>`               | 5       | Rounds, at least 1. Each round runs every scenario once in each checkout.                                                                 |
-| `--scenarios <a,b>`        | all     | Only these scenarios. Every suite named must have each one, so name one suite with it.                                                    |
-| `--write <file>`, `--json` |         | As for a suite. The JSON holds both checkouts' environments and raw runs, the comparison and the parity check. `compare` takes no others. |
+Or they are two [pack configs](#benchmarking-a-pack), both measured by this checkout, such as one pack's config in two checkouts of its own repository:
+
+```sh
+pnpm --filter @elastic/isomer-benchmarks bench compare load \
+  --config ../host/packages/pack/isomer-bench.config.cjs \
+  --against-config ../host-main/packages/pack/isomer-bench.config.cjs
+```
+
+| Option                                       | Default |                                                                                                                                               |
+| -------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--against <checkout>`                       |         | The root of another checkout of this repository, which is the baseline. Give this, or both config options, not all three.                     |
+| `--config <file>`, `--against-config <file>` |         | This side's pack config, and the baseline's. Repeat either for several packs. For `load`, `size` and `charts`.                                |
+| `--runs <n>`                                 | 5       | Rounds, at least 1. Each round runs every scenario once on each side.                                                                         |
+| `--scenarios <a,b>`                          | all     | Only these scenarios. Every suite named must have each one, so name one suite with it.                                                        |
+| `--write <file>`, `--json`                   |         | As for a suite. The JSON holds each side's environment, configs, packs and raw runs, the comparison and the parity check. It takes no others. |
+
+Paths are relative to the directory you ran the command in.
 
 - **Two checkouts.** Each side is a checkout of this repository that is installed and built, and `compare` runs that checkout's own `bench <suite>` in it, with its own packs' configs. So `compare` changes nothing in either checkout and knows nothing about how either is installed: what differs between them is whatever you made differ. Both need a harness that has `compare`. Make the other checkout with `git worktree add`, then run `pnpm install` and `pnpm build` in it.
+- **Two pack configs.** This checkout's harness measures both sides, each with its own configs in place of this repository's packs. A pack's entries load from its config's directory, with the SDK and the runtime installed there, so what differs between the sides is what the two directories hold. Give both configs the same `name` and entries, since rows compare by name. The harness's own rows, such as `node` and `@elastic/isomer-sdk`, run the same code on both sides and show only noise; `--scenarios` leaves them out. The result names each side's packs with the Isomer versions they load. Its commit is this checkout's, so record each config's own checkout yourself.
 - **Another build of a dependency.** Install it in one checkout as a host adopting it would, with any code change it needs, then build. For a tarball from `npm pack`, from that checkout's root:
 
   ```sh
@@ -83,9 +95,9 @@ pnpm --filter @elastic/isomer-benchmarks bench compare load,charts --against ../
 
   The result says that checkout has uncommitted changes; commit them on a branch for a commit that reproduces the run.
 
-- **Alternating.** Each round runs every scenario once in each checkout, and the checkout that goes first alternates by round, so drift over a long run, such as the machine warming up, falls on both. A suite whose results repeat exactly, such as `size`, runs once in each. Progress goes to stderr, a line per suite run.
-- **Reading it.** One row per scenario and measure: each checkout's median, and the change in the measure's unit and in percent. A scenario only one checkout has is named under the table and not compared. Compare the two sides with each other, not with a baseline: both ran in the same session on the same machine, and a baseline didn't. To see how much the same code differs on your machine, compare two checkouts of one commit. On an Apple M4 Pro, nine rows in ten of `load` and `charts` agreed within 3%, while `charts-elastic:budget-draw`'s render RSS sat about 14% apart: it settles at one of two levels, and each checkout favoured one. `--write` keeps every run, which shows a row like that. `compare` writes no baseline and gates nothing but drawing parity.
-- **Drawing parity.** `compare` also runs `bench parity` in each checkout. That draws every example of every charts-pack primitive, light and dark, through the `snapshot` surface with each config's engine and to PNG at 1×, and hashes each example's markup, with the engine's stylesheet, and its PNG. `compare` names each example whose markup or PNG differs, that only one checkout has, or that either failed to validate or draw, and exits with status 1 after the tables. A faster build that draws something different fails, however good its numbers. An example fails when the engine returns nothing for a chart it says it supports; a kind the engine doesn't support is drawn by the pack in both. The parity line counts the examples an engine drew in both checkouts, and none at all is a failure, since then nothing compared an engine's drawing.
+- **Alternating.** Each round runs every scenario once on each side, and the side that goes first alternates by round, so drift over a long run, such as the machine warming up, falls on both. A suite whose results repeat exactly, such as `size`, runs once on each. Progress goes to stderr, a line per suite run.
+- **Reading it.** One row per scenario and measure: each side's median, and the change in the measure's unit and in percent. A scenario only one side has is named under the table and not compared. Compare the two sides with each other, not with a baseline: both ran in the same session on the same machine, and a baseline didn't. To see how much the same code differs on your machine, compare two checkouts of one commit. On an Apple M4 Pro, nine rows in ten of `load` and `charts` agreed within 3%, while `charts-elastic:budget-draw`'s render RSS sat about 14% apart: it settles at one of two levels, and each checkout favoured one. `--write` keeps every run, which shows a row like that. `compare` writes no baseline and gates nothing but drawing parity.
+- **Drawing parity.** `compare` also runs `bench parity` on each side, with that side's configs. That draws every example of every charts-pack primitive, light and dark, through the `snapshot` surface with each config's engine and to PNG at 1×, and hashes each example's markup, with the engine's stylesheet, and its PNG. `compare` names each example whose markup or PNG differs, that only one side has, or that either failed to validate or draw, and exits with status 1 after the tables. A faster build that draws something different fails, however good its numbers. An example fails when the engine returns nothing for a chart it says it supports; a kind the engine doesn't support is drawn by the pack in both. The parity line counts the examples an engine drew on both sides, and none at all is a failure, since then nothing compared an engine's drawing. With no engine among either side's configs, nothing is drawn and parity passes.
 
 ## Benchmarking a pack
 

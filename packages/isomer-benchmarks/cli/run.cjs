@@ -12,7 +12,8 @@
 //   node cli/run.cjs <suite> [--config <file>]... [--runs 5] [--scenarios a,b] [--write <file>] [--json]
 //   node cli/run.cjs <suite> --check [--config <file>]... [--runs 3]
 //   node cli/run.cjs compare <suite>[,<suite>] --against <checkout> [--runs 5] [--scenarios a,b] [--write <file>] [--json]
-//   node cli/run.cjs parity
+//   node cli/run.cjs compare <suite>[,<suite>] --config <file>... --against-config <file>... [--runs 5] [--scenarios a,b] [--write <file>] [--json]
+//   node cli/run.cjs parity [--config <file>]...
 //   node cli/run.cjs report [--check]
 //   node cli/run.cjs smoke
 //
@@ -403,18 +404,27 @@ const holdToBounds = ({ summary }, bounds) => {
   }
 };
 
-/** The hashes of what each engine config draws for every charts-pack example; `compare` runs this in both checkouts. */
+/** The hashes of what each engine config draws for every charts-pack example; `compare` runs this on both sides. */
 const parity = (args) => {
-  if (args.length > 0) {
-    throw new Error(
-      `parity draws this repository's engine configs; it takes no ${args[0]}`
-    );
+  const passed = options(args, '--config');
+  const other = args.find(
+    (arg, at) => arg !== '--config' && args[at - 1] !== '--config'
+  );
+  if (other !== undefined) {
+    throw new Error(`parity takes --config alone, not ${other}`);
   }
   const drawn = {};
+  const engines = new Set();
   for (const { name, dir, charts } of loadConfigs(
-    DEFAULT_CONFIGS.map((path) => join(REPO, path))
+    passed.length > 0 ? passed : DEFAULT_CONFIGS.map((path) => join(REPO, path))
   )) {
     if (charts?.engine !== undefined) {
+      if (engines.has(name)) {
+        throw new Error(
+          `parity: two engine configs are named ${name}; give each its own name`
+        );
+      }
+      engines.add(name);
       const record = spawnChild('parity', {
         name: `${name}:parity`,
         spec: { base: dir, engine: resolve(dir, charts.engine) },
@@ -529,6 +539,7 @@ const main = async () => {
       fromStart,
       helpers,
       option,
+      options,
       runsOption,
       suiteOf,
     });
