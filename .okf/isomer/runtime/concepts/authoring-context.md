@@ -11,7 +11,7 @@ sources:
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-runtime/src/assemble/authoring.ts
     title: Runtime authoring
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-runtime/docs/authoring-context.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/runtime/authoring-context.md
     title: Authoring context
   - id: authoring-schema
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/src/validate/authoring_schema.ts

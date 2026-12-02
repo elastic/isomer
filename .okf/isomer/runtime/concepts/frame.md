@@ -2,13 +2,13 @@
 type: Concept
 title: Frame
 description: The document a snapshot is drawn inside. Exclusive, one per render, supplied by the host; decides whether snapshot exists.
-resource: https://github.com/elastic/isomer/blob/main/packages/isomer-runtime/docs/frame.md
+resource: https://github.com/elastic/isomer/blob/main/docs/runtime/frame.md
 tags: [isomer, runtime, frame]
 status: stable
 stale_after: 2027-03-18
 sources:
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-runtime/docs/frame.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/runtime/frame.md
     title: Frame
   - id: runtime
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-runtime/src/assemble/runtime.ts

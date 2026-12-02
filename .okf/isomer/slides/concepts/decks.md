@@ -14,7 +14,7 @@ sources:
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-primitives-slides/studio/decks_app.tsx
     title: Decks app
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-primitives-slides/docs/decks.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/primitives/slides/decks.md
     title: Decks
 ---
 

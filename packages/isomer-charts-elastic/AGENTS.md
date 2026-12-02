@@ -4,8 +4,8 @@ Read the [root instructions](../../AGENTS.md) and the [charts pack instructions]
 
 ## Read before changing
 
-- What the engine takes from the Scene, its events and its gaps: [Elastic Charts engine](docs/index.md).
-- The Scene and selections: [Scene](../isomer-primitives-charts/docs/scene.md).
+- What the engine takes from the Scene, its events and its gaps: [Elastic Charts engine](../../docs/charts-elastic/index.md).
+- The Scene and selections: [Scene](../../docs/primitives/charts/scene.md).
 
 ## When changing this area
 

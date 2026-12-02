@@ -11,7 +11,7 @@ sources:
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-image-takumi/src/backend.ts
     title: Takumi backend
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-image-takumi/docs/index.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/image-takumi/index.md
     title: Package docs
 ---
 

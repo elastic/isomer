@@ -16,7 +16,7 @@ sources:
 
 # Definition
 
-The SDK pinned at the same version, required peers, Node 22.13.0, and no Node built-ins on the root entry. See the [package facts](https://github.com/elastic/isomer/blob/main/packages/isomer-runtime/docs/index.md#package-facts).
+The SDK pinned at the same version, required peers, Node 22.13.0, and no Node built-ins on the root entry. See the [package facts](https://github.com/elastic/isomer/blob/main/docs/runtime/index.md#package-facts).
 
 - Source available under the Elastic License 2.0 (SPDX: `Elastic-2.0`). Publishes as `@elastic/isomer-runtime` with public access, at the workspace's one version.
 - Depends on `@elastic/isomer-sdk`: `workspace:*` in the repository, which `pnpm publish` rewrites to the release version, so a published runtime pins the SDK at its own version and the two install together.[^package][^release]

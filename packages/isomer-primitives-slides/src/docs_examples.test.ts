@@ -22,7 +22,7 @@ const runtime = createIsomerRuntime({
   frames: { slide: slideDeckFrame },
 });
 
-const docs = join(__dirname, '..', 'docs');
+const docs = join(__dirname, '..', '..', '..', 'docs', 'primitives', 'slides');
 
 // A block is either sibling elements or a program whose JSX is one `<Composition>`.
 const examples = readdirSync(docs)

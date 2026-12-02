@@ -23,7 +23,6 @@ import { revision } from './revision';
 
 const FILES = [
   'packages/isomer-benchmarks/baselines/load.json',
-  'packages/isomer-benchmarks/docs/results.md',
   'docs/benchmarks/results.md',
   'docs/benchmarks/config.cjs',
   'packages/isomer-benchmarks/cli/run.cjs',
@@ -59,11 +58,11 @@ describe('revision', () => {
   beforeEach(() => git('checkout', '-q', '--', '.'));
 
   it('is clean when only the benchmark outputs changed', () => {
-    FILES.slice(0, 3).forEach((file) => write(file, 'b'));
+    FILES.slice(0, 2).forEach((file) => write(file, 'b'));
     expect(revision(repo).uncommitted).toBe(false);
   });
 
-  it.each(FILES.slice(3))('counts a change to %s', (file) => {
+  it.each(FILES.slice(2))('counts a change to %s', (file) => {
     write(file, 'b');
     expect(revision(repo).uncommitted).toBe(true);
   });

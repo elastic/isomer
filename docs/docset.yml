@@ -4,13 +4,12 @@
 # 2.0.
 
 project: 'Isomer'
-# Package pages live in packages/*/docs. `pnpm docs:assemble` copies them here for the builder.
 toc:
   - file: index.md
   - toc: runtime
   - toc: sdk
-  - toc: slides
-  - toc: charts
+  - toc: primitives/slides
+  - toc: primitives/charts
   - toc: charts-elastic
   - toc: image-takumi
   - toc: studio
