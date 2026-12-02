@@ -95,12 +95,12 @@ const packageName = (specifier) =>
  * Every installed copy of `name` reachable from each root's dependencies,
  * transitively, so a copy only another package resolves is found too.
  */
-const installedCopies = (roots, name, aliases = {}) => {
+const installedCopies = (roots, name) => {
   const found = new Set();
   const seen = new Map();
   const queue = [];
-  const visit = (dir, external) => {
-    const policy = [...external].sort().join('\0');
+  const visit = (dir, external, traverse = true) => {
+    const policy = `${traverse}:${[...external].sort().join('\0')}`;
     if (dir === null || seen.get(dir)?.has(policy)) {
       return;
     }
@@ -119,44 +119,13 @@ const installedCopies = (roots, name, aliases = {}) => {
     if (own.name === name) {
       found.add(dir);
     }
-    queue.push({ dir, own, external });
-  };
-  const aliasCopies = (dir, external) => {
-    for (const [from, to] of Object.entries(aliases)) {
-      if (external.has(packageName(from)) || isBuiltin(to)) {
-        continue;
-      }
-      let file;
-      try {
-        require.resolve(from, { paths: [dir] });
-        file = require.resolve(to, { paths: [dir] });
-      } catch {
-        continue;
-      }
-      if (!isAbsolute(file)) {
-        continue;
-      }
-      if (!to.startsWith('.') && !isAbsolute(to)) {
-        packageDir(dir, packageName(to));
-      }
-      for (let owner = dirname(file); ; owner = dirname(owner)) {
-        if (
-          existsSync(join(owner, 'package.json')) &&
-          typeof manifest(owner).name === 'string'
-        ) {
-          visit(owner, external);
-          break;
-        }
-        if (dirname(owner) === owner) {
-          break;
-        }
-      }
+    if (traverse) {
+      queue.push({ dir, own, external });
     }
   };
-  for (const { dir, names, aliasBase, external: excluded = [] } of roots) {
+  for (const { dir, names, traverse, external: excluded = [] } of roots) {
     const external = new Set(excluded);
-    visit(dir, external);
-    aliasCopies(aliasBase ?? dir, external);
+    visit(dir, external, traverse);
     for (const each of names) {
       if (!external.has(each)) {
         visit(packageDir(dir, each), external);
@@ -173,7 +142,6 @@ const installedCopies = (roots, name, aliases = {}) => {
         peerDependencies = {},
       },
     } = queue.shift();
-    aliasCopies(dir, external);
     for (const each of Object.keys({
       ...dependencies,
       ...optionalDependencies,
@@ -185,6 +153,84 @@ const installedCopies = (roots, name, aliases = {}) => {
     }
   }
   return [...found];
+};
+
+/** CommonJS alias destinations requested by the selected swapped-side module graph. */
+const aliasRoots = async (roots, target, candidate, aliases) => {
+  const { build } = require('esbuild');
+  const found = new Set();
+  const ownerOf = (file) => {
+    for (let dir = dirname(file); ; dir = dirname(dir)) {
+      if (existsSync(join(dir, 'package.json'))) {
+        return dir;
+      }
+      if (dirname(dir) === dir) {
+        return null;
+      }
+    }
+  };
+  const installedBase = new Map();
+  const entries = roots.flatMap(({ file, request, base }) => {
+    if (file === undefined) {
+      return [];
+    }
+    if (Object.hasOwn(aliases, request)) {
+      const destination = require.resolve(aliases[request], { paths: [base] });
+      const owner = ownerOf(destination);
+      if (owner !== null) {
+        found.add(owner);
+      }
+      return [destination];
+    }
+    return [file];
+  });
+  await build({
+    entryPoints: [...new Set(entries)],
+    bundle: true,
+    write: false,
+    outdir: '/unused-isomer-alias-discovery',
+    platform: 'node',
+    logLevel: 'silent',
+    plugins: [
+      {
+        name: 'requested-aliases',
+        setup: (builder) => {
+          builder.onResolve({ filter: /.*/ }, (args) => {
+            const base = installedBase.get(args.importer) ?? args.resolveDir;
+            const commonjs =
+              args.kind === 'require-call' || args.kind === 'require-resolve';
+            const aliased = commonjs && Object.hasOwn(aliases, args.path);
+            const request = aliased ? aliases[args.path] : args.path;
+            if (isBuiltin(request)) {
+              return { path: request, external: true };
+            }
+            let file;
+            try {
+              file = require.resolve(request, { paths: [base] });
+            } catch {
+              return { path: args.path, external: true };
+            }
+            const owner = ownerOf(file);
+            if (aliased && owner !== null) {
+              found.add(owner);
+            }
+            if (owner !== null && manifest(owner).name === target) {
+              const replacement = join(candidate, relative(owner, file));
+              if (existsSync(replacement)) {
+                installedBase.set(replacement, dirname(file));
+                file = replacement;
+              }
+            }
+            if (!/\.[cm]?js$/.test(file)) {
+              return { path: file, external: true };
+            }
+            return { path: file };
+          });
+        },
+      },
+    ],
+  });
+  return [...found].map((dir) => ({ dir, names: [] }));
 };
 
 const bundledEntries = (base, entry, { platform, kind, external }) =>
@@ -223,7 +269,10 @@ const workloadRoots = async (plans, engines, PACKAGE, REPO, target) => {
       roots.push({
         dir,
         names: relativeEntry && bundle === undefined ? [target] : [],
-        aliasBase: base,
+        file,
+        request: specifier,
+        base,
+        traverse: bundle?.kind !== 'import-statement',
         external: bundle?.external,
       });
       for (let owner = dir; ; owner = dirname(owner)) {
@@ -238,12 +287,16 @@ const workloadRoots = async (plans, engines, PACKAGE, REPO, target) => {
           } = manifest(owner);
           roots.push({
             dir: owner,
+            traverse: bundle?.kind !== 'import-statement',
             external: bundle?.external,
-            names: Object.keys({
-              ...dependencies,
-              ...optionalDependencies,
-              ...peerDependencies,
-            }),
+            names:
+              bundle?.kind === 'import-statement'
+                ? []
+                : Object.keys({
+                    ...dependencies,
+                    ...optionalDependencies,
+                    ...peerDependencies,
+                  }),
           });
           break;
         }
@@ -651,11 +704,11 @@ const compare = async (args, deps) => {
       }
       engineNames.add(engineName);
     }
-    const installed = installedCopies(
-      await workloadRoots(plans, engines, PACKAGE, REPO, name),
-      name,
-      aliases
-    );
+    const roots = await workloadRoots(plans, engines, PACKAGE, REPO, name);
+    if (aliased) {
+      roots.push(...(await aliasRoots(roots, name, other.dir, aliases)));
+    }
+    const installed = installedCopies(roots, name);
     if (installed.length === 0) {
       throw new Error(`--swap ${name}: not installed for any config`);
     }
@@ -762,7 +815,7 @@ const compare = async (args, deps) => {
       if (suite.prepare === undefined) {
         return picked;
       }
-      const file = join(corpusDir, 'prepare.json');
+      const file = join(corpusDir, 'scenario-plan.json');
       writeFileSync(file, JSON.stringify(picked));
       try {
         return await spawnOn(side, `preparing ${suiteName}`, [

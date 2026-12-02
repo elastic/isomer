@@ -34,16 +34,11 @@ export const createDrawingTracker = ({ createElement, Fragment }: ReactApi) => {
   const prefix = randomUUID();
   const attribute = '<template data-isomer-bench-probe="';
   const needle = `${attribute}${prefix}-`;
-  const tokens = new Map<
-    string,
-    { id: number; nodeId: string; kind: 'start' | 'end' }
-  >();
   let sequence = 0;
   const wrap = (nodeId: string, drawing: unknown): ReactNode => {
     const id = sequence++;
     const marker = (kind: 'start' | 'end') => {
-      const token = `${prefix}-${id}-${kind}`;
-      tokens.set(token, { id, nodeId, kind });
+      const token = `${prefix}-${id}-${kind}-${Buffer.from(nodeId).toString('base64url')}`;
       return createElement('template', { 'data-isomer-bench-probe': token });
     };
     return createElement(
@@ -76,18 +71,21 @@ export const createDrawingTracker = ({ createElement, Fragment }: ReactApi) => {
       if (quote === -1 || close === -1) {
         break;
       }
-      const token = tokens.get(html.slice(start + attribute.length, quote));
-      if (token === undefined) {
+      const parts = html.slice(start + needle.length, quote).split('-');
+      const id = Number(parts.shift());
+      const kind = parts.shift();
+      if (!Number.isInteger(id) || (kind !== 'start' && kind !== 'end')) {
         append(html.slice(offset, close + 11));
         offset = close + 11;
         continue;
       }
+      const nodeId = Buffer.from(parts.join('-'), 'base64url').toString('utf8');
       append(html.slice(offset, start));
-      if (token.kind === 'start') {
-        attempted.add(token.nodeId);
-        active.push({ id: token.id, nodeId: token.nodeId, parts: [] });
+      if (kind === 'start') {
+        attempted.add(nodeId);
+        active.push({ id, nodeId, parts: [] });
       } else {
-        const index = active.map(({ id }) => id).lastIndexOf(token.id);
+        const index = active.map((frame) => frame.id).lastIndexOf(id);
         const frame = index === -1 ? undefined : active.splice(index, 1)[0];
         if (frame !== undefined && hasMarkup(frame.parts.join(''))) {
           drawn.add(frame.nodeId);

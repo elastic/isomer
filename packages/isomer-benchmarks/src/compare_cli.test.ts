@@ -390,6 +390,114 @@ describe('bench compare with two builds', () => {
     expect(JSON.parse(result.output[3] ?? 'null')).toEqual(plan);
   }, 60_000);
 
+  it('ignores unused aliases even when their destinations have different target versions', () => {
+    const { dir, config, pkg } = installed();
+    for (const name of ['unused', 'other-adapter']) {
+      write(
+        join(dir, 'node_modules', name, 'package.json'),
+        JSON.stringify({
+          name,
+          main: 'index.js',
+          dependencies: { 'fixture-pkg': '*' },
+        })
+      );
+      write(
+        join(dir, 'node_modules', name, 'index.js'),
+        "require('fixture-pkg');"
+      );
+    }
+    const nested = join(
+      dir,
+      'node_modules/other-adapter/node_modules/fixture-pkg'
+    );
+    fixture(nested, '0.5.0');
+    dependency(nested, 'unused-dep');
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--alias',
+      'unused=other-adapter',
+      '--swap',
+      `fixture-pkg=${build('b-unused-alias')}`
+    );
+    expect(status, stderr).toBe(0);
+    expect(versionOf(pkg)).toBe('1.0.0');
+    expect(versionOf(nested)).toBe('0.5.0');
+  }, 60_000);
+
+  it('discovers alias-only requests introduced by the candidate', () => {
+    const { dir, config, pkg } = installed();
+    const adapter = join(dir, 'node_modules/other-adapter');
+    write(
+      join(adapter, 'package.json'),
+      '{"name":"other-adapter","main":"index.js","dependencies":{"fixture-pkg":"*"}}'
+    );
+    write(join(adapter, 'index.js'), "require('fixture-pkg');");
+    const nested = join(adapter, 'node_modules/fixture-pkg');
+    fixture(nested, '0.5.0');
+    dependency(nested, 'nested-dep');
+    const candidate = build('b-alias-only', { body: "require('alias-only');" });
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--alias',
+      'alias-only=other-adapter',
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status).toBe(1);
+    expect(stderr).toContain('the suites load different versions');
+    expect(stderr).toContain('0.5.0 at');
+    expect(versionOf(pkg)).toBe('1.0.0');
+  }, 60_000);
+
+  it('ignores an unused target declared by a bundled sibling', () => {
+    const { dir, config, pkg } = installed(['./index.js'], {
+      nodeOnly: ['./index.js'],
+    });
+    const sibling = join(dir, 'node_modules/sibling');
+    write(
+      join(sibling, 'package.json'),
+      '{"name":"sibling","main":"index.js","dependencies":{"fixture-pkg":"*"}}'
+    );
+    write(join(sibling, 'index.js'), 'export const helper = 1;');
+    const nested = join(sibling, 'node_modules/fixture-pkg');
+    fixture(nested, '0.5.0');
+    dependency(nested, 'unused-dep');
+    write(
+      join(dir, 'index.js'),
+      "import value from 'fixture-pkg'; import { helper } from 'sibling'; export { value, helper };"
+    );
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'size',
+      '--scenarios',
+      './index.js',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${build('b-size-unused-sibling')}`
+    );
+    expect(status, stderr).toBe(0);
+    expect(versionOf(pkg)).toBe('1.0.0');
+    expect(versionOf(nested)).toBe('0.5.0');
+  }, 60_000);
+
   it('escalates cancellation when the swapped build ignores SIGTERM', async () => {
     const { pkg, config } = installed();
     const other = build('b-ignores-term', {
@@ -1600,6 +1708,71 @@ const example = ${JSON.stringify(placement)} === 'root' ? node : {
     60_000
   );
 
+  it('hashes the ordinary snapshot when engine components use React IDs', () => {
+    const { dir, config, pkg } = installed(['fixture-pkg'], {
+      name: 'ids',
+      charts: { engine: './engine.cjs' },
+    });
+    const candidate = build('b-react-ids');
+    for (const [path, version] of [
+      [pkg, '1.0.0'],
+      [candidate, '2.0.0'],
+    ] as const) {
+      fixture(path, version, {
+        body: `const React = require('react');
+const Chart = () => React.createElement('b', { id: React.useId() }, 'chart');
+exports.createRenderers = () => [{ id: 'ids', environments: ['node'], sized: true, supports: () => true, render: () => React.createElement(Chart) }];`,
+      });
+    }
+    write(join(dir, 'engine.cjs'), "module.exports = require('fixture-pkg');");
+    examplePack(
+      dir,
+      "definition.type === 'xyChart' ? definition.examples.slice(0, 1) : []"
+    );
+    const expected = spawnSync(
+      process.execPath,
+      [
+        '-e',
+        `
+const {createRequire} = require('node:module');
+const req = createRequire(${JSON.stringify(join(dir, 'noop.cjs'))});
+const {createIsomerRuntime} = req('@elastic/isomer-runtime');
+const {createChartsPack,chartsFrame,xyChartExamples} = req('@elastic/isomer-primitives-charts');
+const runtime = createIsomerRuntime({packs:[createChartsPack({sceneRenderers:req('./engine.cjs').createRenderers()})],frames:{charts:chartsFrame}});
+const validation = runtime.validate({type:'view',body:[xyChartExamples[0].node]});
+const input=runtime.surfaces.snapshot.render({...validation.composition,body:[{...validation.composition.body[0],id:'chart'}]},{theme:'light'});
+process.stdout.write(require('node:crypto').createHash('sha256').update(input.html+'\\n'+input.css).digest('hex'));
+`,
+      ],
+      {
+        encoding: 'utf8',
+        env: { ...process.env, FIXTURE_LOG: log, NODE_ENV: 'production' },
+      }
+    );
+    expect(expected.status, expected.stderr).toBe(0);
+    const { status, stderr, stdout } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${candidate}`,
+      '--json'
+    );
+    expect(status, stderr).toBe(0);
+    const result = JSON.parse(stdout) as {
+      parity: { drawn: { a: Record<string, { markup: string }> } };
+    };
+    expect(result.parity.drawn.a['ids:xyChart#0 light']?.markup).toBe(
+      expected.stdout
+    );
+  }, 60_000);
+
   it('accepts an absolute engine path for parity', () => {
     const { dir, config, pkg } = installed();
     engine(pkg, '1.0.0', 'red');
@@ -1607,7 +1780,11 @@ const example = ${JSON.stringify(placement)} === 'root' ? node : {
     write(adapter, "module.exports = require('fixture-pkg');");
     write(
       config,
-      `module.exports = ${JSON.stringify({ name: 'absolute', entries: ['fixture-pkg'], charts: { engine: adapter } })};`
+      `module.exports = ${JSON.stringify({
+        name: 'prepare',
+        entries: ['fixture-pkg'],
+        charts: { engine: adapter },
+      })};`
     );
     examplePack(
       dir,

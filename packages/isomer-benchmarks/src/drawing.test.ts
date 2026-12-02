@@ -67,6 +67,20 @@ describe('createDrawingTracker', () => {
     const { drawn } = tracker.inspect(html);
     expect(drawn.has('chart')).toBe(Number(React.version.split('.')[0]) >= 19);
   });
+  it('recognizes cached markers after many independent snapshots', () => {
+    const tracker = createDrawingTracker(React);
+    const cached = renderToStaticMarkup(
+      tracker.wrap('cached-🌟', React.createElement('svg'))
+    );
+    for (let index = 0; index < 1000; index++) {
+      const html = renderToStaticMarkup(
+        tracker.wrap(`chart-${index}`, React.createElement('svg'))
+      );
+      expect(tracker.inspect(html).drawn.has(`chart-${index}`)).toBe(true);
+    }
+    expect([...tracker.inspect(cached).drawn]).toEqual(['cached-🌟']);
+  });
+
   it('preserves context and renders a component once', () => {
     const context = React.createContext('missing');
     let renders = 0;

@@ -5,7 +5,6 @@
  * 2.0.
  */
 
-import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { isAbsolute, join } from 'node:path';
 
@@ -79,7 +78,6 @@ const sourceBuild = async ({
   outfile?: string;
 }): Promise<string[]> => {
   const files = new Set<string>();
-  const tsconfig = join(resolveDir, 'tsconfig.json');
   await build({
     stdin: {
       contents: `module.exports = require(${JSON.stringify(entry)});`,
@@ -90,7 +88,6 @@ const sourceBuild = async ({
     platform: 'node',
     format: 'cjs',
     jsx: 'automatic',
-    ...(existsSync(tsconfig) ? { tsconfig } : {}),
     ...(outfile === undefined ? {} : { outfile }),
     write: outfile !== undefined,
     logLevel: 'silent',

@@ -76,8 +76,9 @@ const run = async ({ base, engine, corpusFile, collect = false }) => {
     })),
   });
   // A chart the engine fails on would draw the same failure note on both sides.
+  const renderers = createRenderers();
   const pack = createChartsPack({
-    sceneRenderers: createRenderers().map(counted),
+    sceneRenderers: renderers,
     onFailure: (error) => {
       throw error;
     },
@@ -88,6 +89,17 @@ const run = async ({ base, engine, corpusFile, collect = false }) => {
     formats: takumi.formats,
   });
 
+  const coverage = createIsomerRuntime({
+    packs: [
+      createChartsPack({
+        sceneRenderers: renderers.map(counted),
+        onFailure: (error) => {
+          throw error;
+        },
+      }),
+    ],
+    frames: { charts: chartsFrame },
+  });
   const drawn = {};
   const identify = (node, id) =>
     node.type === 'grid'
@@ -146,8 +158,13 @@ const run = async ({ base, engine, corpusFile, collect = false }) => {
             theme,
           }
         );
-        const tracked = tracker.inspect(snapshot.html);
-        const input = { ...snapshot, html: tracked.html };
+        const tracked = tracker.inspect(
+          coverage.surfaces.snapshot.render(
+            { ...validation.composition, body: [node] },
+            { theme }
+          ).html
+        );
+        const input = snapshot;
         const expected = new Set(chartIds(node));
         const drawnIds = new Set(
           [...tracked.drawn].filter((id) => expected.has(id))

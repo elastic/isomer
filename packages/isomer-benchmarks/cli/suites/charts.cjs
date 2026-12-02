@@ -14,8 +14,6 @@ const { readFileSync } = require('node:fs');
 const { createRequire } = require('node:module');
 const { join, resolve } = require('node:path');
 
-const { createDrawingTracker } = require('../../lib/cjs/drawing.js');
-
 const PACKAGE = resolve(__dirname, '../..');
 const HOUR = 3_600_000;
 const PANELS = 40;
@@ -166,9 +164,7 @@ const run = async ({
   // Its own file: the package's main entry would load more than the suite measures.
   const { limit } = require(join(PACKAGE, 'lib/cjs/limit.js'));
   // The charts the engine drew in the current snapshot, so a row it doesn't draw every chart in fails instead of passing its bound.
-  const tracker = createDrawingTracker(
-    createRequire(requireFrom.resolve('@elastic/isomer-sdk'))('react')
-  );
+  let drawnIds = new Set();
   const counted = (renderer) => ({
     get id() {
       return renderer.id;
@@ -183,8 +179,13 @@ const run = async ({
       return renderer.fluid;
     },
     supports: (kind) => renderer.supports(kind),
-    render: (scene, env) =>
-      tracker.wrap(env.nodeId, renderer.render(scene, env)),
+    render: (scene, env) => {
+      const drawing = renderer.render(scene, env);
+      if (drawing !== null && drawing !== undefined && drawing !== false) {
+        drawnIds.add(env.nodeId);
+      }
+      return drawing;
+    },
   });
 
   const takumi =
@@ -328,14 +329,10 @@ const run = async ({
       }
       scenes.push(ms(sceneStart));
     } else {
-      const snapshot = runtime.surfaces.snapshot.render(
-        validation.composition,
-        {
-          theme,
-        }
-      );
-      const { html, drawn: drawnIds } = tracker.inspect(snapshot.html);
-      const input = { ...snapshot, html };
+      drawnIds = new Set();
+      const input = runtime.surfaces.snapshot.render(validation.composition, {
+        theme,
+      });
       scenes.push(ms(sceneStart));
       const missed = chartIds(validation.composition).filter(
         (id) => !drawnIds.has(id)
