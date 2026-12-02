@@ -74,7 +74,7 @@ const fixture = (
   );
   write(
     join(dir, main),
-    `require('node:fs').appendFileSync(process.env.FIXTURE_LOG, ${JSON.stringify(label)} + ' ' + require('fixture-dep') + '\\n');\n${body}`
+    `const fixtureDependency = require('fixture-dep'); if (process.env.ISOMER_BENCH_AUDIT !== '1') require('node:fs').appendFileSync(process.env.FIXTURE_LOG, ${JSON.stringify(label)} + ' ' + fixtureDependency + '\\n');\n${body}`
   );
 };
 
@@ -576,6 +576,9 @@ describe('bench compare with two builds', () => {
         expect(stderr).toContain(nested);
       }
       expect(versionOf(nested)).toBe(version);
+      if (version === '1.0.0') {
+        expect(loaded()).toContain('2.0.0 nested-dep');
+      }
     },
     60_000
   );
@@ -763,6 +766,369 @@ describe('bench compare with two builds', () => {
     expect(status, stderr).toBe(0);
   }, 60_000);
 
+  it.each(['load', 'size'])(
+    'uses the nearest private-import scope for %s',
+    (suite) => {
+      const { config } = installed(['fixture-pkg'], {
+        nodeOnly: ['fixture-pkg'],
+      });
+      const candidate = build(`b-nested-scope-${suite}`, {
+        main: 'dist/index.cjs',
+        body: "require('#value');",
+      });
+      write(
+        join(candidate, 'dist/package.json'),
+        '{"type":"commonjs","imports":{"#value":"./value.cjs"}}'
+      );
+      write(join(candidate, 'dist/value.cjs'), 'module.exports = 1;');
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        suite,
+        '--runs',
+        '1',
+        '--scenarios',
+        'fixture-pkg',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${candidate}`
+      );
+      expect(status, stderr).toBe(0);
+    },
+    60_000
+  );
+
+  it('uses esbuild’s module condition for private imports', () => {
+    const { dir, config } = installed(['fixture-pkg'], {
+      nodeOnly: ['fixture-pkg'],
+    });
+    const helper = join(dir, 'node_modules/helper');
+    write(join(helper, 'package.json'), '{"name":"helper","main":"index.js"}');
+    write(join(helper, 'index.js'), "require('fixture-pkg');");
+    const nested = join(helper, 'node_modules/fixture-pkg');
+    fixture(nested, '0.5.0');
+    dependency(nested, 'nested-dep');
+    const candidate = build('b-module-condition', {
+      body: "require('#route');",
+    });
+    write(
+      join(candidate, 'package.json'),
+      JSON.stringify({
+        name: 'fixture-pkg',
+        version: '2.0.0',
+        main: 'index.js',
+        imports: {
+          '#route': { module: './module.cjs', default: './default.cjs' },
+        },
+      })
+    );
+    write(join(candidate, 'module.cjs'), "require('helper');");
+    write(join(candidate, 'default.cjs'), 'module.exports = 1;');
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'size',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status).toBe(1);
+    expect(stderr).toContain('different versions');
+    expect(stderr).toContain(nested);
+  }, 60_000);
+
+  it('lets Node handle a caught optional private import', () => {
+    const { config } = installed();
+    const candidate = build('b-optional-private', {
+      body: "try { require('#optional'); } catch {}",
+    });
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status, stderr).toBe(0);
+  }, 60_000);
+
+  it('loads a native dependency through a candidate private import', () => {
+    const req = createRequire(
+      createRequire(import.meta.url).resolve('@elastic/isomer-image-takumi')
+    );
+    req(req.resolve('@takumi-rs/core'));
+    const native = Object.keys(req.cache).find(
+      (file) => file.endsWith('.node') && file.includes('takumi')
+    );
+    if (native === undefined) {
+      throw new Error('Takumi native binding not loaded');
+    }
+    const { dir, config } = installed();
+    const addon = join(dir, 'node_modules/native-addon');
+    write(
+      join(addon, 'package.json'),
+      '{"name":"native-addon","main":"index.node"}'
+    );
+    symlinkSync(native, join(addon, 'index.node'), 'file');
+    const candidate = build('b-private-native', {
+      body: "require('#native');",
+    });
+    write(
+      join(candidate, 'package.json'),
+      JSON.stringify({
+        name: 'fixture-pkg',
+        version: '2.0.0',
+        main: 'index.js',
+        imports: { '#native': 'native-addon' },
+      })
+    );
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status, stderr).toBe(0);
+  }, 60_000);
+
+  it.each(['relative', 'package-alias'])(
+    'preserves candidate peers through a %s symlink entry',
+    (kind) => {
+      const entry = kind === 'relative' ? './linked/index.js' : 'fixture-alias';
+      const { dir, config, pkg } = installed([entry], { nodeOnly: [entry] });
+      const link =
+        kind === 'relative'
+          ? join(dir, 'linked')
+          : join(dir, 'node_modules/fixture-alias');
+      symlinkSync(pkg, link, 'dir');
+      const candidate = build(`b-peer-symlink-${kind}`);
+      write(
+        join(candidate, 'package.json'),
+        JSON.stringify({
+          name: 'fixture-pkg',
+          version: '2.0.0',
+          main: 'index.js',
+          peerDependencies: { 'missing-peer': '*' },
+        })
+      );
+      write(
+        join(candidate, 'index.js'),
+        "require('missing-peer/sub'); exports.value = 1;"
+      );
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'size',
+        '--scenarios',
+        entry,
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${candidate}`
+      );
+      expect(status, stderr).toBe(0);
+      expect(versionOf(pkg)).toBe('1.0.0');
+    },
+    60_000
+  );
+
+  it('bootstraps a dynamic-only aliased target after an old-API failure', () => {
+    const { dir, config } = installed(['adapter']);
+    write(
+      join(dir, 'node_modules/adapter/package.json'),
+      '{"name":"adapter","main":"index.js"}'
+    );
+    write(join(dir, 'node_modules/adapter/index.js'), 'module.exports = 1;');
+    const other = join(dir, 'node_modules/other-adapter');
+    write(
+      join(other, 'package.json'),
+      '{"name":"other-adapter","main":"index.js"}'
+    );
+    write(
+      join(other, 'index.js'),
+      "require('node:module').createRequire(__filename)('fixture-pkg').newApi();"
+    );
+    const nested = join(other, 'node_modules/fixture-pkg');
+    fixture(nested, '1.0.0');
+    dependency(nested, 'nested-dep');
+    const candidate = build('b-dynamic-only', {
+      body: 'exports.newApi = () => 2;',
+    });
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'adapter',
+      '--config',
+      config,
+      '--alias',
+      'adapter=other-adapter',
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status, stderr).toBe(0);
+    expect(loaded()).toContain('2.0.0 nested-dep');
+    expect(versionOf(nested)).toBe('1.0.0');
+  }, 60_000);
+
+  it.each(['0.5.0', '1.0.0'])(
+    'audits computed native ESM imports at version %s',
+    (version) => {
+      const { dir, config, pkg } = installed(['adapter']);
+      const esm = (path: string, value: string) => {
+        write(
+          join(path, 'package.json'),
+          JSON.stringify({
+            name: 'fixture-pkg',
+            version: value,
+            type: 'module',
+            exports: './index.mjs',
+          })
+        );
+        write(join(path, 'index.mjs'), "export const label = 'installed';");
+      };
+      esm(pkg, '1.0.0');
+      write(
+        join(dir, 'node_modules/adapter/package.json'),
+        '{"name":"adapter","main":"index.js"}'
+      );
+      write(
+        join(dir, 'node_modules/adapter/index.js'),
+        "module.exports = import('fixture-pkg');"
+      );
+      const other = join(dir, 'node_modules/other-adapter');
+      write(
+        join(other, 'package.json'),
+        '{"name":"other-adapter","main":"index.js"}'
+      );
+      write(
+        join(other, 'index.js'),
+        "const name = ['fixture', 'pkg'].join('-'); module.exports = import(name);"
+      );
+      const nested = join(other, 'node_modules/fixture-pkg');
+      esm(nested, version);
+      const candidate = build(`b-computed-esm-${version}`);
+      write(
+        join(candidate, 'package.json'),
+        JSON.stringify({
+          name: 'fixture-pkg',
+          version: '2.0.0',
+          type: 'module',
+          exports: './index.mjs',
+        })
+      );
+      write(
+        join(candidate, 'index.mjs'),
+        "import {appendFileSync} from 'node:fs'; if (!process.env.ISOMER_BENCH_AUDIT) appendFileSync(process.env.FIXTURE_LOG, 'esm-candidate'); export const label = 'candidate';"
+      );
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        'adapter',
+        '--config',
+        config,
+        '--alias',
+        'adapter=other-adapter',
+        '--swap',
+        `fixture-pkg=${candidate}`
+      );
+      expect(status, stderr).toBe(version === '1.0.0' ? 0 : 1);
+      if (version === '1.0.0') {
+        expect(readFileSync(log, 'utf8')).toContain('esm-candidate');
+      } else {
+        expect(stderr).toContain('different versions');
+      }
+      expect(versionOf(nested)).toBe(version);
+    },
+    60_000
+  );
+
+  it('audits preparation-only loads even when preparation fails on the old API', () => {
+    const dir = tmp();
+    const scoped = createRequire(join(dir, 'noop.cjs'));
+    const adapter = join(dir, 'node_modules/adapter');
+    write(
+      join(adapter, 'package.json'),
+      '{"name":"adapter","main":"index.js"}'
+    );
+    write(join(adapter, 'index.js'), "exports.label = 'baseline';");
+    const other = join(dir, 'node_modules/other-adapter');
+    write(
+      join(other, 'package.json'),
+      '{"name":"other-adapter","main":"index.js"}'
+    );
+    write(
+      join(other, 'index.js'),
+      "module.exports = require('node:module').createRequire(__filename)('fixture-pkg');"
+    );
+    const nested = join(other, 'node_modules/fixture-pkg');
+    fixture(nested, '1.0.0', { body: "exports.label = 'installed';" });
+    dependency(nested, 'nested-dep');
+    const candidate = build('b-preparation-only', {
+      body: "exports.label = 'candidate'; exports.newApi = () => 2;",
+    });
+    const prepared = join(dir, 'prepared.log');
+    const preload = join(dir, 'prepare-hook.cjs');
+    write(
+      preload,
+      `const Module = require('node:module');
+const original = Module._load;
+Module._load = function(request, ...rest) {
+  if (request.endsWith('isomer-bench.config.cjs')) return {name:'audit',entries:['fs']};
+  if (request === './suites/takumi.cjs' && rest[0]?.filename.endsWith('/prepare.cjs')) return {prepare: async (picked) => {
+    const adapter = Module.createRequire(${JSON.stringify(join(dir, 'noop.cjs'))})('adapter');
+    if (adapter.label !== 'baseline') adapter.newApi();
+    require('node:fs').appendFileSync(${JSON.stringify(prepared)}, adapter.label + '\\n');
+    return picked;
+  }};
+  return original.call(this, request, ...rest);
+};`
+    );
+    expect(scoped.resolve('adapter')).toBe(join(adapter, 'index.js'));
+    const { status, stderr } = bench(
+      { NODE_OPTIONS: `--require=${preload}` },
+      'compare',
+      'takumi',
+      '--runs',
+      '1',
+      '--scenarios',
+      'backend',
+      '--alias',
+      'adapter=other-adapter',
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status, stderr).toBe(0);
+    expect(readFileSync(prepared, 'utf8').trim().split('\n').slice(-2)).toEqual(
+      ['baseline', 'candidate']
+    );
+    expect(versionOf(nested)).toBe('1.0.0');
+  }, 120_000);
+
   it('substitutes candidate files beneath a nameless module scope', () => {
     const { dir, config, pkg } = installed(['./entry.cjs']);
     const main = 'dist/cjs/index.js';
@@ -925,7 +1291,8 @@ describe('bench compare with two builds', () => {
       );
       write(join(adapter, 'index.js'), "require('fixture-pkg');");
       const target = join(adapter, 'node_modules/fixture-pkg');
-      fixture(target, index === 0 ? '0.5.0' : '0.6.0');
+      fixture(target, '1.0.0');
+      dependency(target, `nested-${index}`);
       nested.push(target);
     }
     const candidate = build('b-multiple-contexts', {
@@ -948,9 +1315,10 @@ describe('bench compare with two builds', () => {
       '--swap',
       `fixture-pkg=${candidate}`
     );
-    expect(status).toBe(1);
-    for (const target of nested) {
-      expect(stderr).toContain(target);
+    expect(status, stderr).toBe(0);
+    for (const [index, target] of nested.entries()) {
+      expect(loaded()).toContain(`2.0.0 nested-${index}`);
+      expect(versionOf(target)).toBe('1.0.0');
     }
   }, 60_000);
 
@@ -1217,7 +1585,7 @@ describe('bench compare with two builds', () => {
   it('stops on SIGTERM while a swapped-side child runs, and puts the installed build back', async () => {
     const { pkg, config } = installed();
     const other = build('b-hangs', {
-      body: 'Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30000);',
+      body: "require('node:fs').appendFileSync(process.env.FIXTURE_LOG, 'ready-swapped'); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30000);",
     });
     const child = spawn(
       process.execPath,
@@ -1243,7 +1611,7 @@ describe('bench compare with two builds', () => {
       child.on('exit', (code) => resolve(code))
     );
     try {
-      await ready(child, log, '2.0.0');
+      await ready(child, log, 'ready-swapped');
       const killed = Date.now();
       child.kill('SIGTERM');
       expect(await exited).toBe(143);

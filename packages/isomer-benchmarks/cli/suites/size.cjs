@@ -8,7 +8,7 @@
 // What each public entry costs a host that bundles it: esbuild bundles the
 // entry's ESM build, minified, for Node and for the browser.
 
-const { existsSync, readFileSync } = require('node:fs');
+const { existsSync, readFileSync, writeSync } = require('node:fs');
 const { builtinModules } = require('node:module');
 const { dirname, join, resolve } = require('node:path');
 const { gzipSync } = require('node:zlib');
@@ -101,11 +101,7 @@ const byPackage = (metafile, cwd) => {
   return totals;
 };
 
-const bundle = async (
-  { build },
-  { base, entry, platform, external },
-  plugin
-) => {
+const bundle = async ({ build }, { base, entry, platform, external }) => {
   const result = await build({
     stdin: {
       contents: `export * from ${JSON.stringify(entry)};`,
@@ -121,7 +117,23 @@ const bundle = async (
     write: false,
     metafile: true,
     logLevel: 'silent',
-    ...(plugin === undefined ? {} : { plugins: [plugin] }),
+    ...(process.env.ISOMER_BENCH_AUDIT === '1'
+      ? {
+          plugins: [
+            {
+              name: 'discovery-inputs',
+              setup: (builder) => {
+                builder.onLoad({ filter: /.*/ }, ({ path, namespace }) => {
+                  if (namespace === 'file') {
+                    writeSync(4, `${JSON.stringify(path)}\n`);
+                  }
+                  return undefined;
+                });
+              },
+            },
+          ],
+        }
+      : {}),
     external: [
       ...external,
       ...external.map((name) => `${name}/*`),
@@ -178,8 +190,11 @@ const ownerOf = (base, entry) => {
   }
 };
 
-const externalsFor = (base, entry, owner = ownerOf(base, entry)) => [
-  ...new Set([...HOST_PROVIDED, ...Object.keys(owner?.peerDependencies ?? {})]),
+const externalsFor = (base, entry) => [
+  ...new Set([
+    ...HOST_PROVIDED,
+    ...Object.keys(ownerOf(base, entry)?.peerDependencies ?? {}),
+  ]),
 ];
 
 /** The largest packages in each entry's Node bundle besides the entry's own. */
@@ -202,10 +217,9 @@ const largestInputs = ({ runs }) => {
 };
 
 module.exports = {
-  resolvedInputs: async (spec, plugin) =>
-    (await bundle(require('esbuild'), spec, plugin)).files,
+  resolvedInputs: async (spec) =>
+    (await bundle(require('esbuild'), spec)).files,
   externalsFor,
-  entryOwner: ownerOf,
   title: 'Bundling each entry',
   about:
     "What each public entry adds to a host that bundles it, such as a render service or a browser app: esbuild bundles the entry's ESM build, minified, with the entry's peers and React and zod left external, since the host brings them. A peer such as `@elastic/charts` is not counted. The browser column is empty for an entry that only runs on Node. Sizes repeat exactly with the same resolved dependencies, esbuild and Node, whose zlib makes the gzip columns.",

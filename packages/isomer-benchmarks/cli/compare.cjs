@@ -27,7 +27,7 @@ const {
   writeFileSync,
 } = require('node:fs');
 const { cp } = require('node:fs/promises');
-const { createRequire, isBuiltin } = require('node:module');
+const { isBuiltin } = require('node:module');
 const { constants, tmpdir } = require('node:os');
 const {
   basename,
@@ -153,236 +153,6 @@ const installedCopies = (roots, name) => {
     }
   }
   return [...found];
-};
-
-/** Candidate module graphs, with each installed copy retaining its own dependency context. */
-const candidateRoots = async (roots, plans, target, candidate, aliases) => {
-  candidate = realpathSync(candidate);
-  const { build } = require('esbuild');
-  const found = new Set();
-  const ownerOf = (file) => {
-    for (let dir = dirname(file); ; dir = dirname(dir)) {
-      if (
-        existsSync(join(dir, 'package.json')) &&
-        typeof manifest(dir).name === 'string'
-      ) {
-        return dir;
-      }
-      if (dirname(dir) === dir) {
-        return null;
-      }
-    }
-  };
-  const shim = mkdtempSync(join(tmpdir(), 'isomer-bench-resolve-'));
-  const link = join(shim, 'node_modules', target);
-  mkdirSync(dirname(link), { recursive: true });
-  symlinkSync(candidate, link, 'dir');
-  const code = /\.[cm]?[jt]sx?$/;
-  const entries = roots.filter(
-    ({ file, traverse }) =>
-      traverse !== false && file !== undefined && code.test(file)
-  );
-  const plugin = ({ node = false, external = [] } = {}) => ({
-    name: 'candidate-context',
-    setup: (builder) => {
-      const resolved = async (request, base, kind) => {
-        if (node && (kind === 'require-call' || kind === 'require-resolve')) {
-          try {
-            const path = createRequire(
-              join(base, '__isomer_resolve__.cjs')
-            ).resolve(request);
-            return { path, ...(isBuiltin(path) ? { external: true } : {}) };
-          } catch {
-            return { path: request, external: true };
-          }
-        }
-        const result = await builder.resolve(request, {
-          kind,
-          resolveDir: base,
-          pluginData: 'resolved',
-        });
-        return result.errors.length > 0 && node
-          ? { path: request, external: true }
-          : result;
-      };
-      const virtual = (owner, file) =>
-        node && !code.test(file) && !file.endsWith('.json')
-          ? { path: file, external: true }
-          : { path: JSON.stringify([owner, file]), namespace: 'candidate' };
-      builder.onResolve({ filter: /.*/ }, async (args) => {
-        if (args.pluginData === 'resolved') {
-          return undefined;
-        }
-        if (args.kind === 'entry-point' && node) {
-          return { path: args.path, namespace: 'workload' };
-        }
-        const commonjs =
-          args.kind === 'require-call' || args.kind === 'require-resolve';
-        const aliased = commonjs && Object.hasOwn(aliases, args.path);
-        const request = aliased ? aliases[args.path] : args.path;
-        if (isBuiltin(request) || external.includes(packageName(request))) {
-          return { path: request, external: true };
-        }
-        const context =
-          args.namespace === 'candidate' ? JSON.parse(args.importer) : null;
-        if (
-          context !== null &&
-          (request.startsWith('.') ||
-            isAbsolute(request) ||
-            request.startsWith('#'))
-        ) {
-          const [owner, importer] = context;
-          let scoped = request;
-          let base = dirname(importer);
-          if (request.startsWith('#')) {
-            const { imports } = require('resolve.exports');
-            [scoped] =
-              imports(manifest(candidate), request, {
-                require: commonjs,
-                browser: builder.initialOptions.platform === 'browser',
-                conditions: builder.initialOptions.conditions ?? [],
-              }) ?? [];
-            if (scoped === undefined) {
-              throw new Error(`Unresolved private import ${request}`);
-            }
-            if (isBuiltin(scoped)) {
-              return { path: scoped, external: true };
-            }
-            base = scoped.startsWith('.') ? candidate : args.resolveDir;
-          }
-          const result = await resolved(scoped, base, args.kind);
-          if (result.external || result.errors?.length > 0) {
-            return result;
-          }
-          if (
-            !result.external &&
-            (result.path === candidate ||
-              result.path.startsWith(`${candidate}${sep}`))
-          ) {
-            return virtual(owner, result.path);
-          }
-          return result;
-        }
-        if (
-          !request.startsWith('.') &&
-          !isAbsolute(request) &&
-          packageName(request) === target
-        ) {
-          if (!node) {
-            const original = await resolved(
-              request,
-              args.resolveDir,
-              args.kind
-            );
-            if (!original.external && original.errors?.length === 0) {
-              const owner = ownerOf(original.path);
-              if (owner === null || manifest(owner).name !== target) {
-                return original;
-              }
-            }
-          }
-          const owner = packageDir(args.resolveDir, target);
-          if (owner !== null) {
-            found.add(owner);
-            const result = await resolved(request, shim, args.kind);
-            if (result.external || result.errors?.length > 0) {
-              return result;
-            }
-            return virtual(owner, result.path);
-          }
-        }
-        const result = await resolved(request, args.resolveDir, args.kind);
-        if (result.external || result.errors?.length > 0) {
-          return result;
-        }
-        const owner = ownerOf(result.path);
-        if (owner !== null && manifest(owner).name === target) {
-          found.add(owner);
-          const replacement = join(candidate, relative(owner, result.path));
-          if (existsSync(replacement)) {
-            return virtual(owner, replacement);
-          }
-        }
-        return node && !code.test(result.path)
-          ? { path: result.path, external: true }
-          : result;
-      });
-      builder.onLoad({ filter: /.*/, namespace: 'workload' }, ({ path }) => {
-        const { request, base } = entries[Number(path)];
-        return {
-          contents: `require(${JSON.stringify(request)});`,
-          resolveDir: base,
-          loader: 'js',
-        };
-      });
-      builder.onLoad({ filter: /.*/, namespace: 'candidate' }, ({ path }) => {
-        const [owner, file] = JSON.parse(path);
-        const extension = file.split('.').at(-1);
-        return {
-          contents: readFileSync(file, 'utf8'),
-          resolveDir: dirname(join(owner, relative(candidate, file))),
-          loader:
-            extension === 'json'
-              ? 'json'
-              : extension === 'tsx'
-                ? 'tsx'
-                : ['ts', 'mts', 'cts'].includes(extension)
-                  ? 'ts'
-                  : extension === 'jsx'
-                    ? 'jsx'
-                    : 'js',
-        };
-      });
-    },
-  });
-  try {
-    if (entries.length > 0) {
-      await build({
-        entryPoints: entries.map((_, index) => String(index)),
-        bundle: true,
-        write: false,
-        outdir: '/unused-isomer-alias-discovery',
-        platform: 'node',
-        format: 'esm',
-        logLevel: 'silent',
-        define: { 'process.env.NODE_ENV': '"production"' },
-        plugins: [plugin({ node: true })],
-      });
-    }
-    for (const { suiteName, picked } of plans) {
-      if (suiteName !== 'size') {
-        continue;
-      }
-      const size = require('./suites/size.cjs');
-      for (const { spec } of picked) {
-        let owner = size.entryOwner(spec.base, spec.entry);
-        if (owner?.name === target) {
-          const relativeEntry =
-            spec.entry.startsWith('.') || isAbsolute(spec.entry);
-          const original = relativeEntry
-            ? ownerOf(require.resolve(spec.entry, { paths: [spec.base] }))
-            : null;
-          const entry = relativeEntry
-            ? join(
-                candidate,
-                relative(original, resolve(spec.base, spec.entry))
-              )
-            : spec.entry;
-          owner = size.entryOwner(shim, entry);
-        }
-        const external = size.externalsFor(spec.base, spec.entry, owner);
-        for (const platform of spec.nodeOnly ? ['node'] : ['node', 'browser']) {
-          await size.resolvedInputs(
-            { ...spec, platform, external },
-            plugin({ external })
-          );
-        }
-      }
-    }
-    return [...found].map((dir) => ({ dir, names: [], traverse: false }));
-  } finally {
-    rmSync(shim, { recursive: true, force: true });
-  }
 };
 
 const bundledEntries = (base, entry, { platform, kind, external }) =>
@@ -856,19 +626,11 @@ const compare = async (args, deps, state = {}) => {
       }
       engineNames.add(engineName);
     }
-    const roots = await workloadRoots(plans, engines, PACKAGE, REPO, name);
-    roots.push(
-      ...(await candidateRoots(roots, plans, name, other.dir, aliases))
+    installedCopies(
+      await workloadRoots(plans, engines, PACKAGE, REPO, name),
+      name
     );
-    const installed = [
-      ...new Set([
-        ...installedCopies(roots, name),
-        ...(state.discovered ?? []),
-      ]),
-    ];
-    if (installed.length === 0) {
-      throw new Error(`--swap ${name}: not installed for any config`);
-    }
+    const installed = [...new Set(state.discovered ?? [])];
     const versions = installed.map((dir) => manifest(dir).version);
     if (new Set(versions).size > 1) {
       throw new Error(
@@ -888,8 +650,72 @@ const compare = async (args, deps, state = {}) => {
       : {};
     const labels = { a: 'Installed', b: 'Swapped' };
 
+    const inspectCopies = (dirs) => {
+      const loaded = dirs.map((file) => {
+        file = realpathSync(file);
+        for (const dir of [...installed].sort((a, b) => a.length - b.length)) {
+          const prefix = `${dir}${ASIDE}`;
+          if (file === prefix || file.startsWith(`${prefix}${sep}`)) {
+            file = `${dir}${file.slice(prefix.length)}`;
+          }
+        }
+        return file;
+      });
+      const unknown = [
+        ...new Set(loaded.filter((dir) => !installed.includes(dir))),
+      ];
+      if (unknown.length === 0) {
+        return;
+      }
+      const versions = unknown.map((dir) => manifest(dir).version);
+      const mixed =
+        installed.length === 0
+          ? new Set(versions).size > 1
+          : versions.some((version) => version !== versionA);
+      throw Object.assign(
+        new Error(
+          `${mixed ? 'the suites load different versions of it' : 'unstaged package copies'} (${name}):\n${[...installed.map((dir) => `${versionA} at ${dir}`), ...unknown.map((dir) => `${manifest(dir).version} at ${dir}`)].join('\n')}`
+        ),
+        {
+          code: mixed ? 'ISOMER_BENCH_MIXED' : 'ISOMER_BENCH_DISCOVERED',
+          dirs: unknown,
+        }
+      );
+    };
+    const copiesFromTrace = (trace) => {
+      const found = new Set();
+      const owners = new Map();
+      for (const line of trace.split('\n').filter(Boolean)) {
+        let dir = dirname(JSON.parse(line));
+        const visited = [];
+        while (!owners.has(dir)) {
+          visited.push(dir);
+          if (existsSync(join(dir, 'package.json'))) {
+            const own = manifest(dir);
+            if (typeof own.name === 'string') {
+              owners.set(dir, own.name === name ? dir : null);
+              break;
+            }
+          }
+          if (dirname(dir) === dir) {
+            owners.set(dir, null);
+            break;
+          }
+          dir = dirname(dir);
+        }
+        const owner = owners.get(dir);
+        for (const path of visited) {
+          owners.set(path, owner);
+        }
+        if (owner !== null) {
+          found.add(owner);
+        }
+      }
+      return [...found];
+    };
+
     /** A fresh Node process, its record read from `RECORD_FD`; a signal to this one stops it. */
-    const spawnOn = (side, what, argv, flags = []) =>
+    const spawnOn = (side, what, argv, flags = [], audit = false) =>
       new Promise((resolvePromise, reject) => {
         if (stopped !== undefined) {
           reject(new Error(`compare: stopped by ${stopped}`));
@@ -898,16 +724,35 @@ const compare = async (args, deps, state = {}) => {
         const { flags: aliasFlags = [], env } = side === 'b' ? aliasing : {};
         const child = spawn(
           process.execPath,
-          [...flags, ...aliasFlags, ...argv],
+          [
+            ...flags,
+            ...(audit
+              ? [
+                  '--require',
+                  join(__dirname, 'audit.cjs'),
+                  '--experimental-loader',
+                  join(__dirname, 'audit_loader.mjs'),
+                ]
+              : []),
+            ...aliasFlags,
+            ...argv,
+          ],
           {
             cwd: PACKAGE,
-            env: { ...process.env, ...env, ISOMER_BENCH_TARGET: name },
-            stdio: ['ignore', 'ignore', 'pipe', 'pipe'],
+            env: {
+              ...process.env,
+              ...env,
+              ISOMER_BENCH_TARGET: name,
+              ISOMER_BENCH_AUDIT: audit ? '1' : '',
+            },
+            stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'],
           }
         );
         running = child;
         const stderr = [];
         const record = [];
+        const trace = [];
+        child.stdio[4].on('data', (chunk) => trace.push(chunk));
         child.stdio[2].on('data', (chunk) => stderr.push(chunk));
         child.stdio[RECORD_FD].on('data', (chunk) => record.push(chunk));
         child.on('error', reject);
@@ -915,6 +760,14 @@ const compare = async (args, deps, state = {}) => {
           running = undefined;
           clearTimeout(forceStop);
           forceStop = undefined;
+          try {
+            inspectCopies(
+              copiesFromTrace(Buffer.concat(trace).toString('utf8'))
+            );
+          } catch (error) {
+            reject(error);
+            return;
+          }
           if (code === 0) {
             try {
               const parsed = JSON.parse(Buffer.concat(record).toString('utf8'));
@@ -935,42 +788,8 @@ const compare = async (args, deps, state = {}) => {
                 throw new Error('expected scenario and peakRssMb');
               }
               if (!Array.isArray(parsed)) {
-                const loaded = JSON.parse(parsed.__isomerLoaded ?? '[]').map(
-                  (file) => {
-                    for (const dir of [...installed].sort(
-                      (a, b) => a.length - b.length
-                    )) {
-                      const prefix = `${dir}${ASIDE}`;
-                      if (
-                        file === prefix ||
-                        file.startsWith(`${prefix}${sep}`)
-                      ) {
-                        file = `${dir}${file.slice(prefix.length)}`;
-                      }
-                    }
-                    return file;
-                  }
-                );
+                inspectCopies(JSON.parse(parsed.__isomerLoaded ?? '[]'));
                 delete parsed.__isomerLoaded;
-                const unknown = loaded.filter(
-                  (dir) => !installed.includes(dir)
-                );
-                if (unknown.length > 0) {
-                  const mixed = unknown.some(
-                    (dir) => manifest(dir).version !== versionA
-                  );
-                  throw Object.assign(
-                    new Error(
-                      `the suites load different versions or unstaged copies of ${name}:\n${unknown.map((dir) => `${manifest(dir).version} at ${dir}`).join('\n')}`
-                    ),
-                    {
-                      code: mixed
-                        ? 'ISOMER_BENCH_MIXED'
-                        : 'ISOMER_BENCH_DISCOVERED',
-                      dirs: unknown,
-                    }
-                  );
-                }
               }
               resolvePromise(parsed);
             } catch (error) {
@@ -995,7 +814,12 @@ const compare = async (args, deps, state = {}) => {
           );
         });
       });
-    const run = (side, suiteName, { name: scenario, spec }) =>
+    const run = (
+      side,
+      suiteName,
+      { name: scenario, spec },
+      audit = suiteName === 'parity'
+    ) =>
       spawnOn(
         side,
         `${suiteName} ${scenario}`,
@@ -1006,7 +830,8 @@ const compare = async (args, deps, state = {}) => {
           scenario,
           JSON.stringify(spec),
         ],
-        deps.NODE_FLAGS
+        deps.NODE_FLAGS,
+        audit
       );
     // In a fresh process per side, so neither side's preparation reads the other's build.
     const prepare = async (side, { suiteName, suite, picked }) => {
@@ -1016,11 +841,13 @@ const compare = async (args, deps, state = {}) => {
       const file = join(corpusDir, '.scenario-plan.json');
       writeFileSync(file, JSON.stringify(picked));
       try {
-        return await spawnOn(side, `preparing ${suiteName}`, [
-          join(__dirname, 'prepare.cjs'),
-          suiteName,
-          file,
-        ]);
+        return await spawnOn(
+          side,
+          `preparing ${suiteName}`,
+          [join(__dirname, 'prepare.cjs'), suiteName, file],
+          [],
+          true
+        );
       } finally {
         rmSync(file, { force: true });
       }
@@ -1052,6 +879,17 @@ const compare = async (args, deps, state = {}) => {
         });
         corpus[config.name] = join(corpusDir, `${config.name}.json`);
         writeFileSync(corpus[config.name], JSON.stringify(examples));
+      }
+      for (const side of ['a', 'b']) {
+        swap.use(side);
+        for (const plan of plans) {
+          for (const scenario of await prepare(side, plan)) {
+            await run(side, plan.suiteName, scenario, true);
+          }
+        }
+      }
+      if (installed.length === 0 && engines.length === 0) {
+        throw new Error(`--swap ${name}: not installed for any config`);
       }
       const rounds = Math.max(...plans.map((plan) => plan.runs));
       for (let round = 0; round < rounds; round += 1) {
@@ -1132,6 +970,9 @@ const compare = async (args, deps, state = {}) => {
         before,
         discovered: [...(state.discovered ?? []), ...discovered],
       });
+    }
+    if (installed.length === 0) {
+      throw new Error(`--swap ${name}: not installed for any config`);
     }
     const after = revision();
 
