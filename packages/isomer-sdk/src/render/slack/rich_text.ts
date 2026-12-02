@@ -38,6 +38,22 @@ export const tableCellText = (cell: SlackTableCell): string =>
     ? cell.text
     : list(cell.elements).map(richTextElementText).join('');
 
+const isEmptyCell = (cell: SlackTableCell): boolean =>
+  cell.type === 'raw_text' && cell.text === '';
+
+/** The table with each empty `raw_text` cell, which Slack rejects, showing `—`. */
+export const fillEmptyCells = (table: SlackTableBlock): SlackTableBlock =>
+  table.rows.some((row) => row.some(isEmptyCell))
+    ? {
+        ...table,
+        rows: table.rows.map((row) =>
+          row.map((cell) =>
+            isEmptyCell(cell) ? { type: 'raw_text', text: '—' } : cell
+          )
+        ),
+      }
+    : table;
+
 /** Characters across a table's cells, which Slack budgets per message as `tableCellCharsPerMessage`. */
 export const tableCharCount = ({ rows }: SlackTableBlock): number =>
   list(rows).reduce(

@@ -43,6 +43,7 @@ import {
 import {
   breakSections,
   degradeTable,
+  fillEmptyCells,
   fitsTableShape,
   splitRichTextElement,
 } from './rich_text';
@@ -405,6 +406,11 @@ const toSlackBlocks = (
   return blocks;
 };
 
+const fillTables = (blocks: SlackBlock[]): SlackBlock[] =>
+  blocks.map((block) =>
+    block.type === 'table' ? fillEmptyCells(block) : block
+  );
+
 /**
  * Builder content as Block Kit: paragraphs, headings, lists, quotes, and code
  * as `rich_text`, tables as `table` blocks, and thematic breaks as `divider`
@@ -414,6 +420,17 @@ const toSlackBlocks = (
  * cut. Source from `md.authored` is parsed as GFM and translated the same way.
  */
 export const markdownContentToSlackBlocks = (
+  content: MarkdownContent,
+  options: SlackLinkOptions = {}
+): SlackBlock[] =>
+  fillTables(markdownContentToEnvelopeBlocks(content, options));
+
+/**
+ * {@link markdownContentToSlackBlocks} with empty table cells kept, for the
+ * envelope, which shows `—` only in a table it keeps; one it turns into rich
+ * text prints a blank heading as nothing.
+ */
+export const markdownContentToEnvelopeBlocks = (
   content: MarkdownContent,
   options: SlackLinkOptions = {}
 ): SlackBlock[] =>
@@ -427,4 +444,5 @@ export const markdownContentToSlackBlocks = (
 export const gfmToSlackBlocks = (
   gfm: string,
   options: SlackLinkOptions = {}
-): SlackBlock[] => toSlackBlocks(gfmBlocks(gfm) as RootContent[], options);
+): SlackBlock[] =>
+  fillTables(toSlackBlocks(gfmBlocks(gfm) as RootContent[], options));
