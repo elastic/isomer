@@ -41,6 +41,7 @@ const BASE = process.env.STUDIO_BASE ?? '/sub/path/';
 const PREBUILT_SITE = process.env.STUDIO_SITE;
 const EDIT_ROUTE = process.env.STUDIO_EDIT_ROUTE ?? '#/dev/slideHeading/0';
 const APP_ID = process.env.STUDIO_APP_ID ?? 'decks';
+const MAX_DEV_BODY_BYTES = 8 * 1024 * 1024;
 const APP_TITLE = process.env.STUDIO_APP_TITLE ?? 'Decks';
 /** A page the app lists in the nav, as `title` and `path`, and the heading it shows if one is known, when it has one. */
 const APP_PAGE: { title: string; path: string; heading?: string } | undefined =
@@ -1988,7 +1989,7 @@ test.describe('dev server', () => {
     }
   });
 
-  test('compiles any draft a link can carry and rasterizes a padded composition', async ({
+  test('compiles any draft a link can carry and rasterizes a composition at the body limit', async ({
     page,
   }) => {
     const element = '<div />';
@@ -2003,15 +2004,15 @@ test.describe('dev server', () => {
     );
     await page.goto(`${dev.url}${EDIT_ROUTE}`);
     const composition = (await posted).postData() ?? '';
-    const png = await page.request.post(`${dev.url}png`, {
-      data: `${composition}${' '.repeat(MAX_SOURCE_BYTES)}`,
-    });
+    const atLimit = Buffer.alloc(MAX_DEV_BODY_BYTES, ' ');
+    atLimit.write(composition);
+    const png = await page.request.post(`${dev.url}png`, { data: atLimit });
     expect(png.status(), await png.text()).toBe(200);
     expect(png.headers()['content-type']).toBe('image/png');
   });
 
   test('answers a body over 8 MiB with 413 and the limit', async ({ page }) => {
-    const body = Buffer.alloc(8 * 1024 * 1024 + 1, ' ');
+    const body = Buffer.alloc(MAX_DEV_BODY_BYTES + 1, ' ');
     for (const route of ['transform', 'png', 'pdf']) {
       const response = await page.request.post(`${dev.url}${route}`, {
         data: body,

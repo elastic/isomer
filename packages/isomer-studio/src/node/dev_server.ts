@@ -33,7 +33,7 @@ import { createRenderers, imageFontsOf } from './rasterize';
 import { loadVite } from './vite';
 
 const HOST = '127.0.0.1';
-/** Covers a whole deck's compositions and any draft a link can carry, with room for JSON encoding. */
+/** Covers a whole deck's compositions and the source of any draft a link can carry. */
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const BODY_TOO_LARGE = `The request body is over the dev server’s ${MAX_BODY_BYTES / 1024 / 1024} MiB limit.`;
 const ASSETS_DIR = join(APP_DIR, 'assets');
@@ -65,12 +65,14 @@ const isBodyTooLarge = (error: unknown): boolean =>
 /** Drains a body past the limit instead of destroying the socket, so the client can read the 413. */
 const readBody = (request: IncomingMessage): Promise<string> =>
   new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
+    let chunks: Buffer[] = [];
     let size = 0;
     request.on('data', (chunk: Buffer) => {
       size += chunk.length;
       if (size <= MAX_BODY_BYTES) {
         chunks.push(chunk);
+      } else if (chunks.length > 0) {
+        chunks = [];
       }
     });
     request.on('end', () =>
