@@ -59,7 +59,7 @@ export const sourceImportPath = (
  */
 const keepBuiltExternal = (
   resolved: (file: string, inlined: boolean) => void,
-  unresolved?: (specifier: string, importer: string) => void
+  unresolved?: (specifier: string, importer: string, message: string) => void
 ): Plugin => ({
   name: 'keep-built-external',
   setup: (esbuild) => {
@@ -78,7 +78,8 @@ const keepBuiltExternal = (
           args.path,
           args.importer === '' || args.importer === '<stdin>'
             ? join(args.resolveDir, 'noop.js')
-            : args.importer
+            : args.importer,
+          found.errors.map(({ text }) => text).join('\n')
         );
         return { errors: found.errors };
       }
@@ -113,7 +114,7 @@ const sourceBuild = async ({
   resolveDir: string;
   outfile?: string;
   onFile?: (file: string) => void;
-  onUnresolved?: (specifier: string, importer: string) => void;
+  onUnresolved?: (specifier: string, importer: string, message: string) => void;
 }): Promise<string[]> => {
   const files = new Set<string>();
   try {
@@ -159,7 +160,7 @@ export const bundleSourceEntry = async (options: {
   resolveDir: string;
   outfile: string;
   onFile?: (file: string) => void;
-  onUnresolved?: (specifier: string, importer: string) => void;
+  onUnresolved?: (specifier: string, importer: string, message: string) => void;
 }): Promise<void> => {
   await sourceBuild(options);
 };

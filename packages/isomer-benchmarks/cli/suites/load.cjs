@@ -140,9 +140,10 @@ const prepare = async (picked) => {
             ...(audit?.active
               ? {
                   onFile: audit.recordPath,
-                  onUnresolved: (specifier, importer) =>
+                  onUnresolved: (specifier, importer, message) =>
                     audit.recordUnresolved(specifier, importer, {
                       code: 'MODULE_NOT_FOUND',
+                      message,
                     }),
                 }
               : {}),

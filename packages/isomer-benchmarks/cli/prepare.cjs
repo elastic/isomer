@@ -21,6 +21,9 @@ const main = async () => {
 };
 
 main().catch((error) => {
+  if (process.env.ISOMER_BENCH_AUDIT === '1') {
+    require('./audit_shared.cjs').recordFailure(error);
+  }
   process.stderr.write(`${error.stack ?? error}\n`);
   process.exitCode = 1;
 });

@@ -687,8 +687,24 @@ const compare = async (args, deps, state = {}) => {
       let scope = null;
       const found = new Set();
       const owners = new Map();
-      for (const line of trace.split('\n').filter(Boolean)) {
-        const item = JSON.parse(line);
+      const items = trace
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => JSON.parse(line));
+      const failures = items.flatMap((item) =>
+        Array.isArray(item?.failure)
+          ? item.failure.filter((message) => typeof message === 'string')
+          : []
+      );
+      for (const item of items) {
+        if (
+          hints &&
+          scopes === undefined &&
+          (typeof item?.error !== 'string' ||
+            !failures.some((message) => message.includes(item.error)))
+        ) {
+          continue;
+        }
         if (
           typeof item === 'object' &&
           item !== null &&
@@ -728,7 +744,7 @@ const compare = async (args, deps, state = {}) => {
               break;
             }
           }
-          if (dirname(dir) === dir) {
+          if (dirname(dir) === dir || basename(dir) === 'node_modules') {
             owners.set(dir, null);
             break;
           }

@@ -123,5 +123,7 @@ module.exports = {
   recordUnresolved,
   withoutTrace,
   rejectWorker,
+  recordFailure: (error) =>
+    record({ failure: require('./failure.cjs').failureMessages(error) }),
   recordScope: (scope) => record({ scope }),
 };

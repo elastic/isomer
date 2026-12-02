@@ -1788,6 +1788,92 @@ Module._load = function(request, ...rest) {
     60_000
   );
 
+  it.each(['throw', 'wrapped', 'uncaught'])(
+    'preserves unrelated %s failures after caught optional lookup hints',
+    (kind) => {
+      const { dir, config, pkg } = installed(['./index.js']);
+      const helper = join(dir, 'helper');
+      const nested = join(helper, 'node_modules/fixture-pkg');
+      fixture(nested, '0.5.0');
+      write(
+        join(nested, 'package.json'),
+        '{"name":"fixture-pkg","version":"0.5.0","exports":{".":"./index.js"}}'
+      );
+      write(
+        join(helper, 'index.cjs'),
+        `try {require.resolve('fixture-pkg/optional');} catch {}`
+      );
+      const failure =
+        kind === 'wrapped'
+          ? `throw new Error('unrelated workload failure',{cause:Error('unrelated detail')});`
+          : `throw Error('unrelated workload failure');`;
+      write(
+        join(dir, 'index.js'),
+        `require('fixture-pkg');require('./helper/index.cjs');${kind === 'uncaught' ? `setImmediate(()=>{${failure}});` : failure}`
+      );
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        './index.js',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${build(`b-unrelated-failure-${kind}`)}`
+      );
+      expect(status).toBe(1);
+      expect(stderr).toContain('unrelated workload failure');
+      expect(stderr).not.toContain('different versions');
+      expect(versionOf(pkg)).toBe('1.0.0');
+      expect(versionOf(nested)).toBe('0.5.0');
+    },
+    60_000
+  );
+
+  it.each(['support', '@scope/support', 'nameless'])(
+    'does not credit preserved dependency %s as use of its parent package',
+    (name) => {
+      const { dir, config, pkg } = installed(['./index.js']);
+      const dependencyPath = join(pkg, 'node_modules', name);
+      if (name === 'nameless') {
+        write(join(dependencyPath, 'index.js'), 'module.exports=123;');
+      } else {
+        const support = tmp();
+        write(join(support, 'package.json'), JSON.stringify({ name }));
+        write(join(support, 'logo.txt'), 'support');
+        mkdirSync(dirname(dependencyPath), { recursive: true });
+        symlinkSync(support, dependencyPath, 'dir');
+      }
+      write(
+        join(dir, 'index.js'),
+        name === 'nameless'
+          ? `require(${JSON.stringify(join(dependencyPath, 'index.js'))});`
+          : `require('node:fs').readFileSync(${JSON.stringify(join(dependencyPath, 'logo.txt'))});`
+      );
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        './index.js',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${build(`b-preserved-dependency-${name.replaceAll('/', '-')}`)}`
+      );
+      expect(status).toBe(1);
+      expect(stderr).toContain('not installed for any config');
+      expect(readFileSync(log, 'utf8')).toBe('');
+      expect(versionOf(pkg)).toBe('1.0.0');
+    },
+    60_000
+  );
+
   it('does not treat caught optional export failures as loaded copies', () => {
     const { config, dir, pkg } = installed();
     const helper = join(dir, 'node_modules/helper');

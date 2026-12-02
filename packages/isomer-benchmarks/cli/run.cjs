@@ -20,7 +20,7 @@
 
 const { spawnSync } = require('node:child_process');
 const { existsSync, readFileSync, writeFileSync } = require('node:fs');
-const { dirname, join, relative, resolve } = require('node:path');
+const { basename, dirname, join, relative, resolve } = require('node:path');
 
 const PACKAGE = resolve(__dirname, '..');
 const REPO = resolve(PACKAGE, '../..');
@@ -135,7 +135,7 @@ const child = async (suiteName, scenario, spec) => {
           }
         }
         const parent = dirname(dir);
-        if (parent === dir) {
+        if (parent === dir || basename(dir) === 'node_modules') {
           owners.set(dir, null);
           break;
         }
@@ -566,6 +566,9 @@ const main = async () => {
 };
 
 main().catch((error) => {
+  if (process.env.ISOMER_BENCH_AUDIT === '1') {
+    require('./audit_shared.cjs').recordFailure(error);
+  }
   process.stderr.write(`${error.stack ?? error}\n`);
   process.exitCode = 1;
 });

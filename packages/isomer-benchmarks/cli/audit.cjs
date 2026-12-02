@@ -13,10 +13,12 @@ const {
   active,
   recordPath,
   recordUnresolved,
+  recordFailure,
   rejectWorker,
 } = require('./audit_shared.cjs');
 
 if (active) {
+  process.on('uncaughtExceptionMonitor', recordFailure);
   require('node:child_process').fork = rejectWorker;
   const threads = require('node:worker_threads');
   threads.Worker = new Proxy(threads.Worker, {
@@ -128,7 +130,7 @@ if (active) {
           }
           break;
         }
-        if (dirname(dir) === dir) {
+        if (dirname(dir) === dir || dir.endsWith(`${sep}node_modules`)) {
           break;
         }
       }
