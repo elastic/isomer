@@ -76,7 +76,7 @@ export default defineStudioConfig({
 });
 ```
 
-Without `featured`, Home draws six primitives at random each time it loads, so a pack with no opinion still shows its range. `dev`, `build` and `check` reject a `featured` entry that is not a string, that the runtime has no primitive for, or that is listed twice, and name it. A browser hot update with an invalid entry reports it and skips it.
+Without `featured`, Home draws six primitives at random each time it loads, so a pack with no opinion still shows its range. `dev`, `build` and `check` reject a `featured` entry that is not a string, that the runtime has no primitive for, or that is listed twice, and name it. A browser hot update with an invalid entry reports it, and leaves out an entry that is not a string or that the runtime has no primitive for.
 
 ## Apps
 

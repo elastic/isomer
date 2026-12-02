@@ -38,7 +38,7 @@ The project needs React 18, `@elastic/isomer-sdk` and `zod`, which a pack has al
 npx @elastic/isomer-studio dev --port 5179 --open
 ```
 
-Serves the Studio on `127.0.0.1` and prints its URL. It answers only requests whose `Host` is `127.0.0.1`, `localhost` or `[::1]`, with any port, and refuses others with 403.
+Serves the Studio on `127.0.0.1` and prints its URL. It answers only HTTP requests whose `Host` is `127.0.0.1`, `localhost` or `[::1]`, with any port, and refuses others with 403; Vite applies its own host check to the hot-update socket.
 
 | Option            | Default | What it does                             |
 | ----------------- | ------- | ---------------------------------------- |

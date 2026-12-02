@@ -113,9 +113,9 @@ export interface HTMLRenderResult {
   css: string;
   /**
    * The adapter's script, then each enhancement's, as one function body over
-   * `root`, or `''`. Under `scripts: 'embedded'` the `<script>` in `html` wraps the same body; under
-   * `'host'` the host runs it with `runEnhancementScript`. It is never a
-   * complete script on its own.
+   * `root`, or `''`. Under `scripts: 'embedded'` the `<script>` in `html`
+   * wraps the same body; under `'host'` the host runs it with
+   * `runEnhancementScript`. It is never a complete script on its own.
    */
   js: string;
   body: string;
