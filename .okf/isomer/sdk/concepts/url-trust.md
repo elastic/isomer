@@ -2,13 +2,13 @@
 type: Concept
 title: URL trust
 description: The one policy every URL-bearing field goes through.
-resource: https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/docs/url-trust.md
+resource: https://github.com/elastic/isomer/blob/main/docs/sdk/url-trust.md
 tags: [isomer, sdk, security]
 status: stable
 stale_after: 2027-03-18
 sources:
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/docs/url-trust.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/sdk/url-trust.md
     title: URL trust
 ---
 

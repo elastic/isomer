@@ -11,7 +11,7 @@ sources:
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-primitives-slides/package.json
     title: Package dependencies
   - id: styling
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-primitives-slides/docs/styling.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/primitives/slides/styling.md
     title: Styling
 ---
 

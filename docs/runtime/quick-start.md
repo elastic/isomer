@@ -149,7 +149,7 @@ const takumi = createTakumiImageBackend({ fonts });
 const png = await takumi.png(rendered);
 ```
 
-`fonts` is the host's to register, and the pack's [font notes](../slides/styling.md#fonts-on-the-snapshot-surface) say which families and weights. The result is the PNG at the top of the repository README. See [Frame](frame.md) for how a render picks a frame and its geometry.
+`fonts` is the host's to register, and the pack's [font notes](../primitives/slides/styling.md#fonts-on-the-snapshot-surface) say which families and weights. The result is the PNG at the top of the repository README. See [Frame](frame.md) for how a render picks a frame and its geometry.
 
 ## 5. Register a view
 

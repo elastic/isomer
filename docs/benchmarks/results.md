@@ -152,3 +152,79 @@ The largest other packages in each entry's Node bundle, in KB:
 | `@elastic/isomer-charts-elastic`            | `@elastic/distillate` 31, `@elastic/isomer-primitives-charts` 6, `stylis` 3          |
 | `@elastic/isomer-charts-elastic/engine`     | `@elastic/distillate` 31, `@elastic/isomer-primitives-charts` 6, `stylis` 3          |
 | `@elastic/isomer-charts-elastic/node`       | `@elastic/distillate` 31, `@elastic/isomer-primitives-charts` 6, `stylis` 3          |
+
+## Drawing charts
+
+What drawing charts costs a fresh Node process, as a render service draws them: validate, resolve each chart's Scene, draw it with an engine, and rasterize it with takumi to PNG, with Inter Latin registered once. Rows come from each charts pack's config, drawn with no engine, and each engine's config; an engine row fails unless the engine draws every chart. A `resolve` row calls `resolveChart` once per chart. Every other row renders the `snapshot` surface, which validates again and may resolve a chart more than once, so its `Resolve, or snapshot` column is the whole surface: compare an engine row with the no-engine row over the same charts for what the engine adds. `Loaded RSS` is after loading and registering fonts, before the request's data is built; `Render RSS` is the peak above it. A row renders compositions, and a grid composition holds many charts, so times are per composition: each is a median, and `All compositions` runs from the first render's start to the last one's end. Under a burst, `PNG` includes the wait for one of the libuv thread pool's threads. Each render starts in a new task, as a request does.
+
+Median of 5 runs per scenario. Node v22.22.0, darwin arm64, Apple M4 Pro (14 cores), 48 GB, NODE_ENV production, commit `260fd232`.
+
+| Scenario                         | Compositions | Charts | Input values, largest | Peak RSS (MB) | Loaded RSS (MB) | Render RSS (MB) | Heap after (MB) | First composition (ms) | All compositions (ms) | Validate (ms) | Resolve, or snapshot (ms) | PNG (ms) | PNG (KB) | PNG width (px), widest | PNG height (px), tallest |
+| -------------------------------- | -----------: | -----: | --------------------: | ------------: | --------------: | --------------: | --------------: | ---------------------: | --------------------: | ------------: | ------------------------: | -------: | -------: | ---------------------: | -----------------------: |
+| `charts:resolve`                 |           54 |     54 |                   400 |            89 |              76 |              12 |            16.4 |                    124 |                    38 |           0.2 |                       0.1 |          |          |                        |                          |
+| `charts:resolve-budget`          |            1 |      1 |                250000 |           249 |              76 |             172 |            21.6 |                    543 |                   426 |          80.7 |                     344.5 |          |          |                        |                          |
+| `charts:baseline`                |           54 |     54 |                   400 |           104 |              85 |              20 |            17.6 |                    146 |                    80 |           0.2 |                       0.5 |      0.5 |        5 |                    960 |                       90 |
+| `charts:budget`                  |            1 |      1 |                250000 |           288 |              84 |             203 |            22.3 |                    653 |                   513 |          74.2 |                     435.1 |      2.2 |        6 |                   1920 |                      104 |
+| `charts-elastic:draw`            |           54 |     54 |                   400 |           182 |             125 |              57 |            37.7 |                    371 |                   316 |           0.2 |                       4.2 |          |          |                        |                          |
+| `charts-elastic:engine`          |           54 |     54 |                   400 |           213 |             131 |              82 |            38.5 |                    384 |                   593 |           0.3 |                       4.4 |      4.7 |       33 |                    960 |                      572 |
+| `charts-elastic:xy-quarter`      |            1 |      1 |                 62500 |           232 |             131 |             102 |            35.4 |                    632 |                   268 |          28.1 |                     183.6 |     54.1 |       71 |                   1920 |                     1108 |
+| `charts-elastic:xy-half`         |            1 |      1 |                124999 |           290 |             131 |             159 |            36.8 |                    776 |                   413 |          45.7 |                     296.0 |     71.1 |       69 |                   1920 |                     1108 |
+| `charts-elastic:budget-draw`     |            1 |      1 |                250000 |           359 |             125 |             234 |            39.0 |                    997 |                   643 |          73.8 |                     568.8 |          |          |                        |                          |
+| `charts-elastic:budget-xy`       |            1 |      1 |                250000 |           362 |             131 |             231 |            39.7 |                   1100 |                   727 |          73.1 |                     560.4 |     91.9 |       62 |                   1920 |                     1108 |
+| `charts-elastic:budget-grid`     |            1 |     40 |                249999 |           350 |             131 |             219 |            41.8 |                   1280 |                   915 |          64.3 |                     652.2 |    198.1 |      196 |                   1920 |                     4528 |
+| `charts-elastic:burst-limited`   |           16 |     16 |                   400 |           258 |             131 |             127 |            37.5 |                    432 |                   328 |           0.4 |                       8.3 |     24.1 |       77 |                   1920 |                     1144 |
+| `charts-elastic:burst-unlimited` |           16 |     16 |                   400 |           335 |             131 |             204 |            37.5 |                    574 |                   284 |           0.4 |                       8.3 |    136.9 |       77 |                   1920 |                     1144 |
+| `charts-elastic:one`             |            1 |      1 |                    58 |           180 |             131 |              50 |            34.2 |                    418 |                    60 |           3.3 |                      40.6 |     15.1 |       27 |                   1920 |                     1108 |
+
+- `charts:resolve`: every metric and xy example, light and dark: validate and resolve each Scene
+- `charts:resolve-budget`: one xy line at the pack's whole input budget: validate and resolve its Scene
+- `charts:baseline`: every metric and xy example, light and dark, to PNG at 1× with no engine: the summary fallback
+- `charts:budget`: one xy line at the pack's whole input budget, to PNG at 2× with no engine
+- `charts-elastic:draw`: every metric and xy example, light and dark: validate, resolve and draw to snapshot markup
+- `charts-elastic:engine`: every metric and xy example, light and dark, to PNG at 1×
+- `charts-elastic:xy-quarter`: one xy line at a quarter of the pack's input budget, to PNG at 2×
+- `charts-elastic:xy-half`: one xy line at half the pack's input budget, to PNG at 2×
+- `charts-elastic:budget-draw`: one xy line at the pack's whole input budget: validate, resolve and draw to snapshot markup
+- `charts-elastic:budget-xy`: one xy line at the pack's whole input budget, to PNG at 2×
+- `charts-elastic:budget-grid`: 40 xy panels in a grid sharing the whole input budget, to PNG at 2×
+- `charts-elastic:burst-limited`: 16 xy PNGs at 2× requested at once, through a limiter of 2
+- `charts-elastic:burst-unlimited`: 16 xy PNGs at 2× requested at once, no limiter
+- `charts-elastic:one`: one cold xy PNG at 2×, the one-off case
+
+## Rasterizing with takumi
+
+What takumi costs a fresh Node process on its own, drawing the slides pack's `isomer-every-surface` deck: the parent renders the deck with the `snapshot` surface once, and each child loads only takumi, registers the theme's font faces and draws that input. `Loaded RSS` is after creating the backend and reading the row's input, before any font registers; `Render RSS` is the peak above it before cleanup, and `RSS after` is after the run, a GC and, for `pdf-close`, `close()`. `Growth` is how much `RSS after` rose past the first pass of a repeated row. Native memory and the PDF worker's show only in RSS; `Heap after` is the main thread's alone. `Peak RSS` is the process high-water mark including cleanup. `First output` includes loading takumi, reading and parsing the prepared input, counting its bytes and a forced GC before drawing. Per-output time is the median, from the request to its output; under a burst it includes the wait in the limiter or for one of the libuv thread pool's threads, and `UV_THREADPOOL_SIZE` is in the environment. `All outputs` excludes the GC between passes. Both no-output rows draw one empty SVG, so their difference is the fonts' registration. Report only: nothing here is bounded yet.
+
+Median of 5 runs per scenario. Node v22.22.0, darwin arm64, Apple M4 Pro (14 cores), 48 GB, NODE_ENV production, commit `c627e577`.
+
+| Scenario             | Outputs | Pages per PDF, requested | Input (KB) | Peak RSS (MB) | Loaded RSS (MB) | Render RSS (MB) | RSS after (MB) | Growth (MB) | Heap after (MB) | First output (ms) | Each output (ms) | All outputs (ms) | Largest output (KB) |
+| -------------------- | ------: | -----------------------: | ---------: | ------------: | --------------: | --------------: | -------------: | ----------: | --------------: | ----------------: | ---------------: | ---------------: | ------------------: |
+| `backend`            |       0 |                          |            |            57 |              54 |               2 |             57 |             |             4.4 |                22 |                  |                  |                     |
+| `fonts`              |       0 |                          |            |            58 |              55 |               3 |             58 |             |             4.5 |                28 |                  |                  |                     |
+| `png-first`          |       1 |                          |         11 |            74 |              54 |              19 |             74 |             |             4.6 |                38 |             15.3 |               16 |                  67 |
+| `png-deck`           |      33 |                          |        223 |            94 |              56 |              37 |             93 |             |             4.9 |                38 |              5.9 |              208 |                  94 |
+| `png-deck-2x`        |      33 |                          |        223 |           153 |              56 |              97 |            152 |             |             4.9 |                47 |             15.7 |              487 |                 218 |
+| `png-repeat`         |     660 |                          |        223 |           102 |              56 |              46 |            102 |         8.7 |             4.9 |                36 |              4.2 |             2919 |                  94 |
+| `png-repeat-nocache` |     660 |                          |        223 |            94 |              56 |              38 |             94 |         7.5 |             4.9 |                37 |              7.8 |             5039 |                  94 |
+| `png-burst-4`        |      33 |                          |        223 |           130 |              56 |              74 |            130 |             |             4.9 |                35 |             41.9 |               68 |                  94 |
+| `png-burst`          |      33 |                          |        223 |           128 |              56 |              72 |            128 |             |             4.9 |                35 |             40.2 |               66 |                  94 |
+| `svg-deck`           |      33 |                          |        223 |            67 |              56 |              11 |             67 |             |             5.0 |                29 |              1.3 |               49 |                  92 |
+| `pdf-deck`           |       1 |                       33 |        144 |           159 |              56 |             104 |            159 |             |             4.9 |               225 |            204.2 |              205 |                 170 |
+| `pdf-repeat`         |      20 |                       33 |        144 |           190 |              56 |             134 |            186 |        29.4 |             4.9 |               228 |             60.5 |             1366 |                 170 |
+| `pdf-close`          |       1 |                       33 |        144 |           159 |              56 |             103 |            133 |             |             4.8 |               237 |            214.6 |              215 |                 170 |
+| `pdf-page`           |       1 |                        1 |         11 |           131 |              55 |              77 |            131 |             |             4.7 |               132 |            110.3 |              111 |                  29 |
+
+- `backend`: load takumi, create a backend and draw an empty 1×1 SVG, with no font registered
+- `fonts`: the same, with the slides theme's 10 font faces registered by that first draw
+- `png-first`: one slide to PNG at 1×, cold
+- `png-deck`: every slide to PNG at 1×, one at a time
+- `png-deck-2x`: every slide to PNG at 2×, one at a time
+- `png-repeat`: every slide to PNG at 1×, 20 times over, with the default 64 MiB cache
+- `png-repeat-nocache`: every slide to PNG at 1×, 20 times over, with `cacheMaxBytes: 0`
+- `png-burst-4`: every slide to PNG at 1×, requested at once through a limiter of 4
+- `png-burst`: every slide to PNG at 1×, requested at once, no limiter
+- `svg-deck`: every slide to SVG, one at a time
+- `pdf-deck`: the whole deck to one PDF, cold: the worker starts and registers the fonts
+- `pdf-repeat`: the whole deck to PDF 20 times over
+- `pdf-close`: the whole deck to PDF, then `close()` the worker
+- `pdf-page`: the deck's first slide to a one-page PDF, cold

@@ -8,7 +8,7 @@ status: stable
 stale_after: 2027-03-18
 sources:
   - id: spec
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/docs/composition.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/sdk/composition.md
     title: Spec and validation
   - id: composition
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/src/composition

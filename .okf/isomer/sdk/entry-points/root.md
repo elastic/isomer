@@ -17,7 +17,7 @@ sources:
 
 # Definition
 
-The default export map: composition types and errors, define helpers, frames, validation, both JSON Schema projections, and dispatch; it loads `react` and the GFM parser but not `react-dom`.[^barrel][^package] See the [API reference](https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/docs/api.md#root-entry--contracts).
+The default export map: composition types and errors, define helpers, frames, validation, both JSON Schema projections, and dispatch; it loads `react` and the GFM parser but not `react-dom`.[^barrel][^package] See the [API reference](https://github.com/elastic/isomer/blob/main/docs/sdk/api.md#root-entry--contracts).
 
 Related: [pipeline](/sdk/concepts/pipeline.md), [html](/sdk/entry-points/html.md), [author](/sdk/entry-points/author.md), [testing](/sdk/entry-points/testing.md).
 

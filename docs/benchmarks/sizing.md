@@ -52,21 +52,54 @@ What it costs to assemble a runtime and to validate and render a composition, ap
 - **Nesting depth** costs almost nothing up to 24 levels, the deepest measured.
 - **Text length** costs HTML rendering, which escapes it: 900,000 label characters add about 2 ms. Validation doesn't notice it.
 
-A real pack's renderers cost more than these trivial ones. For a chart, the engine and the rasterizer dominate.
+A real pack's renderers cost more than these trivial ones; [Drawing a chart](#drawing-a-chart) has a chart's.
+
+## Drawing a chart
+
+What a server pays to draw charts to PNG with the charts pack, the Elastic Charts engine and takumi, with Inter Latin registered ([Drawing charts](results.md#drawing-charts)):
+
+- **Loading the engine is most of the baseline.** Loaded and with fonts registered, a process holds about 85 MB RSS without an engine and about 131 MB with Elastic Charts. One cold xy chart at 2× is ready about 420 ms after the process starts and peaks at about 180 MB.
+- **A small chart is cheap once loaded:** about 4 ms to resolve and draw and 5 ms to rasterize at 1×, for the pack's metric and xy examples.
+- **Data size drives memory, and the `snapshot` surface drives time.** One xy line at the charts pack's whole input budget, about 250,000 values, takes about 75 ms to validate, about 560 ms to render as a snapshot, and under 100 ms to rasterize. Resolving its Scene once takes about 345 ms, and with no engine the same snapshot takes about 435 ms, so Elastic Charts itself adds about 125 ms; the rest is the surface's own work around the chart, including validating again. It peaks at about 360 MB, about 230 MB above what loading holds, the request's data included. At a quarter and half of the budget, that peak above loading is about 100 MB and 160 MB.
+- **Splitting the same data across a 40-panel grid** peaks a little lower, at about 350 MB, but takes about 200 ms to rasterize, since the picture holds 40 charts.
+- **With no engine,** the pack draws a summary in place of each chart. At the whole budget it still resolves the Scene, so it peaks at about 290 MB, and its snapshot takes about 435 ms.
+
+Size a render process for the largest chart it accepts. The input budget bounds its data, and a lower `inputBudget` lowers the peak. It doesn't bound the picture: these peaks are at the suite's snapshot size and 2× scale, so a host that accepts a larger viewport or PNG scale bounds those separately.
 
 ## First draw
 
-Pending: takumi's suite. It will cover font registration on the first draw, PDF worker start-up, and `cacheMaxBytes`.
+What takumi costs on its own on macOS arm64 with Node 22.22.0, `@takumi-rs/core` 2.22.1 and `takumi-pdf` 0.21.3, drawing the slides pack's 33-slide `isomer-every-surface` deck with the theme's 10 font faces registered ([Rasterizing with takumi](results.md#rasterizing-with-takumi)):
+
+- **Loading takumi is cheap.** A process that has loaded it, created a backend and drawn an empty SVG holds about 57 MB RSS. Registering the 10 faces on that first draw adds about 1 MB and a few milliseconds.
+- **A PNG is quick once fonts are in.** One 1920×1080 slide at 1× takes about 15 ms cold and about 6 ms after that. At 2× each takes about 16 ms, and the whole deck peaks at about 153 MB against about 94 MB at 1×. SVG is cheaper still, about 1.3 ms a slide. These per-output times exclude the setup included in the table’s `First output` column.
+- **The first PDF starts a worker.** A cold one-page PDF takes about 130 ms including benchmark setup and raises peak RSS by about 75 MB. That includes starting the worker, its WebAssembly engine and its own copy of the fonts, as well as drawing the page; the suite doesn't separate them. The whole deck as one PDF takes about 225 ms including setup and peaks at about 160 MB, so each page past the first costs a few milliseconds. Later PDFs of the deck take about 60 ms.
+- **`close()` gives some of that back.** After the deck's PDF, closing the worker brought RSS down by about 26 MB on macOS, which seldom returns freed pages to the system.
+
+### Under repeated draws
+
+Between the first and last of 20 passes of the deck, RSS increased ([`png-repeat`](results.md#rasterizing-with-takumi), [`pdf-repeat`](results.md#rasterizing-with-takumi)):
+
+- **PNG:** about 9 MB past the first pass after 660 PNGs. With `cacheMaxBytes: 0`, growth was about 7.5 MB, and the median draw took about 8 ms against about 4 ms with the default cache. The final RSS was about 94 MB with no cache against about 102 MB with it.
+- **PDF:** about 29 MB past the first PDF after 20, reaching about 186 MB RSS after the run. The suite doesn't measure the worker's WebAssembly memory apart from the rest.
+
+Each repeated row samples RSS after its first and final passes. Those two samples cannot distinguish sustained growth from an early rise followed by a plateau, or predict whether growth eventually stops.
+
+Both were measured on macOS only. A long-running render process should watch its RSS, and a process that only draws PDFs now and then can `close()` the worker between them.
 
 ## Concurrent draws
 
-Pending: per-draw memory under load, and the limiter settings that keep it bounded. Until then, the charts pack's memory bench measures a burst of 16 chart PNGs with and without a limiter of 2, drawn with the Elastic Charts engine:
+A burst of 16 small xy PNGs at 2×, requested at once and drawn with the Elastic Charts engine ([Drawing charts](results.md#drawing-charts)):
+
+- Through a limiter of 2, it peaks at about 260 MB, 125 MB above what loading holds. The median PNG call takes about 24 ms, and all 16 are done in about 330 ms.
+- With no limiter, it peaks at about 335 MB. All 16 PNG calls start at once but share libuv's thread pool, four threads by default, so the median call takes about 135 ms, most of it waiting for a thread. All 16 are done in about 285 ms, about 45 ms sooner, for about 75 MB more.
+
+A limiter trades a little latency for a lower, bounded peak, so limit draws in flight with the limiter the takumi docs give. To run the bursts:
 
 ```sh
-pnpm bench:charts --engine packages/isomer-charts-elastic/bench/engine.cjs --scenarios burst-limited,burst-unlimited
+pnpm bench charts --scenarios charts-elastic:burst-limited,charts-elastic:burst-unlimited
 ```
 
-PNG, SVG and measure calls run on the libuv thread pool ([Rendering a PDF](../image-takumi/index.md#rendering-a-pdf)), so draws in flight at once each hold their memory at once.
+PNG, SVG and measure calls run on the libuv thread pool ([Rendering a PDF](../image-takumi/index.md#rendering-a-pdf)), so draws in flight at once each hold their memory at once. The pool has 4 threads unless `UV_THREADPOOL_SIZE` says otherwise, and that caps takumi's parallelism: the 33 slides requested at once finish in about 65–70 ms against about 210 ms one at a time, and peak about 35 MB higher, whether a limiter of 4 holds them or none does ([`png-burst-4`, `png-burst`](results.md#rasterizing-with-takumi)). With this deck, a limiter of 4 and no limiter finished in the same total time, and their peaks were within a few MB of each other. That says nothing about a host's own limiter, which usually also holds the synchronous `snapshot` render and each request's input and output, and keeps takumi from crowding other work on the libuv pool, such as file system, zlib, crypto and DNS calls.
 
 ## Containers and heap limits
 

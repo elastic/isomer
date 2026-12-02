@@ -45,7 +45,6 @@
     "bin",
     "lib",
     "!**/*.tsbuildinfo",
-    "docs",
     "README.md",
     "LICENSE.txt",
     "NOTICE.txt",

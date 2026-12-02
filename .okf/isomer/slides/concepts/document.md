@@ -2,13 +2,13 @@
 type: Concept
 title: Document
 description: slideDeckFrame is the 16:9 document. The host chooses the frame name.
-resource: https://github.com/elastic/isomer/blob/main/packages/isomer-primitives-slides/docs/document.md
+resource: https://github.com/elastic/isomer/blob/main/docs/primitives/slides/document.md
 tags: [isomer, slides, frame]
 status: stable
 stale_after: 2027-03-18
 sources:
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-primitives-slides/docs/document.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/primitives/slides/document.md
     title: Document
 ---
 

@@ -20,7 +20,7 @@ sources:
 
 # Definition
 
-`#/compose` is the Studio's whole-composition editor, documented in the [Studio docs](https://github.com/elastic/isomer/blob/main/packages/isomer-studio/docs/index.md#composition-editor).
+`#/compose` is the Studio's whole-composition editor, documented in the [Studio docs](https://github.com/elastic/isomer/blob/main/docs/studio/index.md#composition-editor).
 
 It edits a whole `Composition`, root fields included, as JSX (`<Composition title="…">`, printed through `printCompositionJsx`'s `root` option) or JSON checked against the runtime's authoring schema. The config's `compose` and `previewExample` apply only when an example seeds a draft, and the Studio's theme is dropped from it; a draft with no `theme` previews in the Studio's color mode without writing one.[^view]
 

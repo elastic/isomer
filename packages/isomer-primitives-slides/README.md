@@ -35,7 +35,7 @@ The pack declares its Distillate distillery, which the runtime styles beside any
 
 ## Docs
 
-The [Slides pack](https://elastic.github.io/isomer/slides/) docs cover [authoring a primitive](https://elastic.github.io/isomer/slides/primitives), the [pack contract](https://elastic.github.io/isomer/slides/contract), the [document](https://elastic.github.io/isomer/slides/document), the [theme](https://elastic.github.io/isomer/slides/theme), [styling](https://elastic.github.io/isomer/slides/styling), and the [worked example](https://elastic.github.io/isomer/slides/example) with its output.
+The [Slides pack](https://elastic.github.io/isomer/primitives/slides/) docs cover [authoring a primitive](https://elastic.github.io/isomer/primitives/slides/primitives), the [pack contract](https://elastic.github.io/isomer/primitives/slides/contract), the [document](https://elastic.github.io/isomer/primitives/slides/document), the [theme](https://elastic.github.io/isomer/primitives/slides/theme), [styling](https://elastic.github.io/isomer/primitives/slides/styling), and the [worked example](https://elastic.github.io/isomer/primitives/slides/example) with its output.
 
 ## License
 

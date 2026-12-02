@@ -11,7 +11,7 @@ sources:
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-runtime/src/registry/view_registry.ts
     title: View registry
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-runtime/docs/view-registry.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/runtime/view-registry.md
     title: View registry docs
 ---
 
