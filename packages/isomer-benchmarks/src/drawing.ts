@@ -33,5 +33,9 @@ export const drawingHasContent = (drawing: unknown): boolean => {
       drawingHasContent(props.children)
     );
   }
-  return typeof drawing === 'number' || typeof drawing === 'object';
+  return (
+    typeof drawing === 'number' ||
+    typeof drawing === 'bigint' ||
+    typeof drawing === 'object'
+  );
 };

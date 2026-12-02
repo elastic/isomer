@@ -12,6 +12,21 @@ import { build, type Plugin } from 'esbuild';
 
 const TYPESCRIPT = /\.[mc]?tsx?$/;
 
+export const sourceImportPath = (
+  specifier: string,
+  importer: string,
+  resolved: string
+): string => {
+  if (TYPESCRIPT.test(resolved) || /^[./]/.test(specifier)) {
+    return resolved;
+  }
+  try {
+    return createRequire(importer).resolve(specifier);
+  } catch {
+    return specifier;
+  }
+};
+
 /**
  * Inlines what resolves to TypeScript and leaves everything else external by
  * its resolved absolute path, so each import loads the copy its own importer
@@ -39,23 +54,14 @@ const keepBuiltExternal: Plugin = {
       if (TYPESCRIPT.test(found.path)) {
         return found;
       }
-      if (/^[./]/.test(args.path)) {
-        return { path: found.path, external: true };
-      }
-      // A package resolves as Node's `require` resolves it from its importer,
-      // so the bundle loads the CommonJS build a host would, not esbuild's pick.
       const importer =
         args.importer === '' || args.importer === '<stdin>'
           ? join(args.resolveDir, 'noop.js')
           : args.importer;
-      try {
-        return {
-          path: createRequire(importer).resolve(args.path),
-          external: true,
-        };
-      } catch {
-        return { path: args.path, external: true };
-      }
+      return {
+        path: sourceImportPath(args.path, importer, found.path),
+        external: true,
+      };
     });
   },
 };

@@ -7,6 +7,7 @@
 
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
+  chmodSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -117,8 +118,14 @@ const tmp = () => mkdtempSync(join(root, 'tmp-'));
 const bench = (env: Record<string, string>, ...args: string[]) =>
   spawnSync(process.execPath, [RUN, ...args], {
     encoding: 'utf8',
-    timeout: 30_000,
     env: { ...process.env, FIXTURE_LOG: log, ...env },
+  });
+
+const cycleBench = (...args: string[]) =>
+  spawnSync(process.execPath, [RUN, ...args], {
+    encoding: 'utf8',
+    timeout: 10_000,
+    env: { ...process.env, FIXTURE_LOG: log },
   });
 
 const leftovers = (pkg: string) =>
@@ -467,6 +474,95 @@ fs.cp = async (...args) => {
     60_000
   );
 
+  it('removes a partial extraction when tar rejects an invalid archive', () => {
+    const { pkg, config } = installed();
+    const archive = join(tmp(), 'invalid.tgz');
+    write(archive, 'not a tar archive');
+    const temporary = tmp();
+    const { status, stderr } = bench(
+      { TMPDIR: temporary },
+      'compare',
+      'load',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${archive}`
+    );
+    expect(status).toBe(1);
+    expect(stderr).toContain('tar extraction failed');
+    expect(readdirSync(temporary)).toEqual([]);
+    expect(versionOf(pkg)).toBe('1.0.0');
+    expect(leftovers(pkg)).toEqual([]);
+  });
+
+  it('interrupts tar extraction and removes the partial directory', async () => {
+    const { pkg, config } = installed();
+    const temporary = tmp();
+    const bin = tmp();
+    const tar = join(bin, 'tar');
+    write(
+      tar,
+      `#!${process.execPath}
+const fs = require('node:fs');
+const path = require('node:path');
+fs.writeFileSync(path.join(process.argv.at(-1), 'partial'), 'partial extraction');
+fs.appendFileSync(process.env.FIXTURE_LOG, 'extracting');
+setInterval(() => {}, 1000);
+`
+    );
+    chmodSync(tar, 0o755);
+    const archive = join(tmp(), 'candidate.tgz');
+    write(archive, 'fixture archive');
+    const child = spawn(
+      process.execPath,
+      [
+        RUN,
+        'compare',
+        'load',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${archive}`,
+      ],
+      {
+        env: {
+          ...process.env,
+          FIXTURE_LOG: log,
+          TMPDIR: temporary,
+          PATH: `${bin}:${process.env.PATH}`,
+        },
+        stdio: ['ignore', 'ignore', 'pipe'],
+      }
+    );
+    const closed = new Promise<number | null>((resolve) =>
+      child.once('close', resolve)
+    );
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await ready(child, log, 'extracting');
+      child.kill('SIGTERM');
+      const code = await Promise.race([
+        closed,
+        new Promise((_, reject) => {
+          timer = setTimeout(
+            () => reject(new Error('extraction ignored SIGTERM')),
+            5_000
+          );
+        }),
+      ]);
+      expect(code).toBe(143);
+      expect(readdirSync(temporary)).toEqual([]);
+      expect(versionOf(pkg)).toBe('1.0.0');
+      expect(leftovers(pkg)).toEqual([]);
+    } finally {
+      clearTimeout(timer);
+      if (child.exitCode === null && child.signalCode === null) {
+        child.kill('SIGKILL');
+      }
+      await closed;
+    }
+  }, 30_000);
+
   it.each([false, true])(
     'refuses cyclic package symlinks, two links: %s',
     (two) => {
@@ -476,8 +572,7 @@ fs.cp = async (...args) => {
       if (two) {
         symlinkSync('fixture-pkg', join(dirname(pkg), 'other-link'), 'dir');
       }
-      const { status, stderr } = bench(
-        {},
+      const { status, stderr } = cycleBench(
         'compare',
         'load',
         '--scenarios',
@@ -489,7 +584,164 @@ fs.cp = async (...args) => {
       );
       expect(status).toBe(1);
       expect(stderr).toContain('cyclic package symlink');
+    },
+    15_000
+  );
+
+  it.each(['staged', 'swapped', 'between-renames'])(
+    'includes conditional recovery paths for a stale lock after %s',
+    (state) => {
+      const { pkg, config } = installed();
+      const other = build(`b-stale-${state}`);
+      mkdirSync(`${pkg}.isomer-bench-lock`);
+      if (state === 'staged') {
+        cpSync(other, `${pkg}.isomer-bench-swapped`, { recursive: true });
+      } else {
+        renameSync(pkg, `${pkg}.isomer-bench-installed`);
+        cpSync(
+          other,
+          state === 'swapped' ? pkg : `${pkg}.isomer-bench-swapped`,
+          { recursive: true }
+        );
+      }
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--scenarios',
+        'fixture-pkg',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${other}`
+      );
+      expect(status).toBe(1);
+      expect(stderr).toContain('locked by another compare');
+      expect(stderr).toContain('Only after confirming its process has ended:');
+      expect(stderr).toContain(`remove ${pkg}.isomer-bench-lock`);
+      if (state !== 'staged') {
+        expect(stderr).toContain(
+          `move ${pkg}.isomer-bench-installed back to ${pkg}`
+        );
+        expect(versionOf(`${pkg}.isomer-bench-installed`)).toBe('1.0.0');
+      } else {
+        expect(versionOf(pkg)).toBe('1.0.0');
+      }
+      if (state === 'swapped') {
+        expect(stderr).toContain(`remove ${pkg}, which holds the other build`);
+      } else {
+        expect(stderr).toContain(`remove ${pkg}.isomer-bench-swapped`);
+      }
     }
+  );
+
+  it('discovers the Node entry when tsconfig maps a source-load specifier to built JavaScript', () => {
+    const { dir, config, pkg } = installed(['fixture-entry'], {
+      build: 'source',
+    });
+    write(
+      join(dir, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: {
+          baseUrl: '.',
+          paths: { 'fixture-entry': ['./mapped.js'] },
+        },
+      })
+    );
+    write(join(dir, 'mapped.js'), "module.exports = 'unused mapping';");
+    write(
+      join(dir, 'node_modules/fixture-entry/package.json'),
+      '{"name":"fixture-entry","main":"index.js","dependencies":{"fixture-pkg":"*"}}'
+    );
+    write(
+      join(dir, 'node_modules/fixture-entry/index.js'),
+      "require('fixture-pkg');"
+    );
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-entry',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${build('b-mapped-built')}`
+    );
+    expect(status, stderr).toBe(0);
+    expect(loaded()).toEqual(['1.0.0 installed-dep', '2.0.0 installed-dep']);
+    expect(versionOf(pkg)).toBe('1.0.0');
+  }, 60_000);
+
+  it('leaves require-only host-provided size entries external', () => {
+    const { dir, config, pkg } = installed(['react/only', 'fixture-pkg'], {
+      nodeOnly: ['fixture-pkg'],
+    });
+    write(
+      join(dir, 'node_modules/react/package.json'),
+      '{"name":"react","exports":{"./only":{"require":"./only.cjs"}}}'
+    );
+    write(join(dir, 'node_modules/react/only.cjs'), 'module.exports = 1;');
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'size',
+      '--scenarios',
+      'react/only,fixture-pkg',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${build('b-host-only')}`
+    );
+    expect(status, stderr).toBe(0);
+    expect(versionOf(pkg)).toBe('1.0.0');
+    expect(leftovers(pkg)).toEqual([]);
+  }, 60_000);
+
+  it.each(['size', 'size,load'])(
+    'honors peer externals per workload for %s',
+    (suites) => {
+      const { dir, config, pkg } = installed(['adapter-pkg'], {
+        nodeOnly: ['adapter-pkg'],
+      });
+      write(
+        join(dir, 'node_modules/adapter-pkg/package.json'),
+        '{"name":"adapter-pkg","main":"index.js","peerDependencies":{"fixture-pkg":"*"}}'
+      );
+      write(
+        join(dir, 'node_modules/adapter-pkg/index.js'),
+        "module.exports = require('fixture-pkg');"
+      );
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        suites,
+        '--runs',
+        '1',
+        '--scenarios',
+        'adapter-pkg',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${build(`b-peer-${at}`)}`
+      );
+      if (suites === 'size') {
+        expect(status).toBe(1);
+        expect(stderr).toContain('not installed for any config');
+        expect(loaded()).toEqual(['']);
+      } else {
+        expect(status, stderr).toBe(0);
+        expect(loaded()).toEqual([
+          '1.0.0 installed-dep',
+          '2.0.0 installed-dep',
+        ]);
+      }
+      expect(versionOf(pkg)).toBe('1.0.0');
+      expect(leftovers(pkg)).toEqual([]);
+    },
+    60_000
   );
 
   it('reports an active lock before suggesting recovery of a live swapped copy', async () => {
@@ -511,8 +763,9 @@ fs.cp = async (...args) => {
       );
       expect(status).toBe(1);
       expect(stderr).toContain('locked by another compare');
-      expect(stderr).not.toContain(
-        `remove ${pkg}, which holds the other build`
+      expect(stderr).toContain('Only after confirming its process has ended');
+      expect(stderr).toContain(
+        `move ${pkg}.isomer-bench-installed back to ${pkg}`
       );
       expect(versionOf(pkg)).toBe('2.0.0');
     } finally {
@@ -992,6 +1245,102 @@ const grid = { type: 'grid', panels: [], sections: [
         expect(stdout).toContain('2 of 2 examples differ');
       }
       expect(readdirSync(temporary)).toEqual([]);
+      expect(versionOf(pkg)).toBe('1.0.0');
+    },
+    60_000
+  );
+
+  it.each([
+    ['root', 'react', 0],
+    ['root', 'snapshot', 1],
+    ['panel', 'react', 0],
+    ['panel', 'snapshot', 1],
+    ['section', 'react', 0],
+    ['section', 'snapshot', 1],
+  ] as const)(
+    'honors %s visibility for %s-only charts',
+    (placement, surface, expectedStatus) => {
+      const { dir, pkg, config } = installed(['fixture-pkg'], {
+        charts: { engine: './engine.cjs' },
+      });
+      engine(pkg, '1.0.0', 'skip');
+      write(
+        join(dir, 'engine.cjs'),
+        "module.exports = require('fixture-pkg');"
+      );
+      examplePack(
+        dir,
+        'definition.type === example.type ? [example] : []',
+        `
+const node = { ...real.xyChartExamples[0].node, surfaces: [${JSON.stringify(surface)}] };
+const panel = { x: 0, y: 0, w: 48, h: 6, node };
+const example = ${JSON.stringify(placement)} === 'root' ? node : {
+  type: 'grid', panels: ${JSON.stringify(placement)} === 'panel' ? [panel] : [],
+  sections: ${JSON.stringify(placement)} === 'section' ? [{ id: 'open', title: 'Open', y: 0, panels: [panel] }] : [],
+};`
+      );
+      const other = build(`b-visible-${at}`);
+      engine(other, '2.0.0', 'skip');
+      const { status, stderr, stdout } = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        'fixture-pkg',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${other}`
+      );
+      expect(status, stderr).toBe(expectedStatus);
+      if (expectedStatus === 0) {
+        expect(stdout).toContain('0 engine-drawn examples');
+      } else {
+        expect(stdout).toContain('the engine drew nothing for 1');
+      }
+      expect(versionOf(pkg)).toBe('1.0.0');
+    },
+    60_000
+  );
+
+  it.each(['null', "[{ id: 'open', title: 'Open', y: 0 }]"])(
+    'reports invalid grid sections per example before assigning IDs: %s',
+    (sections) => {
+      const { dir, pkg, config } = installed(['fixture-pkg'], {
+        charts: { engine: './engine.cjs' },
+      });
+      engine(pkg, '1.0.0', 'red');
+      write(
+        join(dir, 'engine.cjs'),
+        "module.exports = require('fixture-pkg');"
+      );
+      examplePack(
+        dir,
+        "definition.type === 'grid' ? [{ type: 'grid', panels: [], sections: invalid }] : []",
+        `const invalid = ${sections};`
+      );
+      const other = build(`b-invalid-${at}`);
+      engine(other, '2.0.0', 'red');
+      const { status, stdout } = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        'fixture-pkg',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${other}`
+      );
+      expect(status).toBe(1);
+      expect(stdout).toContain(':grid#0 light: failed with Installed:');
+      expect(stdout).toContain('sections');
+      expect(stdout).toContain('failed with Swapped:');
+      expect(stdout).toContain('2 of 2 examples differ');
       expect(versionOf(pkg)).toBe('1.0.0');
     },
     60_000

@@ -23,7 +23,9 @@ const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const run = async ({ base, engine, corpusFile, collect = false }) => {
   const requireFrom = createRequire(join(base, 'noop.js'));
   const { createIsomerRuntime } = requireFrom('@elastic/isomer-runtime');
-  const { primitiveExamples } = requireFrom('@elastic/isomer-sdk');
+  const { isVisibleOnSurface, primitiveExamples } = requireFrom(
+    '@elastic/isomer-sdk'
+  );
   const { chartsFrame, createChartsPack } = requireFrom(
     '@elastic/isomer-primitives-charts'
   );
@@ -112,39 +114,43 @@ const run = async ({ base, engine, corpusFile, collect = false }) => {
         }
       : { ...node, id };
   const chartIds = (node) =>
-    node.type === 'grid'
-      ? [
-          ...node.panels.flatMap(({ node: panel }) => chartIds(panel)),
-          ...(node.sections ?? [])
-            .filter(({ collapsed }) => !collapsed)
-            .flatMap(({ panels }) =>
-              panels.flatMap(({ node: panel }) => chartIds(panel))
-            ),
-        ]
-      : node.type === 'unsupported'
-        ? []
-        : [node.id];
+    !isVisibleOnSurface(node, 'snapshot')
+      ? []
+      : node.type === 'grid'
+        ? [
+            ...node.panels.flatMap(({ node: panel }) => chartIds(panel)),
+            ...(node.sections ?? [])
+              .filter(({ collapsed }) => !collapsed)
+              .flatMap(({ panels }) =>
+                panels.flatMap(({ node: panel }) => chartIds(panel))
+              ),
+          ]
+        : node.type === 'unsupported'
+          ? []
+          : [node.id];
   for (const { key: example, node: original } of JSON.parse(
     readFileSync(corpusFile, 'utf8')
   )) {
-    const node = identify(original, 'chart');
     for (const theme of ['light', 'dark']) {
       const key = `${example} ${theme}`;
-      const validation = runtime.validate({ type: 'view', body: [node] });
-      if (!validation.valid) {
-        drawn[key] = {
-          failed: validation.errors
-            .map(({ path, message }) => `${path} ${message}`)
-            .join('; '),
-        };
-        continue;
-      }
       try {
+        const validation = runtime.validate({ type: 'view', body: [original] });
+        if (!validation.valid) {
+          throw new Error(
+            validation.errors
+              .map(({ path, message }) => `${path} ${message}`)
+              .join('; ')
+          );
+        }
+        const node = identify(validation.composition.body[0], 'chart');
         drawnIds = new Set();
         // Throws on a node that fails, rather than drawing a fallback both sides share.
-        const input = runtime.surfaces.snapshot.render(validation.composition, {
-          theme,
-        });
+        const input = runtime.surfaces.snapshot.render(
+          { ...validation.composition, body: [node] },
+          {
+            theme,
+          }
+        );
         const expected = chartIds(node);
         const missed = expected.filter((id) => !drawnIds.has(id));
         if (missed.length > 0) {

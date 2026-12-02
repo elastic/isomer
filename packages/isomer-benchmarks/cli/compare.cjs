@@ -11,7 +11,7 @@
 // chart engine among the configs, it also checks that the engine draws every
 // charts-pack example the same with either build.
 
-const { execFileSync, spawn } = require('node:child_process');
+const { spawn } = require('node:child_process');
 const {
   existsSync,
   lstatSync,
@@ -42,11 +42,12 @@ const {
 const ASIDE = '.isomer-bench-installed';
 const SWAPPED = '.isomer-bench-swapped';
 const LOCK = '.isomer-bench-lock';
+const ABORTED = 'ISOMER_BENCH_INTERRUPTED';
 /** Suites whose resolution happens in esbuild, which `alias.cjs` can't reach. */
 const BUNDLED = new Set(['size']);
 
 const lockedMessage = (dir) =>
-  `${dir} is locked by another compare. If its process has ended, recover any parked install before removing ${dir}${LOCK}.`;
+  `${dir} is locked by another compare. Only after confirming its process has ended: ${[...recoverySteps(dir), `remove ${dir}${LOCK}`].join(', then ')}.`;
 
 const checkLock = (dir) => {
   if (existsSync(`${dir}${LOCK}`)) {
@@ -96,34 +97,44 @@ const packageName = (specifier) =>
  */
 const installedCopies = (roots, name) => {
   const found = new Set();
-  const seen = new Set();
+  const seen = new Map();
   const queue = [];
-  const visit = (dir) => {
-    if (dir === null || seen.has(dir)) {
+  const visit = (dir, external) => {
+    const policy = [...external].sort().join('\0');
+    if (dir === null || seen.get(dir)?.has(policy)) {
       return;
     }
-    seen.add(dir);
+    const policies = seen.get(dir) ?? new Set();
+    policies.add(policy);
+    seen.set(dir, policies);
     let own;
     try {
       own = manifest(dir);
     } catch {
       return;
     }
+    if (external.has(own.name)) {
+      return;
+    }
     if (own.name === name) {
       found.add(dir);
     } else {
-      queue.push({ dir, own });
+      queue.push({ dir, own, external });
     }
   };
-  for (const { dir, names } of roots) {
-    visit(dir);
+  for (const { dir, names, external: excluded = [] } of roots) {
+    const external = new Set(excluded);
+    visit(dir, external);
     for (const each of names) {
-      visit(packageDir(dir, each));
+      if (!external.has(each)) {
+        visit(packageDir(dir, each), external);
+      }
     }
   }
   while (queue.length > 0) {
     const {
       dir,
+      external,
       own: {
         dependencies = {},
         optionalDependencies = {},
@@ -135,7 +146,9 @@ const installedCopies = (roots, name) => {
       ...optionalDependencies,
       ...peerDependencies,
     })) {
-      visit(packageDir(dir, each));
+      if (!external.has(each)) {
+        visit(packageDir(dir, each), external);
+      }
     }
   }
   return [...found];
@@ -173,7 +186,14 @@ const bundledEntry = async (base, specifier, platform, kind) => {
             if (found.errors.length > 0) {
               return { errors: found.errors };
             }
-            file = found.path;
+            file =
+              kind === 'require-call'
+                ? require('../lib/cjs/bundle_source.js').sourceImportPath(
+                    specifier,
+                    join(base, 'noop.js'),
+                    found.path
+                  )
+                : found.path;
             return { path: found.path, external: true };
           });
         },
@@ -187,7 +207,10 @@ const bundledEntry = async (base, specifier, platform, kind) => {
 const workloadRoots = async (plans, engines, PACKAGE, REPO, target) => {
   const roots = [];
   const entry = async (base, specifier, bundle) => {
-    if (isBuiltin(specifier)) {
+    if (
+      isBuiltin(specifier) ||
+      (bundle?.external ?? []).includes(packageName(specifier))
+    ) {
       return;
     }
     const relativeEntry = specifier.startsWith('.') || isAbsolute(specifier);
@@ -199,7 +222,11 @@ const workloadRoots = async (plans, engines, PACKAGE, REPO, target) => {
         ? require.resolve(specifier, { paths: [base] })
         : await bundledEntry(base, specifier, bundle.platform, bundle.kind);
     const dir = dirname(file);
-    roots.push({ dir, names: relativeEntry ? [target] : [] });
+    roots.push({
+      dir,
+      names: relativeEntry ? [target] : [],
+      external: bundle?.external,
+    });
     for (let owner = dir; ; owner = dirname(owner)) {
       if (
         existsSync(join(owner, 'package.json')) &&
@@ -212,6 +239,7 @@ const workloadRoots = async (plans, engines, PACKAGE, REPO, target) => {
         } = manifest(owner);
         roots.push({
           dir: owner,
+          external: bundle?.external,
           names: Object.keys({
             ...dependencies,
             ...optionalDependencies,
@@ -269,10 +297,15 @@ const workloadRoots = async (plans, engines, PACKAGE, REPO, target) => {
           );
         }
       } else if (suiteName === 'size') {
+        const external = require('./suites/size.cjs').externalsFor(
+          spec.base,
+          spec.entry
+        );
         for (const platform of spec.nodeOnly ? ['node'] : ['node', 'browser']) {
           await entry(spec.base, spec.entry, {
             platform,
             kind: 'import-statement',
+            external,
           });
         }
       } else if (suiteName === 'charts') {
@@ -305,14 +338,14 @@ const workloadRoots = async (plans, engines, PACKAGE, REPO, target) => {
 };
 
 /** The other build as a directory, given or extracted from an npm tarball, and how to remove an extraction. */
-const otherBuild = (path) => {
+const otherBuild = async (path, extract) => {
   if (statSync(path).isDirectory()) {
     return { dir: path, cleanup: () => {} };
   }
   const into = mkdtempSync(join(tmpdir(), 'isomer-bench-swap-'));
   const cleanup = () => rmSync(into, { recursive: true, force: true });
   try {
-    execFileSync('tar', ['-xzf', path, '-C', into]);
+    await extract(path, into);
   } catch (error) {
     cleanup();
     throw error;
@@ -321,20 +354,23 @@ const otherBuild = (path) => {
 };
 
 /** How to put back a copy a compare that didn't finish left swapped, or `undefined`. */
-const leftover = (dir) => {
+const recoverySteps = (dir) => {
   const aside = existsSync(`${dir}${ASIDE}`);
   const swapped = existsSync(`${dir}${SWAPPED}`);
-  if (!aside && !swapped) {
-    return undefined;
-  }
-  const steps = [
+  return [
     ...(aside && existsSync(dir)
       ? [`remove ${dir}, which holds the other build`]
       : []),
     ...(aside ? [`move ${dir}${ASIDE} back to ${dir}`] : []),
     ...(swapped ? [`remove ${dir}${SWAPPED}`] : []),
   ];
-  return `${dir} is left over from a compare that didn't finish: ${steps.join(', then ')}.`;
+};
+
+const leftover = (dir) => {
+  const steps = recoverySteps(dir);
+  return steps.length === 0
+    ? undefined
+    : `${dir} is left over from a compare that didn't finish: ${steps.join(', then ')}.`;
 };
 
 /**
@@ -506,9 +542,42 @@ const compare = async (args, deps) => {
   };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
+  const extract = (path, into) =>
+    new Promise((resolvePromise, reject) => {
+      const interrupted = () =>
+        Object.assign(
+          new Error(`compare: stopped by ${stopped} during extraction`),
+          { code: ABORTED }
+        );
+      if (stopped !== undefined) {
+        reject(interrupted());
+        return;
+      }
+      const child = spawn('tar', ['-xzf', path, '-C', into], {
+        stdio: ['ignore', 'ignore', 'pipe'],
+      });
+      running = child;
+      const stderr = [];
+      child.stderr.on('data', (chunk) => stderr.push(chunk));
+      child.once('error', reject);
+      child.once('close', (code, signal) => {
+        running = undefined;
+        if (stopped !== undefined) {
+          reject(interrupted());
+        } else if (code === 0) {
+          resolvePromise();
+        } else {
+          reject(
+            new Error(
+              `tar extraction failed: ${Buffer.concat(stderr).toString('utf8') || signal || code}`
+            )
+          );
+        }
+      });
+    });
   let other;
   try {
-    other = otherBuild(fromStart(path));
+    other = await otherBuild(fromStart(path), extract);
     const found = manifest(other.dir).name;
     if (found !== name) {
       throw new Error(`--swap ${name}=${path}: that build is ${found}`);
@@ -863,7 +932,7 @@ const compare = async (args, deps) => {
           engines.length === 0
             ? 'No config names a chart engine, so nothing was drawn.'
             : problems.length === 0
-              ? `All ${engineExamples} engine-drawn examples drew the same markup and PNG with either build; ${fallbackExamples} examples contain only pack fallbacks or empty grids.`
+              ? `All ${engineExamples} engine-drawn examples drew the same markup and PNG with either build; ${fallbackExamples} examples contain no engine-drawn snapshot content.`
               : [
                   `${problems.length} of ${Object.keys({ ...drawn.a, ...drawn.b }).length} examples differ:`,
                   '',
@@ -879,6 +948,12 @@ const compare = async (args, deps) => {
       );
       process.exitCode = 1;
     }
+  } catch (error) {
+    if (stopped === undefined || error.code !== ABORTED) {
+      throw error;
+    }
+    process.stderr.write(`${error.message}\n`);
+    process.exitCode = 128 + constants.signals[stopped];
   } finally {
     try {
       other?.cleanup();

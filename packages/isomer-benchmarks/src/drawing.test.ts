@@ -11,25 +11,31 @@ import { describe, expect, it } from 'vitest';
 import { drawingHasContent } from './drawing';
 
 describe('drawingHasContent', () => {
-  it.each([
-    null,
-    undefined,
-    false,
-    true,
-    '',
-    [],
-    [null, '', []],
-    createElement(Fragment, null, []),
-  ])('ignores an empty React result: %j', (drawing) => {
+  it.each(
+    [
+      null,
+      undefined,
+      false,
+      true,
+      '',
+      [],
+      [null, '', []],
+      createElement(Fragment, null, []),
+    ].map((drawing) => ({ drawing }))
+  )('ignores an empty React result %#', ({ drawing }) => {
     expect(drawingHasContent(drawing)).toBe(false);
   });
-  it.each([
-    0,
-    'chart',
-    ['chart'],
-    createElement('svg'),
-    createElement(Fragment, null, 'chart'),
-  ])('counts a renderable result: %j', (drawing) => {
+  it.each(
+    [
+      0,
+      BigInt(0),
+      BigInt(42),
+      'chart',
+      ['chart'],
+      createElement('svg'),
+      createElement(Fragment, null, 'chart'),
+    ].map((drawing) => ({ drawing }))
+  )('counts a renderable result %#', ({ drawing }) => {
     expect(drawingHasContent(drawing)).toBe(true);
   });
 });
