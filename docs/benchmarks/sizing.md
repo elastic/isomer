@@ -11,9 +11,9 @@ This page turns the [raw results](results.md) into guidance for a host. Every fi
 
 A bare Node process holds about 42 MB RSS before it loads anything ([`node`](results.md#loading-each-entry)). Loading Isomer adds to that:
 
-- The SDK and the runtime with takumi, what a server that draws images needs besides a pack, reach about 72 MB RSS with 9 MB of heap held ([`host:image`](results.md#loading-each-entry)). With agent-tools instead of takumi, about 71 MB ([`host:agent`](results.md#loading-each-entry)).
-- A pack adds its own. With the SDK and the runtime, the charts pack reaches about 78 MB ([`charts:host`](results.md#loading-each-entry)) and the slides pack about 95 MB ([`slides:host`](results.md#loading-each-entry)). Compare a pack's host row with the [`@elastic/isomer-runtime`](results.md#loading-each-entry) row, about 71 MB, for what the pack adds: loading the runtime loads the SDK's root entry with it.
-- The Elastic Charts engine is the heaviest single entry: about 730 CommonJS modules, 17 MB of heap and 97 MB RSS, since it loads `@elastic/charts` with it. Its `./engine` and `./node` entries load as much. With the SDK and the runtime it reaches about 118 MB ([`charts-elastic:host`](results.md#loading-each-entry)). A process that only validates or resolves charts never needs it.
+- The SDK and the runtime with takumi, what a server that draws images needs besides a pack, reach about 69 MB RSS with 8 MB of heap held ([`host:image`](results.md#loading-each-entry)). With agent-tools instead of takumi, about 64 MB ([`host:agent`](results.md#loading-each-entry)).
+- A pack adds its own. With the SDK and the runtime, the charts pack reaches about 74 MB ([`charts:host`](results.md#loading-each-entry)) and the slides pack about 92 MB ([`slides:host`](results.md#loading-each-entry)). Compare a pack's host row with the [`@elastic/isomer-runtime`](results.md#loading-each-entry) row, about 64 MB, for what the pack adds: loading the runtime loads the SDK's root entry with it.
+- The Elastic Charts engine loads `@elastic/charts` with it, as one prebundled Node build: about 110 CommonJS modules, 9 MB of heap and 84 MB RSS. Its `./engine` and `./node` entries load as much. With the SDK and the runtime it reaches about 94 MB ([`charts-elastic:host`](results.md#loading-each-entry)). A process that only validates or resolves charts never needs it.
 
 To see what your own pack adds, [benchmark it](index.md#benchmarking-a-pack).
 
@@ -24,13 +24,13 @@ The SDK's root entry loads about 150 modules and bundles to about 185 KB minifie
 | You need | Import | Loads | Bundles (Node, minified) |
 | --- | --- | --- | --- |
 | Plain-text rendering | `@elastic/isomer-sdk/text` | 3 modules | under 1 KB |
-| A pack's schema helpers (`z`, `requiredString`, URL rules), no React | `@elastic/isomer-sdk/schema` | about 110 modules, 3.8 MB heap, most of it zod | about 2 KB, zod aside |
+| A pack's schema helpers (`z`, `requiredString`, URL rules), no React | `@elastic/isomer-sdk/schema` | about 110 modules, 3.7 MB heap, most of it zod | about 2 KB, zod aside |
 | Chart contracts for a materializer | `@elastic/isomer-primitives-charts/schema` | about 160 modules | about 125 KB |
 | Scene resolution alone | `@elastic/isomer-primitives-charts/resolve` | about 30 modules | about 50 KB |
 | The composition validator and parser | `@elastic/isomer-sdk` | about 150 modules | about 185 KB |
 | Every surface, assembled from your packs | `@elastic/isomer-runtime` | about 220 modules | about 340 KB |
 
-Loading takumi costs little on its own (about 16 modules and 10 ms). Its fonts register on the first draw; see [First draw](#first-draw).
+Loading takumi costs little on its own (about 19 modules and 15 ms). Its fonts register on the first draw; see [First draw](#first-draw).
 
 ## Bundling
 
@@ -58,11 +58,11 @@ A real pack's renderers cost more than these trivial ones; [Drawing a chart](#dr
 
 What a server pays to draw charts to PNG with the charts pack, the Elastic Charts engine and takumi, with Inter Latin registered ([Drawing charts](results.md#drawing-charts)):
 
-- **Loading the engine is most of the baseline.** Loaded and with fonts registered, a process holds about 85 MB RSS without an engine and about 131 MB with Elastic Charts. One cold xy chart at 2× is ready about 420 ms after the process starts and peaks at about 180 MB.
+- **Loading the engine adds about 20 MB.** Loaded and with fonts registered, a process holds about 85 MB RSS without an engine and about 105 MB with Elastic Charts. One cold xy chart at 2× is ready about 220 ms after the process starts and peaks at about 165 MB.
 - **A small chart is cheap once loaded:** about 4 ms to resolve and draw and 5 ms to rasterize at 1×, for the pack's metric and xy examples.
-- **Data size drives memory, and the `snapshot` surface drives time.** One xy line at the charts pack's whole input budget, about 250,000 values, takes about 75 ms to validate, about 560 ms to render as a snapshot, and under 100 ms to rasterize. Resolving its Scene once takes about 345 ms, and with no engine the same snapshot takes about 435 ms, so Elastic Charts itself adds about 125 ms; the rest is the surface's own work around the chart, including validating again. It peaks at about 360 MB, about 230 MB above what loading holds, the request's data included. At a quarter and half of the budget, that peak above loading is about 100 MB and 160 MB.
-- **Splitting the same data across a 40-panel grid** peaks a little lower, at about 350 MB, but takes about 200 ms to rasterize, since the picture holds 40 charts.
-- **With no engine,** the pack draws a summary in place of each chart. At the whole budget it still resolves the Scene, so it peaks at about 290 MB, and its snapshot takes about 435 ms.
+- **Data size drives memory, and the `snapshot` surface drives time.** One xy line at the charts pack's whole input budget, about 250,000 values, takes about 70 ms to validate, about 535 ms to render as a snapshot, and under 100 ms to rasterize. Resolving its Scene once takes about 330 ms, and with no engine the same snapshot takes about 455 ms, so Elastic Charts itself adds about 80 ms; the rest is the surface's own work around the chart, including validating again. It peaks at about 360 MB, about 260 MB above what loading holds, the request's data included. At a quarter and half of the budget, that peak above loading is about 120 MB and 160 MB.
+- **Splitting the same data across a 40-panel grid** peaks a little lower, at about 330 MB, but takes about 190 ms to rasterize, since the picture holds 40 charts.
+- **With no engine,** the pack draws a summary in place of each chart. At the whole budget it still resolves the Scene, so it peaks at about 290 MB, and its snapshot takes about 455 ms.
 
 Size a render process for the largest chart it accepts. The input budget bounds its data, and a lower `inputBudget` lowers the peak. It doesn't bound the picture: these peaks are at the suite's snapshot size and 2× scale, so a host that accepts a larger viewport or PNG scale bounds those separately.
 
@@ -90,8 +90,8 @@ Both were measured on macOS only. A long-running render process should watch its
 
 A burst of 16 small xy PNGs at 2×, requested at once and drawn with the Elastic Charts engine ([Drawing charts](results.md#drawing-charts)):
 
-- Through a limiter of 2, it peaks at about 260 MB, 125 MB above what loading holds. The median PNG call takes about 24 ms, and all 16 are done in about 330 ms.
-- With no limiter, it peaks at about 335 MB. All 16 PNG calls start at once but share libuv's thread pool, four threads by default, so the median call takes about 135 ms, most of it waiting for a thread. All 16 are done in about 285 ms, about 45 ms sooner, for about 75 MB more.
+- Through a limiter of 2, it peaks at about 255 MB, 150 MB above what loading holds. The median PNG call takes about 22 ms, and all 16 are done in about 265 ms.
+- With no limiter, it peaks at about 325 MB. All 16 PNG calls start at once but share libuv's thread pool, four threads by default, so the median call takes about 100 ms, most of it waiting for a thread. All 16 are done in about 235 ms, about 30 ms sooner, for about 70 MB more.
 
 A limiter trades a little latency for a lower, bounded peak, so limit draws in flight with the limiter the takumi docs give. To run the bursts:
 
