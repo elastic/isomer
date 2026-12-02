@@ -58,7 +58,7 @@ export const sourceImportPath = (
  * resolves, wherever the bundle is written.
  */
 const keepBuiltExternal = (
-  resolved: (file: string) => void,
+  resolved: (file: string, inlined: boolean) => void,
   unresolved?: (specifier: string, importer: string) => void
 ): Plugin => ({
   name: 'keep-built-external',
@@ -86,7 +86,7 @@ const keepBuiltExternal = (
         return { path: args.path, external: true };
       }
       if (TYPESCRIPT.test(found.path)) {
-        resolved(found.path);
+        resolved(found.path, true);
         return found;
       }
       const importer =
@@ -95,7 +95,7 @@ const keepBuiltExternal = (
           : args.importer;
       const path = sourceImportPath(args.path, importer, found.path);
       if (isAbsolute(path)) {
-        resolved(path);
+        resolved(path, false);
       }
       return { path, external: true };
     });
@@ -131,9 +131,11 @@ const sourceBuild = async ({
       write: outfile !== undefined,
       logLevel: 'silent',
       plugins: [
-        keepBuiltExternal((file) => {
+        keepBuiltExternal((file, inlined) => {
           files.add(file);
-          onFile?.(file);
+          if (inlined) {
+            onFile?.(file);
+          }
         }, onUnresolved),
       ],
     });

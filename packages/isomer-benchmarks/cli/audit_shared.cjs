@@ -20,10 +20,18 @@ const active =
   process.env.ISOMER_BENCH_AUDIT === '1' &&
   process.env.ISOMER_BENCH_AUDIT_PID === String(process.pid);
 let suppressed = 0;
-const recordPath = (file) => {
+const record = (value) => {
   if (active && suppressed === 0) {
-    writeSync(4, `${JSON.stringify(file)}\n`);
+    writeSync(4, `${JSON.stringify(value)}\n`);
   }
+};
+const recordPath = (file) => record(file);
+const recordHint = (file) => record({ hint: file });
+const rejectWorker = () => {
+  const message =
+    'compare: workload workers and forked Node processes cannot be audited';
+  record({ unsupported: message });
+  throw new Error(message);
 };
 const withoutTrace = (run) => {
   suppressed++;
@@ -58,7 +66,7 @@ const recordUnresolved = (specifier, issuer, error, paths) => {
       }
       const { name } = JSON.parse(readFileSync(file, 'utf8'));
       if (name === target) {
-        recordPath(file);
+        recordHint(file);
       }
       return stopUnnamed || typeof name === 'string';
     };
@@ -88,7 +96,7 @@ const recordUnresolved = (specifier, issuer, error, paths) => {
       if (existsSync(file)) {
         const own = JSON.parse(readFileSync(file, 'utf8'));
         if (own.name === name && own.name === target) {
-          recordPath(file);
+          recordHint(file);
         }
         break;
       }
@@ -107,4 +115,10 @@ const recordUnresolved = (specifier, issuer, error, paths) => {
     // Preserve the workload's original resolution error.
   }
 };
-module.exports = { active, recordPath, recordUnresolved, withoutTrace };
+module.exports = {
+  active,
+  recordPath,
+  recordUnresolved,
+  withoutTrace,
+  rejectWorker,
+};

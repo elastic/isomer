@@ -6,30 +6,33 @@
  */
 
 const Module = require('node:module');
-const { active, recordPath, recordUnresolved } = require('./audit_shared.cjs');
+const {
+  active,
+  recordPath,
+  recordUnresolved,
+  rejectWorker,
+} = require('./audit_shared.cjs');
 
 if (active) {
-  const resolve = Module._resolveFilename;
-  Module._resolveFilename = function (request, ...rest) {
+  require('node:child_process').fork = rejectWorker;
+  require('node:worker_threads').Worker = new Proxy(
+    require('node:worker_threads').Worker,
+    { construct: rejectWorker }
+  );
+  Module.syncBuiltinESMExports();
+  const load = Module._load;
+  Module._load = function (request, ...rest) {
     try {
-      const file = resolve.call(this, request, ...rest);
+      const file = Module._resolveFilename(request, ...rest);
       if (typeof file === 'string' && !Module.isBuiltin(file)) {
         recordPath(file);
       }
-      return file;
+      return load.call(this, request, ...rest);
     } catch (error) {
-      const [parent, , options] = rest;
+      const [parent] = rest;
       let paths;
       try {
-        paths = Array.isArray(options?.paths)
-          ? options.paths.flatMap(
-              (base) =>
-                Module._resolveLookupPaths(request, {
-                  ...parent,
-                  paths: Module._nodeModulePaths(base),
-                }) ?? []
-            )
-          : Module._resolveLookupPaths(request, parent);
+        paths = Module._resolveLookupPaths(request, parent);
       } catch {
         paths = [];
       }

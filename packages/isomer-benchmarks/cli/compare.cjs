@@ -683,11 +683,23 @@ const compare = async (args, deps, state = {}) => {
         }
       );
     };
-    const copiesFromTrace = (trace) => {
+    const copiesFromTrace = (trace, hints = false) => {
       const found = new Set();
       const owners = new Map();
       for (const line of trace.split('\n').filter(Boolean)) {
-        let dir = dirname(JSON.parse(line));
+        const item = JSON.parse(line);
+        if (item?.unsupported) {
+          throw new Error(item.unsupported);
+        }
+        const file = hints
+          ? item?.hint
+          : typeof item === 'string'
+            ? item
+            : undefined;
+        if (file === undefined) {
+          continue;
+        }
+        let dir = dirname(file);
         const visited = [];
         while (!owners.has(dir)) {
           visited.push(dir);
@@ -766,6 +778,11 @@ const compare = async (args, deps, state = {}) => {
             inspectCopies(
               copiesFromTrace(Buffer.concat(trace).toString('utf8'))
             );
+            if (code !== 0) {
+              inspectCopies(
+                copiesFromTrace(Buffer.concat(trace).toString('utf8'), true)
+              );
+            }
           } catch (error) {
             reject(error);
             return;

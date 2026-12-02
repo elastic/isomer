@@ -1205,22 +1205,64 @@ Module._load = function(request, ...rest) {
     60_000
   );
 
-  it('keeps inherited audit hooks from writing to a fork’s IPC descriptor', () => {
-    const { config } = installed();
-    const marker = join(tmp(), 'fork.log');
-    const candidate = build('b-fork', {
-      body: `const {fork} = require('node:child_process');
-const child = fork(require('node:path').join(__dirname, 'child.mjs'), {stdio:['ignore','ignore','ignore','ignore','ipc']});
-const messages = [];
-child.on('message', (message) => messages.push(message));
-child.on('error', () => {process.exitCode = 1;});
-child.on('exit', (code) => {if (code !== 0 || messages.length !== 1 || messages[0] !== 'ready') process.exitCode = 1;});`,
-    });
+  it.each(['fork', 'worker', 'worker-esm'])(
+    'refuses unauditable %s workloads before timing',
+    (kind) => {
+      const { config, pkg } = installed();
+      const candidate = build(`b-${kind}`, {
+        body:
+          kind === 'fork'
+            ? `try {require('node:child_process').fork(require('node:path').join(__dirname, 'child.mjs'), {stdio:['ignore','ignore','ignore','ignore','ipc']});} catch {}`
+            : kind === 'worker'
+              ? `try {new (require('node:worker_threads').Worker)('require("fixture-pkg")', {eval:true, env:{}});} catch {}`
+              : `import('node:worker_threads').then(({Worker}) => {try {new Worker('require("fixture-pkg")', {eval:true, env:{}});} catch {}});`,
+      });
+      write(
+        join(candidate, 'child.mjs'),
+        `process.send('ready', () => process.disconnect());`
+      );
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        'fixture-pkg',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${candidate}`
+      );
+      expect(status).not.toBe(0);
+      expect(stderr).toContain(
+        'workload workers and forked Node processes cannot be audited'
+      );
+      expect(readFileSync(log, 'utf8')).toBe('');
+      expect(versionOf(pkg)).toBe('1.0.0');
+    },
+    60_000
+  );
+
+  it('does not treat caught optional export failures as loaded copies', () => {
+    const { config, dir, pkg } = installed();
+    const helper = join(dir, 'node_modules/helper');
+    write(join(helper, 'package.json'), '{"name":"helper","main":"index.js"}');
+    const nested = join(helper, 'node_modules/fixture-pkg');
+    fixture(nested, '0.5.0');
     write(
-      join(candidate, 'child.mjs'),
-      `import {appendFileSync} from 'node:fs';
-if (!process.env.ISOMER_BENCH_AUDIT) appendFileSync(${JSON.stringify(marker)}, 'ran');
-process.send('ready', () => process.disconnect());`
+      join(nested, 'package.json'),
+      '{"name":"fixture-pkg","version":"0.5.0","exports":{".":"./index.js"}}'
+    );
+    write(
+      join(helper, 'index.js'),
+      `try {require('fixture-pkg/optional');} catch {}
+module.exports = {};`
+    );
+    write(join(dir, 'index.js'), `require('fixture-pkg');require('helper');`);
+    write(
+      config,
+      `module.exports = ${JSON.stringify({ name: 'optional-exports', entries: ['./index.js'], nodeOnly: ['./index.js'] })};`
     );
     const { status, stderr } = bench(
       {},
@@ -1229,14 +1271,40 @@ process.send('ready', () => process.disconnect());`
       '--runs',
       '1',
       '--scenarios',
-      'fixture-pkg',
+      './index.js',
       '--config',
       config,
       '--swap',
-      `fixture-pkg=${candidate}`
+      `fixture-pkg=${build('b-optional-export')}`
     );
     expect(status, stderr).toBe(0);
-    expect(readFileSync(marker, 'utf8')).toBe('ran');
+    expect(loaded()).toEqual(['1.0.0 installed-dep', '2.0.0 installed-dep']);
+    expect(versionOf(pkg)).toBe('1.0.0');
+    expect(versionOf(nested)).toBe('0.5.0');
+  }, 60_000);
+
+  it('does not count dormant external source imports as loaded copies', () => {
+    const entry = './src/index.ts';
+    const { dir, config, pkg } = installed([entry], { build: 'source' });
+    write(
+      join(dir, entry),
+      `export const unused = () => require('fixture-pkg');`
+    );
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${build('b-dormant-external')}`
+    );
+    expect(status).not.toBe(0);
+    expect(stderr).toContain('not installed for any config');
+    expect(readFileSync(log, 'utf8')).toBe('');
+    expect(versionOf(pkg)).toBe('1.0.0');
   }, 60_000);
 
   it('discovers a TypeScript package fully inlined by source-load preparation', () => {
@@ -2634,7 +2702,7 @@ setInterval(() => {}, 1000);
     expect(stderr).toContain('the suites load different versions of it');
     expect(stderr).toContain(`1.5.0 at`);
     expect(leftovers(first.pkg)).toEqual([]);
-  });
+  }, 60_000);
 
   it('refuses two scenarios of one name without --scenarios', () => {
     const first = installed();
