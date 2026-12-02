@@ -696,79 +696,127 @@ const compare = async (args, deps, state = {}) => {
           ? item.failure.filter((message) => typeof message === 'string')
           : []
       );
-      const reports = [];
-      let cursor = 0;
-      for (const item of items) {
-        if (item?.reported !== true || typeof item.output !== 'string') {
-          continue;
-        }
-        const output = Buffer.from(item.output, 'base64').toString('utf8');
-        if (output === '') {
-          continue;
-        }
-        const start = stderr.indexOf(output, cursor);
-        if (start < 0) {
-          continue;
-        }
-        const end = start + output.length;
-        reports.push({ ...item, text: output, start, end });
-        cursor = end;
-      }
-      const normalize = (message) =>
-        message
-          .split('\n')
-          .map((line) => line.trim())
-          .join('\n');
-      const lookupErrors = items
-        .filter(
-          (item) =>
-            typeof item?.hint === 'string' && typeof item.error === 'string'
-        )
-        .map(({ error }) => normalize(error));
-      const relevant = (report) =>
-        report.level === 'error' ||
-        lookupErrors.some((error) =>
-          [report.text, ...(report.messages ?? [])].some(
-            (message) =>
-              typeof message === 'string' && normalize(message).includes(error)
-          )
-        );
-      const reported = reports.findLast(relevant);
-      let position = reported?.end ?? 0;
       let diagnostic = '';
-      for (const report of reports) {
-        if (
-          report.level !== 'warn' ||
-          relevant(report) ||
-          report.start < position
-        ) {
-          continue;
+      if (hints && scopes === undefined && failures.length === 0) {
+        const normalize = (message) =>
+          message
+            .split('\n')
+            .map((line) => line.trim())
+            .join('\n');
+        const variants = (message) => {
+          const value = normalize(message);
+          const lines = value.split('\n');
+          const stack = lines.findIndex(
+            (line, index) => index > 0 && line.startsWith('at ')
+          );
+          const colon = lines[0].indexOf(': ');
+          return colon < 0
+            ? [value]
+            : [
+                value,
+                [
+                  lines[0].slice(colon + 2),
+                  ...lines.slice(1, stack < 0 ? undefined : stack),
+                ].join('\n'),
+              ];
+        };
+        const lookups = new Set();
+        const compatible = new Set();
+        const versions = new Map();
+        for (const item of items) {
+          if (
+            typeof item?.hint !== 'string' ||
+            typeof item.error !== 'string'
+          ) {
+            continue;
+          }
+          const key = normalize(item.error);
+          lookups.add(key);
+          const dir = dirname(item.hint);
+          if (!versions.has(dir)) {
+            try {
+              versions.set(
+                dir,
+                versionA === undefined || manifest(dir).version === versionA
+              );
+            } catch {
+              versions.set(dir, false);
+            }
+          }
+          if (versions.get(dir)) {
+            compatible.add(key);
+          }
         }
-        diagnostic += stderr.slice(position, report.start);
-        position = report.end;
-      }
-      diagnostic += stderr.slice(position);
-      if (
-        failures.length === 0 &&
-        diagnostic.trim() === '' &&
-        reported !== undefined
-      ) {
-        failures.push(
-          reported.text,
-          ...(reported.messages ?? []).filter(
-            (message) => typeof message === 'string'
-          )
-        );
-      }
-      if (failures.length === 0 && diagnostic !== '') {
-        const lines = diagnostic.split('\n');
-        const last = lines.findLastIndex((line) =>
-          /^(?:[A-Za-z_$][\w$]*Error|Error|[A-Za-z_$][\w$]*Exception)(?: \[[^\]\r\n]*\])?:/.test(
-            line
-          )
-        );
-        if (last >= 0) {
-          failures.push(lines.slice(last).join('\n'));
+        const reports = [];
+        let cursor = 0;
+        for (const item of items) {
+          if (item?.reported !== true || typeof item.output !== 'string') {
+            continue;
+          }
+          const output = Buffer.from(item.output, 'base64').toString('utf8');
+          if (output === '') {
+            continue;
+          }
+          const start = stderr.indexOf(output, cursor);
+          if (start < 0) {
+            continue;
+          }
+          const end = start + output.length;
+          const keys = new Set(
+            [output, ...(item.messages ?? [])]
+              .filter((message) => typeof message === 'string')
+              .flatMap(variants)
+          );
+          const tied = [...keys].some((key) => lookups.has(key));
+          const matches = [...keys].some((key) => compatible.has(key));
+          reports.push({
+            ...item,
+            level: /^\(node:\d+\) [A-Za-z]*Warning:/.test(output)
+              ? 'warn'
+              : item.level,
+            text: output,
+            start,
+            end,
+            eligible: !tied || matches,
+            matches,
+          });
+          cursor = end;
+        }
+        const reported =
+          reports.findLast(
+            ({ level, eligible }) => level === 'error' && eligible
+          ) ??
+          reports.findLast(({ level, matches }) => level === 'warn' && matches);
+        let position = reported?.end ?? 0;
+        for (const report of reports) {
+          const ignored =
+            (report.level === 'warn' && report !== reported) ||
+            (report.level === 'error' && !report.eligible);
+          if (!ignored || report.start < position) {
+            continue;
+          }
+          diagnostic += stderr.slice(position, report.start);
+          position = report.end;
+        }
+        diagnostic += stderr.slice(position);
+        if (diagnostic.trim() === '' && reported !== undefined) {
+          failures.push(
+            reported.text,
+            ...(reported.messages ?? []).filter(
+              (message) => typeof message === 'string'
+            )
+          );
+        }
+        if (failures.length === 0 && diagnostic !== '') {
+          const lines = diagnostic.split('\n');
+          const last = lines.findLastIndex((line) =>
+            /^(?:[A-Za-z_$][\w$]*Error|Error|[A-Za-z_$][\w$]*Exception)(?: \[[^\]\r\n]*\])?:/.test(
+              line
+            )
+          );
+          if (last >= 0) {
+            failures.push(lines.slice(last).join('\n'));
+          }
         }
       }
       const normalized = failures.map((message) =>

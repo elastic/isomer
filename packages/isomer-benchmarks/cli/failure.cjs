@@ -52,7 +52,7 @@ const failureMessage = (error, accessors = true) => {
     return undefined;
   }
 };
-const inspectFailure = (error, accessors = true) => {
+const inspectFailure = (error, accessors = true, rootMessage = true) => {
   const pending = [error];
   const seen = new Set();
   const messages = [];
@@ -61,7 +61,11 @@ const inspectFailure = (error, accessors = true) => {
       continue;
     }
     seen.add(current);
-    messages.push(failureMessage(current, accessors));
+    messages.push(
+      rootMessage || current !== error
+        ? failureMessage(current, accessors)
+        : undefined
+    );
     const cause = data(current, 'cause');
     if (cause !== undefined) {
       pending.push(cause);
@@ -88,16 +92,20 @@ const inspectFailure = (error, accessors = true) => {
   return messages;
 };
 const failureCauses = (error) =>
-  inspectFailure(error)
+  inspectFailure(error, true, false)
     .slice(1)
     .filter((message) => message !== undefined);
 const failureMessages = (error) =>
   inspectFailure(error).filter((message) => message !== undefined);
 const consoleMessages = (values) =>
   values.flatMap((value) =>
-    !isProxy(value) && isNativeError(value)
-      ? inspectFailure(value, false).filter((message) => message !== undefined)
-      : []
+    typeof value === 'string'
+      ? [value]
+      : !isProxy(value) && isNativeError(value)
+        ? inspectFailure(value, false).filter(
+            (message) => message !== undefined
+          )
+        : []
   );
 module.exports = {
   failureMessage,

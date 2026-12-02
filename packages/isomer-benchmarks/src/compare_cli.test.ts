@@ -1149,6 +1149,8 @@ Module._load = function(request, ...rest) {
     'logged-warn',
     'logged-warn-message',
     'logged-warn-json',
+    'logged-cleanup-lookup',
+    'logged-cleanup-lookup-same',
   ])(
     'discovers a second copy through a candidate-only export via %s',
     (kind) => {
@@ -1192,6 +1194,10 @@ Module._load = function(request, ...rest) {
           "console.error(error);console.warn(new Error('cleanup warning'));",
         'logged-nested':
           "const prefix={[require('node:util').inspect.custom](){console.warn('formatter warning');return 'Load failed:';}};console.error(prefix,error);",
+        'logged-cleanup-lookup':
+          "console.error(error);require('./cleanup/probe.cjs');",
+        'logged-cleanup-lookup-same':
+          "console.error(error);require('./cleanup/probe.cjs');",
         'logged-json': "console.error('%j',error);",
         'logged-warn': 'console.warn(error);',
         'logged-warn-message': 'console.warn(error.message);',
@@ -1224,6 +1230,24 @@ Module._load = function(request, ...rest) {
         write(
           entry,
           `require('./optional/probe.cjs');\n${readFileSync(entry, 'utf8')}`
+        );
+      }
+      if (kind.startsWith('logged-cleanup-lookup')) {
+        const cleanup = join(other, 'cleanup');
+        const unused = join(cleanup, 'node_modules/fixture-pkg');
+        const version = kind.endsWith('-same') ? '1.0.0' : '0.5.0';
+        fixture(unused, version);
+        write(
+          join(unused, 'package.json'),
+          JSON.stringify({
+            name: 'fixture-pkg',
+            version,
+            exports: { '.': './index.js' },
+          })
+        );
+        write(
+          join(cleanup, 'probe.cjs'),
+          `try {require.resolve('fixture-pkg/cleanup');} catch(error) {console.warn(error);}`
         );
       }
       const nested = join(other, 'node_modules/fixture-pkg');
@@ -1938,6 +1962,52 @@ Module._load = function(request, ...rest) {
     },
     60_000
   );
+
+  it('reports a structured failure promptly after many optional lookups and warnings', () => {
+    const { dir, config, pkg } = installed(['./index.js']);
+    const helper = join(dir, 'helper');
+    const nested = join(helper, 'node_modules/fixture-pkg');
+    fixture(nested, '0.5.0');
+    write(
+      join(nested, 'package.json'),
+      '{"name":"fixture-pkg","version":"0.5.0","exports":{".":"./index.js"}}'
+    );
+    write(
+      join(helper, 'index.cjs'),
+      `for(let index=0;index<2000;index++){try {require.resolve('fixture-pkg/optional-'+index);} catch {}console.warn('using fallback');}`
+    );
+    write(
+      join(dir, 'index.js'),
+      `require('fixture-pkg');require('./helper/index.cjs');throw Error('structured stress failure');`
+    );
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      [
+        RUN,
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        './index.js',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${build('b-structured-warning-stress')}`,
+      ],
+      {
+        encoding: 'utf8',
+        timeout: 25_000,
+        maxBuffer: 10e6,
+        env: { ...process.env, FIXTURE_LOG: log },
+      }
+    );
+    expect(status, stderr).toBe(1);
+    expect(stderr).toContain('structured stress failure');
+    expect(stderr).not.toContain('different versions');
+    expect(versionOf(pkg)).toBe('1.0.0');
+    expect(versionOf(nested)).toBe('0.5.0');
+  }, 60_000);
 
   it.each(['support', '@scope/support', 'nameless'])(
     'does not credit preserved dependency %s as use of its parent package',
@@ -3851,6 +3921,7 @@ exports.createRenderers = () => {
     'dom-message',
     'revoked-errors',
     'sparse-errors',
+    'single-read-message',
   ])(
     'preserves parity failures with %s causes',
     (kind) => {
@@ -3858,7 +3929,10 @@ exports.createRenderers = () => {
         charts: { engine: './engine.cjs' },
       });
       const candidate = build(`b-unreadable-cause-${kind}`);
+      const messageLog = join(tmp(), 'message-reads');
+      write(messageLog, '');
       const setups: Record<string, string> = {
+        'single-read-message': `Object.defineProperty(error,'message',{get(){require('node:fs').appendFileSync(${JSON.stringify(messageLog)},'x');return 'single read message';}});`,
         'null-prototype': 'error.cause=Object.create(null);',
         'throwing-getter':
           "Object.defineProperty(error,'cause',{get(){throw Error('unreadable cause');}});",
@@ -3923,8 +3997,12 @@ exports.createRenderers = () => {
         'inherited-message': 'getter drawing failed',
         'own-message': 'own drawing failed',
         'dom-message': 'DOM drawing failed',
+        'single-read-message': 'single read message',
       };
       expect(stdout).toContain(messages[kind] ?? 'draw failed');
+      if (kind === 'single-read-message') {
+        expect(readFileSync(messageLog, 'utf8')).toBe('xxxxxxxx');
+      }
       expect(versionOf(pkg)).toBe('1.0.0');
     },
     60_000
