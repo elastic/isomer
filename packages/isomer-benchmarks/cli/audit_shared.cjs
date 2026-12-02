@@ -10,7 +10,7 @@ const { createRequire } = require('node:module');
 const { dirname, isAbsolute, join, resolve } = require('node:path');
 const { fileURLToPath } = require('node:url');
 
-const { failureMessages } = require('./failure.cjs');
+const { failureMessages, consoleMessages } = require('./failure.cjs');
 
 if (
   process.env.ISOMER_BENCH_AUDIT === '1' &&
@@ -125,7 +125,13 @@ module.exports = {
   recordUnresolved,
   withoutTrace,
   rejectWorker,
-  recordReport: (level, output) => record({ reported: true, level, output }),
+  recordReport: (values, level, output) =>
+    record({
+      reported: true,
+      level,
+      output,
+      messages: consoleMessages(values),
+    }),
   recordFailure: (error) => record({ failure: failureMessages(error) }),
   recordScope: (scope) => record({ scope }),
 };

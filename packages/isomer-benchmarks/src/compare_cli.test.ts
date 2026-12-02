@@ -1144,6 +1144,11 @@ Module._load = function(request, ...rest) {
     'logged-fd2',
     'logged-cleanup',
     'logged-cleanup-error',
+    'logged-nested',
+    'logged-json',
+    'logged-warn',
+    'logged-warn-message',
+    'logged-warn-json',
   ])(
     'discovers a second copy through a candidate-only export via %s',
     (kind) => {
@@ -1170,15 +1175,38 @@ Module._load = function(request, ...rest) {
         join(other, 'package.json'),
         '{"name":"other-adapter","main":"index.js"}'
       );
+      const reporters: Record<string, string> = {
+        'logged-message': 'console.error(error.message);',
+        'logged-prefix': "console.error('Load failed:',error);",
+        'logged-cause':
+          "console.error(new Error('Load failed',{cause:error}));",
+        'logged-cause-absolute':
+          "console.error(new Error('Load failed',{cause:error}));",
+        'logged-write': "process.stderr.write(error.message+'\\n');",
+        'logged-fd2': "require('node:fs').writeSync(2,error.message+'\\n');",
+        'logged-utf8':
+          "const bytes=Buffer.from(error.message+'\\n');const at=bytes.indexOf(Buffer.from('é'));if(at<0)throw Error('unicode fixture missing');process.stderr.write(bytes.subarray(0,at+1));process.stderr.write(bytes.subarray(at+1));",
+        'logged-cleanup':
+          "console.error(error);console.warn('cleanup complete');",
+        'logged-cleanup-error':
+          "console.error(error);console.warn(new Error('cleanup warning'));",
+        'logged-nested':
+          "const prefix={[require('node:util').inspect.custom](){console.warn('formatter warning');return 'Load failed:';}};console.error(prefix,error);",
+        'logged-json': "console.error('%j',error);",
+        'logged-warn': 'console.warn(error);',
+        'logged-warn-message': 'console.warn(error.message);',
+        'logged-warn-json': "console.warn('%j',error);",
+      };
+      const report = reporters[kind] ?? 'console.error(error);';
       write(
         join(other, 'index.js'),
         kind.startsWith('logged-')
-          ? `try {require(${JSON.stringify(kind === 'logged-cause-absolute' ? './node_modules/fixture-pkg/dist/new.js' : 'fixture-pkg/new')});} catch(error) {${kind === 'logged-message' ? 'console.error(error.message);' : kind === 'logged-prefix' ? "console.error('Load failed:',error);" : ['logged-cause', 'logged-cause-absolute'].includes(kind) ? "console.error(new Error('Load failed',{cause:error}));" : kind === 'logged-write' ? "process.stderr.write(error.message+'\\n');" : kind === 'logged-fd2' ? "require('node:fs').writeSync(2,error.message+'\\n');" : kind === 'logged-utf8' ? "const bytes=Buffer.from(error.message+'\\n');const at=bytes.indexOf(Buffer.from('é'));if(at<0)throw Error('unicode fixture missing');process.stderr.write(bytes.subarray(0,at+1));process.stderr.write(bytes.subarray(at+1));" : kind === 'logged-cleanup' ? "console.error(error);console.warn('cleanup complete');" : kind === 'logged-cleanup-error' ? "console.error(error);console.warn(new Error('cleanup warning'));" : 'console.error(error);'}process.exitCode=1;}`
+          ? `try {require(${JSON.stringify(kind === 'logged-cause-absolute' ? './node_modules/fixture-pkg/dist/new.js' : 'fixture-pkg/new')});} catch(error) {${report}process.exitCode=1;}`
           : kind === 'legacy'
             ? "require('legacy-entry');"
             : kind !== 'import'
               ? "require('fixture-pkg');"
-              : "module.exports = import('fixture-pkg/new');"
+              : "module.exports=import('fixture-pkg/new');"
       );
       if (kind.startsWith('logged-')) {
         const optional = join(other, 'optional');
@@ -3814,30 +3842,51 @@ exports.createRenderers = () => {
     expect(loaded()).toEqual(['']);
   }, 60_000);
 
-  it.each(['null-prototype', 'throwing-getter', 'cycle'])(
+  it.each([
+    'null-prototype',
+    'throwing-getter',
+    'cycle',
+    'inherited-message',
+    'own-message',
+    'dom-message',
+    'revoked-errors',
+    'sparse-errors',
+  ])(
     'preserves parity failures with %s causes',
     (kind) => {
       const { dir, config, pkg } = installed(['fixture-pkg'], {
         charts: { engine: './engine.cjs' },
       });
       const candidate = build(`b-unreadable-cause-${kind}`);
+      const setups: Record<string, string> = {
+        'null-prototype': 'error.cause=Object.create(null);',
+        'throwing-getter':
+          "Object.defineProperty(error,'cause',{get(){throw Error('unreadable cause');}});",
+        cycle: 'error.cause=error;',
+        'inherited-message':
+          "delete error.message;Object.setPrototypeOf(error,Object.create(Error.prototype,{message:{get(){return 'getter drawing failed';}}}));",
+        'own-message':
+          "Object.defineProperty(error,'message',{get(){return 'own drawing failed';}});",
+        'revoked-errors':
+          'const {proxy,revoke}=Proxy.revocable([],{});revoke();error.errors=proxy;',
+        'sparse-errors':
+          "error.errors=[];error.errors.length=4294967295;error.errors[4294967294]=Error('sparse cause');",
+      };
       for (const [path, version] of [
         [pkg, '1.0.0'],
         [candidate, '2.0.0'],
       ] as const) {
         engine(path, version, 'throw');
         const file = join(path, 'index.js');
-        const setup =
-          kind === 'null-prototype'
-            ? 'error.cause=Object.create(null);'
-            : kind === 'cycle'
-              ? 'error.cause=error;'
-              : `Object.defineProperty(error,'cause',{get(){throw Error('unreadable cause');}});`;
+        const declaration =
+          kind === 'dom-message'
+            ? "new DOMException('DOM drawing failed')"
+            : "new Error('draw failed')";
         write(
           file,
           readFileSync(file, 'utf8').replace(
             "throw 'draw failed';",
-            `const error=new Error('draw failed');${setup}throw error;`
+            `const error=${declaration};${setups[kind] ?? ''}throw error;`
           )
         );
       }
@@ -3846,22 +3895,36 @@ exports.createRenderers = () => {
         dir,
         "definition.type === 'xyChart' ? definition.examples.slice(0, 1) : []"
       );
-      const { status, stderr } = bench(
-        {},
-        'compare',
-        'load',
-        '--runs',
-        '1',
-        '--scenarios',
-        'fixture-pkg',
-        '--config',
-        config,
-        '--swap',
-        `fixture-pkg=${candidate}`
+      const { status, stderr, stdout } = spawnSync(
+        process.execPath,
+        [
+          RUN,
+          'compare',
+          'load',
+          '--runs',
+          '1',
+          '--scenarios',
+          'fixture-pkg',
+          '--config',
+          config,
+          '--swap',
+          `fixture-pkg=${candidate}`,
+        ],
+        {
+          encoding: 'utf8',
+          timeout: 25_000,
+          env: { ...process.env, FIXTURE_LOG: log },
+        }
       );
-      expect(status).toBe(1);
+      expect(status, stderr).toBe(1);
       expect(stderr).toContain('examples drew differently');
       expect(stderr).not.toContain('failed on side');
+      const messages: Record<string, string> = {
+        'inherited-message': 'getter drawing failed',
+        'own-message': 'own drawing failed',
+        'dom-message': 'DOM drawing failed',
+      };
+      expect(stdout).toContain(messages[kind] ?? 'draw failed');
       expect(versionOf(pkg)).toBe('1.0.0');
     },
     60_000

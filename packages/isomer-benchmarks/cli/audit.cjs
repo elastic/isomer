@@ -33,9 +33,7 @@ if (active) {
         typeof chunk === 'string'
           ? Buffer.from(chunk, encoding)
           : Buffer.from(chunk);
-      for (const capture of captures) {
-        capture.push(bytes);
-      }
+      captures.at(-1).push(bytes);
     }
     return value;
   };
@@ -50,7 +48,7 @@ if (active) {
       } finally {
         captures.pop();
       }
-      recordReport(method, Buffer.concat(chunks).toString('base64'));
+      recordReport(args, method, Buffer.concat(chunks).toString('base64'));
       return value;
     };
   }

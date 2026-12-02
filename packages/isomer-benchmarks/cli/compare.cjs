@@ -714,11 +714,34 @@ const compare = async (args, deps, state = {}) => {
         reports.push({ ...item, text: output, start, end });
         cursor = end;
       }
-      const reported = reports.findLast(({ level }) => level === 'error');
+      const normalize = (message) =>
+        message
+          .split('\n')
+          .map((line) => line.trim())
+          .join('\n');
+      const lookupErrors = items
+        .filter(
+          (item) =>
+            typeof item?.hint === 'string' && typeof item.error === 'string'
+        )
+        .map(({ error }) => normalize(error));
+      const relevant = (report) =>
+        report.level === 'error' ||
+        lookupErrors.some((error) =>
+          [report.text, ...(report.messages ?? [])].some(
+            (message) =>
+              typeof message === 'string' && normalize(message).includes(error)
+          )
+        );
+      const reported = reports.findLast(relevant);
       let position = reported?.end ?? 0;
       let diagnostic = '';
       for (const report of reports) {
-        if (report.level !== 'warn' || report.start < position) {
+        if (
+          report.level !== 'warn' ||
+          relevant(report) ||
+          report.start < position
+        ) {
           continue;
         }
         diagnostic += stderr.slice(position, report.start);
@@ -730,7 +753,12 @@ const compare = async (args, deps, state = {}) => {
         diagnostic.trim() === '' &&
         reported !== undefined
       ) {
-        failures.push(reported.text);
+        failures.push(
+          reported.text,
+          ...(reported.messages ?? []).filter(
+            (message) => typeof message === 'string'
+          )
+        );
       }
       if (failures.length === 0 && diagnostic !== '') {
         const lines = diagnostic.split('\n');

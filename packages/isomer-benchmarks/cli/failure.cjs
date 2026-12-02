@@ -6,7 +6,7 @@
  */
 
 const {
-  types: { isProxy },
+  types: { isProxy, isNativeError },
 } = require('node:util');
 const descriptor = Object.getOwnPropertyDescriptor;
 const text = String;
@@ -21,18 +21,38 @@ const data = (value, key) => {
   const own = descriptor(value, key);
   return own && Object.hasOwn(own, 'value') ? own.value : undefined;
 };
-const failureMessage = (error) => {
-  const value =
-    error !== null && ['object', 'function'].includes(typeof error)
-      ? data(error, 'message')
-      : error;
-  return value !== null && ['object', 'function'].includes(typeof value)
-    ? undefined
-    : value === undefined && error !== undefined
-      ? undefined
-      : text(value);
+const failureMessage = (error, accessors = true) => {
+  let value = error;
+  if (error !== null && ['object', 'function'].includes(typeof error)) {
+    if (isProxy(error)) {
+      return undefined;
+    }
+    value = data(error, 'message');
+    if (value === undefined && accessors) {
+      try {
+        value = error.message;
+      } catch {
+        return undefined;
+      }
+    }
+    if (value === undefined) {
+      return undefined;
+    }
+  }
+  if (
+    !accessors &&
+    value !== null &&
+    ['object', 'function'].includes(typeof value)
+  ) {
+    return undefined;
+  }
+  try {
+    return text(value);
+  } catch {
+    return undefined;
+  }
 };
-const inspectFailure = (error) => {
+const inspectFailure = (error, accessors = true) => {
   const pending = [error];
   const seen = new Set();
   const messages = [];
@@ -41,15 +61,24 @@ const inspectFailure = (error) => {
       continue;
     }
     seen.add(current);
-    messages.push(failureMessage(current));
+    messages.push(failureMessage(current, accessors));
     const cause = data(current, 'cause');
     if (cause !== undefined) {
       pending.push(cause);
     }
     const errors = data(current, 'errors');
-    if (Array.isArray(errors) && !isProxy(errors)) {
-      for (let index = 0; index < errors.length; index++) {
-        const item = data(errors, text(index));
+    if (!isProxy(errors) && Array.isArray(errors)) {
+      for (const key of Object.getOwnPropertyNames(errors)) {
+        const index = Number(key);
+        if (
+          !Number.isInteger(index) ||
+          index < 0 ||
+          index >= 4294967295 ||
+          text(index) !== key
+        ) {
+          continue;
+        }
+        const item = data(errors, key);
         if (item !== undefined) {
           pending.push(item);
         }
@@ -64,4 +93,15 @@ const failureCauses = (error) =>
     .filter((message) => message !== undefined);
 const failureMessages = (error) =>
   inspectFailure(error).filter((message) => message !== undefined);
-module.exports = { failureMessage, failureCauses, failureMessages };
+const consoleMessages = (values) =>
+  values.flatMap((value) =>
+    !isProxy(value) && isNativeError(value)
+      ? inspectFailure(value, false).filter((message) => message !== undefined)
+      : []
+  );
+module.exports = {
+  failureMessage,
+  failureCauses,
+  failureMessages,
+  consoleMessages,
+};
