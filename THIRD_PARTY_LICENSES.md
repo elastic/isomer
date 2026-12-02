@@ -649,7 +649,7 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `@octokit/types` | 18.0.0 | MIT | `node_modules/.pnpm/@octokit+types@18.0.0/node_modules/@octokit/types` |  |
 | `@oxc-project/types` | 0.153.0 | MIT | `node_modules/.pnpm/@oxc-project+types@0.153.0/node_modules/@oxc-project/types` |  |
 | `@pkgr/core` | 0.3.6 | MIT | `node_modules/.pnpm/@pkgr+core@0.3.6/node_modules/@pkgr/core` |  |
-| `@playwright/test` | 1.64.0 | Apache-2.0 | `node_modules/.pnpm/@playwright+test@1.64.0/node_modules/@playwright/test` |  |
+| `@playwright/test` | 1.64.1 | Apache-2.0 | `node_modules/.pnpm/@playwright+test@1.64.1/node_modules/@playwright/test` |  |
 | `@pnpm/config.env-replace` | 1.1.0 | MIT | `node_modules/.pnpm/@pnpm+config.env-replace@1.1.0/node_modules/@pnpm/config.env-replace` |  |
 | `@pnpm/network.ca-file` | 1.0.2 | MIT | `node_modules/.pnpm/@pnpm+network.ca-file@1.0.2/node_modules/@pnpm/network.ca-file` |  |
 | `@pnpm/npm-conf` | 3.0.3 | MIT | `node_modules/.pnpm/@pnpm+npm-conf@3.0.3/node_modules/@pnpm/npm-conf` |  |
@@ -1355,8 +1355,8 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `pify` | 3.0.0 | MIT | `node_modules/.pnpm/pify@3.0.0/node_modules/pify` |  |
 | `pify` | 4.0.1 | MIT | `node_modules/.pnpm/pify@4.0.1/node_modules/pify` |  |
 | `pkg-conf` | 2.1.0 | MIT | `node_modules/.pnpm/pkg-conf@2.1.0/node_modules/pkg-conf` |  |
-| `playwright` | 1.64.0 | Apache-2.0 | `node_modules/.pnpm/playwright@1.64.0/node_modules/playwright` |  |
-| `playwright-core` | 1.64.0 | Apache-2.0 | `node_modules/.pnpm/playwright-core@1.64.0/node_modules/playwright-core` |  |
+| `playwright` | 1.64.1 | Apache-2.0 | `node_modules/.pnpm/playwright@1.64.1/node_modules/playwright` |  |
+| `playwright-core` | 1.64.1 | Apache-2.0 | `node_modules/.pnpm/playwright-core@1.64.1/node_modules/playwright-core` |  |
 | `postcss` | 8.5.29 | MIT | `node_modules/.pnpm/postcss@8.5.29/node_modules/postcss` |  |
 | `postcss-selector-parser` | 7.1.4 | MIT | `node_modules/.pnpm/npm@11.19.1/node_modules/npm/node_modules/postcss-selector-parser` |  |
 | `prelude-ls` | 1.2.1 | MIT | `node_modules/.pnpm/prelude-ls@1.2.1/node_modules/prelude-ls` |  |
