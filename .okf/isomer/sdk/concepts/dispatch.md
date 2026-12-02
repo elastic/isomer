@@ -2,13 +2,13 @@
 type: Concept
 title: Dispatch
 description: createPrimitiveDispatcher routes a node to its renderer by type.
-resource: https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/docs/dispatch.md
+resource: https://github.com/elastic/isomer/blob/main/docs/sdk/dispatch.md
 tags: [isomer, sdk, dispatch]
 status: stable
 stale_after: 2027-03-18
 sources:
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/docs/dispatch.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/sdk/dispatch.md
     title: Dispatch
 ---
 

@@ -16,7 +16,7 @@ sources:
 
 # Definition
 
-The package metadata and export contract of `@elastic/isomer-sdk`. See [Package facts](https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/docs/index.md#package-facts) in the package doc.
+The package metadata and export contract of `@elastic/isomer-sdk`. See [Package facts](https://github.com/elastic/isomer/blob/main/docs/sdk/index.md#package-facts) in the package doc.
 
 - Source available under the Elastic License 2.0 (SPDX: `Elastic-2.0`). Publishes as `@elastic/isomer-sdk` with public access, at the workspace's one version. Peers: `react` `>=18 <20` and `zod` `^4.5.4` are required. `react-dom` `>=18 <20` is optional and needed by `./html`.[^package]
 - `./schema` exports schema-building types, `z`, `requiredString`, `unresolvedBodyNodeSchema` and URL schemas without React or a DOM.

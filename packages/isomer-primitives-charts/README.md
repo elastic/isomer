@@ -16,4 +16,4 @@ npm install @elastic/isomer-primitives-charts @elastic/isomer-sdk zod
 import { metricExamples, metricSchema } from '@elastic/isomer-primitives-charts/schema';
 ```
 
-Read the [documentation](https://github.com/elastic/isomer/blob/main/packages/isomer-primitives-charts/docs/index.md).
+Read the [documentation](https://github.com/elastic/isomer/blob/main/docs/primitives/charts/index.md).

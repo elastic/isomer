@@ -11,7 +11,7 @@ sources:
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-primitives-slides/src/pack.ts
     title: slidesPack
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-primitives-slides/docs/index.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/primitives/slides/index.md
     title: Pack overview
 ---
 

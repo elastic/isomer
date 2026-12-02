@@ -6,14 +6,6 @@
  */
 
 import { spawn, spawnSync } from 'node:child_process';
-import { watch } from 'node:fs';
-import { resolve } from 'node:path';
-
-import {
-  assemblePackageDocs,
-  PACKAGE_DOCS,
-  repoRoot,
-} from './assemble_package_docs.js';
 
 const probe = spawnSync('docs-builder', ['--help'], {
   encoding: 'utf8',
@@ -29,40 +21,14 @@ if (probe.error?.code === 'ENOENT') {
   process.exit(1);
 }
 
-assemblePackageDocs();
-
-let timer;
-const recopy = () => {
-  clearTimeout(timer);
-  timer = setTimeout(() => {
-    assemblePackageDocs();
-  }, 150);
-};
-
-const watchers = PACKAGE_DOCS.map(({ src }) =>
-  watch(resolve(repoRoot, src), { recursive: true }, recopy)
-);
-
 const child = spawn('docs-builder', ['serve', ...process.argv.slice(2)], {
   stdio: 'inherit',
 });
 
-const stop = (signal) => {
-  clearTimeout(timer);
-  for (const watcher of watchers) {
-    watcher.close();
-  }
-  child.kill(signal);
-};
-
-process.on('SIGINT', () => stop('SIGINT'));
-process.on('SIGTERM', () => stop('SIGTERM'));
+process.on('SIGINT', () => child.kill('SIGINT'));
+process.on('SIGTERM', () => child.kill('SIGTERM'));
 
 child.on('exit', (code, signal) => {
-  clearTimeout(timer);
-  for (const watcher of watchers) {
-    watcher.close();
-  }
   if (signal) {
     process.kill(process.pid, signal);
     return;

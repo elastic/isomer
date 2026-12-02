@@ -17,7 +17,7 @@ sources:
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-agent-tools/src/resources.ts
     title: createIsomerResources and createIsomerPrompts
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-agent-tools/docs/index.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/agent-tools/index.md
     title: Package docs
 ---
 

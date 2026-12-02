@@ -2,13 +2,13 @@
 type: Concept
 title: Authoring
 description: JSX and agent prompt assembly. Structural context comes from the runtime.
-resource: https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/docs/authoring.md
+resource: https://github.com/elastic/isomer/blob/main/docs/sdk/authoring.md
 tags: [isomer, sdk, authoring]
 status: stable
 stale_after: 2027-03-18
 sources:
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/docs/authoring.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/sdk/authoring.md
     title: Authoring
   - id: author
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/src/author

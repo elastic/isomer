@@ -66,8 +66,8 @@ A model owns the composition. The runtime hands it `getAuthoringContext()`: a JS
 | --- | --- |
 | [`@elastic/isomer-sdk`](sdk/index.md) | The contracts everything else is written against: `definePrimitive`, `definePrimitivePack`, the composition schema, validator and parser, the dispatcher, per-surface envelopes, URL trust, the JSX authoring front, the agent prompt builder, and a conformance harness for packs. Subpath entries keep `react-dom` off everything but HTML rendering, so a Slack bot never loads it. |
 | [`@elastic/isomer-runtime`](runtime/index.md) | Assembles packs and frames into a runtime: validate, parse, the surfaces, the view registry, renderer overrides, and the authoring context. One entry point, no Node built-ins, runs in a browser, a server, or an edge function. |
-| [`@elastic/isomer-primitives-slides`](slides/index.md) | The reference pack, and the one to copy: slide-deck primitives, a theme with one authoring source per rendered value, a fixed 16:9 frame, and committed output for an example deck. |
-| [`@elastic/isomer-primitives-charts`](charts/index.md) | Chart primitives on one shared core, a dashboard `grid`, and an `unsupported` placeholder, published for hosts and materializers to build against. |
+| [`@elastic/isomer-primitives-slides`](primitives/slides/index.md) | The reference pack, and the one to copy: slide-deck primitives, a theme with one authoring source per rendered value, a fixed 16:9 frame, and committed output for an example deck. |
+| [`@elastic/isomer-primitives-charts`](primitives/charts/index.md) | Chart primitives on one shared core, a dashboard `grid`, and an `unsupported` placeholder, published for hosts and materializers to build against. |
 | [`@elastic/isomer-charts-elastic`](charts-elastic/index.md) | A `SceneRenderer` that draws chart Scenes in the browser with Elastic Charts, as Kibana draws its panels. |
 | [`@elastic/isomer-image-takumi`](image-takumi/index.md) | Turns the `svg` surface's element and stylesheet into PNG, SVG, or PDF bytes with Takumi. Declares the input shape structurally, so it depends on no Isomer package. |
 | [`@elastic/isomer-studio`](studio/index.md) | A gallery, per-primitive docs, a JSX editor and a preview of every surface for any pack, run as a dev server, a static site, or a CI check that renders every example. A command-line tool with EUI and Monaco bundled; the reference pack's Studio is at [studio-app](https://elastic.github.io/isomer/studio-app/). |
@@ -100,11 +100,9 @@ Every package except the reference pack, evals, the benchmarks, the Studio, and 
 | You want to | Start with |
 | --- | --- |
 | Render compositions in a host | The runtime's [quick start](runtime/quick-start.md), then [Surfaces](runtime/surfaces.md) and [View registry](runtime/view-registry.md) |
-| Write primitives, a theme, or a frame | The SDK's [quick start](sdk/quick-start.md) and [Primitives](sdk/primitives.md), then the slides pack's [Authoring a primitive](slides/primitives.md) and [Theme](slides/theme.md) |
+| Write primitives, a theme, or a frame | The SDK's [quick start](sdk/quick-start.md) and [Primitives](sdk/primitives.md), then the slides pack's [Authoring a primitive](primitives/slides/primitives.md) and [Theme](primitives/slides/theme.md) |
 | Wire up an agent | The runtime's [Authoring context](runtime/authoring-context.md) and the SDK's [Authoring](sdk/authoring.md), or [Agent tools](agent-tools/index.md) for a ready-made tool set |
 | Turn images into PNG | [Takumi image backend](image-takumi/index.md) |
 | Measure a model against your pack | [Evals](evals/index.md), including how to read the numbers |
 | Size a host, or measure what your pack costs | [Benchmarks](benchmarks/index.md), then [Sizing a host](benchmarks/sizing.md) |
 | Contribute or release | [CONTRIBUTING.md](https://github.com/elastic/isomer/blob/main/CONTRIBUTING.md), [RELEASING.md](https://github.com/elastic/isomer/blob/main/RELEASING.md), and [AGENTS.md](https://github.com/elastic/isomer/blob/main/AGENTS.md) for the invariants |
-
-Package pages are authored in each package's own `docs/` directory and assembled here.

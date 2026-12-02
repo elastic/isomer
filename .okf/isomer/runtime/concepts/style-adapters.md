@@ -11,7 +11,7 @@ sources:
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-runtime/src/assemble/style_adapter.ts
     title: resolveStyleAdapter
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-runtime/docs/packs.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/runtime/packs.md
     title: Runtime packs
 ---
 

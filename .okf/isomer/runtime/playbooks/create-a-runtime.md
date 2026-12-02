@@ -7,7 +7,7 @@ status: stable
 stale_after: 2027-03-18
 sources:
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-runtime/docs/quick-start.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/runtime/quick-start.md
     title: Quick start
   - id: runtime
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-runtime/src/assemble/runtime.ts

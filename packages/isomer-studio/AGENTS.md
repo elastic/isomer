@@ -4,9 +4,9 @@ Read the [root instructions](../../AGENTS.md) first.
 
 ## Read before changing
 
-- CLI behavior, hot updates, or output panels: [Commands](docs/commands.md), including [Comparing outputs](docs/commands.md#comparing-outputs).
-- Config loading, composition hooks, or React identity: [Config](docs/config.md), especially [How the config loads](docs/config.md#how-the-config-loads) and [One React](docs/config.md#one-react).
-- Build or gate behavior: [Static sites](docs/commands.md#static-sites), [Check](docs/commands.md#check), and [CI](docs/ci.md).
+- CLI behavior, hot updates, or output panels: [Commands](../../docs/studio/commands.md), including [Comparing outputs](../../docs/studio/commands.md#comparing-outputs).
+- Config loading, composition hooks, or React identity: [Config](../../docs/studio/config.md), especially [How the config loads](../../docs/studio/config.md#how-the-config-loads) and [One React](../../docs/studio/config.md#one-react).
+- Build or gate behavior: [Static sites](../../docs/studio/commands.md#static-sites), [Check](../../docs/studio/commands.md#check), and [CI](../../docs/studio/ci.md).
 
 ## When changing this area
 

@@ -7,7 +7,7 @@ status: stable
 stale_after: 2027-04-11
 sources:
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-evals/docs/index.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/evals/index.md
     title: Package docs
   - id: run
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-evals/src/agent_run.ts

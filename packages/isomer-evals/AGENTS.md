@@ -4,9 +4,9 @@ Read the [root instructions](../../AGENTS.md) first.
 
 ## Read before changing
 
-- Harness boundaries and dependency ownership: [Stateless by construction](docs/index.md#stateless-by-construction) and [Package facts](docs/index.md#package-facts).
-- Scoring: [The four axes](docs/index.md#the-four-axes), [Reading the numbers](docs/index.md#reading-the-numbers), and [Agent runs](docs/index.md#agent-runs). Use their eligibility rules and denominators rather than assuming every metric measures valid output.
-- Corpus changes: [Recorded slides corpus](docs/index.md#recorded-slides-corpus) and [Provenance](docs/index.md#provenance).
+- Harness boundaries and dependency ownership: [Stateless by construction](../../docs/evals/index.md#stateless-by-construction) and [Package facts](../../docs/evals/index.md#package-facts).
+- Scoring: [The four axes](../../docs/evals/index.md#the-four-axes), [Reading the numbers](../../docs/evals/index.md#reading-the-numbers), and [Agent runs](../../docs/evals/index.md#agent-runs). Use their eligibility rules and denominators rather than assuming every metric measures valid output.
+- Corpus changes: [Recorded slides corpus](../../docs/evals/index.md#recorded-slides-corpus) and [Provenance](../../docs/evals/index.md#provenance).
 
 ## When changing this area
 
