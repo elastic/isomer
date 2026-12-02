@@ -815,7 +815,7 @@ const compare = async (args, deps) => {
       if (suite.prepare === undefined) {
         return picked;
       }
-      const file = join(corpusDir, 'scenario-plan.json');
+      const file = join(corpusDir, '.scenario-plan.json');
       writeFileSync(file, JSON.stringify(picked));
       try {
         return await spawnOn(side, `preparing ${suiteName}`, [
