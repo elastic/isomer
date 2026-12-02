@@ -28,6 +28,7 @@ const {
 } = require('node:fs');
 const { cp } = require('node:fs/promises');
 const { isBuiltin } = require('node:module');
+const { pathToFileURL } = require('node:url');
 const { constants, tmpdir } = require('node:os');
 const {
   basename,
@@ -731,7 +732,7 @@ const compare = async (args, deps, state = {}) => {
                   '--require',
                   join(__dirname, 'audit.cjs'),
                   '--experimental-loader',
-                  join(__dirname, 'audit_loader.mjs'),
+                  pathToFileURL(join(__dirname, 'audit_loader.mjs')).href,
                 ]
               : []),
             ...aliasFlags,
@@ -744,6 +745,7 @@ const compare = async (args, deps, state = {}) => {
               ...env,
               ISOMER_BENCH_TARGET: name,
               ISOMER_BENCH_AUDIT: audit ? '1' : '',
+              ISOMER_BENCH_AUDIT_PID: '',
             },
             stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'],
           }
@@ -888,26 +890,6 @@ const compare = async (args, deps, state = {}) => {
           }
         }
       }
-      if (installed.length === 0 && engines.length === 0) {
-        throw new Error(`--swap ${name}: not installed for any config`);
-      }
-      const rounds = Math.max(...plans.map((plan) => plan.runs));
-      for (let round = 0; round < rounds; round += 1) {
-        // Alternate which side goes first, so drift over the run falls on both.
-        for (const side of round % 2 === 0 ? ['a', 'b'] : ['b', 'a']) {
-          swap.use(side);
-          for (const plan of plans) {
-            if (round >= plan.runs) {
-              continue;
-            }
-            for (const scenario of await prepare(side, plan)) {
-              (records[side][plan.suiteName] ??= []).push(
-                await run(side, plan.suiteName, scenario)
-              );
-            }
-          }
-        }
-      }
       for (const side of ['a', 'b']) {
         swap.use(side);
         for (const config of engines) {
@@ -938,6 +920,26 @@ const compare = async (args, deps, state = {}) => {
                   : 'failed' in counted
                     ? counted
                     : { ...hashes, ...counted };
+          }
+        }
+      }
+      if (installed.length === 0) {
+        throw new Error(`--swap ${name}: not installed for any config`);
+      }
+      const rounds = Math.max(...plans.map((plan) => plan.runs));
+      for (let round = 0; round < rounds; round += 1) {
+        // Alternate which side goes first, so drift over the run falls on both.
+        for (const side of round % 2 === 0 ? ['a', 'b'] : ['b', 'a']) {
+          swap.use(side);
+          for (const plan of plans) {
+            if (round >= plan.runs) {
+              continue;
+            }
+            for (const scenario of await prepare(side, plan)) {
+              (records[side][plan.suiteName] ??= []).push(
+                await run(side, plan.suiteName, scenario)
+              );
+            }
           }
         }
       }

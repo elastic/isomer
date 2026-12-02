@@ -1,0 +1,110 @@
+/*
+ * Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V. under one
+ * or more contributor license agreements. Licensed under the Elastic License
+ * 2.0; you may not use this file except in compliance with the Elastic License
+ * 2.0.
+ */
+
+const { existsSync, readFileSync, writeSync } = require('node:fs');
+const { createRequire } = require('node:module');
+const { dirname, isAbsolute, join, resolve } = require('node:path');
+const { fileURLToPath } = require('node:url');
+
+if (
+  process.env.ISOMER_BENCH_AUDIT === '1' &&
+  !process.env.ISOMER_BENCH_AUDIT_PID
+) {
+  process.env.ISOMER_BENCH_AUDIT_PID = String(process.pid);
+}
+const active =
+  process.env.ISOMER_BENCH_AUDIT === '1' &&
+  process.env.ISOMER_BENCH_AUDIT_PID === String(process.pid);
+let suppressed = 0;
+const recordPath = (file) => {
+  if (active && suppressed === 0) {
+    writeSync(4, `${JSON.stringify(file)}\n`);
+  }
+};
+const withoutTrace = (run) => {
+  suppressed++;
+  try {
+    return run();
+  } finally {
+    suppressed--;
+  }
+};
+const recordUnresolved = (specifier, issuer, error, paths) => {
+  if (!active || suppressed > 0) {
+    return;
+  }
+  try {
+    if (
+      ![
+        'MODULE_NOT_FOUND',
+        'ERR_MODULE_NOT_FOUND',
+        'ERR_PACKAGE_PATH_NOT_EXPORTED',
+      ].includes(error?.code)
+    ) {
+      return;
+    }
+    const target = process.env.ISOMER_BENCH_TARGET;
+    const parent = issuer?.startsWith('file:')
+      ? fileURLToPath(issuer)
+      : (issuer ?? join(process.cwd(), 'noop.cjs'));
+    const match = (dir, stopUnnamed = false) => {
+      const file = join(dir, 'package.json');
+      if (!existsSync(file)) {
+        return false;
+      }
+      const { name } = JSON.parse(readFileSync(file, 'utf8'));
+      if (name === target) {
+        recordPath(file);
+      }
+      return stopUnnamed || typeof name === 'string';
+    };
+    if (
+      specifier.startsWith('.') ||
+      isAbsolute(specifier) ||
+      specifier.startsWith('file:')
+    ) {
+      const file = specifier.startsWith('file:')
+        ? fileURLToPath(specifier)
+        : resolve(dirname(parent), specifier);
+      for (let dir = dirname(file); ; dir = dirname(dir)) {
+        if (match(dir) || dirname(dir) === dir) {
+          return;
+        }
+      }
+    }
+    if (specifier.startsWith('#')) {
+      return;
+    }
+    const name = specifier
+      .split('/')
+      .slice(0, specifier.startsWith('@') ? 2 : 1)
+      .join('/');
+    for (let dir = dirname(parent); ; dir = dirname(dir)) {
+      const file = join(dir, 'package.json');
+      if (existsSync(file)) {
+        const own = JSON.parse(readFileSync(file, 'utf8'));
+        if (own.name === name && own.name === target) {
+          recordPath(file);
+        }
+        break;
+      }
+      if (dirname(dir) === dir) {
+        break;
+      }
+    }
+    for (const dir of paths ??
+      createRequire(parent).resolve.paths(specifier) ??
+      []) {
+      if (match(join(dir, name), true)) {
+        return;
+      }
+    }
+  } catch {
+    // Preserve the workload's original resolution error.
+  }
+};
+module.exports = { active, recordPath, recordUnresolved, withoutTrace };

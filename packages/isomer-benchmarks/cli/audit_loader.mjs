@@ -5,13 +5,19 @@
  * 2.0.
  */
 
-import { writeSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+import audit from './audit_shared.cjs';
+
 export const resolve = async (specifier, context, nextResolve) => {
-  const result = await nextResolve(specifier, context);
-  if (result.url.startsWith('file:')) {
-    writeSync(4, `${JSON.stringify(fileURLToPath(result.url))}\n`);
+  try {
+    const result = await nextResolve(specifier, context);
+    if (result.url.startsWith('file:')) {
+      audit.recordPath(fileURLToPath(result.url));
+    }
+    return result;
+  } catch (error) {
+    audit.recordUnresolved(specifier, context.parentURL, error);
+    throw error;
   }
-  return result;
 };

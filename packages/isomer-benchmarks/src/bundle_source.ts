@@ -6,9 +6,34 @@
  */
 
 import { createRequire } from 'node:module';
-import { isAbsolute, join } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 
-import { build, type Plugin } from 'esbuild';
+import { build, type BuildFailure, type Plugin } from 'esbuild';
+
+export const buildDiagnosticFiles = (
+  error: unknown,
+  base: string
+): string[] => {
+  if (
+    error === null ||
+    typeof error !== 'object' ||
+    !('errors' in error) ||
+    !Array.isArray(error.errors)
+  ) {
+    return [];
+  }
+  const { errors } = error as Pick<BuildFailure, 'errors'>;
+  return errors
+    .flatMap(({ location, notes }) => [
+      location,
+      ...notes.map((note) => note.location),
+    ])
+    .flatMap((location) =>
+      location?.file && location.file !== '<stdin>'
+        ? [resolve(base, location.file)]
+        : []
+    );
+};
 
 const TYPESCRIPT = /\.[mc]?tsx?$/;
 
@@ -32,7 +57,10 @@ export const sourceImportPath = (
  * its resolved absolute path, so each import loads the copy its own importer
  * resolves, wherever the bundle is written.
  */
-const keepBuiltExternal = (resolved: (file: string) => void): Plugin => ({
+const keepBuiltExternal = (
+  resolved: (file: string) => void,
+  unresolved?: (specifier: string, importer: string) => void
+): Plugin => ({
   name: 'keep-built-external',
   setup: (esbuild) => {
     esbuild.onResolve({ filter: /.*/ }, async (args) => {
@@ -46,6 +74,12 @@ const keepBuiltExternal = (resolved: (file: string) => void): Plugin => ({
         pluginData: 'resolving',
       });
       if (found.errors.length > 0) {
+        unresolved?.(
+          args.path,
+          args.importer === '' || args.importer === '<stdin>'
+            ? join(args.resolveDir, 'noop.js')
+            : args.importer
+        );
         return { errors: found.errors };
       }
       if (found.external) {
@@ -72,27 +106,43 @@ const sourceBuild = async ({
   entry,
   resolveDir,
   outfile,
+  onFile,
+  onUnresolved,
 }: {
   entry: string;
   resolveDir: string;
   outfile?: string;
+  onFile?: (file: string) => void;
+  onUnresolved?: (specifier: string, importer: string) => void;
 }): Promise<string[]> => {
   const files = new Set<string>();
-  await build({
-    stdin: {
-      contents: `module.exports = require(${JSON.stringify(entry)});`,
-      resolveDir,
-      loader: 'js',
-    },
-    bundle: true,
-    platform: 'node',
-    format: 'cjs',
-    jsx: 'automatic',
-    ...(outfile === undefined ? {} : { outfile }),
-    write: outfile !== undefined,
-    logLevel: 'silent',
-    plugins: [keepBuiltExternal((file) => files.add(file))],
-  });
+  try {
+    await build({
+      stdin: {
+        contents: `module.exports = require(${JSON.stringify(entry)});`,
+        resolveDir,
+        loader: 'js',
+      },
+      bundle: true,
+      platform: 'node',
+      format: 'cjs',
+      jsx: 'automatic',
+      ...(outfile === undefined ? {} : { outfile }),
+      write: outfile !== undefined,
+      logLevel: 'silent',
+      plugins: [
+        keepBuiltExternal((file) => {
+          files.add(file);
+          onFile?.(file);
+        }, onUnresolved),
+      ],
+    });
+  } catch (error) {
+    for (const file of buildDiagnosticFiles(error, process.cwd())) {
+      onFile?.(file);
+    }
+    throw error;
+  }
   return [...files];
 };
 
@@ -106,6 +156,8 @@ export const bundleSourceEntry = async (options: {
   entry: string;
   resolveDir: string;
   outfile: string;
+  onFile?: (file: string) => void;
+  onUnresolved?: (specifier: string, importer: string) => void;
 }): Promise<void> => {
   await sourceBuild(options);
 };

@@ -8,7 +8,7 @@
 // What each public entry costs a host that bundles it: esbuild bundles the
 // entry's ESM build, minified, for Node and for the browser.
 
-const { existsSync, readFileSync, writeSync } = require('node:fs');
+const { existsSync, readFileSync } = require('node:fs');
 const { builtinModules } = require('node:module');
 const { dirname, join, resolve } = require('node:path');
 const { gzipSync } = require('node:zlib');
@@ -102,47 +102,64 @@ const byPackage = (metafile, cwd) => {
 };
 
 const bundle = async ({ build }, { base, entry, platform, external }) => {
-  const result = await build({
-    stdin: {
-      contents: `export * from ${JSON.stringify(entry)};`,
-      resolveDir: base,
-      loader: 'js',
-    },
-    absWorkingDir: base,
-    bundle: true,
-    minify: true,
-    format: 'esm',
-    platform,
-    jsx: 'automatic',
-    write: false,
-    metafile: true,
-    logLevel: 'silent',
-    ...(process.env.ISOMER_BENCH_AUDIT === '1'
-      ? {
-          plugins: [
-            {
-              name: 'discovery-inputs',
-              setup: (builder) => {
-                builder.onLoad({ filter: /.*/ }, ({ path, namespace }) => {
-                  if (namespace === 'file') {
-                    writeSync(4, `${JSON.stringify(path)}\n`);
-                  }
-                  return undefined;
-                });
+  const audit =
+    process.env.ISOMER_BENCH_AUDIT === '1'
+      ? require('../audit_shared.cjs')
+      : null;
+  let result;
+  try {
+    result = await build({
+      stdin: {
+        contents: `export * from ${JSON.stringify(entry)};`,
+        resolveDir: base,
+        loader: 'js',
+      },
+      absWorkingDir: base,
+      bundle: true,
+      minify: true,
+      format: 'esm',
+      platform,
+      jsx: 'automatic',
+      write: false,
+      metafile: true,
+      logLevel: 'silent',
+      ...(audit?.active
+        ? {
+            plugins: [
+              {
+                name: 'discovery-inputs',
+                setup: (builder) => {
+                  builder.onLoad({ filter: /.*/ }, ({ path, namespace }) => {
+                    if (namespace === 'file') {
+                      audit.recordPath(path);
+                    }
+                    return undefined;
+                  });
+                },
               },
-            },
-          ],
-        }
-      : {}),
-    external: [
-      ...external,
-      ...external.map((name) => `${name}/*`),
-      ...(platform === 'node'
-        ? []
-        : [...builtinModules, ...builtinModules.map((m) => `node:${m}`)]),
-    ],
-    define: { 'process.env.NODE_ENV': '"production"' },
-  });
+            ],
+          }
+        : {}),
+      external: [
+        ...external,
+        ...external.map((name) => `${name}/*`),
+        ...(platform === 'node'
+          ? []
+          : [...builtinModules, ...builtinModules.map((m) => `node:${m}`)]),
+      ],
+      define: { 'process.env.NODE_ENV': '"production"' },
+    });
+  } catch (error) {
+    if (audit?.active) {
+      const {
+        buildDiagnosticFiles,
+      } = require('../../lib/cjs/bundle_source.js');
+      for (const file of buildDiagnosticFiles(error, base)) {
+        audit.recordPath(file);
+      }
+    }
+    throw error;
+  }
   const [output] = result.outputFiles;
   return {
     bytes: output.contents.byteLength,
@@ -184,7 +201,11 @@ const scenarios = async (configs) => {
 const ownerOf = (base, entry) => {
   const { createRequire } = require('node:module');
   try {
-    return owningManifest(createRequire(join(base, 'noop.js')).resolve(entry));
+    const run = () =>
+      owningManifest(createRequire(join(base, 'noop.js')).resolve(entry));
+    return process.env.ISOMER_BENCH_AUDIT === '1'
+      ? require('../audit_shared.cjs').withoutTrace(run)
+      : run();
   } catch {
     return null;
   }
