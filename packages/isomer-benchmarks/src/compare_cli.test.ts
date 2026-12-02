@@ -32,8 +32,8 @@ const { discoveryBudget, installedCopies, swapper, workloadRoots } =
   createRequire(import.meta.url)('../cli/compare.cjs') as {
     discoveryBudget: (
       installed: string[],
-      state?: { stagingHistory?: string[]; revisits?: number }
-    ) => { stagingHistory: string[]; revisits: number };
+      state?: { stagingHistory?: string[]; revisits?: number; passes?: number }
+    ) => { stagingHistory: string[]; revisits: number; passes: number };
     installedCopies: (
       roots: { dir: string; names: string[] }[],
       name: string
@@ -1451,6 +1451,55 @@ Module._load = function(request, ...rest) {
     expect(status, stderr).toBe(0);
     expect(readFileSync(log, 'utf8')).toContain('candidate');
     expect(existsSync(join(pkg, 'generated.cjs'))).toBe(false);
+    expect(versionOf(pkg)).toBe('1.0.0');
+  }, 60_000);
+
+  it('caps overall discovery even when every staging set is new', () => {
+    let state: ReturnType<typeof discoveryBudget> | undefined;
+    for (let index = 0; index < 256; index++) {
+      state = discoveryBudget([`/fresh-copy-${index}`], state);
+    }
+    expect(state?.revisits).toBe(0);
+    expect(() => discoveryBudget(['/fresh-copy-256'], state)).toThrow(
+      '256 passes'
+    );
+  });
+
+  it('restores fresh cache copies when overall discovery reaches its limit', () => {
+    const { dir, config, pkg } = installed(['./index.js']);
+    write(
+      join(dir, 'index.js'),
+      "const fs=require('node:fs'),path=require('node:path');const copy=fs.mkdtempSync(path.join(__dirname,'fresh-'));fs.writeFileSync(path.join(copy,'package.json'),JSON.stringify({name:'fixture-pkg',version:'1.0.0'}));fs.writeFileSync(path.join(copy,'index.js'),'module.exports={};');module.exports=require(copy);"
+    );
+    const preload = join(tmp(), 'near-limit.cjs');
+    write(
+      preload,
+      "const Module=require('node:module');const original=Module._load;Module._load=function(request,...rest){const loaded=original.call(this,request,...rest);if(request==='./compare.cjs'&&rest[0]?.filename.endsWith('/run.cjs'))return {...loaded,compare:(args,deps)=>loaded.compare(args,deps,{passes:254})};return loaded;};"
+    );
+    const { status, stderr } = bench(
+      { NODE_OPTIONS: `--require=${preload}` },
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      './index.js',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${build('b-fresh-cache-limit')}`
+    );
+    expect(status, stderr).toBe(1);
+    expect(stderr).toContain('256 passes');
+    const copies = readdirSync(dir)
+      .filter((name) => name.startsWith('fresh-'))
+      .map((name) => join(dir, name));
+    expect(copies).toHaveLength(2);
+    for (const copy of copies) {
+      expect(versionOf(copy)).toBe('1.0.0');
+      expect(leftovers(copy)).toEqual([]);
+    }
+    expect(readFileSync(log, 'utf8')).toBe('');
     expect(versionOf(pkg)).toBe('1.0.0');
   }, 60_000);
 
