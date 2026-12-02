@@ -32,6 +32,7 @@ export {
   summarize,
   toMarkdown,
 } from './results';
+export { revision } from './revision';
 export {
   type StepProbe,
   type StepRecord,
@@ -48,3 +49,4 @@ export {
   syntheticType,
   synthTree,
 } from './synthetic_pack';
+export { type Timed, timeDraws } from './time_draws';

@@ -190,3 +190,41 @@ Median of 5 runs per scenario. Node v22.22.0, darwin arm64, Apple M4 Pro (14 cor
 - `charts-elastic:burst-limited`: 16 xy PNGs at 2× requested at once, through a limiter of 2
 - `charts-elastic:burst-unlimited`: 16 xy PNGs at 2× requested at once, no limiter
 - `charts-elastic:one`: one cold xy PNG at 2×, the one-off case
+
+## Rasterizing with takumi
+
+What takumi costs a fresh Node process on its own, drawing the slides pack's `isomer-every-surface` deck: the parent renders the deck with the `snapshot` surface once, and each child loads only takumi, registers the theme's font faces and draws that input. `Loaded RSS` is after creating the backend and reading the row's input, before any font registers; `Render RSS` is the peak above it before cleanup, and `RSS after` is after the run, a GC and, for `pdf-close`, `close()`. `Growth` is how much `RSS after` rose past the first pass of a repeated row. Native memory and the PDF worker's show only in RSS; `Heap after` is the main thread's alone. `Peak RSS` is the process high-water mark including cleanup. `First output` includes loading takumi, reading and parsing the prepared input, counting its bytes and a forced GC before drawing. Per-output time is the median, from the request to its output; under a burst it includes the wait in the limiter or for one of the libuv thread pool's threads, and `UV_THREADPOOL_SIZE` is in the environment. `All outputs` excludes the GC between passes. Both no-output rows draw one empty SVG, so their difference is the fonts' registration. Report only: nothing here is bounded yet.
+
+Median of 5 runs per scenario. Node v22.22.0, darwin arm64, Apple M4 Pro (14 cores), 48 GB, NODE_ENV production, commit `c627e577`.
+
+| Scenario             | Outputs | Pages per PDF, requested | Input (KB) | Peak RSS (MB) | Loaded RSS (MB) | Render RSS (MB) | RSS after (MB) | Growth (MB) | Heap after (MB) | First output (ms) | Each output (ms) | All outputs (ms) | Largest output (KB) |
+| -------------------- | ------: | -----------------------: | ---------: | ------------: | --------------: | --------------: | -------------: | ----------: | --------------: | ----------------: | ---------------: | ---------------: | ------------------: |
+| `backend`            |       0 |                          |            |            57 |              54 |               2 |             57 |             |             4.4 |                22 |                  |                  |                     |
+| `fonts`              |       0 |                          |            |            58 |              55 |               3 |             58 |             |             4.5 |                28 |                  |                  |                     |
+| `png-first`          |       1 |                          |         11 |            74 |              54 |              19 |             74 |             |             4.6 |                38 |             15.3 |               16 |                  67 |
+| `png-deck`           |      33 |                          |        223 |            94 |              56 |              37 |             93 |             |             4.9 |                38 |              5.9 |              208 |                  94 |
+| `png-deck-2x`        |      33 |                          |        223 |           153 |              56 |              97 |            152 |             |             4.9 |                47 |             15.7 |              487 |                 218 |
+| `png-repeat`         |     660 |                          |        223 |           102 |              56 |              46 |            102 |         8.7 |             4.9 |                36 |              4.2 |             2919 |                  94 |
+| `png-repeat-nocache` |     660 |                          |        223 |            94 |              56 |              38 |             94 |         7.5 |             4.9 |                37 |              7.8 |             5039 |                  94 |
+| `png-burst-4`        |      33 |                          |        223 |           130 |              56 |              74 |            130 |             |             4.9 |                35 |             41.9 |               68 |                  94 |
+| `png-burst`          |      33 |                          |        223 |           128 |              56 |              72 |            128 |             |             4.9 |                35 |             40.2 |               66 |                  94 |
+| `svg-deck`           |      33 |                          |        223 |            67 |              56 |              11 |             67 |             |             5.0 |                29 |              1.3 |               49 |                  92 |
+| `pdf-deck`           |       1 |                       33 |        144 |           159 |              56 |             104 |            159 |             |             4.9 |               225 |            204.2 |              205 |                 170 |
+| `pdf-repeat`         |      20 |                       33 |        144 |           190 |              56 |             134 |            186 |        29.4 |             4.9 |               228 |             60.5 |             1366 |                 170 |
+| `pdf-close`          |       1 |                       33 |        144 |           159 |              56 |             103 |            133 |             |             4.8 |               237 |            214.6 |              215 |                 170 |
+| `pdf-page`           |       1 |                        1 |         11 |           131 |              55 |              77 |            131 |             |             4.7 |               132 |            110.3 |              111 |                  29 |
+
+- `backend`: load takumi, create a backend and draw an empty 1×1 SVG, with no font registered
+- `fonts`: the same, with the slides theme's 10 font faces registered by that first draw
+- `png-first`: one slide to PNG at 1×, cold
+- `png-deck`: every slide to PNG at 1×, one at a time
+- `png-deck-2x`: every slide to PNG at 2×, one at a time
+- `png-repeat`: every slide to PNG at 1×, 20 times over, with the default 64 MiB cache
+- `png-repeat-nocache`: every slide to PNG at 1×, 20 times over, with `cacheMaxBytes: 0`
+- `png-burst-4`: every slide to PNG at 1×, requested at once through a limiter of 4
+- `png-burst`: every slide to PNG at 1×, requested at once, no limiter
+- `svg-deck`: every slide to SVG, one at a time
+- `pdf-deck`: the whole deck to one PDF, cold: the worker starts and registers the fonts
+- `pdf-repeat`: the whole deck to PDF 20 times over
+- `pdf-close`: the whole deck to PDF, then `close()` the worker
+- `pdf-page`: the deck's first slide to a one-page PDF, cold
