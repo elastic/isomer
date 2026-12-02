@@ -5,37 +5,98 @@
  * 2.0.
  */
 
-export const drawingHasContent = (drawing: unknown): boolean => {
-  if (
-    drawing === null ||
-    drawing === undefined ||
-    typeof drawing === 'boolean'
-  ) {
-    return false;
+import { randomUUID } from 'node:crypto';
+
+import type { ReactNode } from 'react';
+
+type ReactApi = Pick<typeof import('react'), 'createElement' | 'Fragment'>;
+
+const hasMarkup = (html: string): boolean => {
+  let offset = 0;
+  while (offset < html.length) {
+    const comment = html.indexOf('<!--', offset);
+    if (comment === -1) {
+      return html.slice(offset).trim().length > 0;
+    }
+    if (html.slice(offset, comment).trim().length > 0) {
+      return true;
+    }
+    const end = html.indexOf('-->', comment + 4);
+    if (end === -1) {
+      return false;
+    }
+    offset = end + 3;
   }
-  if (typeof drawing === 'string') {
-    return drawing.length > 0;
-  }
-  if (Array.isArray(drawing)) {
-    return drawing.some(drawingHasContent);
-  }
-  if (
-    typeof drawing === 'object' &&
-    'type' in drawing &&
-    drawing.type === Symbol.for('react.fragment') &&
-    'props' in drawing
-  ) {
-    const { props } = drawing;
-    return (
-      typeof props === 'object' &&
-      props !== null &&
-      'children' in props &&
-      drawingHasContent(props.children)
+  return false;
+};
+
+export const createDrawingTracker = ({ createElement, Fragment }: ReactApi) => {
+  const prefix = randomUUID();
+  const attribute = '<template data-isomer-bench-probe="';
+  const needle = `${attribute}${prefix}-`;
+  const tokens = new Map<
+    string,
+    { id: number; nodeId: string; kind: 'start' | 'end' }
+  >();
+  let sequence = 0;
+  const wrap = (nodeId: string, drawing: unknown): ReactNode => {
+    const id = sequence++;
+    const marker = (kind: 'start' | 'end') => {
+      const token = `${prefix}-${id}-${kind}`;
+      tokens.set(token, { id, nodeId, kind });
+      return createElement('template', { 'data-isomer-bench-probe': token });
+    };
+    return createElement(
+      Fragment,
+      null,
+      marker('start'),
+      drawing as ReactNode,
+      marker('end')
     );
-  }
-  return (
-    typeof drawing === 'number' ||
-    typeof drawing === 'bigint' ||
-    typeof drawing === 'object'
-  );
+  };
+  const inspect = (html: string) => {
+    const drawn = new Set<string>();
+    const attempted = new Set<string>();
+    const output: string[] = [];
+    const active: { id: number; nodeId: string; parts: string[] }[] = [];
+    const append = (part: string) => {
+      output.push(part);
+      for (const frame of active) {
+        frame.parts.push(part);
+      }
+    };
+    let offset = 0;
+    while (offset < html.length) {
+      const start = html.indexOf(needle, offset);
+      if (start === -1) {
+        break;
+      }
+      const quote = html.indexOf('"', start + attribute.length);
+      const close = html.indexOf('</template>', quote);
+      if (quote === -1 || close === -1) {
+        break;
+      }
+      const token = tokens.get(html.slice(start + attribute.length, quote));
+      if (token === undefined) {
+        append(html.slice(offset, close + 11));
+        offset = close + 11;
+        continue;
+      }
+      append(html.slice(offset, start));
+      if (token.kind === 'start') {
+        attempted.add(token.nodeId);
+        active.push({ id: token.id, nodeId: token.nodeId, parts: [] });
+      } else {
+        const index = active.map(({ id }) => id).lastIndexOf(token.id);
+        const frame = index === -1 ? undefined : active.splice(index, 1)[0];
+        if (frame !== undefined && hasMarkup(frame.parts.join(''))) {
+          drawn.add(frame.nodeId);
+        }
+      }
+      offset = close + 11;
+    }
+    append(html.slice(offset));
+    return { html: output.join(''), drawn, attempted };
+  };
+  return { wrap, inspect };
 };

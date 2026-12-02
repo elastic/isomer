@@ -18,6 +18,12 @@ export interface Delta {
 
 export type Comparison = Record<string, Record<string, Delta>>;
 
+const own = <T>(
+  record: Record<string, T> | undefined,
+  key: string
+): T | undefined =>
+  record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
+
 /** Each measure both sides have a median for, per scenario, with the change from `a` to `b`. */
 export const compareSummaries = (
   a: BenchResult['summary'],
@@ -30,8 +36,8 @@ export const compareSummaries = (
       name,
       Object.fromEntries(
         measures.flatMap(({ key }) => {
-          const before = a[name]?.[key]?.median;
-          const after = b[name]?.[key]?.median;
+          const before = own(own(a, name), key)?.median;
+          const after = own(own(b, name), key)?.median;
           if (before === undefined || after === undefined) {
             return [];
           }
@@ -96,7 +102,7 @@ export const comparisonToMarkdown = ({
     '| --- | --- | ---: | ---: | ---: | ---: |',
     ...scenarios.flatMap(({ name }) =>
       measures.flatMap(({ key, label, digits }) => {
-        const each = comparison[name]?.[key];
+        const each = own(own(comparison, name), key);
         return each === undefined
           ? []
           : [
@@ -110,7 +116,13 @@ export const comparisonToMarkdown = ({
 
 /** What one drawn example hashed to, its snapshot markup and its PNG, or why it couldn't be drawn. */
 export type Drawn =
-  { markup: string; png: string; engineCharts?: number } | { failed: string };
+  | {
+      markup: string;
+      png: string;
+      engineCharts?: number;
+      fallbackCharts?: number;
+    }
+  | { failed: string };
 
 /**
  * Each example that differs between two drawings of the same examples, by
@@ -125,8 +137,8 @@ export const parityProblems = (
   [...new Set([...Object.keys(a), ...Object.keys(b)])]
     .sort()
     .flatMap((name) => {
-      const before = a[name];
-      const after = b[name];
+      const before = own(a, name);
+      const after = own(b, name);
       if (before === undefined) {
         return [`${name}: drawn only with ${labels.b}`];
       }

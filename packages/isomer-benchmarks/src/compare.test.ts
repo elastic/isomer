@@ -107,6 +107,19 @@ describe('comparisonToMarkdown', () => {
     expect(table).toContain(label);
   });
 
+  it('ignores inherited scenario and measure properties', () => {
+    const table = comparisonToMarkdown({
+      measures: [{ key: 'constructor', label: 'missing', digits: 0 }],
+      scenarios,
+      comparison: { one: {} },
+      labels: { a: 'A', b: 'B' },
+    });
+    expect(table.split('\n')).toHaveLength(2);
+    expect(
+      compareSummaries({}, {}, [{ name: 'constructor', about: '' }], measures)
+    ).toEqual({ constructor: {} });
+  });
+
   it('signs the change and rounds each measure to its digits', () => {
     const table = comparisonToMarkdown({
       measures,
@@ -157,6 +170,12 @@ describe('parityProblems', () => {
     ).toEqual([
       'x: failed with A: body[0].label is required; failed with B: body[0].label is required',
       'y: failed with B: body[0].label is required',
+    ]);
+  });
+
+  it('treats constructor as missing unless it is an own example', () => {
+    expect(parityProblems({}, { constructor: same }, labels)).toEqual([
+      'constructor: drawn only with B',
     ]);
   });
 

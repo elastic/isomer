@@ -5,12 +5,15 @@
  * 2.0.
  */
 
-import { createElement, Fragment } from 'react';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { drawingHasContent } from './drawing';
+import { createDrawingTracker } from './drawing';
 
-describe('drawingHasContent', () => {
+const EmptyChart = () => null;
+
+describe('createDrawingTracker', () => {
   it.each(
     [
       null,
@@ -20,22 +23,68 @@ describe('drawingHasContent', () => {
       '',
       [],
       [null, '', []],
-      createElement(Fragment, null, []),
+      React.createElement(React.Fragment, null, []),
+      React.createElement(EmptyChart),
     ].map((drawing) => ({ drawing }))
-  )('ignores an empty React result %#', ({ drawing }) => {
-    expect(drawingHasContent(drawing)).toBe(false);
+  )('rejects empty rendered content %#', ({ drawing }) => {
+    const tracker = createDrawingTracker(React);
+    const result = tracker.inspect(
+      renderToStaticMarkup(
+        React.createElement('div', null, tracker.wrap('chart', drawing))
+      )
+    );
+    expect(result.html).toBe('<div></div>');
+    expect([...result.attempted]).toEqual(['chart']);
+    expect([...result.drawn]).toEqual([]);
   });
   it.each(
     [
       0,
-      BigInt(0),
-      BigInt(42),
       'chart',
       ['chart'],
-      createElement('svg'),
-      createElement(Fragment, null, 'chart'),
+      React.createElement('svg'),
+      React.createElement(React.Fragment, null, 'chart'),
     ].map((drawing) => ({ drawing }))
-  )('counts a renderable result %#', ({ drawing }) => {
-    expect(drawingHasContent(drawing)).toBe(true);
+  )('preserves the engine markup and counts it %#', ({ drawing }) => {
+    const tracker = createDrawingTracker(React);
+    const expected = renderToStaticMarkup(
+      React.createElement('div', null, drawing)
+    );
+    const result = tracker.inspect(
+      renderToStaticMarkup(
+        React.createElement('div', null, tracker.wrap('chart', drawing))
+      )
+    );
+    expect(result.html).toBe(expected);
+    expect([...result.drawn]).toEqual(['chart']);
+    expect(result.html).not.toContain('data-isomer-bench-probe');
+  });
+  it('observes bigint output according to the host React version', () => {
+    const tracker = createDrawingTracker(React);
+    const html = renderToStaticMarkup(
+      React.createElement('div', null, tracker.wrap('chart', BigInt(42)))
+    );
+    const { drawn } = tracker.inspect(html);
+    expect(drawn.has('chart')).toBe(Number(React.version.split('.')[0]) >= 19);
+  });
+  it('preserves context and renders a component once', () => {
+    const context = React.createContext('missing');
+    let renders = 0;
+    const Chart = () => {
+      renders++;
+      return React.createElement('b', null, React.useContext(context));
+    };
+    const tracker = createDrawingTracker(React);
+    const html = renderToStaticMarkup(
+      React.createElement(
+        context.Provider,
+        { value: 'provided' },
+        tracker.wrap('chart', React.createElement(Chart))
+      )
+    );
+    const result = tracker.inspect(html);
+    expect(renders).toBe(1);
+    expect(result.html).toBe('<b>provided</b>');
+    expect(result.drawn.has('chart')).toBe(true);
   });
 });

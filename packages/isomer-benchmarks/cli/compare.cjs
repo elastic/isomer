@@ -95,7 +95,7 @@ const packageName = (specifier) =>
  * Every installed copy of `name` reachable from each root's dependencies,
  * transitively, so a copy only another package resolves is found too.
  */
-const installedCopies = (roots, name) => {
+const installedCopies = (roots, name, aliases = {}) => {
   const found = new Set();
   const seen = new Map();
   const queue = [];
@@ -118,13 +118,45 @@ const installedCopies = (roots, name) => {
     }
     if (own.name === name) {
       found.add(dir);
-    } else {
-      queue.push({ dir, own, external });
+    }
+    queue.push({ dir, own, external });
+  };
+  const aliasCopies = (dir, external) => {
+    for (const [from, to] of Object.entries(aliases)) {
+      if (external.has(packageName(from)) || isBuiltin(to)) {
+        continue;
+      }
+      let file;
+      try {
+        require.resolve(from, { paths: [dir] });
+        file = require.resolve(to, { paths: [dir] });
+      } catch {
+        continue;
+      }
+      if (!isAbsolute(file)) {
+        continue;
+      }
+      if (!to.startsWith('.') && !isAbsolute(to)) {
+        packageDir(dir, packageName(to));
+      }
+      for (let owner = dirname(file); ; owner = dirname(owner)) {
+        if (
+          existsSync(join(owner, 'package.json')) &&
+          typeof manifest(owner).name === 'string'
+        ) {
+          visit(owner, external);
+          break;
+        }
+        if (dirname(owner) === owner) {
+          break;
+        }
+      }
     }
   };
-  for (const { dir, names, external: excluded = [] } of roots) {
+  for (const { dir, names, aliasBase, external: excluded = [] } of roots) {
     const external = new Set(excluded);
     visit(dir, external);
+    aliasCopies(aliasBase ?? dir, external);
     for (const each of names) {
       if (!external.has(each)) {
         visit(packageDir(dir, each), external);
@@ -141,6 +173,7 @@ const installedCopies = (roots, name) => {
         peerDependencies = {},
       },
     } = queue.shift();
+    aliasCopies(dir, external);
     for (const each of Object.keys({
       ...dependencies,
       ...optionalDependencies,
@@ -154,54 +187,18 @@ const installedCopies = (roots, name) => {
   return [...found];
 };
 
-/** Resolves a bundled entry with the same platform and import kind as its suite. */
-const bundledEntry = async (base, specifier, platform, kind) => {
-  let file;
-  const { build } = require('esbuild');
-  await build({
-    stdin: {
-      contents:
-        kind === 'require-call'
-          ? `require(${JSON.stringify(specifier)})`
-          : `export * from ${JSON.stringify(specifier)}`,
-      resolveDir: base,
-    },
-    bundle: true,
-    platform,
-    write: false,
-    logLevel: 'silent',
-    plugins: [
-      {
-        name: 'resolve-entry',
-        setup: (builder) => {
-          builder.onResolve({ filter: /.*/ }, async (args) => {
-            if (args.pluginData === 'resolving') {
-              return undefined;
-            }
-            const found = await builder.resolve(args.path, {
-              resolveDir: args.resolveDir,
-              kind,
-              pluginData: 'resolving',
-            });
-            if (found.errors.length > 0) {
-              return { errors: found.errors };
-            }
-            file =
-              kind === 'require-call'
-                ? require('../lib/cjs/bundle_source.js').sourceImportPath(
-                    specifier,
-                    join(base, 'noop.js'),
-                    found.path
-                  )
-                : found.path;
-            return { path: found.path, external: true };
-          });
-        },
-      },
-    ],
-  });
-  return file;
-};
+const bundledEntries = (base, entry, { platform, kind, external }) =>
+  kind === 'require-call'
+    ? require('../lib/cjs/bundle_source.js').sourceEntryFiles({
+        entry,
+        resolveDir: base,
+      })
+    : require('./suites/size.cjs').resolvedInputs({
+        base,
+        entry,
+        platform,
+        external,
+      });
 
 /** Resolution roots of the selected workloads, including relative entry files. */
 const workloadRoots = async (plans, engines, PACKAGE, REPO, target) => {
@@ -217,39 +214,42 @@ const workloadRoots = async (plans, engines, PACKAGE, REPO, target) => {
     if (!relativeEntry) {
       packageDir(base, packageName(specifier));
     }
-    const file =
+    const files =
       bundle === undefined
-        ? require.resolve(specifier, { paths: [base] })
-        : await bundledEntry(base, specifier, bundle.platform, bundle.kind);
-    const dir = dirname(file);
-    roots.push({
-      dir,
-      names: relativeEntry ? [target] : [],
-      external: bundle?.external,
-    });
-    for (let owner = dir; ; owner = dirname(owner)) {
-      if (
-        existsSync(join(owner, 'package.json')) &&
-        typeof manifest(owner).name === 'string'
-      ) {
-        const {
-          dependencies = {},
-          optionalDependencies = {},
-          peerDependencies = {},
-        } = manifest(owner);
-        roots.push({
-          dir: owner,
-          external: bundle?.external,
-          names: Object.keys({
-            ...dependencies,
-            ...optionalDependencies,
-            ...peerDependencies,
-          }),
-        });
-        break;
-      }
-      if (dirname(owner) === owner) {
-        break;
+        ? [require.resolve(specifier, { paths: [base] })]
+        : await bundledEntries(base, specifier, bundle);
+    for (const file of files) {
+      const dir = dirname(file);
+      roots.push({
+        dir,
+        names: relativeEntry && bundle === undefined ? [target] : [],
+        aliasBase: base,
+        external: bundle?.external,
+      });
+      for (let owner = dir; ; owner = dirname(owner)) {
+        if (
+          existsSync(join(owner, 'package.json')) &&
+          typeof manifest(owner).name === 'string'
+        ) {
+          const {
+            dependencies = {},
+            optionalDependencies = {},
+            peerDependencies = {},
+          } = manifest(owner);
+          roots.push({
+            dir: owner,
+            external: bundle?.external,
+            names: Object.keys({
+              ...dependencies,
+              ...optionalDependencies,
+              ...peerDependencies,
+            }),
+          });
+          break;
+        }
+        if (dirname(owner) === owner) {
+          break;
+        }
       }
     }
   };
@@ -537,9 +537,18 @@ const compare = async (args, deps) => {
 
   let running;
   let stopped;
+  let forceStop;
   const stop = (signal) => {
     stopped = signal;
-    running?.kill(signal);
+    const child = running;
+    child?.kill(signal);
+    if (child !== undefined && forceStop === undefined) {
+      forceStop = setTimeout(() => {
+        if (child.exitCode === null && child.signalCode === null) {
+          child.kill('SIGKILL');
+        }
+      }, 1_000);
+    }
   };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
@@ -563,6 +572,8 @@ const compare = async (args, deps) => {
       child.once('error', reject);
       child.once('close', (code, signal) => {
         running = undefined;
+        clearTimeout(forceStop);
+        forceStop = undefined;
         if (stopped !== undefined) {
           reject(interrupted());
         } else if (code === 0) {
@@ -633,9 +644,17 @@ const compare = async (args, deps) => {
     const engines = configs.filter(
       ({ charts }) => charts?.engine !== undefined
     );
+    const engineNames = new Set();
+    for (const { name: engineName } of engines) {
+      if (engineNames.has(engineName)) {
+        throw new Error(`compare: duplicate engine config name ${engineName}`);
+      }
+      engineNames.add(engineName);
+    }
     const installed = installedCopies(
       await workloadRoots(plans, engines, PACKAGE, REPO, name),
-      name
+      name,
+      aliases
     );
     if (installed.length === 0) {
       throw new Error(`--swap ${name}: not installed for any config`);
@@ -684,6 +703,8 @@ const compare = async (args, deps) => {
         child.on('error', reject);
         child.on('close', (code, signal) => {
           running = undefined;
+          clearTimeout(forceStop);
+          forceStop = undefined;
           if (code === 0) {
             try {
               const parsed = JSON.parse(Buffer.concat(record).toString('utf8'));
@@ -737,14 +758,22 @@ const compare = async (args, deps) => {
         deps.NODE_FLAGS
       );
     // In a fresh process per side, so neither side's preparation reads the other's build.
-    const prepare = async (side, { suiteName, suite, picked }) =>
-      suite.prepare === undefined
-        ? picked
-        : spawnOn(side, `preparing ${suiteName}`, [
-            join(__dirname, 'prepare.cjs'),
-            suiteName,
-            JSON.stringify(picked),
-          ]);
+    const prepare = async (side, { suiteName, suite, picked }) => {
+      if (suite.prepare === undefined) {
+        return picked;
+      }
+      const file = join(corpusDir, 'prepare.json');
+      writeFileSync(file, JSON.stringify(picked));
+      try {
+        return await spawnOn(side, `preparing ${suiteName}`, [
+          join(__dirname, 'prepare.cjs'),
+          suiteName,
+          file,
+        ]);
+      } finally {
+        rmSync(file, { force: true });
+      }
+    };
 
     const records = { a: {}, b: {} };
     const drawn = { a: {}, b: {} };
@@ -758,7 +787,10 @@ const compare = async (args, deps) => {
       });
       other.cleanup();
       const corpus = {};
-      if (engines.length > 0) {
+      if (
+        engines.length > 0 ||
+        plans.some(({ suite }) => suite.prepare !== undefined)
+      ) {
         corpusDir = mkdtempSync(join(tmpdir(), 'isomer-bench-corpus-'));
       }
       for (const config of engines) {
@@ -794,7 +826,7 @@ const compare = async (args, deps) => {
             spec: {
               base: config.dir,
               corpusFile: corpus[config.name],
-              engine: join(config.dir, config.charts.engine),
+              engine: resolve(config.dir, config.charts.engine),
             },
           });
           for (const [example, hashes] of Object.entries(each)) {
@@ -866,11 +898,18 @@ const compare = async (args, deps) => {
       }
     );
     const problems = parityProblems(drawn.a, drawn.b, labels);
-    const engineExamples = Object.values(drawn.a).filter(
-      (each) => each.engineCharts > 0
+    const engineExamples = Object.entries(drawn.a).filter(
+      ([key, each]) => each.engineCharts > 0 && drawn.b[key]?.engineCharts > 0
     ).length;
-    const fallbackExamples = Object.values(drawn.a).filter(
-      (each) => each.engineCharts === 0
+    const fallbackExamples = Object.entries(drawn.a).filter(
+      ([key, each]) =>
+        each.engineCharts === 0 && drawn.b[key]?.engineCharts === 0
+    ).length;
+    const mixedExamples = Object.entries(drawn.a).filter(
+      ([key, each]) =>
+        typeof each.engineCharts === 'number' &&
+        typeof drawn.b[key]?.engineCharts === 'number' &&
+        Boolean(each.engineCharts) !== Boolean(drawn.b[key].engineCharts)
     ).length;
     const result = {
       schemaVersion: 1,
@@ -891,6 +930,8 @@ const compare = async (args, deps) => {
         examples: Object.keys(drawn.a).length,
         engineExamples,
         fallbackExamples,
+        mixedExamples,
+        drawn,
         problems,
       },
     };
@@ -932,7 +973,7 @@ const compare = async (args, deps) => {
           engines.length === 0
             ? 'No config names a chart engine, so nothing was drawn.'
             : problems.length === 0
-              ? `All ${engineExamples} engine-drawn examples drew the same markup and PNG with either build; ${fallbackExamples} examples contain no engine-drawn snapshot content.`
+              ? `All ${Object.keys(drawn.a).length} examples drew the same markup and PNG: ${engineExamples} engine-drawn examples on both builds; ${fallbackExamples} without engine content on either build; ${mixedExamples} with different engine coverage.`
               : [
                   `${problems.length} of ${Object.keys({ ...drawn.a, ...drawn.b }).length} examples differ:`,
                   '',
@@ -960,6 +1001,7 @@ const compare = async (args, deps) => {
     } finally {
       process.off('SIGINT', stop);
       process.off('SIGTERM', stop);
+      clearTimeout(forceStop);
     }
   }
 };

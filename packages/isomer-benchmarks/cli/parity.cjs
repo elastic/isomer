@@ -14,7 +14,7 @@ const { readFileSync } = require('node:fs');
 const { createRequire } = require('node:module');
 const { join, resolve } = require('node:path');
 
-const { drawingHasContent } = require('../lib/cjs/drawing.js');
+const { createDrawingTracker } = require('../lib/cjs/drawing.js');
 
 const PACKAGE = resolve(__dirname, '..');
 
@@ -39,7 +39,8 @@ const run = async ({ base, engine, corpusFile, collect = false }) => {
       ),
     };
   }
-  let drawnIds = new Set();
+  const sdkRequire = createRequire(requireFrom.resolve('@elastic/isomer-sdk'));
+  const tracker = createDrawingTracker(sdkRequire('react'));
   const counted = (renderer) => ({
     get id() {
       return renderer.id;
@@ -54,13 +55,8 @@ const run = async ({ base, engine, corpusFile, collect = false }) => {
       return renderer.fluid;
     },
     supports: (kind) => renderer.supports(kind),
-    render: (scene, env) => {
-      const drawing = renderer.render(scene, env);
-      if (drawingHasContent(drawing)) {
-        drawnIds.add(env.nodeId);
-      }
-      return drawing;
-    },
+    render: (scene, env) =>
+      tracker.wrap(env.nodeId, renderer.render(scene, env)),
   });
   const { createRenderers, stylesheet } = require(engine);
   const takumi = requireFrom(
@@ -143,16 +139,22 @@ const run = async ({ base, engine, corpusFile, collect = false }) => {
           );
         }
         const node = identify(validation.composition.body[0], 'chart');
-        drawnIds = new Set();
         // Throws on a node that fails, rather than drawing a fallback both sides share.
-        const input = runtime.surfaces.snapshot.render(
+        const snapshot = runtime.surfaces.snapshot.render(
           { ...validation.composition, body: [node] },
           {
             theme,
           }
         );
-        const expected = chartIds(node);
-        const missed = expected.filter((id) => !drawnIds.has(id));
+        const tracked = tracker.inspect(snapshot.html);
+        const input = { ...snapshot, html: tracked.html };
+        const expected = new Set(chartIds(node));
+        const drawnIds = new Set(
+          [...tracked.drawn].filter((id) => expected.has(id))
+        );
+        const missed = [...tracked.attempted].filter(
+          (id) => expected.has(id) && !drawnIds.has(id)
+        );
         if (missed.length > 0) {
           throw new Error(
             `the engine drew nothing for ${missed.length} of this example's charts`
@@ -168,6 +170,7 @@ const run = async ({ base, engine, corpusFile, collect = false }) => {
           markup: hash(`${input.html}\n${css}`),
           png: hash(Buffer.from(png)),
           engineCharts: drawnIds.size,
+          fallbackCharts: expected.size - drawnIds.size,
         };
       } catch (error) {
         drawn[key] = { failed: String(error?.message ?? error) };

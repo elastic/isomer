@@ -131,6 +131,9 @@ const bundle = async ({ build }, { base, entry, platform, external }) => {
     bytes: output.contents.byteLength,
     gzipBytes: gzipSync(output.contents).byteLength,
     packages: byPackage(result.metafile, base),
+    files: Object.keys(result.metafile.inputs)
+      .filter((file) => file !== '<stdin>')
+      .map((file) => resolve(base, file)),
   };
 };
 
@@ -197,6 +200,8 @@ const largestInputs = ({ runs }) => {
 };
 
 module.exports = {
+  resolvedInputs: async (spec) =>
+    (await bundle(require('esbuild'), spec)).files,
   externalsFor,
   title: 'Bundling each entry',
   about:

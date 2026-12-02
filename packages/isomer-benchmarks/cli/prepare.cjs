@@ -8,14 +8,14 @@
 // A `compare` child that runs a suite's `prepare` against the build in place,
 // and writes the prepared scenarios to fd 3.
 //
-//   node cli/prepare.cjs <suite> <picked scenarios as JSON>
+//   node cli/prepare.cjs <suite> <picked scenarios file>
 
-const { writeSync } = require('node:fs');
+const { readFileSync, writeSync } = require('node:fs');
 
 const main = async () => {
   const [suiteName, picked] = process.argv.slice(2);
   const prepared = await require(`./suites/${suiteName}.cjs`).prepare(
-    JSON.parse(picked)
+    JSON.parse(readFileSync(picked, 'utf8'))
   );
   writeSync(3, JSON.stringify(prepared));
 };
