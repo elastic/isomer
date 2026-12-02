@@ -28,25 +28,31 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 const RUN = fileURLToPath(new URL('../cli/run.cjs', import.meta.url));
-const { installedCopies, swapper, workloadRoots } = createRequire(
-  import.meta.url
-)('../cli/compare.cjs') as {
-  installedCopies: (
-    roots: { dir: string; names: string[] }[],
-    name: string
-  ) => string[];
-  workloadRoots: (
-    plans: { suiteName: string; picked: { spec: Record<string, unknown> }[] }[],
-    engines: never[],
-    PACKAGE: string,
-    REPO: string,
-    target: string
-  ) => Promise<{ dir: string; names: string[] }[]>;
-  swapper: (
-    installed: string[],
-    other: string
-  ) => Promise<{ use: (side: 'a' | 'b') => void; restore: () => void }>;
-};
+const { discoveryBudget, installedCopies, swapper, workloadRoots } =
+  createRequire(import.meta.url)('../cli/compare.cjs') as {
+    discoveryBudget: (
+      installed: string[],
+      state?: { stagingHistory?: string[]; revisits?: number }
+    ) => { stagingHistory: string[]; revisits: number };
+    installedCopies: (
+      roots: { dir: string; names: string[] }[],
+      name: string
+    ) => string[];
+    workloadRoots: (
+      plans: {
+        suiteName: string;
+        picked: { spec: Record<string, unknown> }[];
+      }[],
+      engines: never[],
+      PACKAGE: string,
+      REPO: string,
+      target: string
+    ) => Promise<{ dir: string; names: string[] }[]>;
+    swapper: (
+      installed: string[],
+      other: string
+    ) => Promise<{ use: (side: 'a' | 'b') => void; restore: () => void }>;
+  };
 
 // Inside this package, so the runtime and SDK resolve from the configs as they do for a pack.
 const cache = join(
@@ -1448,6 +1454,100 @@ Module._load = function(request, ...rest) {
     expect(versionOf(pkg)).toBe('1.0.0');
   }, 60_000);
 
+  it('allows more than 32 steadily discovered copies without consuming the revisit budget', () => {
+    let state: ReturnType<typeof discoveryBudget> | undefined;
+    const copies: string[] = [];
+    for (let index = 0; index < 40; index++) {
+      copies.push(`/copy-${index}`);
+      state = discoveryBudget(copies, state);
+      expect(state.revisits).toBe(0);
+    }
+    for (let index = 1; index < 32; index++) {
+      state = discoveryBudget(copies, state);
+      expect(state.revisits).toBe(index);
+    }
+    expect(() => discoveryBudget(copies, state)).toThrow(
+      '32 revisited staging sets'
+    );
+  });
+
+  it('counts a new issuer match as progress on a repeated staging set that needs a restart', () => {
+    const { dir, pkg, config } = installed(['adapter']);
+    write(
+      join(dir, 'node_modules/adapter/package.json'),
+      '{"name":"adapter","main":"index.js"}'
+    );
+    write(
+      join(dir, 'node_modules/adapter/index.js'),
+      "require('fixture-pkg');"
+    );
+    const other = join(dir, 'node_modules/other-adapter');
+    write(
+      join(other, 'package.json'),
+      '{"name":"other-adapter","main":"index.js"}'
+    );
+    write(join(other, 'index.js'), "require('./consumer-b.cjs')();");
+    for (const consumer of ['a', 'b']) {
+      write(
+        join(other, `consumer-${consumer}.cjs`),
+        "module.exports=()=>{try{require('fixture-pkg/second');}catch{if(!process.env.ISOMER_BENCH_AUDIT)require('node:fs').appendFileSync(process.env.FIXTURE_LOG,'fallback\\n');}};"
+      );
+    }
+    const nested = join(other, 'node_modules/fixture-pkg');
+    fixture(nested, '1.0.0');
+    dependency(nested, 'nested-dep');
+    write(
+      join(nested, 'package.json'),
+      '{"name":"fixture-pkg","version":"1.0.0","exports":{"./second":"./index.js"}}'
+    );
+    const key = (consumer: string) =>
+      JSON.stringify([
+        nested,
+        'fixture-pkg/second',
+        join(other, `consumer-${consumer}.cjs`),
+      ]);
+    const confirmed = [pkg, nested].sort();
+    const matchedRequests = [key('a')];
+    const state = {
+      discovered: [pkg],
+      confirmed,
+      rejected: [nested],
+      requests: [key('a')],
+      failedRequests: [key('b')],
+      matchedRequests,
+      history: [JSON.stringify([[pkg], confirmed, matchedRequests, [nested]])],
+    };
+    const preload = join(tmp(), 'seed-history.cjs');
+    write(
+      preload,
+      `const Module=require('node:module');const original=Module._load;Module._load=function(request,...rest){const loaded=original.call(this,request,...rest);if(request==='./compare.cjs'&&rest[0]?.filename.endsWith('/run.cjs'))return {...loaded,compare:(args,deps)=>loaded.compare(args,deps,${JSON.stringify(state)})};return loaded;};`
+    );
+    const candidate = build('b-distinct-issuer-progress');
+    write(
+      join(candidate, 'package.json'),
+      '{"name":"fixture-pkg","version":"2.0.0","exports":{".":"./index.js"}}'
+    );
+    const { status, stderr } = bench(
+      { NODE_OPTIONS: `--require=${preload}` },
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'adapter',
+      '--config',
+      config,
+      '--alias',
+      'adapter=other-adapter',
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status, stderr).toBe(0);
+    expect(readFileSync(log, 'utf8')).toContain('fallback');
+    expect(versionOf(pkg)).toBe('1.0.0');
+    expect(versionOf(nested)).toBe('1.0.0');
+  }, 60_000);
+
   it('bounds discovery when each staging cycle matches another optional subpath', () => {
     const { dir, config, pkg } = installed(['adapter']);
     write(
@@ -1505,7 +1605,9 @@ Module._load = function(request, ...rest) {
       }
     );
     expect(status, stderr).toBe(1);
-    expect(stderr).toContain('did not stabilize after 32 passes');
+    expect(stderr).toContain(
+      'did not stabilize after 32 revisited staging sets'
+    );
     expect(Number(readFileSync(count, 'utf8'))).toBeGreaterThan(8);
     expect(readFileSync(log, 'utf8')).toBe('');
     expect(versionOf(pkg)).toBe('1.0.0');

@@ -455,12 +455,20 @@ const swapper = async (installed, other, checkStopped = () => {}) => {
   return { use, restore };
 };
 
-const compare = async (args, deps, state = {}) => {
-  if ((state.pass ?? 0) >= 32) {
+const discoveryBudget = (installed, state = {}) => {
+  const stagingHistory = new Set(state.stagingHistory ?? []);
+  const key = JSON.stringify([...installed].sort());
+  const revisits = (state.revisits ?? 0) + Number(stagingHistory.has(key));
+  if (revisits >= 32) {
     throw new Error(
-      'compare: discovery did not stabilize after 32 passes; the installed build is restored'
+      'compare: discovery did not stabilize after 32 revisited staging sets; the installed build is restored'
     );
   }
+  stagingHistory.add(key);
+  return { stagingHistory: [...stagingHistory], revisits };
+};
+
+const compare = async (args, deps, state = {}) => {
   const {
     DEFAULT_CONFIGS,
     PACKAGE,
@@ -656,6 +664,7 @@ const compare = async (args, deps, state = {}) => {
       : {};
     const labels = { a: 'Installed', b: 'Swapped' };
 
+    const budget = discoveryBudget(installed, state);
     const usedCopies = new Set();
     const observedCopies = new Set(state.confirmed ?? []);
     const loadedRequests = new Set(state.requests ?? []);
@@ -1311,7 +1320,7 @@ const compare = async (args, deps, state = {}) => {
     if (pruned !== undefined) {
       return compare(args, deps, {
         before,
-        pass: (state.pass ?? 0) + 1,
+        ...budget,
         discovered: pruned,
         rejected,
         confirmed: [...observedCopies],
@@ -1324,7 +1333,7 @@ const compare = async (args, deps, state = {}) => {
     if (discovered !== undefined) {
       return compare(args, deps, {
         before,
-        pass: (state.pass ?? 0) + 1,
+        ...budget,
         discovered: [...(state.discovered ?? []), ...discovered],
         rejected: state.rejected,
         confirmed: [...observedCopies],
@@ -1489,4 +1498,10 @@ const compare = async (args, deps, state = {}) => {
   }
 };
 
-module.exports = { compare, installedCopies, swapper, workloadRoots };
+module.exports = {
+  compare,
+  discoveryBudget,
+  installedCopies,
+  swapper,
+  workloadRoots,
+};
