@@ -130,7 +130,15 @@ if (active) {
       } catch {
         paths = [];
       }
-      recordUnresolved(request, parent?.filename, error, paths);
+      const frame = frames.at(-1);
+      recordUnresolved(
+        request,
+        parent?.filename,
+        error,
+        paths,
+        false,
+        frame?.request === request && frame.parent === parent
+      );
       throw error;
     }
     const frame = frames.at(-1);

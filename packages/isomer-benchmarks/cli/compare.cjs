@@ -977,6 +977,21 @@ const compare = async (args, deps, state = {}) => {
           clearTimeout(forceStop);
           forceStop = undefined;
           try {
+            const traceText = Buffer.concat(trace).toString('utf8');
+            if (side === 'b') {
+              const attempts = traceText
+                .split('\n')
+                .filter(Boolean)
+                .map((line) => JSON.parse(line))
+                .filter((item) => item?.attempt)
+                .map((item) => JSON.stringify(item.hint))
+                .join('\n');
+              for (const dir of copiesFromTrace(attempts)) {
+                if (installed.includes(dir) && observedCopies.has(dir)) {
+                  usedCopies.add(dir);
+                }
+              }
+            }
             inspectCopies(
               copiesFromTrace(Buffer.concat(trace).toString('utf8'))
             );

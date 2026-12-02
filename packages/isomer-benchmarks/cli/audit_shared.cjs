@@ -29,13 +29,17 @@ const active =
 let suppressed = 0;
 const asyncSuppression = new AsyncLocalStorage();
 const record = (value) => {
-  if (active && suppressed === 0 && !asyncSuppression.getStore()) {
+  if (active && suppressed === 0) {
     writeSync(4, `${JSON.stringify(value)}\n`);
   }
 };
-const recordPath = (file) => record(file);
-const recordHint = (file, error) =>
-  record({ hint: file, error: String(error?.message ?? error) });
+const recordPath = (file) => {
+  if (file !== asyncSuppression.getStore()) {
+    record(file);
+  }
+};
+const recordHint = (file, error, attempt) =>
+  record({ hint: file, error: String(error?.message ?? error), attempt });
 const rejectWorker = () => {
   const message =
     'compare: workload workers and forked Node processes cannot be audited';
@@ -55,12 +59,13 @@ const recordUnresolved = (
   issuer,
   error,
   paths,
-  resolved = false
+  resolved = false,
+  attempt = false
 ) => {
-  if (!active || suppressed > 0 || asyncSuppression.getStore()) {
+  if (!active || suppressed > 0) {
     return;
   }
-  const report = (file) => recordHint(file, error);
+  const report = (file) => recordHint(file, error, attempt);
   try {
     if (
       !resolved &&
@@ -181,7 +186,11 @@ module.exports = {
   recordPath,
   recordUnresolved,
   withoutTrace,
-  withoutTraceAsync: (run) => asyncSuppression.run(true, run),
+  withoutTraceAsync: (file, run) =>
+    asyncSuppression.run(
+      file.startsWith('file:') ? fileURLToPath(file) : undefined,
+      run
+    ),
   rejectWorker,
   recordLoadFailure,
   recordReport: (values, level, output) =>

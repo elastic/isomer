@@ -21,7 +21,9 @@ export const resolve = async (specifier, context, nextResolve) => {
 
 export const load = async (url, context, nextLoad) => {
   try {
-    const result = await audit.withoutTraceAsync(() => nextLoad(url, context));
+    const result = await audit.withoutTraceAsync(url, () =>
+      nextLoad(url, context)
+    );
     if (url.startsWith('file:')) {
       audit.recordPath(fileURLToPath(url));
     }
