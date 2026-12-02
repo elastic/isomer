@@ -116,9 +116,50 @@ const child = async (suiteName, scenario, spec) => {
   ).run(JSON.parse(spec));
   // `maxRSS` is in kilobytes.
   const peakRssMb = process.resourceUsage().maxRSS / 1024;
+  // Package-copy auditing runs after all measurements.
+  const target = process.env.ISOMER_BENCH_TARGET;
+  const owners = new Map();
+  const loaded = new Set();
+  if (target !== undefined) {
+    for (const file of Object.keys(require.cache)) {
+      let dir = dirname(file);
+      const visited = [];
+      while (!owners.has(dir)) {
+        visited.push(dir);
+        const path = join(dir, 'package.json');
+        if (existsSync(path)) {
+          const { name } = JSON.parse(readFileSync(path, 'utf8'));
+          if (typeof name === 'string') {
+            owners.set(dir, name === target ? dir : null);
+            break;
+          }
+        }
+        const parent = dirname(dir);
+        if (parent === dir) {
+          owners.set(dir, null);
+          break;
+        }
+        dir = parent;
+      }
+      const owner = owners.get(dir);
+      for (const path of visited) {
+        owners.set(path, owner);
+      }
+      if (owner !== null) {
+        loaded.add(owner);
+      }
+    }
+  }
   require('node:fs').writeSync(
     RECORD_FD,
-    JSON.stringify({ scenario, peakRssMb, ...record })
+    JSON.stringify({
+      scenario,
+      peakRssMb,
+      ...record,
+      ...(target === undefined
+        ? {}
+        : { __isomerLoaded: JSON.stringify([...loaded]) }),
+    })
   );
 };
 

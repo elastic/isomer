@@ -27,7 +27,7 @@ const {
   writeFileSync,
 } = require('node:fs');
 const { cp } = require('node:fs/promises');
-const { isBuiltin } = require('node:module');
+const { createRequire, isBuiltin } = require('node:module');
 const { constants, tmpdir } = require('node:os');
 const {
   basename,
@@ -160,7 +160,6 @@ const candidateRoots = async (roots, plans, target, candidate, aliases) => {
   candidate = realpathSync(candidate);
   const { build } = require('esbuild');
   const found = new Set();
-  const aliasOwners = new Set();
   const ownerOf = (file) => {
     for (let dir = dirname(file); ; dir = dirname(dir)) {
       if (
@@ -189,7 +188,10 @@ const candidateRoots = async (roots, plans, target, candidate, aliases) => {
       const resolved = async (request, base, kind) => {
         if (node && (kind === 'require-call' || kind === 'require-resolve')) {
           try {
-            return { path: require.resolve(request, { paths: [base] }) };
+            const path = createRequire(
+              join(base, '__isomer_resolve__.cjs')
+            ).resolve(request);
+            return { path, ...(isBuiltin(path) ? { external: true } : {}) };
           } catch {
             return { path: request, external: true };
           }
@@ -230,7 +232,25 @@ const candidateRoots = async (roots, plans, target, candidate, aliases) => {
             request.startsWith('#'))
         ) {
           const [owner, importer] = context;
-          const result = await resolved(request, dirname(importer), args.kind);
+          let scoped = request;
+          let base = dirname(importer);
+          if (request.startsWith('#')) {
+            const { imports } = require('resolve.exports');
+            [scoped] =
+              imports(manifest(candidate), request, {
+                require: commonjs,
+                browser: builder.initialOptions.platform === 'browser',
+                conditions: builder.initialOptions.conditions ?? [],
+              }) ?? [];
+            if (scoped === undefined) {
+              throw new Error(`Unresolved private import ${request}`);
+            }
+            if (isBuiltin(scoped)) {
+              return { path: scoped, external: true };
+            }
+            base = scoped.startsWith('.') ? candidate : args.resolveDir;
+          }
+          const result = await resolved(scoped, base, args.kind);
           if (result.external || result.errors?.length > 0) {
             return result;
           }
@@ -276,9 +296,6 @@ const candidateRoots = async (roots, plans, target, candidate, aliases) => {
           return result;
         }
         const owner = ownerOf(result.path);
-        if (aliased && owner !== null) {
-          aliasOwners.add(owner);
-        }
         if (owner !== null && manifest(owner).name === target) {
           found.add(owner);
           const replacement = join(candidate, relative(owner, result.path));
@@ -326,6 +343,7 @@ const candidateRoots = async (roots, plans, target, candidate, aliases) => {
         write: false,
         outdir: '/unused-isomer-alias-discovery',
         platform: 'node',
+        format: 'esm',
         logLevel: 'silent',
         define: { 'process.env.NODE_ENV': '"production"' },
         plugins: [plugin({ node: true })],
@@ -337,12 +355,22 @@ const candidateRoots = async (roots, plans, target, candidate, aliases) => {
       }
       const size = require('./suites/size.cjs');
       for (const { spec } of picked) {
-        const owner = size.entryOwner(spec.base, spec.entry);
-        const external = size.externalsFor(
-          spec.base,
-          spec.entry,
-          owner?.name === target ? manifest(candidate) : owner
-        );
+        let owner = size.entryOwner(spec.base, spec.entry);
+        if (owner?.name === target) {
+          const relativeEntry =
+            spec.entry.startsWith('.') || isAbsolute(spec.entry);
+          const original = relativeEntry
+            ? ownerOf(require.resolve(spec.entry, { paths: [spec.base] }))
+            : null;
+          const entry = relativeEntry
+            ? join(
+                candidate,
+                relative(original, resolve(spec.base, spec.entry))
+              )
+            : spec.entry;
+          owner = size.entryOwner(shim, entry);
+        }
+        const external = size.externalsFor(spec.base, spec.entry, owner);
         for (const platform of spec.nodeOnly ? ['node'] : ['node', 'browser']) {
           await size.resolvedInputs(
             { ...spec, platform, external },
@@ -351,10 +379,7 @@ const candidateRoots = async (roots, plans, target, candidate, aliases) => {
         }
       }
     }
-    return [
-      ...[...found].map((dir) => ({ dir, names: [], traverse: false })),
-      ...[...aliasOwners].map((dir) => ({ dir, names: [] })),
-    ];
+    return [...found].map((dir) => ({ dir, names: [], traverse: false }));
   } finally {
     rmSync(shim, { recursive: true, force: true });
   }
@@ -659,7 +684,7 @@ const swapper = async (installed, other, checkStopped = () => {}) => {
   return { use, restore };
 };
 
-const compare = async (args, deps) => {
+const compare = async (args, deps, state = {}) => {
   const {
     DEFAULT_CONFIGS,
     PACKAGE,
@@ -709,7 +734,7 @@ const compare = async (args, deps) => {
   );
   const runs = runsOption(args, 5);
   const passed = options(args, '--config');
-  const before = revision();
+  const before = state.before ?? revision();
   const configs = loadConfigs(
     passed.length > 0 ? passed : DEFAULT_CONFIGS.map((each) => join(REPO, each))
   );
@@ -835,7 +860,12 @@ const compare = async (args, deps) => {
     roots.push(
       ...(await candidateRoots(roots, plans, name, other.dir, aliases))
     );
-    const installed = installedCopies(roots, name);
+    const installed = [
+      ...new Set([
+        ...installedCopies(roots, name),
+        ...(state.discovered ?? []),
+      ]),
+    ];
     if (installed.length === 0) {
       throw new Error(`--swap ${name}: not installed for any config`);
     }
@@ -871,7 +901,7 @@ const compare = async (args, deps) => {
           [...flags, ...aliasFlags, ...argv],
           {
             cwd: PACKAGE,
-            env: { ...process.env, ...env },
+            env: { ...process.env, ...env, ISOMER_BENCH_TARGET: name },
             stdio: ['ignore', 'ignore', 'pipe', 'pipe'],
           }
         );
@@ -904,11 +934,52 @@ const compare = async (args, deps) => {
               ) {
                 throw new Error('expected scenario and peakRssMb');
               }
+              if (!Array.isArray(parsed)) {
+                const loaded = JSON.parse(parsed.__isomerLoaded ?? '[]').map(
+                  (file) => {
+                    for (const dir of [...installed].sort(
+                      (a, b) => a.length - b.length
+                    )) {
+                      const prefix = `${dir}${ASIDE}`;
+                      if (
+                        file === prefix ||
+                        file.startsWith(`${prefix}${sep}`)
+                      ) {
+                        file = `${dir}${file.slice(prefix.length)}`;
+                      }
+                    }
+                    return file;
+                  }
+                );
+                delete parsed.__isomerLoaded;
+                const unknown = loaded.filter(
+                  (dir) => !installed.includes(dir)
+                );
+                if (unknown.length > 0) {
+                  const mixed = unknown.some(
+                    (dir) => manifest(dir).version !== versionA
+                  );
+                  throw Object.assign(
+                    new Error(
+                      `the suites load different versions or unstaged copies of ${name}:\n${unknown.map((dir) => `${manifest(dir).version} at ${dir}`).join('\n')}`
+                    ),
+                    {
+                      code: mixed
+                        ? 'ISOMER_BENCH_MIXED'
+                        : 'ISOMER_BENCH_DISCOVERED',
+                      dirs: unknown,
+                    }
+                  );
+                }
+              }
               resolvePromise(parsed);
             } catch (error) {
               reject(
-                new Error(
-                  `${what} returned an invalid record on side ${side} (${labels[side]}): ${error.message}\n${Buffer.concat(stderr).toString('utf8')}`
+                Object.assign(
+                  new Error(
+                    `${what} returned an invalid record on side ${side} (${labels[side]}): ${error.message}\n${Buffer.concat(stderr).toString('utf8')}`
+                  ),
+                  { code: error.code, dirs: error.dirs }
                 )
               );
             }
@@ -959,6 +1030,7 @@ const compare = async (args, deps) => {
     const drawn = { a: {}, b: {} };
     let swap;
     let corpusDir;
+    let discovered;
     try {
       swap = await swapper(installed, other.dir, () => {
         if (stopped !== undefined) {
@@ -1033,7 +1105,11 @@ const compare = async (args, deps) => {
       }
     } catch (error) {
       if (stopped === undefined) {
-        throw error;
+        if (error.code === 'ISOMER_BENCH_DISCOVERED') {
+          discovered = error.dirs;
+        } else {
+          throw error;
+        }
       }
     } finally {
       try {
@@ -1050,6 +1126,12 @@ const compare = async (args, deps) => {
       );
       process.exitCode = 128 + constants.signals[stopped];
       return;
+    }
+    if (discovered !== undefined) {
+      return compare(args, deps, {
+        before,
+        discovered: [...(state.discovered ?? []), ...discovered],
+      });
     }
     const after = revision();
 

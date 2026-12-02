@@ -153,7 +153,8 @@ const run = async ({
             theme,
           }
         );
-        const input = snapshot;
+        let input = snapshot;
+        let counts;
         if (coverage) {
           const tracked = tracker.inspect(snapshot.html);
           const expected = new Set(chartIds(node));
@@ -168,11 +169,11 @@ const run = async ({
               `the engine drew nothing for ${missed.length} of this example's charts`
             );
           }
-          drawn[key] = {
+          counts = {
             engineCharts: drawnIds.size,
             fallbackCharts: expected.size - drawnIds.size,
           };
-          continue;
+          input = { ...snapshot, html: tracked.html };
         }
         const css = stylesheet
           ? `${stylesheet(theme)}\n${input.css}`
@@ -180,10 +181,12 @@ const run = async ({
         const png = await takumi.png(await takumi.fit({ ...input, css }), {
           scale: 1,
         });
-        drawn[key] = {
-          markup: hash(`${input.html}\n${css}`),
-          png: hash(Buffer.from(png)),
-        };
+        drawn[key] = coverage
+          ? counts
+          : {
+              markup: hash(`${input.html}\n${css}`),
+              png: hash(Buffer.from(png)),
+            };
       } catch (error) {
         drawn[key] = { failed: String(error?.message ?? error) };
       }

@@ -45,7 +45,8 @@
   },
   "dependencies": {
     "@elastic/isomer-sdk": "workspace:*",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "resolve.exports": "2.0.4"
   },
   "peerDependencies": {
     "react": ">=18 <20",
