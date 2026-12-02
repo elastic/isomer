@@ -1492,6 +1492,138 @@ Module._load = function(request, ...rest) {
     60_000
   );
 
+  it.each([true, false])(
+    'does not credit a farther alias when the nearer winner has manifest=%s',
+    (withManifest) => {
+      const { dir, pkg } = installed();
+      const consumer = join(dir, 'consumer');
+      const near = join(consumer, 'node_modules/entry');
+      const shared = join(tmp(), 'shared.cjs');
+      write(shared, 'module.exports={};');
+      mkdirSync(near, { recursive: true });
+      if (withManifest) {
+        write(
+          join(near, 'package.json'),
+          '{"name":"other-pkg","main":"index.js"}'
+        );
+      }
+      symlinkSync(shared, join(near, 'index.js'), 'file');
+      rmSync(join(pkg, 'index.js'));
+      symlinkSync(shared, join(pkg, 'index.js'), 'file');
+      symlinkSync(pkg, join(dir, 'node_modules/entry'), 'dir');
+      const config = join(consumer, 'isomer-bench.config.cjs');
+      write(
+        config,
+        `module.exports={name:'lookup-winner',entries:['./index.js']};`
+      );
+      write(join(consumer, 'index.js'), `require('entry');`);
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        './index.js',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${build(`b-nearer-winner-${withManifest}`)}`
+      );
+      expect(status).toBe(1);
+      expect(stderr).toContain('not installed for any config');
+      expect(readFileSync(log, 'utf8')).toBe('');
+      expect(versionOf(pkg)).toBe('1.0.0');
+    },
+    60_000
+  );
+
+  it
+    .skipIf(
+      typeof (
+        createRequire(import.meta.url)(
+          'node:module'
+        ) as typeof import('node:module')
+      ).registerHooks !== 'function'
+    )
+    .each(['ordinary', 'self', 'caught-failure'])(
+    'does not credit overridden native hook results for %s loads',
+    (kind) => {
+      const { dir, config, pkg } = installed(['./index.js']);
+      const replacement = join(tmp(), 'replacement.cjs');
+      write(
+        replacement,
+        kind === 'caught-failure'
+          ? `throw Error('replacement failed');`
+          : 'module.exports={};'
+      );
+      write(
+        join(dir, 'index.js'),
+        `const {registerHooks,createRequire}=require('node:module');const {pathToFileURL}=require('node:url');registerHooks({resolve(specifier,context,next){const result=next(specifier,context);return specifier==='fixture-pkg' ? {url:pathToFileURL(${JSON.stringify(replacement)}).href,shortCircuit:true} : result;}});const load=${kind === 'self' ? `createRequire(${JSON.stringify(join(pkg, 'probe.cjs'))})` : 'require'};try{load('fixture-pkg');}catch{}`
+      );
+      if (kind === 'self') {
+        write(
+          join(pkg, 'package.json'),
+          '{"name":"fixture-pkg","version":"1.0.0","exports":{".":"./index.js"}}'
+        );
+      }
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        './index.js',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${build(`b-overridden-hook-${kind}`)}`
+      );
+      expect(status).toBe(1);
+      expect(stderr).toContain('not installed for any config');
+      expect(readFileSync(log, 'utf8')).toBe('');
+      expect(versionOf(pkg)).toBe('1.0.0');
+    },
+    60_000
+  );
+
+  it.each([false, true])(
+    'discovers package assets through directory symlinks with traversal=%s',
+    (traversal) => {
+      const { dir, config, pkg } = installed(['./index.js']);
+      const outside = tmp();
+      write(join(outside, 'installed/logo.txt'), 'installed');
+      write(join(outside, 'candidate/logo.txt'), 'candidate');
+      const candidate = build(`b-directory-asset-${traversal}`);
+      symlinkSync(join(outside, 'installed'), join(pkg, 'assets'), 'dir');
+      symlinkSync(join(outside, 'candidate'), join(candidate, 'assets'), 'dir');
+      mkdirSync(join(pkg, 'inside'));
+      mkdirSync(join(candidate, 'inside'));
+      write(
+        join(dir, 'index.js'),
+        `const fs=require('node:fs');const value=fs.readFileSync(__dirname+'/node_modules/fixture-pkg/${traversal ? 'inside/../' : ''}assets/logo.txt','utf8');if(!process.env.ISOMER_BENCH_AUDIT)fs.appendFileSync(process.env.FIXTURE_LOG,value+'\\n');`
+      );
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        './index.js',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${candidate}`
+      );
+      expect(status, stderr).toBe(0);
+      expect(loaded()).toEqual(['candidate', 'installed']);
+      expect(versionOf(pkg)).toBe('1.0.0');
+    },
+    60_000
+  );
+
   it.each(['options-paths', 'skipped-subpath'])(
     'uses the actually loaded copy for %s resolution',
     (kind) => {

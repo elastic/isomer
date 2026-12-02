@@ -7,7 +7,7 @@
 
 const Module = require('node:module');
 const fs = require('node:fs');
-const { basename, dirname, join } = require('node:path');
+const { dirname, isAbsolute, join, parse, sep } = require('node:path');
 const { fileURLToPath } = require('node:url');
 const {
   active,
@@ -51,17 +51,24 @@ if (active) {
       .slice(0, request.startsWith('@') ? 2 : 1)
       .join('/');
     for (const base of paths ?? []) {
-      const manifest = join(base, name, 'package.json');
+      let winner = false;
       try {
+        if (findPath.call(this, request, [base], ...args) !== file) {
+          continue;
+        }
+        winner = true;
+        const manifest = join(base, name, 'package.json');
         if (
           JSON.parse(metadataRead(manifest, 'utf8')).name ===
-            process.env.ISOMER_BENCH_TARGET &&
-          findPath.call(this, request, [base], ...args) === file
+          process.env.ISOMER_BENCH_TARGET
         ) {
-          recordPath(manifest);
+          frame.owners.push({ file, manifest });
+        }
+        break;
+      } catch {
+        if (winner) {
           break;
         }
-      } catch {
         continue;
       }
     }
@@ -69,7 +76,28 @@ if (active) {
   };
   const resolveFilename = Module._resolveFilename;
   Module._resolveFilename = function (request, parent, ...args) {
-    const file = resolveFilename.call(this, request, parent, ...args);
+    let file;
+    try {
+      file = resolveFilename.call(this, request, parent, ...args);
+    } catch (error) {
+      let paths;
+      try {
+        const options = args[1];
+        paths = Array.isArray(options?.paths)
+          ? options.paths.flatMap(
+              (base) =>
+                Module._resolveLookupPaths(request, {
+                  ...parent,
+                  paths: Module._nodeModulePaths(base),
+                }) ?? []
+            )
+          : Module._resolveLookupPaths(request, parent);
+      } catch {
+        paths = [];
+      }
+      recordUnresolved(request, parent?.filename, error, paths);
+      throw error;
+    }
     const frame = frames.at(-1);
     if (
       frame?.request === request &&
@@ -93,7 +121,7 @@ if (active) {
               own.name === process.env.ISOMER_BENCH_TARGET &&
               (request === own.name || request.startsWith(`${own.name}/`))
             ) {
-              recordPath(manifest);
+              frame.owners.push({ file, manifest });
             }
           } catch {
             break;
@@ -119,16 +147,31 @@ if (active) {
       return undefined;
     }
     try {
-      const real = fs.realpathSync.native(file);
-      const leaf = basename(file);
-      const requested = join(fs.realpathSync.native(dirname(file)), leaf);
-      return leaf === '.' || leaf === '..'
-        ? [real]
-        : [...new Set([requested, real])];
+      const raw = isAbsolute(file) ? file : `${process.cwd()}${sep}${file}`;
+      const input = sep === '\\' ? raw.replaceAll('/', sep) : raw;
+      const { root } = parse(input);
+      let physical = fs.realpathSync.native(root);
+      const paths = [];
+      for (const part of input.slice(root.length).split(sep)) {
+        if (part === '' || part === '.') {
+          continue;
+        }
+        if (part === '..') {
+          physical = dirname(physical);
+          continue;
+        }
+        const requested = join(physical, part);
+        if (fs.lstatSync(requested).isSymbolicLink()) {
+          paths.push(requested);
+        }
+        physical = fs.realpathSync.native(requested);
+      }
+      return [...new Set([...paths, physical])];
     } catch {
       return undefined;
     }
   };
+
   const openSync = fs.openSync;
   fs.openSync = function (file, ...args) {
     const fd = openSync.call(this, file, ...args);
@@ -246,8 +289,26 @@ if (active) {
     recordPath(file);
   }
   Module._cache = new Proxy(Module._cache, {
+    get(cache, file, receiver) {
+      const value = Reflect.get(cache, file, receiver);
+      const frame = frames.at(-1);
+      if (
+        frame &&
+        !frame.started &&
+        typeof file === 'string' &&
+        isAbsolute(file)
+      ) {
+        frame.finalFile = file;
+      }
+      return value;
+    },
     set(cache, file, value) {
       const changed = Reflect.set(cache, file, value);
+      const frame = frames.at(-1);
+      if (frame && changed && typeof file === 'string' && isAbsolute(file)) {
+        frame.finalFile = file;
+        frame.started = true;
+      }
       if (changed && typeof file === 'string') {
         recordPath(file);
       }
@@ -260,27 +321,16 @@ if (active) {
     const destination = Object.hasOwn(aliases, request)
       ? aliases[request]
       : request;
-    frames.push({ request: destination, parent: rest[0] });
+    const frame = { request: destination, parent: rest[0], owners: [] };
+    frames.push(frame);
     try {
       return load.call(this, request, ...rest);
-    } catch (error) {
-      const [parent] = rest;
-      try {
-        const file = Module._resolveFilename(request, ...rest);
-        if (typeof file === 'string' && !Module.isBuiltin(file)) {
-          recordPath(file);
-        }
-      } catch {
-        let paths;
-        try {
-          paths = Module._resolveLookupPaths(destination, parent);
-        } catch {
-          paths = [];
-        }
-        recordUnresolved(destination, parent?.filename, error, paths);
-      }
-      throw error;
     } finally {
+      for (const { file, manifest } of frame.owners) {
+        if (file === frame.finalFile) {
+          recordPath(manifest);
+        }
+      }
       frames.pop();
     }
   };
