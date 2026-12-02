@@ -11,7 +11,9 @@
 //
 //   node cli/run.cjs <suite> [--config <file>]... [--runs 5] [--scenarios a,b] [--write <file>] [--json]
 //   node cli/run.cjs <suite> --check [--config <file>]... [--runs 3]
-//   node cli/run.cjs compare <suite>[,<suite>] --swap <package>=<dir or .tgz> [--alias <from>=<to>]... [--config <file>]... [--runs 5] [--scenarios a,b] [--write <file>] [--json]
+//   node cli/run.cjs compare <suite>[,<suite>] --against <checkout> [--runs 5] [--scenarios a,b] [--write <file>] [--json]
+//   node cli/run.cjs compare <suite>[,<suite>] --config <file>... --against-config <file>... [--runs 5] [--scenarios a,b] [--write <file>] [--json]
+//   node cli/run.cjs parity [--config <file>]...
 //   node cli/run.cjs report [--check]
 //   node cli/run.cjs smoke
 //
@@ -20,7 +22,7 @@
 
 const { spawnSync } = require('node:child_process');
 const { existsSync, readFileSync, writeFileSync } = require('node:fs');
-const { basename, dirname, join, relative, resolve } = require('node:path');
+const { dirname, join, relative, resolve } = require('node:path');
 
 const PACKAGE = resolve(__dirname, '..');
 const REPO = resolve(PACKAGE, '../..');
@@ -116,50 +118,9 @@ const child = async (suiteName, scenario, spec) => {
   ).run(JSON.parse(spec));
   // `maxRSS` is in kilobytes.
   const peakRssMb = process.resourceUsage().maxRSS / 1024;
-  // Package-copy auditing runs after all measurements.
-  const target = process.env.ISOMER_BENCH_TARGET;
-  const owners = new Map();
-  const loaded = new Set();
-  if (target !== undefined) {
-    for (const file of Object.keys(require.cache)) {
-      let dir = dirname(file);
-      const visited = [];
-      while (!owners.has(dir)) {
-        visited.push(dir);
-        const path = join(dir, 'package.json');
-        if (existsSync(path)) {
-          const { name } = JSON.parse(readFileSync(path, 'utf8'));
-          if (typeof name === 'string') {
-            owners.set(dir, name === target ? dir : null);
-            break;
-          }
-        }
-        const parent = dirname(dir);
-        if (parent === dir || basename(dir) === 'node_modules') {
-          owners.set(dir, null);
-          break;
-        }
-        dir = parent;
-      }
-      const owner = owners.get(dir);
-      for (const path of visited) {
-        owners.set(path, owner);
-      }
-      if (owner !== null) {
-        loaded.add(owner);
-      }
-    }
-  }
   require('node:fs').writeSync(
     RECORD_FD,
-    JSON.stringify({
-      scenario,
-      peakRssMb,
-      ...record,
-      ...(target === undefined
-        ? {}
-        : { __isomerLoaded: JSON.stringify([...loaded]) }),
-    })
+    JSON.stringify({ scenario, peakRssMb, ...record })
   );
 };
 
@@ -443,6 +404,39 @@ const holdToBounds = ({ summary }, bounds) => {
   }
 };
 
+/** The hashes of what each engine config draws for every charts-pack example; `compare` runs this on both sides. */
+const parity = (args) => {
+  const passed = options(args, '--config');
+  const other = args.find(
+    (arg, at) => arg !== '--config' && args[at - 1] !== '--config'
+  );
+  if (other !== undefined) {
+    throw new Error(`parity takes --config alone, not ${other}`);
+  }
+  const drawn = {};
+  const engines = new Set();
+  for (const { name, dir, charts } of loadConfigs(
+    passed.length > 0 ? passed : DEFAULT_CONFIGS.map((path) => join(REPO, path))
+  )) {
+    if (charts?.engine !== undefined) {
+      if (engines.has(name)) {
+        throw new Error(
+          `parity: two engine configs are named ${name}; give each its own name`
+        );
+      }
+      engines.add(name);
+      const record = spawnChild('parity', {
+        name: `${name}:parity`,
+        spec: { base: dir, engine: resolve(dir, charts.engine) },
+      });
+      for (const [example, each] of Object.entries(record.drawn)) {
+        drawn[`${name}:${example}`] = each;
+      }
+    }
+  }
+  process.stdout.write(`${JSON.stringify({ drawn }, null, 2)}\n`);
+};
+
 /** One run of each suite's first and last scenario: does every suite still run? */
 const smoke = async () => {
   for (const suiteName of SUITES) {
@@ -540,25 +534,20 @@ const main = async () => {
   } else if (args[0] === 'smoke') {
     await smoke();
   } else if (args[0] === 'compare') {
-    await require('./compare.cjs').compare(args.slice(1), {
-      DEFAULT_CONFIGS,
-      NODE_FLAGS,
-      PACKAGE,
-      RECORD_FD,
+    require('./compare.cjs').compare(args.slice(1), {
       REPO,
       fromStart,
       helpers,
-      loadConfigs,
       option,
       options,
-      pick,
-      revision,
       runsOption,
       suiteOf,
     });
+  } else if (args[0] === 'parity') {
+    parity(args.slice(1));
   } else if (args[0] === undefined) {
     throw new Error(
-      `Name a suite (${SUITES.join(', ')}), \`compare\`, \`report\` or \`smoke\`.`
+      `Name a suite (${SUITES.join(', ')}), \`compare\`, \`parity\`, \`report\` or \`smoke\`.`
     );
   } else {
     await runSuite(args[0], args.slice(1));
@@ -566,9 +555,6 @@ const main = async () => {
 };
 
 main().catch((error) => {
-  if (process.env.ISOMER_BENCH_AUDIT === '1') {
-    require('./audit_shared.cjs').recordFailure(error);
-  }
   process.stderr.write(`${error.stack ?? error}\n`);
   process.exitCode = 1;
 });
