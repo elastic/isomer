@@ -19,7 +19,6 @@ export {
   compareSummaries,
   comparisonToMarkdown,
   parityProblems,
-  parsePair,
 } from './compare';
 export {
   type BenchConfig,

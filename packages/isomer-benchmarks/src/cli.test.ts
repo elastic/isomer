@@ -28,179 +28,97 @@ const RUN = fileURLToPath(new URL('../cli/run.cjs', import.meta.url));
 const bench = (...args: string[]) =>
   spawnSync(process.execPath, [RUN, ...args], { encoding: 'utf8' });
 
-describe('bench compare', { timeout: SPAWNS }, () => {
-  it('needs suites to run', () => {
-    const { status, stderr } = bench('compare', '--swap', 'a=b');
-    expect(status).toBe(1);
-    expect(stderr).toContain('compare: name the suites to run');
-  });
-
-  it('needs one --swap', () => {
-    const { status, stderr } = bench('compare', 'load');
-    expect(status).toBe(1);
-    expect(stderr).toContain('give one --swap');
-  });
-
-  it('refuses a --swap that is not <package>=<path>', () => {
-    const { status, stderr } = bench('compare', 'load', '--swap', 'react');
-    expect(status).toBe(1);
-    expect(stderr).toContain('<package>=<value>');
-  });
-
-  it('refuses --check, since it gates nothing', () => {
-    const { status, stderr } = bench(
-      'compare',
-      'charts',
-      '--check',
-      '--swap',
-      'a=b'
-    );
-    expect(status).toBe(1);
-    expect(stderr).toContain('compare takes no --check');
-  });
-
-  it('refuses a build of another package', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'isomer-bench-swap-'));
-    try {
-      writeFileSync(join(dir, 'package.json'), '{"name":"not-react"}');
-      const { status, stderr } = bench(
-        'compare',
-        'load',
-        '--swap',
-        `react=${dir}`
-      );
-      expect(status).toBe(1);
-      expect(stderr).toContain('that build is not-react');
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
-});
-
 describe('bench revision across config loading', { timeout: SPAWNS }, () => {
-  const root = mkdtempSync(join(tmpdir(), 'isomer-bench-revision-'));
-  afterAll(() => rmSync(root, { recursive: true, force: true }));
+  const repo = mkdtempSync(join(tmpdir(), 'isomer-bench-revision-'));
+  afterAll(() => rmSync(repo, { recursive: true, force: true }));
 
-  it.each(['load', 'compare'])(
-    'retains the starting commit across config loading for %s',
-    (command) => {
-      const repo = mkdtempSync(join(root, 'repo-'));
-      const env = { ...process.env };
-      const localGitVariables = execFileSync(
+  it('retains the starting commit and marks a checkout switched by a config as changed', () => {
+    const env = { ...process.env };
+    const localGitVariables = execFileSync(
+      'git',
+      ['rev-parse', '--local-env-vars'],
+      {
+        encoding: 'utf8',
+      }
+    )
+      .trim()
+      .split('\n');
+    for (const name of localGitVariables) {
+      delete env[name];
+    }
+    const source = dirname(dirname(RUN));
+    const target = join(repo, 'packages/isomer-benchmarks');
+    mkdirSync(target, { recursive: true });
+    cpSync(join(source, 'cli'), join(target, 'cli'), { recursive: true });
+    symlinkSync(join(source, 'lib'), join(target, 'lib'), 'junction');
+    symlinkSync(
+      join(source, 'node_modules'),
+      join(target, 'node_modules'),
+      'junction'
+    );
+    symlinkSync(
+      join(source, 'node_modules'),
+      join(repo, 'node_modules'),
+      'junction'
+    );
+    const git = (...args: string[]) =>
+      execFileSync(
         'git',
-        ['rev-parse', '--local-env-vars'],
-        {
-          encoding: 'utf8',
-        }
-      )
-        .trim()
-        .split('\n');
-      for (const name of localGitVariables) {
-        delete env[name];
-      }
-      const source = dirname(dirname(RUN));
-      const target = join(repo, 'packages/isomer-benchmarks');
-      mkdirSync(target, { recursive: true });
-      cpSync(join(source, 'cli'), join(target, 'cli'), { recursive: true });
-      symlinkSync(join(source, 'lib'), join(target, 'lib'), 'junction');
-      symlinkSync(
-        join(source, 'node_modules'),
-        join(target, 'node_modules'),
-        'junction'
-      );
-      symlinkSync(
-        join(source, 'node_modules'),
-        join(repo, 'node_modules'),
-        'junction'
-      );
-      const git = (...args: string[]) =>
-        execFileSync(
-          'git',
-          [
-            '-c',
-            'user.name=t',
-            '-c',
-            'user.email=t@t',
-            '-c',
-            'commit.gpgsign=false',
-            '-c',
-            'core.hooksPath=/dev/null',
-            ...args,
-          ],
-          { cwd: repo, encoding: 'utf8', env }
-        ).trim();
-      const config = join(repo, 'pack.cjs');
-      const installed = join(repo, 'consumer/node_modules/fixture-revision');
-      const candidate = join(repo, 'candidate');
-      for (const { dir, version } of [
-        { dir: installed, version: '1.0.0' },
-        { dir: candidate, version: '2.0.0' },
-      ]) {
-        mkdirSync(dir, { recursive: true });
-        writeFileSync(
-          join(dir, 'package.json'),
-          JSON.stringify({
-            name: 'fixture-revision',
-            version,
-            main: 'index.cjs',
-          })
-        );
-        writeFileSync(
-          join(dir, 'index.cjs'),
-          `module.exports = ${JSON.stringify(version)};`
-        );
-      }
-      writeFileSync(
-        join(repo, 'consumer/entry.cjs'),
-        "module.exports = require('fixture-revision');"
-      );
-      const body =
-        "module.exports = { name: 'revision', entries: ['./consumer/entry.cjs'] };";
-      writeFileSync(
-        config,
-        `require('node:child_process').execFileSync('git', ['checkout', '-q', 'next'], { cwd: __dirname });\n${body}`
-      );
-      git('init', '-q');
-      git('add', 'pack.cjs');
-      git('commit', '-q', '-m', 'starting config');
-      const starting = git('rev-parse', 'HEAD');
-      writeFileSync(config, body);
-      git('add', 'pack.cjs');
-      git('commit', '-q', '-m', 'next config');
-      git('branch', 'next');
-      git('checkout', '-q', starting);
-      expect(git('status', '--porcelain', '--untracked-files=no')).toBe('');
-
-      const { status, stdout, stderr } = spawnSync(
-        process.execPath,
         [
-          join(target, 'cli/run.cjs'),
-          ...(command === 'compare'
-            ? ['compare', 'load', '--swap', `fixture-revision=${candidate}`]
-            : ['load']),
-          '--runs',
-          '1',
-          '--json',
-          '--config',
-          config,
-          '--scenarios',
-          command === 'compare' ? './consumer/entry.cjs' : 'node',
+          '-c',
+          'user.name=t',
+          '-c',
+          'user.email=t@t',
+          '-c',
+          'commit.gpgsign=false',
+          '-c',
+          'core.hooksPath=/dev/null',
+          ...args,
         ],
         { cwd: repo, encoding: 'utf8', env }
-      );
-      expect(stderr).toBe('');
-      expect(status).toBe(0);
-      const { environment } = JSON.parse(stdout) as {
-        environment: { commit: string; uncommitted: boolean };
-      };
-      expect(environment).toMatchObject({
-        commit: starting,
-        uncommitted: true,
-      });
-      expect(git('rev-parse', 'HEAD')).not.toBe(starting);
-      expect(git('status', '--porcelain', '--untracked-files=no')).toBe('');
-    }
-  );
+      ).trim();
+    const config = join(repo, 'pack.cjs');
+    const body =
+      "module.exports = { name: 'revision', entries: ['@elastic/isomer-primitives-charts/scene'] };";
+    writeFileSync(
+      config,
+      `require('node:child_process').execFileSync('git', ['checkout', '-q', 'next'], { cwd: __dirname });\n${body}`
+    );
+    git('init', '-q');
+    git('add', 'pack.cjs');
+    git('commit', '-q', '-m', 'starting config');
+    const starting = git('rev-parse', 'HEAD');
+    writeFileSync(config, body);
+    git('add', 'pack.cjs');
+    git('commit', '-q', '-m', 'next config');
+    git('branch', 'next');
+    git('checkout', '-q', starting);
+    expect(git('status', '--porcelain', '--untracked-files=no')).toBe('');
+
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      [
+        join(target, 'cli/run.cjs'),
+        'load',
+        '--runs',
+        '1',
+        '--json',
+        '--config',
+        config,
+        '--scenarios',
+        'node',
+      ],
+      { cwd: repo, encoding: 'utf8', env }
+    );
+    expect(stderr).toBe('');
+    expect(status).toBe(0);
+    const { environment } = JSON.parse(stdout) as {
+      environment: { commit: string; uncommitted: boolean };
+    };
+    expect(environment).toMatchObject({ commit: starting, uncommitted: true });
+    expect(git('rev-parse', 'HEAD')).not.toBe(starting);
+    expect(git('status', '--porcelain', '--untracked-files=no')).toBe('');
+  });
 });
 
 describe('bench --check', { timeout: SPAWNS }, () => {

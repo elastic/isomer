@@ -8,16 +8,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  fromMarkdown,
-  gfm,
-  gfmFromMarkdown,
-} from '../../isomer-sdk/lib/cjs/render/markdown/parsers';
-
-import {
   compareSummaries,
   comparisonToMarkdown,
   parityProblems,
-  parsePair,
 } from './compare';
 
 const spread = (median: number) => ({ median, min: median, max: median });
@@ -58,68 +51,6 @@ describe('compareSummaries', () => {
 });
 
 describe('comparisonToMarkdown', () => {
-  it.each(['scenario|\\`\nnext', '', ' one ', '   '])(
-    'round-trips all escaped characters with scenario %j',
-    (name) => {
-      const label =
-        ' ~~peak~~ pipe| backslash\\ tick` &amp; <b> *_[] " {}\r\n\u2028\u2029next ';
-      const table = comparisonToMarkdown({
-        measures: [{ key: 'x', label, digits: 0 }],
-        scenarios: [{ name, about: '' }],
-        comparison: { [name]: { x: { a: 1, b: 2, delta: 1, percent: 100 } } },
-        labels: { a: label, b: label },
-      });
-      const parsed = fromMarkdown(table, {
-        extensions: [gfm()],
-        mdastExtensions: [gfmFromMarkdown()],
-      });
-      const [node] = parsed.children;
-      expect(node?.type).toBe('table');
-      if (node?.type !== 'table') {
-        throw new Error('expected table');
-      }
-      const text = (each: {
-        type: string;
-        value?: string;
-        children?: readonly { type: string }[];
-      }): string =>
-        each.type === 'html'
-          ? ''
-          : (each.value ?? each.children?.map(text).join('') ?? '');
-      expect(node.children).toHaveLength(2);
-      expect(node.children.every((row) => row.children.length === 6)).toBe(
-        true
-      );
-      expect(text(node.children[0]!.children[2]!)).toBe(label);
-      expect(text(node.children[1]!.children[0]!)).toBe(name);
-      expect(text(node.children[1]!.children[1]!)).toBe(label);
-    }
-  );
-
-  it('handles long interior whitespace without a trailing whitespace search', () => {
-    const label = `x${' '.repeat(100_000)}x`;
-    const table = comparisonToMarkdown({
-      measures: [{ key: 'x', label, digits: 0 }],
-      scenarios,
-      comparison: { one: { x: { a: 1, b: 2, delta: 1, percent: 100 } } },
-      labels: { a: 'A', b: 'B' },
-    });
-    expect(table).toContain(label);
-  });
-
-  it('ignores inherited scenario and measure properties', () => {
-    const table = comparisonToMarkdown({
-      measures: [{ key: 'constructor', label: 'missing', digits: 0 }],
-      scenarios,
-      comparison: { one: {} },
-      labels: { a: 'A', b: 'B' },
-    });
-    expect(table.split('\n')).toHaveLength(2);
-    expect(
-      compareSummaries({}, {}, [{ name: 'constructor', about: '' }], measures)
-    ).toEqual({ constructor: {} });
-  });
-
   it('signs the change and rounds each measure to its digits', () => {
     const table = comparisonToMarkdown({
       measures,
@@ -143,7 +74,7 @@ describe('comparisonToMarkdown', () => {
 
 describe('parityProblems', () => {
   const labels = { a: 'A', b: 'B' };
-  const same = { markup: 'm', png: 'p' };
+  const same = { markup: 'm', png: 'p', engine: true };
 
   it('passes identical drawings', () => {
     expect(parityProblems({ x: same }, { x: { ...same } }, labels)).toEqual([]);
@@ -154,8 +85,8 @@ describe('parityProblems', () => {
       parityProblems(
         { 'xy#0 dark': same, 'xy#1 dark': same, 'xy#2 dark': same },
         {
-          'xy#0 dark': { markup: 'm', png: 'q' },
-          'xy#1 dark': { markup: 'n', png: 'q' },
+          'xy#0 dark': { ...same, png: 'q' },
+          'xy#1 dark': { ...same, markup: 'n', png: 'q' },
           'xy#2 dark': same,
         },
         labels
@@ -168,34 +99,15 @@ describe('parityProblems', () => {
     expect(
       parityProblems({ x: failed, y: same }, { x: failed, y: failed }, labels)
     ).toEqual([
-      'x: failed with A: body[0].label is required; failed with B: body[0].label is required',
-      'y: failed with B: body[0].label is required',
-    ]);
-  });
-
-  it('treats constructor as missing unless it is an own example', () => {
-    expect(parityProblems({}, { constructor: same }, labels)).toEqual([
-      'constructor: drawn only with B',
+      'x: failed in A: body[0].label is required; failed in B: body[0].label is required',
+      'y: failed in B: body[0].label is required',
     ]);
   });
 
   it('names an example only one side drew', () => {
     expect(parityProblems({ a: same }, { b: same }, labels)).toEqual([
-      'a: drawn only with A',
-      'b: drawn only with B',
+      'a: only A drew it',
+      'b: only B drew it',
     ]);
-  });
-});
-
-describe('parsePair', () => {
-  it('splits at the first =', () => {
-    expect(parsePair('@elastic/charts=a=b.tgz', '--swap')).toEqual({
-      name: '@elastic/charts',
-      value: 'a=b.tgz',
-    });
-  });
-
-  it.each([undefined, 'x', '=x', 'x='])('refuses %s', (raw) => {
-    expect(() => parsePair(raw, '--swap')).toThrow(/<package>=<value>/);
   });
 });

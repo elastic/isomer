@@ -18,12 +18,6 @@ export interface Delta {
 
 export type Comparison = Record<string, Record<string, Delta>>;
 
-const own = <T>(
-  record: Record<string, T> | undefined,
-  key: string
-): T | undefined =>
-  record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
-
 /** Each measure both sides have a median for, per scenario, with the change from `a` to `b`. */
 export const compareSummaries = (
   a: BenchResult['summary'],
@@ -36,8 +30,8 @@ export const compareSummaries = (
       name,
       Object.fromEntries(
         measures.flatMap(({ key }) => {
-          const before = own(own(a, name), key)?.median;
-          const after = own(own(b, name), key)?.median;
+          const before = a[name]?.[key]?.median;
+          const after = b[name]?.[key]?.median;
           if (before === undefined || after === undefined) {
             return [];
           }
@@ -69,22 +63,6 @@ const signed = (value: number, digits: number) => {
   return Number(text) > 0 ? `+${text}` : text;
 };
 
-const entity = (char: string): string => `&#${char.charCodeAt(0)};`;
-
-const cell = (value: string): string => {
-  const escaped = value.replace(/[&<>\\|`~*_[\]\r\n\u2028\u2029]/g, entity);
-  const start = escaped.length - escaped.trimStart().length;
-  const end = Math.max(start, escaped.trimEnd().length);
-  return `${escaped.slice(0, start).replace(/\s/gu, entity)}${escaped.slice(start, end)}${escaped.slice(end).replace(/\s/gu, entity)}`;
-};
-
-const scenarioCell = (value: string): string =>
-  value === '' ||
-  value.trim() !== value ||
-  /[&<>\\|`\r\n\u2028\u2029]/.test(value)
-    ? `<code>${cell(value)}</code>`
-    : `\`${value}\``;
-
 /** A row per scenario and measure: each side's median, and the change in units and in percent. */
 export const comparisonToMarkdown = ({
   measures,
@@ -98,15 +76,15 @@ export const comparisonToMarkdown = ({
   labels: { a: string; b: string };
 }): string =>
   [
-    `| Scenario | Measure | ${cell(labels.a)} | ${cell(labels.b)} | Change | Change (%) |`,
+    `| Scenario | Measure | ${labels.a} | ${labels.b} | Change | Change (%) |`,
     '| --- | --- | ---: | ---: | ---: | ---: |',
     ...scenarios.flatMap(({ name }) =>
       measures.flatMap(({ key, label, digits }) => {
-        const each = own(own(comparison, name), key);
+        const each = comparison[name]?.[key];
         return each === undefined
           ? []
           : [
-              `| ${scenarioCell(name)} | ${cell(label)} | ${fixed(each.a, digits)} | ${fixed(each.b, digits)} | ${signed(each.delta, digits)} | ${
+              `| \`${name}\` | ${label} | ${fixed(each.a, digits)} | ${fixed(each.b, digits)} | ${signed(each.delta, digits)} | ${
                 each.percent === null ? '' : `${signed(each.percent, 0)}%`
               } |`,
             ];
@@ -114,15 +92,12 @@ export const comparisonToMarkdown = ({
     ),
   ].join('\n');
 
-/** What one drawn example hashed to, its snapshot markup and its PNG, or why it couldn't be drawn. */
+/**
+ * What one drawn example hashed to, its snapshot markup and its PNG, and
+ * whether an engine drew any of it; or why it couldn't be drawn.
+ */
 export type Drawn =
-  | {
-      markup: string;
-      png: string;
-      engineCharts?: number;
-      fallbackCharts?: number;
-    }
-  | { failed: string };
+  { markup: string; png: string; engine: boolean } | { failed: string };
 
 /**
  * Each example that differs between two drawings of the same examples, by
@@ -137,22 +112,22 @@ export const parityProblems = (
   [...new Set([...Object.keys(a), ...Object.keys(b)])]
     .sort()
     .flatMap((name) => {
-      const before = own(a, name);
-      const after = own(b, name);
+      const before = a[name];
+      const after = b[name];
       if (before === undefined) {
-        return [`${name}: drawn only with ${labels.b}`];
+        return [`${name}: only ${labels.b} drew it`];
       }
       if (after === undefined) {
-        return [`${name}: drawn only with ${labels.a}`];
+        return [`${name}: only ${labels.a} drew it`];
       }
       if ('failed' in before || 'failed' in after) {
         return [
           `${name}: ${[
             ...('failed' in before
-              ? [`failed with ${labels.a}: ${before.failed}`]
+              ? [`failed in ${labels.a}: ${before.failed}`]
               : []),
             ...('failed' in after
-              ? [`failed with ${labels.b}: ${after.failed}`]
+              ? [`failed in ${labels.b}: ${after.failed}`]
               : []),
           ].join('; ')}`,
         ];
@@ -165,17 +140,3 @@ export const parityProblems = (
         ? []
         : [`${name}: ${differs.join(' and ')} differ`];
     });
-
-/** `name=value`, split at its first `=`, for the option it came from. */
-export const parsePair = (
-  raw: string | undefined,
-  option: string
-): { name: string; value: string } => {
-  const at = raw?.indexOf('=') ?? -1;
-  if (raw === undefined || at < 1 || at === raw.length - 1) {
-    throw new Error(
-      `${option} ${raw ?? ''}: give it as <package>=<value>`.trim()
-    );
-  }
-  return { name: raw.slice(0, at), value: raw.slice(at + 1) };
-};
