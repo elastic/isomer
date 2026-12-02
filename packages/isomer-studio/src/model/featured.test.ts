@@ -12,7 +12,7 @@ import { FEATURED_COUNT } from '../config';
 import { componentsPack } from '../fixtures/components_pack';
 
 import { describeRuntime } from './describe_runtime';
-import { featuredProblems, pickFeatured } from './featured';
+import { featuredProblems, pickFeatured, usableFeatured } from './featured';
 
 const { primitives } = describeRuntime(
   createIsomerRuntime<unknown, StyledRenderContext>({ packs: [componentsPack] })
@@ -27,20 +27,6 @@ describe('pickFeatured', () => {
       )
     ).toEqual(['statGroup', 'callout']);
     expect(pickFeatured(primitives, [])).toEqual([]);
-  });
-
-  it('features a repeated type once, where it first appears', () => {
-    expect(
-      pickFeatured(primitives, ['callout', 'statGroup', 'callout']).map(
-        ({ type }) => type
-      )
-    ).toEqual(['callout', 'statGroup']);
-  });
-
-  it('features nothing from a value that is not an array', () => {
-    expect(pickFeatured(primitives, new Set(['callout']))).toEqual([]);
-    expect(pickFeatured(primitives, 'callout')).toEqual([]);
-    expect(pickFeatured(primitives, 7)).toEqual([]);
   });
 
   it('draws distinct primitives at random without a configured list', () => {
@@ -60,6 +46,22 @@ describe('pickFeatured', () => {
       type: `p${index}`,
     }));
     expect(pickFeatured(many, undefined)).toHaveLength(FEATURED_COUNT);
+  });
+});
+
+describe('usableFeatured', () => {
+  it('keeps the first of each string, in order, and leaves an absent value absent', () => {
+    expect(usableFeatured(['callout', 7, 'statGroup', 'callout'])).toEqual([
+      'callout',
+      'statGroup',
+    ]);
+    expect(usableFeatured(undefined)).toBeUndefined();
+  });
+
+  it('features nothing from a value that is not an array', () => {
+    expect(usableFeatured(new Set(['callout']))).toEqual([]);
+    expect(usableFeatured('callout')).toEqual([]);
+    expect(usableFeatured(7)).toEqual([]);
   });
 });
 

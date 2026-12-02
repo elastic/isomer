@@ -10,21 +10,19 @@ import { FEATURED_COUNT } from '../config';
 import type { PrimitiveDoc } from './describe_runtime';
 
 /**
- * The primitives Home features: the config's `featured`, in its order, skipping types the runtime lacks and repeats,
- * or none when it is not an array; without one, up to {@link FEATURED_COUNT} drawn at random without repeats.
+ * The primitives Home features: the config's `featured`, in its order, skipping types the runtime lacks;
+ * or, without one, up to {@link FEATURED_COUNT} drawn at random without repeats.
  */
 export const pickFeatured = (
   primitives: readonly PrimitiveDoc[],
-  featured: unknown,
+  featured: readonly string[] | undefined,
   random: () => number = Math.random
 ): PrimitiveDoc[] => {
   if (featured !== undefined) {
-    return Array.isArray(featured)
-      ? [...new Set(featured)].flatMap((type) => {
-          const doc = primitives.find((candidate) => candidate.type === type);
-          return doc ? [doc] : [];
-        })
-      : [];
+    return featured.flatMap((type) => {
+      const doc = primitives.find((candidate) => candidate.type === type);
+      return doc ? [doc] : [];
+    });
   }
   const pool = [...primitives];
   const picked: PrimitiveDoc[] = [];
@@ -35,6 +33,24 @@ export const pickFeatured = (
     }
   }
   return picked;
+};
+
+/** A `featured` value the Studio can use, whatever a hot update sent: its distinct strings in order, none from a value that is not an array, or undefined when absent. */
+export const usableFeatured = (
+  featured: unknown
+): readonly string[] | undefined => {
+  if (featured === undefined) {
+    return undefined;
+  }
+  return Array.isArray(featured)
+    ? [
+        ...new Set(
+          featured.filter(
+            (type: unknown): type is string => typeof type === 'string'
+          )
+        ),
+      ]
+    : [];
 };
 
 /** The primitive types a runtime reports, or none when `runtime` is not one; `featuredProblems` then names every entry. */

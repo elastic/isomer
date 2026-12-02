@@ -2176,7 +2176,7 @@ test.describe('dev server reload', () => {
     title: string,
     framed: boolean,
     images = true,
-    featured?: readonly string[]
+    featured?: unknown
   ) => {
     // Vite ignores another write to the same file within its 50ms watcher debounce.
     await delay(100);
@@ -2349,32 +2349,61 @@ test.describe('dev server reload', () => {
     await expect.poll(postPdf, { timeout: 60_000 }).toBe('200 ');
   });
 
-  test('features a repeated type once after a hot update, and reports the repeat', async ({
+  test('features a repeated type once, and none from a value that is not an array, without remounting Home', async ({
     page,
   }) => {
+    const home = page.getByRole('region', { name: 'Featured primitives' });
+    const featuredTypes = () =>
+      page
+        .getByTestId('featured-primitive')
+        .evaluateAll((cards) =>
+          cards.map(
+            (card) =>
+              card
+                .querySelector('a[href^="#/docs/"]')
+                ?.getAttribute('href')
+                ?.split('/')[2]
+          )
+        );
+
     await page.goto(dev.url);
-    await writeOptions('Featured reload', false, true, [
+    await expect(home).toBeVisible();
+    await page.evaluate(() => {
+      document.documentElement.dataset.mounted = 'featured';
+    });
+
+    await writeOptions('Featured repeat', false, true, [
       'callout',
       'statGroup',
       'callout',
     ]);
-
-    await expect(page).toHaveTitle('Featured reload', { timeout: 60_000 });
+    await expect(page).toHaveTitle('Featured repeat', { timeout: 60_000 });
     await expect(
-      page.getByText('featured[2] ("callout") repeats an earlier entry.')
+      page
+        .getByText('featured[2] ("callout") repeats an earlier entry.')
+        .first()
     ).toBeVisible();
-    const types = await page
-      .getByTestId('featured-primitive')
-      .evaluateAll((cards) =>
-        cards.map(
-          (card) =>
-            card
-              .querySelector('a[href^="#/docs/"]')
-              ?.getAttribute('href')
-              ?.split('/')[2]
-        )
-      );
-    expect(types).toEqual(['callout', 'statGroup']);
+    expect(await featuredTypes()).toEqual(['callout', 'statGroup']);
+
+    await writeOptions('Featured number', false, true, 7);
+    await expect(page).toHaveTitle('Featured number', { timeout: 60_000 });
+    await expect(
+      page.getByText('featured must be an array of primitive types.').first()
+    ).toBeVisible();
+    await expect(home).toBeVisible();
+    expect(await featuredTypes()).toEqual([]);
+    expect(
+      await page.evaluate(() => document.documentElement.dataset.mounted)
+    ).toBe('featured');
+
+    await page
+      .getByTestId('home')
+      .getByRole('link', { name: 'Compose' })
+      .click();
+    const workbench = page.getByRole('region', {
+      name: 'Composition workbench',
+    });
+    await expect(workbench.getByText('Valid', { exact: true })).toBeVisible();
   });
 });
 
