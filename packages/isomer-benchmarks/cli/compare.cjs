@@ -703,25 +703,7 @@ const compare = async (args, deps, state = {}) => {
             .split('\n')
             .map((line) => line.trim())
             .join('\n');
-        const variants = (message) => {
-          const value = normalize(message);
-          const lines = value.split('\n');
-          const stack = lines.findIndex(
-            (line, index) => index > 0 && line.startsWith('at ')
-          );
-          const colon = lines[0].indexOf(': ');
-          return colon < 0
-            ? [value]
-            : [
-                value,
-                [
-                  lines[0].slice(colon + 2),
-                  ...lines.slice(1, stack < 0 ? undefined : stack),
-                ].join('\n'),
-              ];
-        };
-        const lookups = new Set();
-        const compatible = new Set();
+        const patterns = new Map();
         const versions = new Map();
         for (const item of items) {
           if (
@@ -731,7 +713,6 @@ const compare = async (args, deps, state = {}) => {
             continue;
           }
           const key = normalize(item.error);
-          lookups.add(key);
           const dir = dirname(item.hint);
           if (!versions.has(dir)) {
             try {
@@ -743,10 +724,15 @@ const compare = async (args, deps, state = {}) => {
               versions.set(dir, false);
             }
           }
-          if (versions.get(dir)) {
-            compatible.add(key);
-          }
+          patterns.set(key, patterns.get(key) || versions.get(dir));
         }
+        const { createDiagnosticMatcher } = require('./diagnostic_matcher.cjs');
+        const match = createDiagnosticMatcher(
+          [...patterns].map(([message, compatible]) => ({
+            message,
+            compatible,
+          }))
+        );
         const reports = [];
         let cursor = 0;
         for (const item of items) {
@@ -762,13 +748,19 @@ const compare = async (args, deps, state = {}) => {
             continue;
           }
           const end = start + output.length;
-          const keys = new Set(
-            [output, ...(item.messages ?? [])]
-              .filter((message) => typeof message === 'string')
-              .flatMap(variants)
-          );
-          const tied = [...keys].some((key) => lookups.has(key));
-          const matches = [...keys].some((key) => compatible.has(key));
+          let tied = false;
+          let matches = false;
+          for (const message of [output, ...(item.messages ?? [])]) {
+            if (typeof message !== 'string') {
+              continue;
+            }
+            const found = match(normalize(message));
+            tied ||= found.found;
+            matches ||= found.compatible;
+            if (matches) {
+              break;
+            }
+          }
           reports.push({
             ...item,
             level: /^\(node:\d+\) [A-Za-z]*Warning:/.test(output)
@@ -777,21 +769,22 @@ const compare = async (args, deps, state = {}) => {
             text: output,
             start,
             end,
-            eligible: !tied || matches,
+            tied,
             matches,
           });
           cursor = end;
         }
-        const reported =
-          reports.findLast(
-            ({ level, eligible }) => level === 'error' && eligible
-          ) ??
-          reports.findLast(({ level, matches }) => level === 'warn' && matches);
+        const error = reports.findLast(({ level }) => level === 'error');
+        const laterWarnings = reports.filter(
+          ({ level, start }) => level === 'warn' && start >= (error?.end ?? 0)
+        );
+        const warning =
+          laterWarnings.findLast(({ matches }) => matches) ??
+          laterWarnings.findLast(({ tied }) => tied);
+        const reported = error?.matches ? error : (warning ?? error);
         let position = reported?.end ?? 0;
         for (const report of reports) {
-          const ignored =
-            (report.level === 'warn' && report !== reported) ||
-            (report.level === 'error' && !report.eligible);
+          const ignored = report.level === 'warn' && report !== reported;
           if (!ignored || report.start < position) {
             continue;
           }

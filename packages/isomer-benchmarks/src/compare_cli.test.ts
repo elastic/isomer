@@ -1149,6 +1149,8 @@ Module._load = function(request, ...rest) {
     'logged-warn',
     'logged-warn-message',
     'logged-warn-json',
+    'logged-warn-context',
+    'logged-unrelated-warn',
     'logged-cleanup-lookup',
     'logged-cleanup-lookup-same',
   ])(
@@ -1198,6 +1200,10 @@ Module._load = function(request, ...rest) {
           "console.error(error);require('./cleanup/probe.cjs');",
         'logged-cleanup-lookup-same':
           "console.error(error);require('./cleanup/probe.cjs');",
+        'logged-warn-context':
+          "console.warn('Could not load the chart backend ('+error.message+')');",
+        'logged-unrelated-warn':
+          "console.error('unrelated diagnostic');console.warn(error);",
         'logged-json': "console.error('%j',error);",
         'logged-warn': 'console.warn(error);',
         'logged-warn-message': 'console.warn(error.message);',
@@ -1298,6 +1304,59 @@ Module._load = function(request, ...rest) {
     },
     60_000
   );
+
+  it('names an incompatible installed copy when the primary logged export fails', () => {
+    const { dir, config, pkg } = installed(['adapter']);
+    write(
+      join(dir, 'node_modules/adapter/package.json'),
+      '{"name":"adapter","main":"index.js"}'
+    );
+    write(
+      join(dir, 'node_modules/adapter/index.js'),
+      "require('fixture-pkg');"
+    );
+    const other = join(dir, 'node_modules/other-adapter');
+    write(
+      join(other, 'package.json'),
+      '{"name":"other-adapter","main":"index.js"}'
+    );
+    write(
+      join(other, 'index.js'),
+      `try {require('fixture-pkg/new');} catch(error) {console.error(error);process.exitCode=1;}`
+    );
+    const nested = join(other, 'node_modules/fixture-pkg');
+    fixture(nested, '0.5.0');
+    write(
+      join(nested, 'package.json'),
+      '{"name":"fixture-pkg","version":"0.5.0","exports":{".":"./index.js"}}'
+    );
+    const candidate = build('b-incompatible-primary');
+    write(
+      join(candidate, 'package.json'),
+      '{"name":"fixture-pkg","version":"2.0.0","exports":{".":"./index.js","./new":"./new.js"}}'
+    );
+    write(join(candidate, 'new.js'), "module.exports=require('./index.js');");
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'adapter',
+      '--config',
+      config,
+      '--alias',
+      'adapter=other-adapter',
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status).toBe(1);
+    expect(stderr).toContain('different versions');
+    expect(stderr).toContain(`0.5.0 at ${nested}`);
+    expect(versionOf(pkg)).toBe('1.0.0');
+    expect(versionOf(nested)).toBe('0.5.0');
+  }, 60_000);
 
   it.each(['fork', 'worker', 'worker-esm'])(
     'refuses unauditable %s workloads before timing',
