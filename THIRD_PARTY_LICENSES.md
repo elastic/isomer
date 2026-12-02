@@ -564,7 +564,7 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `@commitlint/top-level` | 19.8.1 | MIT | `node_modules/.pnpm/@commitlint+top-level@19.8.1/node_modules/@commitlint/top-level` |  |
 | `@commitlint/types` | 19.8.1 | MIT | `node_modules/.pnpm/@commitlint+types@19.8.1/node_modules/@commitlint/types` |  |
 | `@dual-bundle/import-meta-resolve` | 4.2.1 | MIT | `node_modules/.pnpm/@dual-bundle+import-meta-resolve@4.2.1/node_modules/@dual-bundle/import-meta-resolve` |  |
-| `@elastic/charts` | 73.5.1 | SEE LICENSE IN LICENSE.txt | `node_modules/.pnpm/@elastic+charts@73.5.1_@types+react@18.3.31_moment-timezone@0.5.48_moment@2.31.0_react-_5933a382bd5e13b3fd60f6cc06476fa7/node_modules/@elastic/charts` |  |
+| `@elastic/charts` | 74.0.0 | SEE LICENSE IN LICENSE.txt | `node_modules/.pnpm/@elastic+charts@74.0.0_@types+react@18.3.31_moment-timezone@0.5.48_moment@2.31.0_react-_5fc1c14b05d8fa5b1b2836bf94d72cb0/node_modules/@elastic/charts` |  |
 | `@elastic/datemath` | 5.0.3 | Apache-2.0 | `node_modules/.pnpm/@elastic+datemath@5.0.3_moment@2.31.0/node_modules/@elastic/datemath` |  |
 | `@elastic/distillate` | 0.2.0 | Elastic-2.0 | `node_modules/.pnpm/@elastic+distillate@0.2.0/node_modules/@elastic/distillate` |  |
 | `@elastic/esql-definitions` | 4.31.0 | Elastic-2.0 | `node_modules/.pnpm/@elastic+esql-definitions@4.31.0/node_modules/@elastic/esql-definitions` |  |
@@ -908,13 +908,10 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `d3-array` | 1.2.4 | BSD-3-Clause | `node_modules/.pnpm/d3-array@1.2.4/node_modules/d3-array` |  |
 | `d3-array` | 2.12.1 | BSD-3-Clause | `node_modules/.pnpm/d3-array@2.12.1/node_modules/d3-array` |  |
 | `d3-cloud` | 1.2.9 | BSD-3-Clause | `node_modules/.pnpm/d3-cloud@1.2.9/node_modules/d3-cloud` |  |
-| `d3-collection` | 1.0.7 | BSD-3-Clause | `node_modules/.pnpm/d3-collection@1.0.7/node_modules/d3-collection` |  |
 | `d3-color` | 2.0.0 | BSD-3-Clause | `node_modules/.pnpm/d3-color@2.0.0/node_modules/d3-color` |  |
-| `d3-color` | 3.1.1 | ISC | `node_modules/.pnpm/d3-color@3.1.1/node_modules/d3-color` |  |
 | `d3-dispatch` | 1.0.6 | BSD-3-Clause | `node_modules/.pnpm/d3-dispatch@1.0.6/node_modules/d3-dispatch` |  |
 | `d3-format` | 2.0.0 | BSD-3-Clause | `node_modules/.pnpm/d3-format@2.0.0/node_modules/d3-format` |  |
 | `d3-interpolate` | 2.0.1 | BSD-3-Clause | `node_modules/.pnpm/d3-interpolate@2.0.1/node_modules/d3-interpolate` |  |
-| `d3-interpolate` | 3.0.2 | ISC | `node_modules/.pnpm/d3-interpolate@3.0.2/node_modules/d3-interpolate` |  |
 | `d3-path` | 2.0.0 | BSD-3-Clause | `node_modules/.pnpm/d3-path@2.0.0/node_modules/d3-path` |  |
 | `d3-scale` | 3.3.0 | BSD-3-Clause | `node_modules/.pnpm/d3-scale@3.3.0/node_modules/d3-scale` |  |
 | `d3-shape` | 2.1.0 | BSD-3-Clause | `node_modules/.pnpm/d3-shape@2.1.0/node_modules/d3-shape` |  |
@@ -1220,7 +1217,6 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `lru-cache` | 11.5.1 | BlueOak-1.0.0 | `node_modules/.pnpm/npm@11.19.1/node_modules/npm/node_modules/lru-cache` |  |
 | `lru-cache` | 11.5.3 | BlueOak-1.0.0 | `node_modules/.pnpm/lru-cache@11.5.3/node_modules/lru-cache` |  |
 | `lru-cache` | 5.1.1 | ISC | `node_modules/.pnpm/lru-cache@5.1.1/node_modules/lru-cache` |  |
-| `luxon` | 1.28.1 | MIT | `node_modules/.pnpm/luxon@1.28.1/node_modules/luxon` |  |
 | `magic-string` | 0.30.21 | MIT | `node_modules/.pnpm/magic-string@0.30.21/node_modules/magic-string` |  |
 | `magicast` | 0.5.5 | MIT | `node_modules/.pnpm/magicast@0.5.5/node_modules/magicast` |  |
 | `make-asynchronous` | 1.1.0 | MIT | `node_modules/.pnpm/make-asynchronous@1.1.0/node_modules/make-asynchronous` |  |

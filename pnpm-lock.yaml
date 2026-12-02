@@ -35,8 +35,8 @@ importers:
         specifier: ^19.8.1
         version: 19.8.1
       '@elastic/charts':
-        specifier: 73.5.1
-        version: 73.5.1(@types/react@18.3.31)(moment-timezone@0.5.48)(moment@2.31.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(redux@5.0.1)
+        specifier: 74.0.0
+        version: 74.0.0(@types/react@18.3.31)(moment-timezone@0.5.48)(moment@2.31.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(redux@5.0.1)
       '@elastic/isomer-agent-tools':
         specifier: workspace:*
         version: link:packages/isomer-agent-tools
@@ -242,8 +242,8 @@ importers:
         version: 4.6.5
     devDependencies:
       '@elastic/charts':
-        specifier: 73.5.1
-        version: 73.5.1(@types/react@18.3.31)(moment-timezone@0.5.48)(moment@2.31.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(redux@5.0.1)
+        specifier: 74.0.0
+        version: 74.0.0(@types/react@18.3.31)(moment-timezone@0.5.48)(moment@2.31.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(redux@5.0.1)
       '@elastic/isomer-runtime':
         specifier: workspace:*
         version: link:../isomer-runtime
@@ -1343,8 +1343,8 @@ packages:
   '@dual-bundle/import-meta-resolve@4.2.1':
     resolution: {integrity: sha512-id+7YRUgoUX6CgV0DtuhirQWodeeA7Lf4i2x71JS/vtA5pRb/hIGWlw+G6MeXvsM+MXrz0VAydTGElX1rAfgPg==}
 
-  '@elastic/charts@73.5.1':
-    resolution: {integrity: sha512-ELKadYqSZU9uGyrV6eyBQ1blVgT7NGbomCAk1YtQp58E1Ggw0nq12bvgJ2lIA/hl+DQhszPdvLmKrxSAAvqhMQ==}
+  '@elastic/charts@74.0.0':
+    resolution: {integrity: sha512-yv3AqBuPuHdMtDIss4d0lQWAElMdXAQlFw3XztpgUT0qzy2GKqKDHKrqzfcwVi0Fv1VQKpg5VGQonxyRb5iCHw==}
     peerDependencies:
       moment: ^2.29.1
       moment-timezone: ^0.5.32
@@ -2827,15 +2827,8 @@ packages:
   d3-cloud@1.2.9:
     resolution: {integrity: sha512-leL1GLneC9ZQtnV+6TGWrNlGfI1WX7S2arcTv2vae12DaXo5wjm6GBCkskXbrDlyOymd/A75Pyj1H37MW4BZ/Q==}
 
-  d3-collection@1.0.7:
-    resolution: {integrity: sha512-ii0/r5f4sjKNTfh84Di+DpztYwqKhEyUlKoPrzUFfeSkWxjW49xU2QzO9qrPrNkpdI0XJkfzvmTu8V2Zylln6A==}
-
   d3-color@2.0.0:
     resolution: {integrity: sha512-SPXi0TSKPD4g9tw0NMZFnR95XVgUZiBH+uUTqQuDu1OsE2zomHU7ho0FISciaPvosimixwHFl3WHLGabv6dDgQ==}
-
-  d3-color@3.1.1:
-    resolution: {integrity: sha512-lfab8x0Bj0UO7SNsY8dZSbNIA6ipbkE3X0NG9nqjCu6CfCHZseuDnOSJY7hidKrjpP++i1M2qT+FlAdPKYRilA==}
-    engines: {node: '>=12'}
 
   d3-dispatch@1.0.6:
     resolution: {integrity: sha512-fVjoElzjhCEy+Hbn8KygnmMS7Or0a9sI2UzGwoB7cCtvI1XpVN9GpoYlnb3xt2YV66oXYb1fLJ8GMvP4hdU1RA==}
@@ -2845,10 +2838,6 @@ packages:
 
   d3-interpolate@2.0.1:
     resolution: {integrity: sha512-c5UhwwTs/yybcmTpAVqwSFl6vrQ8JZJoT5F7xNFK9pymv5C0Ymcc9/LIJHtYIggg/yS9YHw8i8O8tgb9pupjeQ==}
-
-  d3-interpolate@3.0.2:
-    resolution: {integrity: sha512-IRzGU62DtxhvsnSTWMQIdnoZ6gA+BCWwBon1EJI6SjoN595799b6z/QRBzXfFhE8iupUPp3042yBNo0STPqnzQ==}
-    engines: {node: '>=12'}
 
   d3-path@2.0.0:
     resolution: {integrity: sha512-ZwZQxKhBnv9yHaiWd6ZU4x5BtCQ7pXszEV9CU6kRgwIQVQGLMv1oiL4M+MK/n79sYzsj+gcgpPQSctJUsLN7fA==}
@@ -3921,9 +3910,6 @@ packages:
 
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
-
-  luxon@1.28.1:
-    resolution: {integrity: sha512-gYHAa180mKrNIUJCbwpmD0aTu9kV0dREDrwNnuyFAsO1Wt0EVYSZelPnJlbj9HplzXX/YWXHFTL45kvZ53M0pw==}
 
   lz-string@1.5.0:
     resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
@@ -6780,7 +6766,7 @@ snapshots:
 
   '@dual-bundle/import-meta-resolve@4.2.1': {}
 
-  '@elastic/charts@73.5.1(@types/react@18.3.31)(moment-timezone@0.5.48)(moment@2.31.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(redux@5.0.1)':
+  '@elastic/charts@74.0.0(@types/react@18.3.31)(moment-timezone@0.5.48)(moment@2.31.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(redux@5.0.1)':
     dependencies:
       '@popperjs/core': 2.11.8
       '@reduxjs/toolkit': 2.12.0(react-redux@9.2.0(@types/react@18.3.31)(react@18.3.1)(redux@5.0.1))(react@18.3.1)
@@ -6789,21 +6775,16 @@ snapshots:
       classnames: 2.5.1
       d3-array: 1.2.4
       d3-cloud: 1.2.9
-      d3-collection: 1.0.7
-      d3-interpolate: 3.0.2
       d3-scale: 3.3.0
       d3-shape: 2.1.0
       immer: 11.1.8
-      luxon: 1.28.1
       moment: 2.31.0
       moment-timezone: 0.5.48
-      prop-types: 15.8.1
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
       react-redux: 9.2.0(@types/react@18.3.31)(react@18.3.1)(redux@5.0.1)
       ts-debounce: 4.0.0
       utility-types: 3.11.0
-      uuid: 14.0.3
     transitivePeerDependencies:
       - '@types/react'
       - redux
@@ -7526,7 +7507,7 @@ snapshots:
 
   '@testing-library/dom@10.4.2':
     dependencies:
-      '@babel/code-frame': 7.29.7
+      '@babel/code-frame': 7.29.17
       '@babel/runtime': 7.29.10
       '@types/aria-query': 5.0.4
       aria-query: 5.3.0
@@ -8246,11 +8227,7 @@ snapshots:
     dependencies:
       d3-dispatch: 1.0.6
 
-  d3-collection@1.0.7: {}
-
   d3-color@2.0.0: {}
-
-  d3-color@3.1.1: {}
 
   d3-dispatch@1.0.6: {}
 
@@ -8259,10 +8236,6 @@ snapshots:
   d3-interpolate@2.0.1:
     dependencies:
       d3-color: 2.0.0
-
-  d3-interpolate@3.0.2:
-    dependencies:
-      d3-color: 3.1.1
 
   d3-path@2.0.0: {}
 
@@ -9368,8 +9341,6 @@ snapshots:
   lru-cache@5.1.1:
     dependencies:
       yallist: 3.1.1
-
-  luxon@1.28.1: {}
 
   lz-string@1.5.0: {}
 

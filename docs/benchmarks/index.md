@@ -88,7 +88,7 @@ Paths are relative to the directory you ran the command in.
 - **Another build of a dependency.** Install it in one checkout as a host adopting it would, with any code change it needs, then build. For a tarball from `npm pack`, from that checkout's root:
 
   ```sh
-  npm pkg set "pnpm.overrides.@elastic/charts=file:/path/to/elastic-charts-73.5.1.tgz"
+  npm pkg set "pnpm.overrides.@elastic/charts=file:/path/to/elastic-charts-74.0.0.tgz"
   pnpm install --no-frozen-lockfile
   pnpm build
   ```
