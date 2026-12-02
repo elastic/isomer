@@ -92,7 +92,7 @@ const run = async ({ base, engine, corpusFile, collect = false }) => {
   const coverage = createIsomerRuntime({
     packs: [
       createChartsPack({
-        sceneRenderers: renderers.map(counted),
+        sceneRenderers: createRenderers().map(counted),
         onFailure: (error) => {
           throw error;
         },

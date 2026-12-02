@@ -390,6 +390,222 @@ describe('bench compare with two builds', () => {
     expect(JSON.parse(result.output[3] ?? 'null')).toEqual(plan);
   }, 60_000);
 
+  it('substitutes candidate files beneath a nameless module scope', () => {
+    const { dir, config, pkg } = installed();
+    const main = 'dist/cjs/index.js';
+    fixture(pkg, '1.0.0', { main });
+    write(join(pkg, 'dist/cjs/package.json'), '{"type":"commonjs"}');
+    const adapter = join(dir, 'node_modules/adapter');
+    write(
+      join(adapter, 'package.json'),
+      '{"name":"adapter","main":"index.js"}'
+    );
+    write(join(adapter, 'index.js'), "require('fixture-pkg');");
+    const nested = join(adapter, 'node_modules/fixture-pkg');
+    fixture(nested, '0.5.0');
+    const candidate = build('b-nameless-target', {
+      main,
+      body: "require('alias-only');",
+    });
+    write(join(candidate, 'dist/cjs/package.json'), '{"type":"commonjs"}');
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--alias',
+      'alias-only=adapter',
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status).toBe(1);
+    expect(stderr).toContain('different versions');
+    expect(stderr).toContain(nested);
+  }, 60_000);
+
+  it('resolves a top-level alias exported only by the candidate', () => {
+    const { config, pkg } = installed();
+    const candidate = build('b-new-export');
+    write(
+      join(candidate, 'package.json'),
+      JSON.stringify({
+        name: 'fixture-pkg',
+        version: '2.0.0',
+        exports: { '.': './index.js', './new': './new.js' },
+      })
+    );
+    write(join(candidate, 'new.js'), "module.exports = require('./index.js');");
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--alias',
+      'fixture-pkg=fixture-pkg/new',
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status, stderr).toBe(0);
+    expect(loaded()).toEqual(['1.0.0 installed-dep', '2.0.0 installed-dep']);
+    expect(versionOf(pkg)).toBe('1.0.0');
+  }, 60_000);
+
+  it('ignores development-only alias requests', () => {
+    const { dir, config } = installed();
+    const adapter = join(dir, 'node_modules/other-adapter');
+    write(
+      join(adapter, 'package.json'),
+      '{"name":"other-adapter","main":"index.js","dependencies":{"fixture-pkg":"*"}}'
+    );
+    write(join(adapter, 'index.js'), "require('fixture-pkg');");
+    fixture(join(adapter, 'node_modules/fixture-pkg'), '0.5.0');
+    const candidate = build('b-development', {
+      body: "if (process.env.NODE_ENV !== 'production') require('dev-only');",
+    });
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--alias',
+      'dev-only=other-adapter',
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status, stderr).toBe(0);
+  }, 60_000);
+
+  it('follows import-only exports to CommonJS alias requests', () => {
+    const { dir, config } = installed();
+    write(
+      join(dir, 'node_modules/import-only/package.json'),
+      '{"name":"import-only","exports":{"import":"./index.cjs"}}'
+    );
+    write(
+      join(dir, 'node_modules/import-only/index.cjs'),
+      "require('alias-only');"
+    );
+    const adapter = join(dir, 'node_modules/other-adapter');
+    write(
+      join(adapter, 'package.json'),
+      '{"name":"other-adapter","main":"dist/cjs/index.cjs","dependencies":{"fixture-pkg":"*"}}'
+    );
+    write(join(adapter, 'dist/cjs/package.json'), '{"type":"commonjs"}');
+    write(join(adapter, 'dist/cjs/index.cjs'), "require('fixture-pkg');");
+    const nested = join(adapter, 'node_modules/fixture-pkg');
+    fixture(nested, '0.5.0');
+    const candidate = build('b-import-only', {
+      body: "import('import-only');",
+    });
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--alias',
+      'alias-only=other-adapter',
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status).toBe(1);
+    expect(stderr).toContain('different versions');
+    expect(stderr).toContain(nested);
+  }, 60_000);
+
+  it('keeps candidate discovery separate for each installed copy', () => {
+    const first = installed(['./one.js']);
+    const second = installed(['./two.js']);
+    const nested: string[] = [];
+    for (const [index, each] of [first, second].entries()) {
+      write(
+        join(each.dir, index === 0 ? 'one.js' : 'two.js'),
+        "require('fixture-pkg');"
+      );
+      const adapter = join(each.pkg, 'node_modules/adapter');
+      write(
+        join(adapter, 'package.json'),
+        '{"name":"adapter","main":"index.js"}'
+      );
+      write(join(adapter, 'index.js'), "require('fixture-pkg');");
+      const target = join(adapter, 'node_modules/fixture-pkg');
+      fixture(target, index === 0 ? '0.5.0' : '0.6.0');
+      nested.push(target);
+    }
+    const candidate = build('b-multiple-contexts', {
+      body: "require('alias-only');",
+    });
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      './one.js,./two.js',
+      '--config',
+      first.config,
+      '--config',
+      second.config,
+      '--alias',
+      'alias-only=adapter',
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status).toBe(1);
+    for (const target of nested) {
+      expect(stderr).toContain(target);
+    }
+  }, 60_000);
+
+  it('discovers copies introduced by the candidate size bundle', () => {
+    const { dir, config } = installed(['fixture-pkg'], {
+      nodeOnly: ['fixture-pkg'],
+    });
+    const helper = join(dir, 'node_modules/helper');
+    write(join(helper, 'package.json'), '{"name":"helper","main":"index.js"}');
+    write(join(helper, 'index.js'), "module.exports = require('fixture-pkg');");
+    const nested = join(helper, 'node_modules/fixture-pkg');
+    fixture(nested, '0.5.0');
+    dependency(nested, 'nested');
+    const candidate = build('b-size-new-dependency', {
+      body: "require('helper');",
+    });
+    const { status, stderr } = bench(
+      {},
+      'compare',
+      'size',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status).toBe(1);
+    expect(stderr).toContain('different versions');
+    expect(stderr).toContain(nested);
+  }, 60_000);
+
   it('ignores unused aliases even when their destinations have different target versions', () => {
     const { dir, config, pkg } = installed();
     for (const name of ['unused', 'other-adapter']) {
@@ -1708,6 +1924,46 @@ const example = ${JSON.stringify(placement)} === 'root' ? node : {
     60_000
   );
 
+  it('checks first-render coverage with independent renderer instances', () => {
+    const { dir, config, pkg } = installed(['fixture-pkg'], {
+      charts: { engine: './engine.cjs' },
+    });
+    const candidate = build('b-initially-empty');
+    for (const [path, version] of [
+      [pkg, '1.0.0'],
+      [candidate, '2.0.0'],
+    ] as const) {
+      fixture(path, version, {
+        body: `const React = require('react');
+exports.createRenderers = () => {
+  let calls = 0;
+  return [{ id: 'first-empty', environments: ['node'], sized: true, supports: () => true,
+    render: () => calls++ === 0 ? null : React.createElement('b', null, 'chart') }];
+};`,
+      });
+    }
+    write(join(dir, 'engine.cjs'), "module.exports = require('fixture-pkg');");
+    examplePack(
+      dir,
+      "definition.type === 'xyChart' ? definition.examples.slice(0, 1) : []"
+    );
+    const { status, stderr, stdout } = bench(
+      {},
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      'fixture-pkg',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status, stderr).toBe(1);
+    expect(stdout).toContain('engine drew nothing');
+  }, 60_000);
+
   it('hashes the ordinary snapshot when engine components use React IDs', () => {
     const { dir, config, pkg } = installed(['fixture-pkg'], {
       name: 'ids',
@@ -1802,6 +2058,8 @@ process.stdout.write(require('node:crypto').createHash('sha256').update(input.ht
       'fixture-pkg',
       '--config',
       config,
+      '--alias',
+      'fixture-dep=fixture-dep',
       '--swap',
       `fixture-pkg=${other}`
     );

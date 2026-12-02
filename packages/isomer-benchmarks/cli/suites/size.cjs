@@ -101,7 +101,11 @@ const byPackage = (metafile, cwd) => {
   return totals;
 };
 
-const bundle = async ({ build }, { base, entry, platform, external }) => {
+const bundle = async (
+  { build },
+  { base, entry, platform, external },
+  plugin
+) => {
   const result = await build({
     stdin: {
       contents: `export * from ${JSON.stringify(entry)};`,
@@ -117,6 +121,7 @@ const bundle = async ({ build }, { base, entry, platform, external }) => {
     write: false,
     metafile: true,
     logLevel: 'silent',
+    ...(plugin === undefined ? {} : { plugins: [plugin] }),
     external: [
       ...external,
       ...external.map((name) => `${name}/*`),
@@ -200,8 +205,8 @@ const largestInputs = ({ runs }) => {
 };
 
 module.exports = {
-  resolvedInputs: async (spec) =>
-    (await bundle(require('esbuild'), spec)).files,
+  resolvedInputs: async (spec, plugin) =>
+    (await bundle(require('esbuild'), spec, plugin)).files,
   externalsFor,
   title: 'Bundling each entry',
   about:

@@ -155,13 +155,16 @@ const installedCopies = (roots, name) => {
   return [...found];
 };
 
-/** CommonJS alias destinations requested by the selected swapped-side module graph. */
-const aliasRoots = async (roots, target, candidate, aliases) => {
+/** Candidate module graphs, with each installed copy retaining its own dependency context. */
+const candidateRoots = async (roots, plans, target, candidate, aliases) => {
   const { build } = require('esbuild');
   const found = new Set();
   const ownerOf = (file) => {
     for (let dir = dirname(file); ; dir = dirname(dir)) {
-      if (existsSync(join(dir, 'package.json'))) {
+      if (
+        existsSync(join(dir, 'package.json')) &&
+        typeof manifest(dir).name === 'string'
+      ) {
         return dir;
       }
       if (dirname(dir) === dir) {
@@ -169,68 +172,163 @@ const aliasRoots = async (roots, target, candidate, aliases) => {
       }
     }
   };
-  const installedBase = new Map();
-  const entries = roots.flatMap(({ file, request, base }) => {
-    if (file === undefined) {
-      return [];
+  const shim = mkdtempSync(join(tmpdir(), 'isomer-bench-resolve-'));
+  const link = join(shim, 'node_modules', target);
+  mkdirSync(dirname(link), { recursive: true });
+  symlinkSync(candidate, link, 'dir');
+  const code = /\.[cm]?[jt]sx?$/;
+  const entries = roots.filter(
+    ({ file }) => file !== undefined && code.test(file)
+  );
+  const plugin = ({ node = false, external = [] } = {}) => ({
+    name: 'candidate-context',
+    setup: (builder) => {
+      const resolved = async (request, base, kind) => {
+        if (node && (kind === 'require-call' || kind === 'require-resolve')) {
+          try {
+            return { path: require.resolve(request, { paths: [base] }) };
+          } catch {
+            return { path: request, external: true };
+          }
+        }
+        const result = await builder.resolve(request, {
+          kind,
+          resolveDir: base,
+          pluginData: 'resolved',
+        });
+        return result.errors.length > 0 && node
+          ? { path: request, external: true }
+          : result;
+      };
+      const virtual = (owner, file) =>
+        node && !code.test(file) && !file.endsWith('.json')
+          ? { path: file, external: true }
+          : { path: JSON.stringify([owner, file]), namespace: 'candidate' };
+      builder.onResolve({ filter: /.*/ }, async (args) => {
+        if (args.pluginData === 'resolved') {
+          return undefined;
+        }
+        if (args.kind === 'entry-point' && node) {
+          return { path: args.path, namespace: 'workload' };
+        }
+        const commonjs =
+          args.kind === 'require-call' || args.kind === 'require-resolve';
+        const request =
+          commonjs && Object.hasOwn(aliases, args.path)
+            ? aliases[args.path]
+            : args.path;
+        if (isBuiltin(request) || external.includes(packageName(request))) {
+          return { path: request, external: true };
+        }
+        const context =
+          args.namespace === 'candidate' ? JSON.parse(args.importer) : null;
+        if (
+          context !== null &&
+          (request.startsWith('.') || isAbsolute(request))
+        ) {
+          const [owner, importer] = context;
+          const result = await resolved(request, dirname(importer), args.kind);
+          if (result.external || result.errors?.length > 0) {
+            return result;
+          }
+          if (
+            !result.external &&
+            (result.path === candidate ||
+              result.path.startsWith(`${candidate}${sep}`))
+          ) {
+            return virtual(owner, result.path);
+          }
+          return result;
+        }
+        if (
+          !request.startsWith('.') &&
+          !isAbsolute(request) &&
+          packageName(request) === target
+        ) {
+          const owner = packageDir(args.resolveDir, target);
+          if (owner !== null) {
+            found.add(owner);
+            const result = await resolved(request, shim, args.kind);
+            if (result.external || result.errors?.length > 0) {
+              return result;
+            }
+            return virtual(owner, result.path);
+          }
+        }
+        const result = await resolved(request, args.resolveDir, args.kind);
+        if (result.external || result.errors?.length > 0) {
+          return result;
+        }
+        const owner = ownerOf(result.path);
+        if (owner !== null && manifest(owner).name === target) {
+          found.add(owner);
+          const replacement = join(candidate, relative(owner, result.path));
+          if (existsSync(replacement)) {
+            return virtual(owner, replacement);
+          }
+        }
+        return node && !code.test(result.path)
+          ? { path: result.path, external: true }
+          : result;
+      });
+      builder.onLoad({ filter: /.*/, namespace: 'workload' }, ({ path }) => {
+        const { request, base } = entries[Number(path)];
+        return {
+          contents: `require(${JSON.stringify(request)});`,
+          resolveDir: base,
+          loader: 'js',
+        };
+      });
+      builder.onLoad({ filter: /.*/, namespace: 'candidate' }, ({ path }) => {
+        const [owner, file] = JSON.parse(path);
+        const extension = file.split('.').at(-1);
+        return {
+          contents: readFileSync(file, 'utf8'),
+          resolveDir: dirname(join(owner, relative(candidate, file))),
+          loader:
+            extension === 'json'
+              ? 'json'
+              : extension === 'tsx'
+                ? 'tsx'
+                : extension === 'ts'
+                  ? 'ts'
+                  : 'js',
+        };
+      });
+    },
+  });
+  try {
+    if (Object.keys(aliases).length > 0) {
+      await build({
+        entryPoints: entries.map((_, index) => String(index)),
+        bundle: true,
+        write: false,
+        outdir: '/unused-isomer-alias-discovery',
+        platform: 'node',
+        logLevel: 'silent',
+        define: { 'process.env.NODE_ENV': '"production"' },
+        plugins: [plugin({ node: true })],
+      });
     }
-    if (Object.hasOwn(aliases, request)) {
-      const destination = require.resolve(aliases[request], { paths: [base] });
-      const owner = ownerOf(destination);
-      if (owner !== null) {
-        found.add(owner);
+    for (const { suiteName, picked } of plans) {
+      if (suiteName !== 'size') {
+        continue;
       }
-      return [destination];
+      const size = require('./suites/size.cjs');
+      for (const { spec } of picked) {
+        const external = size.externalsFor(spec.base, spec.entry);
+        for (const platform of spec.nodeOnly ? ['node'] : ['node', 'browser']) {
+          await size.resolvedInputs(
+            { ...spec, platform, external },
+            plugin({ external })
+          );
+        }
+      }
     }
-    return [file];
-  });
-  await build({
-    entryPoints: [...new Set(entries)],
-    bundle: true,
-    write: false,
-    outdir: '/unused-isomer-alias-discovery',
-    platform: 'node',
-    logLevel: 'silent',
-    plugins: [
-      {
-        name: 'requested-aliases',
-        setup: (builder) => {
-          builder.onResolve({ filter: /.*/ }, (args) => {
-            const base = installedBase.get(args.importer) ?? args.resolveDir;
-            const commonjs =
-              args.kind === 'require-call' || args.kind === 'require-resolve';
-            const aliased = commonjs && Object.hasOwn(aliases, args.path);
-            const request = aliased ? aliases[args.path] : args.path;
-            if (isBuiltin(request)) {
-              return { path: request, external: true };
-            }
-            let file;
-            try {
-              file = require.resolve(request, { paths: [base] });
-            } catch {
-              return { path: args.path, external: true };
-            }
-            const owner = ownerOf(file);
-            if (aliased && owner !== null) {
-              found.add(owner);
-            }
-            if (owner !== null && manifest(owner).name === target) {
-              const replacement = join(candidate, relative(owner, file));
-              if (existsSync(replacement)) {
-                installedBase.set(replacement, dirname(file));
-                file = replacement;
-              }
-            }
-            if (!/\.[cm]?js$/.test(file)) {
-              return { path: file, external: true };
-            }
-            return { path: file };
-          });
-        },
-      },
-    ],
-  });
-  return [...found].map((dir) => ({ dir, names: [] }));
+    return [...found].map((dir) => ({ dir, names: [], traverse: false }));
+  } finally {
+    rmSync(shim, { recursive: true, force: true });
+  }
 };
 
 const bundledEntries = (base, entry, { platform, kind, external }) =>
@@ -705,8 +803,10 @@ const compare = async (args, deps) => {
       engineNames.add(engineName);
     }
     const roots = await workloadRoots(plans, engines, PACKAGE, REPO, name);
-    if (aliased) {
-      roots.push(...(await aliasRoots(roots, name, other.dir, aliases)));
+    if (aliased || suiteNames.includes('size')) {
+      roots.push(
+        ...(await candidateRoots(roots, plans, name, other.dir, aliases))
+      );
     }
     const installed = installedCopies(roots, name);
     if (installed.length === 0) {
