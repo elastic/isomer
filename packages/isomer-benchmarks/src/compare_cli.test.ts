@@ -1349,65 +1349,151 @@ Module._load = function(request, ...rest) {
     60_000
   );
 
-  it('retains discovery evidence when the candidate removes a legacy fallback load', () => {
-    const { dir, config, pkg } = installed(['adapter']);
-    write(
-      join(dir, 'node_modules/adapter/package.json'),
-      '{"name":"adapter","main":"index.js"}'
-    );
-    write(join(dir, 'node_modules/adapter/index.js'), 'module.exports={};');
-    const other = join(dir, 'node_modules/other-adapter');
-    write(
-      join(other, 'package.json'),
-      '{"name":"other-adapter","main":"index.js"}'
-    );
-    const marker = join(tmp(), 'measured-build');
-    write(
-      join(other, 'index.js'),
-      `let current=false;try {require.resolve('fixture-pkg/new');current=true;} catch {require('fixture-pkg');}if(!process.env.ISOMER_BENCH_AUDIT)require('node:fs').appendFileSync(${JSON.stringify(marker)},current?'new':'old');`
-    );
-    const nested = join(other, 'node_modules/fixture-pkg');
-    fixture(nested, '1.0.0');
-    dependency(nested, 'nested-dep');
-    write(
-      join(nested, 'package.json'),
-      '{"name":"fixture-pkg","version":"1.0.0","exports":{".":"./index.js"}}'
-    );
-    const candidate = build('b-removes-legacy-load');
-    write(
-      join(candidate, 'package.json'),
-      '{"name":"fixture-pkg","version":"2.0.0","exports":{".":"./index.js","./new":"./new.js"}}'
-    );
-    write(join(candidate, 'new.js'), 'module.exports={};');
-    const { status, stderr } = spawnSync(
-      process.execPath,
-      [
-        RUN,
+  it.each(['generic', 'nameless', '@scope/nameless'])(
+    'does not attribute an unrelated ESM load failure through %s',
+    (kind) => {
+      const { dir, config, pkg } = installed(['./index.js']);
+      const nested = join(dir, 'unused/node_modules/fixture-pkg');
+      fixture(nested, '0.5.0');
+      const target =
+        kind === 'generic'
+          ? join(dir, 'unrelated.json')
+          : join(nested, 'node_modules', kind, 'data.json');
+      write(target, '{}');
+      const optional = join(nested, 'optional.json');
+      write(optional, '{}');
+      write(
+        join(dir, 'index.js'),
+        "require('fixture-pkg'); module.exports=import('./failures.mjs');"
+      );
+      write(
+        join(dir, 'failures.mjs'),
+        kind === 'generic'
+          ? `await import(${JSON.stringify(optional)}, {with:{type:'json',unsupported:'x'}}).catch(()=>undefined); await import(${JSON.stringify(target)}, {with:{type:'json',unsupported:'x'}});`
+          : `await import(${JSON.stringify(target)});`
+      );
+      const { status, stderr } = bench(
+        {},
         'compare',
         'load',
         '--runs',
         '1',
         '--scenarios',
-        'adapter',
+        './index.js',
         '--config',
         config,
-        '--alias',
-        'adapter=other-adapter',
         '--swap',
-        `fixture-pkg=${candidate}`,
-      ],
-      {
-        encoding: 'utf8',
-        timeout: 25_000,
-        env: { ...process.env, FIXTURE_LOG: log },
-      }
+        `fixture-pkg=${build(`b-unrelated-esm-${kind.replaceAll('/', '-')}`)}`
+      );
+      expect(status, stderr).toBe(1);
+      expect(stderr).toMatch(/attribute/i);
+      expect(stderr).not.toContain('different versions');
+      expect(versionOf(pkg)).toBe('1.0.0');
+      expect(versionOf(nested)).toBe('0.5.0');
+    },
+    60_000
+  );
+
+  it('refuses loads hidden behind a persistent cache warmed by a discarded probe', () => {
+    const { dir, config, pkg } = installed(['./index.js']);
+    const cached = join(tmp(), 'cached-output');
+    write(join(pkg, 'index.js'), "module.exports='installed';");
+    write(
+      join(dir, 'index.js'),
+      `const fs=require('node:fs'); const file=${JSON.stringify(cached)}; if(!fs.existsSync(file))fs.writeFileSync(file,require('fixture-pkg')); module.exports=fs.readFileSync(file,'utf8');`
     );
-    expect(status, stderr).toBe(0);
-    expect(readFileSync(marker, 'utf8')).toBe('new');
+    const candidate = build('b-persistent-cache');
+    write(join(candidate, 'index.js'), "module.exports='candidate';");
+    const { status, stderr } = cycleBench(
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      './index.js',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${candidate}`
+    );
+    expect(status, stderr).toBe(1);
+    expect(stderr).toContain('no selected workload loaded');
+    expect(readFileSync(cached, 'utf8')).toBe('installed');
     expect(readFileSync(log, 'utf8')).toBe('');
     expect(versionOf(pkg)).toBe('1.0.0');
-    expect(versionOf(nested)).toBe('1.0.0');
   }, 60_000);
+
+  it.each([false, true])(
+    'refuses discarded fallback loads with another loaded copy=%s',
+    (loadBaseline) => {
+      const { dir, config, pkg } = installed(['adapter']);
+      write(
+        join(dir, 'node_modules/adapter/package.json'),
+        '{"name":"adapter","main":"index.js"}'
+      );
+      write(
+        join(dir, 'node_modules/adapter/index.js'),
+        loadBaseline ? "require('fixture-pkg');" : 'module.exports={};'
+      );
+      const other = join(dir, 'node_modules/other-adapter');
+      write(
+        join(other, 'package.json'),
+        '{"name":"other-adapter","main":"index.js"}'
+      );
+      const marker = join(tmp(), 'measured-build');
+      write(
+        join(other, 'index.js'),
+        `let current=false;try {require.resolve('fixture-pkg/new');current=true;} catch {require('fixture-pkg');}if(!process.env.ISOMER_BENCH_AUDIT)require('node:fs').appendFileSync(${JSON.stringify(marker)},current?'new':'old');`
+      );
+      const nested = join(other, 'node_modules/fixture-pkg');
+      fixture(nested, '1.0.0');
+      dependency(nested, 'nested-dep');
+      write(
+        join(nested, 'package.json'),
+        '{"name":"fixture-pkg","version":"1.0.0","exports":{".":"./index.js"}}'
+      );
+      const candidate = build('b-removes-legacy-load');
+      write(
+        join(candidate, 'package.json'),
+        '{"name":"fixture-pkg","version":"2.0.0","exports":{".":"./index.js","./new":"./new.js"}}'
+      );
+      write(join(candidate, 'new.js'), 'module.exports={};');
+      const { status, stderr } = spawnSync(
+        process.execPath,
+        [
+          RUN,
+          'compare',
+          'load',
+          '--runs',
+          '1',
+          '--scenarios',
+          'adapter',
+          '--config',
+          config,
+          '--alias',
+          'adapter=other-adapter',
+          '--swap',
+          `fixture-pkg=${candidate}`,
+        ],
+        {
+          encoding: 'utf8',
+          timeout: 25_000,
+          env: { ...process.env, FIXTURE_LOG: log },
+        }
+      );
+      expect(status, stderr).toBe(1);
+      expect(stderr).toContain(
+        loadBaseline
+          ? 'discovery repeated a staging state'
+          : 'no selected workload loaded'
+      );
+      expect(existsSync(marker)).toBe(false);
+      expect(readFileSync(log, 'utf8')).toBe('');
+      expect(versionOf(pkg)).toBe('1.0.0');
+      expect(versionOf(nested)).toBe('1.0.0');
+    },
+    60_000
+  );
 
   it.each([false, true])(
     'refuses lookup-only candidate copies with another loaded copy=%s',

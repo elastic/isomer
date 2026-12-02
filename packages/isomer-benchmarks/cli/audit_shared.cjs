@@ -5,12 +5,17 @@
  * 2.0.
  */
 
+const { AsyncLocalStorage } = require('node:async_hooks');
 const { existsSync, readFileSync, writeSync } = require('node:fs');
 const { createRequire } = require('node:module');
-const { dirname, isAbsolute, join, resolve } = require('node:path');
+const { basename, dirname, isAbsolute, join, resolve } = require('node:path');
 const { fileURLToPath } = require('node:url');
 
-const { failureMessages, consoleMessages } = require('./failure.cjs');
+const {
+  failureMessages,
+  consoleMessages,
+  errorLocations,
+} = require('./failure.cjs');
 
 if (
   process.env.ISOMER_BENCH_AUDIT === '1' &&
@@ -22,8 +27,9 @@ const active =
   process.env.ISOMER_BENCH_AUDIT === '1' &&
   process.env.ISOMER_BENCH_AUDIT_PID === String(process.pid);
 let suppressed = 0;
+const asyncSuppression = new AsyncLocalStorage();
 const record = (value) => {
-  if (active && suppressed === 0) {
+  if (active && suppressed === 0 && !asyncSuppression.getStore()) {
     writeSync(4, `${JSON.stringify(value)}\n`);
   }
 };
@@ -51,7 +57,7 @@ const recordUnresolved = (
   paths,
   resolved = false
 ) => {
-  if (!active || suppressed > 0) {
+  if (!active || suppressed > 0 || asyncSuppression.getStore()) {
     return;
   }
   const report = (file) => recordHint(file, error);
@@ -91,7 +97,11 @@ const recordUnresolved = (
         ? fileURLToPath(specifier)
         : resolve(dirname(parent), specifier);
       for (let dir = dirname(file); ; dir = dirname(dir)) {
-        if (match(dir) || dirname(dir) === dir) {
+        if (
+          match(dir) ||
+          dirname(dir) === dir ||
+          basename(dir) === 'node_modules'
+        ) {
           return;
         }
       }
@@ -112,7 +122,7 @@ const recordUnresolved = (
         }
         break;
       }
-      if (dirname(dir) === dir) {
+      if (dirname(dir) === dir || basename(dir) === 'node_modules') {
         break;
       }
     }
@@ -127,14 +137,53 @@ const recordUnresolved = (
     // Preserve the workload's original resolution error.
   }
 };
+const recordLoadFailure = (file, error) => {
+  try {
+    const expected = fileURLToPath(file);
+    const same = (value) => {
+      try {
+        return (
+          (value.startsWith('file:') ? fileURLToPath(value) : value) ===
+          expected
+        );
+      } catch {
+        return false;
+      }
+    };
+    const messages = consoleMessages([error]);
+    let message;
+    if (errorLocations(error).some(same)) {
+      message = messages[0];
+    }
+    if (message === undefined) {
+      message = messages.find((value) => {
+        if (value.startsWith('Module "')) {
+          const end = value.indexOf('"', 8);
+          return end >= 0 && same(value.slice(8, end));
+        }
+        if (value.startsWith('Unknown file extension "')) {
+          const start = value.indexOf('" for ');
+          return start >= 0 && same(value.slice(start + 6));
+        }
+        return false;
+      });
+    }
+    if (message !== undefined) {
+      recordUnresolved(file, undefined, { message }, undefined, true);
+    }
+  } catch {
+    return;
+  }
+};
+
 module.exports = {
   active,
   recordPath,
   recordUnresolved,
   withoutTrace,
+  withoutTraceAsync: (run) => asyncSuppression.run(true, run),
   rejectWorker,
-  recordLoadFailure: (file, error) =>
-    recordUnresolved(file, undefined, error, undefined, true),
+  recordLoadFailure,
   recordReport: (values, level, output) =>
     record({
       reported: true,

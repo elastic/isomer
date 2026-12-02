@@ -107,7 +107,12 @@ const consoleMessages = (values) =>
           )
         : []
   );
+const errorLocations = (error) =>
+  ['url', 'path']
+    .map((key) => data(error, key))
+    .filter((value) => typeof value === 'string');
 module.exports = {
+  errorLocations,
   failureMessage,
   failureCauses,
   failureMessages,

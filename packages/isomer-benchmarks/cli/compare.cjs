@@ -651,11 +651,12 @@ const compare = async (args, deps, state = {}) => {
       : {};
     const labels = { a: 'Installed', b: 'Swapped' };
 
-    const usedCopies = new Set(state.confirmed ?? []);
+    const usedCopies = new Set();
+    const observedCopies = new Set(state.confirmed ?? []);
     const history = new Set(state.history ?? []);
     const fingerprint = JSON.stringify([
       [...installed].sort(),
-      [...usedCopies].sort(),
+      [...observedCopies].sort(),
       [...new Set(state.rejected ?? [])].sort(),
     ]);
     if (history.has(fingerprint)) {
@@ -678,6 +679,7 @@ const compare = async (args, deps, state = {}) => {
       if (confirmed) {
         for (const dir of loaded) {
           usedCopies.add(dir);
+          observedCopies.add(dir);
         }
       }
       const unknown = [
@@ -1234,7 +1236,7 @@ const compare = async (args, deps, state = {}) => {
         before,
         discovered: pruned,
         rejected,
-        confirmed: [...usedCopies],
+        confirmed: [...observedCopies],
         history: [...history],
       });
     }
@@ -1243,7 +1245,7 @@ const compare = async (args, deps, state = {}) => {
         before,
         discovered: [...(state.discovered ?? []), ...discovered],
         rejected: state.rejected,
-        confirmed: [...usedCopies],
+        confirmed: [...observedCopies],
         history: [...history],
       });
     }
