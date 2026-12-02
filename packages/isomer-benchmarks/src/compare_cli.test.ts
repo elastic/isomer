@@ -1647,7 +1647,7 @@ Module._load = function(request, ...rest) {
       )
       .filter(({ loadedRequest }) => loadedRequest === entry);
     expect(requests).toHaveLength(1);
-    expect(requests[0].issuer).toBeUndefined();
+    expect(requests[0]?.issuer).toBeUndefined();
   });
 
   it.each([false, true])(
