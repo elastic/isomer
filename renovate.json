@@ -3,5 +3,13 @@
   "extends": ["config:recommended"],
   "labels": ["dependencies"],
   "rangeStrategy": "bump",
-  "semanticCommits": "enabled"
+  "semanticCommits": "enabled",
+  "packageRules": [
+    {
+      "description": "Kibana pins jsdom 20.0.1 and overrides nwsapi to 2.2.2; keep both matching Kibana and bump them by hand when Kibana does",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["jsdom", "nwsapi"],
+      "enabled": false
+    }
+  ]
 }
