@@ -1388,39 +1388,109 @@ Module._load = function(request, ...rest) {
     expect(versionOf(pkg)).toBe('1.0.0');
   }, 60_000);
 
-  it('discovers a package whose asset links outside the package', () => {
-    const { dir, config, pkg } = installed(['./index.js']);
-    const outside = tmp();
-    write(join(outside, 'installed.txt'), 'installed');
-    write(join(outside, 'candidate.txt'), 'candidate');
-    symlinkSync(join(outside, 'installed.txt'), join(pkg, 'data.txt'), 'file');
-    const candidate = build('b-outgoing-asset-link');
-    symlinkSync(
-      join(outside, 'candidate.txt'),
-      join(candidate, 'data.txt'),
-      'file'
-    );
-    write(
-      join(dir, 'index.js'),
-      `const fs=require('node:fs');const value=fs.readFileSync(require('node:path').join(__dirname,'node_modules/fixture-pkg/data.txt'),'utf8');if(!process.env.ISOMER_BENCH_AUDIT)fs.appendFileSync(process.env.FIXTURE_LOG,value+'\\n');`
-    );
-    const { status, stderr } = bench(
-      {},
-      'compare',
-      'load',
-      '--runs',
-      '1',
-      '--scenarios',
-      './index.js',
-      '--config',
-      config,
-      '--swap',
-      `fixture-pkg=${candidate}`
-    );
-    expect(status, stderr).toBe(0);
-    expect(loaded()).toEqual(['candidate', 'installed']);
-    expect(versionOf(pkg)).toBe('1.0.0');
-  }, 60_000);
+  it.each([false, true])(
+    'discovers an outgoing asset link with parent traversal=%s',
+    (traversal) => {
+      const { dir, config, pkg } = installed(['./index.js']);
+      const outside = tmp();
+      write(join(outside, 'installed.txt'), 'installed');
+      write(join(outside, 'candidate.txt'), 'candidate');
+      symlinkSync(
+        join(outside, 'installed.txt'),
+        join(pkg, 'data.txt'),
+        'file'
+      );
+      const candidate = build(`b-outgoing-asset-link-${traversal}`);
+      symlinkSync(
+        join(outside, 'candidate.txt'),
+        join(candidate, 'data.txt'),
+        'file'
+      );
+      mkdirSync(join(pkg, 'inside'));
+      mkdirSync(join(candidate, 'inside'));
+      write(
+        join(dir, 'index.js'),
+        `const fs=require('node:fs');const value=fs.readFileSync(__dirname + '/node_modules/fixture-pkg/${traversal ? 'inside/../' : ''}data.txt','utf8');if(!process.env.ISOMER_BENCH_AUDIT)fs.appendFileSync(process.env.FIXTURE_LOG,value+'\\n');`
+      );
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        './index.js',
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${candidate}`
+      );
+      expect(status, stderr).toBe(0);
+      expect(loaded()).toEqual(['candidate', 'installed']);
+      expect(versionOf(pkg)).toBe('1.0.0');
+    },
+    60_000
+  );
+
+  it.each(['package', 'alias', 'self'])(
+    'discovers external CommonJS entry symlinks through %s',
+    (kind) => {
+      const { dir, pkg, config: outerConfig } = installed();
+      const outside = tmp();
+      write(
+        join(outside, 'installed.cjs'),
+        `if(!process.env.ISOMER_BENCH_AUDIT)require('node:fs').appendFileSync(process.env.FIXTURE_LOG,'installed\\n');`
+      );
+      write(
+        join(outside, 'candidate.cjs'),
+        `if(!process.env.ISOMER_BENCH_AUDIT)require('node:fs').appendFileSync(process.env.FIXTURE_LOG,'candidate\\n');`
+      );
+      const candidate = build(`b-external-entry-${kind}`);
+      for (const [path, file, version] of [
+        [pkg, 'installed.cjs', '1.0.0'],
+        [candidate, 'candidate.cjs', '2.0.0'],
+      ] as const) {
+        rmSync(join(path, 'index.js'));
+        symlinkSync(join(outside, file), join(path, 'index.js'), 'file');
+        write(
+          join(path, 'package.json'),
+          JSON.stringify({
+            name: 'fixture-pkg',
+            version,
+            main: 'index.js',
+            exports: { '.': './index.js' },
+          })
+        );
+      }
+      const entry = kind === 'alias' ? 'fixture-alias' : 'fixture-pkg';
+      if (kind === 'alias') {
+        symlinkSync(pkg, join(dir, 'node_modules/fixture-alias'), 'dir');
+      }
+      const config =
+        kind === 'self' ? join(pkg, 'isomer-bench.config.cjs') : outerConfig;
+      write(
+        config,
+        `module.exports=${JSON.stringify({ name: 'linked-entry', entries: [entry] })};`
+      );
+      const { status, stderr } = bench(
+        {},
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        entry,
+        '--config',
+        config,
+        '--swap',
+        `fixture-pkg=${candidate}`
+      );
+      expect(status, stderr).toBe(0);
+      expect(loaded()).toEqual(['candidate', 'installed']);
+      expect(versionOf(pkg)).toBe('1.0.0');
+    },
+    60_000
+  );
 
   it.each(['options-paths', 'skipped-subpath'])(
     'uses the actually loaded copy for %s resolution',

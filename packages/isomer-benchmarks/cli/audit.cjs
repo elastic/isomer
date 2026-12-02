@@ -7,7 +7,7 @@
 
 const Module = require('node:module');
 const fs = require('node:fs');
-const { isAbsolute, sep } = require('node:path');
+const { basename, dirname, join } = require('node:path');
 const { fileURLToPath } = require('node:url');
 const {
   active,
@@ -31,6 +31,82 @@ if (active) {
       return Reflect.construct(Target, args, newTarget);
     },
   });
+  const frames = [];
+  const findPath = Module._findPath;
+  const metadataRead = fs.readFileSync;
+  Module._findPath = function (request, paths, ...args) {
+    const file = findPath.call(this, request, paths, ...args);
+    const frame = frames.at(-1);
+    if (
+      !file ||
+      frame?.request !== request ||
+      request.startsWith('.') ||
+      request.startsWith('/') ||
+      request.startsWith('node:')
+    ) {
+      return file;
+    }
+    const name = request
+      .split('/')
+      .slice(0, request.startsWith('@') ? 2 : 1)
+      .join('/');
+    for (const base of paths ?? []) {
+      const manifest = join(base, name, 'package.json');
+      try {
+        if (
+          JSON.parse(metadataRead(manifest, 'utf8')).name ===
+            process.env.ISOMER_BENCH_TARGET &&
+          findPath.call(this, request, [base], ...args) === file
+        ) {
+          recordPath(manifest);
+          break;
+        }
+      } catch {
+        continue;
+      }
+    }
+    return file;
+  };
+  const resolveFilename = Module._resolveFilename;
+  Module._resolveFilename = function (request, parent, ...args) {
+    const file = resolveFilename.call(this, request, parent, ...args);
+    const frame = frames.at(-1);
+    if (
+      frame?.request === request &&
+      frame.parent === parent &&
+      !frame.resolved &&
+      (request === process.env.ISOMER_BENCH_TARGET ||
+        request.startsWith(`${process.env.ISOMER_BENCH_TARGET}/`))
+    ) {
+      frame.resolved = true;
+      for (
+        let dir = dirname(parent?.filename ?? process.cwd());
+        ;
+        dir = dirname(dir)
+      ) {
+        const manifest = join(dir, 'package.json');
+        if (fs.existsSync(manifest)) {
+          try {
+            const own = JSON.parse(metadataRead(manifest, 'utf8'));
+            if (
+              own.exports != null &&
+              own.name === process.env.ISOMER_BENCH_TARGET &&
+              (request === own.name || request.startsWith(`${own.name}/`))
+            ) {
+              recordPath(manifest);
+            }
+          } catch {
+            break;
+          }
+          break;
+        }
+        if (dirname(dir) === dir) {
+          break;
+        }
+      }
+    }
+    return file;
+  };
   const descriptors = new Map();
   const inputPaths = (file) => {
     if (file instanceof URL) {
@@ -44,10 +120,9 @@ if (active) {
     }
     try {
       const real = fs.realpathSync.native(file);
-      const requested = isAbsolute(file)
-        ? file
-        : `${process.cwd()}${sep}${file}`;
-      return file.split(/[\\/]/).includes('..')
+      const leaf = basename(file);
+      const requested = join(fs.realpathSync.native(dirname(file)), leaf);
+      return leaf === '.' || leaf === '..'
         ? [real]
         : [...new Set([requested, real])];
     } catch {
@@ -181,14 +256,15 @@ if (active) {
   });
   const load = Module._load;
   Module._load = function (request, ...rest) {
+    const aliases = JSON.parse(process.env.ISOMER_BENCH_ALIAS ?? '{}');
+    const destination = Object.hasOwn(aliases, request)
+      ? aliases[request]
+      : request;
+    frames.push({ request: destination, parent: rest[0] });
     try {
       return load.call(this, request, ...rest);
     } catch (error) {
       const [parent] = rest;
-      const aliases = JSON.parse(process.env.ISOMER_BENCH_ALIAS ?? '{}');
-      const destination = Object.hasOwn(aliases, request)
-        ? aliases[request]
-        : request;
       try {
         const file = Module._resolveFilename(request, ...rest);
         if (typeof file === 'string' && !Module.isBuiltin(file)) {
@@ -204,6 +280,8 @@ if (active) {
         recordUnresolved(destination, parent?.filename, error, paths);
       }
       throw error;
+    } finally {
+      frames.pop();
     }
   };
 }
