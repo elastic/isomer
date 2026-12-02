@@ -31,7 +31,7 @@ describe('docs/index.md', () => {
       )
     );
     const page = readFileSync(
-      fileURLToPath(new URL('../docs/index.md', import.meta.url)),
+      fileURLToPath(new URL('../../../docs/evals/index.md', import.meta.url)),
       'utf8'
     );
 

@@ -23,7 +23,7 @@ sources:
 
 # Definition
 
-The sdk's stages import in one direction, `composition/` → `define/` → `pack/` → `validate/` → `render/`, with `author/` and `testing/` above them. See [Where the code is](https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/docs/api.md#where-the-code-is) in the API reference.
+The sdk's stages import in one direction, `composition/` → `define/` → `pack/` → `validate/` → `render/`, with `author/` and `testing/` above them. See [Where the code is](https://github.com/elastic/isomer/blob/main/docs/sdk/api.md#where-the-code-is) in the API reference.
 
 ESLint enforces the boundary and forbids the sdk importing the runtime.[^agents][^eslint]
 

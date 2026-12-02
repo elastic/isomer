@@ -12,7 +12,7 @@
 
 A learning and testing shell for any Isomer pack: a Home page, a component gallery, Reference pages for each primitive, a Workbench for editing compositions, and a preview of every surface the runtime has. It ships as a command-line tool with EUI, Emotion and Monaco bundled in.
 
-![The Workbench: a composition's JSX beside its Web, PNG, Slack, Markdown and text output](https://raw.githubusercontent.com/elastic/isomer/main/packages/isomer-studio/docs/images/workbench.png)
+![The Workbench: a composition's JSX beside its Web, PNG, Slack, Markdown and text output](https://raw.githubusercontent.com/elastic/isomer/main/docs/studio/images/workbench.png)
 
 ## Get started
 
@@ -53,11 +53,11 @@ To pin a version and type-check the config, install it: `npm install --save-dev 
 
 **Home** says what the Studio is for, searches the pack's primitives, links to the gallery, the Workbench, the composition editor and the docs, features a few primitives with live previews, shows a tile for each surface the runtime renders, and lists what the config loaded: packs, apps and views.
 
-![Home: the hero, featured primitives with live previews, the surfaces, and what the config loaded](https://raw.githubusercontent.com/elastic/isomer/main/packages/isomer-studio/docs/images/home.png)
+![Home: the hero, featured primitives with live previews, the surfaces, and what the config loaded](https://raw.githubusercontent.com/elastic/isomer/main/docs/studio/images/home.png)
 
 **Reference** teaches each primitive: its purpose, live examples on every surface, when to use it, and its props.
 
-![The Reference page for the slides pack's pipeline primitive](https://raw.githubusercontent.com/elastic/isomer/main/packages/isomer-studio/docs/images/reference.png)
+![The Reference page for the slides pack's pipeline primitive](https://raw.githubusercontent.com/elastic/isomer/main/docs/studio/images/reference.png)
 
 The **Workbench**, above, edits a composition as JSX or JSON and shows it on every surface at once. Its **Composition** page edits a whole composition and shares it by URL, like the TypeScript Playground.
 

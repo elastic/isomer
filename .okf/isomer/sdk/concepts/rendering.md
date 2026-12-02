@@ -2,13 +2,13 @@
 type: Concept
 title: Rendering
 description: Envelopes for four of the six surfaces, the HTML renderer, and style adapters.
-resource: https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/docs/rendering.md
+resource: https://github.com/elastic/isomer/blob/main/docs/sdk/rendering.md
 tags: [isomer, sdk, rendering]
 status: stable
 stale_after: 2027-03-18
 sources:
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/docs/rendering.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/sdk/rendering.md
     title: Rendering
   - id: envelope
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/src/render/html/envelope.ts

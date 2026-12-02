@@ -11,7 +11,7 @@ sources:
     resource: https://github.com/elastic/isomer/blob/main/AGENTS.md
     title: Agent instructions
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-primitives-slides/docs/primitives.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/primitives/slides/primitives.md
     title: Authoring a primitive
 ---
 

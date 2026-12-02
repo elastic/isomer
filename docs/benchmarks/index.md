@@ -87,16 +87,15 @@ This repository's packs keep their configs beside their `isomer-studio.config.ts
 
 ## Refreshing the baselines
 
-`baselines/<suite>.json` holds one full result per suite, with the environment it ran in, including the commit checked out and whether tracked files differed from it. Commit any change to a suite or to what it measures first, then rebuild the checked-out commit with `pnpm build` (the ignored `lib/` files are what the suites execute), so a baseline recorded from that clean tree names the commit that reproduces it; the results page says when one was recorded with uncommitted changes, or the checkout changed while it ran. Baselines, `docs/results.md` and its assembled copy don't count as changes, so suites can be refreshed one after another and committed together. Those are two checks, before the run and after it, so an edit made and undone in between goes unnoticed: leave the checkout alone while a suite runs. The commit covers this repository alone: for a pack measured through `--config` from another checkout, record that checkout's commit and state yourself. [Raw results](results.md) is generated from those files' raw runs and the suites' own descriptions. From this repository's root:
+`baselines/<suite>.json` holds one full result per suite, with the environment it ran in, including the commit checked out and whether tracked files differed from it. Commit any change to a suite or to what it measures first, then rebuild the checked-out commit with `pnpm build` (the ignored `lib/` files are what the suites execute), so a baseline recorded from that clean tree names the commit that reproduces it; the results page says when one was recorded with uncommitted changes, or the checkout changed while it ran. Baselines and `docs/benchmarks/results.md` don't count as changes, so suites can be refreshed one after another and committed together. Those are two checks, before the run and after it, so an edit made and undone in between goes unnoticed: leave the checkout alone while a suite runs. The commit covers this repository alone: for a pack measured through `--config` from another checkout, record that checkout's commit and state yourself. [Raw results](results.md) is generated from those files' raw runs and the suites' own descriptions. From this repository's root:
 
 ```sh
 pnpm build
 pnpm --filter @elastic/isomer-benchmarks bench load --write packages/isomer-benchmarks/baselines/load.json
 pnpm --filter @elastic/isomer-benchmarks bench report
-pnpm docs:assemble
 ```
 
-Commit the baseline, `docs/results.md`, and the assembled copy under the root `docs/`. `report --check` fails when the page no longer matches the baselines, and `pnpm docs:check` when the assembled copy is stale; `pnpm check:benchmarks` runs the first in `pnpm verify` and in CI. Before you commit a refreshed baseline, explain in the pull request any measure that moved by more than run-to-run noise, and say which environment the numbers came from.
+Commit the baseline and `docs/benchmarks/results.md`. `report --check` fails when the page no longer matches the baselines; `pnpm check:benchmarks` runs it in `pnpm verify` and in CI. Before you commit a refreshed baseline, explain in the pull request any measure that moved by more than run-to-run noise, and say which environment the numbers came from.
 
 ## Bounds
 

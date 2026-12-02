@@ -17,7 +17,7 @@ sources:
 
 # Definition
 
-One value, `createRuntimeConformanceHarness(runtime, overrides?)`, returning the SDK's `PrimitiveConformanceHarness` for an `IsomerRuntime`. See the [API reference](https://github.com/elastic/isomer/blob/main/packages/isomer-runtime/docs/api.md#testing).
+One value, `createRuntimeConformanceHarness(runtime, overrides?)`, returning the SDK's `PrimitiveConformanceHarness` for an `IsomerRuntime`. See the [API reference](https://github.com/elastic/isomer/blob/main/docs/runtime/api.md#testing).
 
 It lives in the runtime because the SDK cannot depend on it, and it reaches Node built-ins through the SDK's `./testing` entry.[^harness]
 

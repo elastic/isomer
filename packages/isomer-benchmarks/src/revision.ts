@@ -12,7 +12,6 @@ import { join } from 'node:path';
 /** What a benchmark writes, so refreshing one baseline doesn't mark the next run as changed. */
 const OUTPUTS = [
   ':!packages/isomer-benchmarks/baselines',
-  ':!packages/isomer-benchmarks/docs/results.md',
   ':!docs/benchmarks/results.md',
 ];
 

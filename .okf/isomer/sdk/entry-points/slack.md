@@ -11,7 +11,7 @@ sources:
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/src/entries/slack.ts
     title: Slack entry
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/docs/rendering.md#how-slack-output-is-fitted
+    resource: https://github.com/elastic/isomer/blob/main/docs/sdk/rendering.md#how-slack-output-is-fitted
     title: How Slack output is fitted
 ---
 
