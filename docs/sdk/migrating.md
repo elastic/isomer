@@ -1,6 +1,6 @@
 # Migrating from 0.4 to 0.5
 
-0.5.0 prunes `@elastic/isomer-sdk`'s public API to what a pack or a host calls, and changes where the build lives. Most removed names were internal plumbing: the function that takes or returns one is still exported, so a TypeScript utility type over it replaces an import. Nothing below changes a `Composition`, a primitive's schema, or rendered output.
+0.5.0 prunes `@elastic/isomer-sdk`'s public API to what a pack or a host calls, and changes where the build lives. Most removed names were internal plumbing: the function that takes or returns one is still exported, so a TypeScript utility type over it replaces an import. Where the 0.4 type took type arguments, pass them to the function with an instantiation expression (TypeScript 4.7 or later), as in `typeof renderHTMLWithDispatcher<MyNode>`; without them the recipe falls back to `PrimitiveNode` and the default context, and a callback typed for your own node no longer fits. Nothing below changes a `Composition`, a primitive's schema, or rendered output.
 
 ## The build
 
@@ -20,7 +20,7 @@
 | `rawDisplayValue` | Dropped. A `DisplayValue` is a string or a `StructuredValue`; read `.raw` from the object form |
 | `renderThemeSchema` | Dropped as internal; the `RenderTheme` type stays |
 | `BodyNodeBase` | `Pick<PrimitiveNode, 'id' \| 'surfaces'>` |
-| `NormalizedPrimitiveExample` | `ReturnType<typeof primitiveExamples>[number]` |
+| `NormalizedPrimitiveExample<MyNode>` | `ReturnType<typeof primitiveExamples<typeof myPrimitive>>[number]`, whose `node` is that primitive's node type; or write `{ name?: string; description?: string; node: MyNode }` |
 | `OPTIONAL_SURFACES`, `OptionalSurface` | Dropped as internal. Slack is the only optional surface; a pack declares it in `surfaces` |
 | `ThemeTokenPath` | Dropped; it was `string` |
 | `CapabilitySources` | `Parameters<typeof describeCapabilities>[1]` |
@@ -38,9 +38,9 @@
 
 | 0.4 name | In 0.5 |
 | --- | --- |
-| `HTMLDispatcherRenderOptions` | `Parameters<typeof renderHTMLWithDispatcher>[1]` |
+| `HTMLDispatcherRenderOptions<MyNode, MyCollector, MyContext>` | `Parameters<typeof renderHTMLWithDispatcher<MyNode, MyCollector, MyContext>>[1]`; the collector and context default as before |
 | `HTMLEnhancementScope` | Dropped as internal. An adapter's `collectViewStyles` and `getScriptText` still receive it; read it as `Parameters<NonNullable<HTMLStyleAdapter['getScriptText']>>[2]` |
-| `ReactContentDispatcher` (both entries) | `Parameters<typeof renderCompositionContent>[1]`. Any object with `renderReact`, such as a `PrimitiveDispatcher`, satisfies it |
+| `ReactContentDispatcher<MyNode, MyContext>` (both entries) | `Parameters<typeof renderCompositionContent<MyNode, MyContext>>[1]`. Any object with `renderReact`, such as a `PrimitiveDispatcher`, satisfies it |
 | `ReactContentOptions` (both entries) | `Parameters<typeof renderCompositionContent>[3]` |
 
 ## Removed from `./slack`
@@ -84,7 +84,8 @@ That covers `SlackActionsBlock`, `SlackContainerBlock`, `SlackContextBlock`, `Sl
 
 | 0.4 name | In 0.5 |
 | --- | --- |
-| `PrimitiveConformanceCase`, `PrimitiveConformanceExample` | A row of `primitiveConformanceRows` is both: `ReturnType<typeof primitiveConformanceRows>[number]` |
+| `PrimitiveConformanceCase` | `Pick<Row, 'name' \| 'run'>`, where `Row` is `ReturnType<typeof primitiveConformanceRows>[number]`, a case and an example in one |
+| `PrimitiveConformanceExample` | `Parameters<Row['run']>[0]`, the example a case's `run` receives |
 | `PackRegistrationOptions` | `Parameters<typeof assertPackRegistrationComplete>[0]` |
 
 ## What arrived
