@@ -38,18 +38,18 @@ The project needs React 18, `@elastic/isomer-sdk` and `zod`, which a pack has al
 npx @elastic/isomer-studio dev --port 5179 --open
 ```
 
-Serves the Studio on `127.0.0.1` and prints its URL.
+Serves the Studio on `127.0.0.1` and prints its URL. It answers only requests whose `Host` is `127.0.0.1`, `localhost` or `[::1]`, with any port, and refuses others with 403.
 
 | Option            | Default | What it does                             |
 | ----------------- | ------- | ---------------------------------------- |
 | `--port <number>` | `5179`  | `0` picks a free port.                   |
 | `--open`          | Off     | Opens the Studio in the default browser. |
 
-The server runs on Vite. When the config or anything it imports changes, the Studio re-renders in place with the new config: the page does not reload, so the route, the editor's text and every panel's state survive. The server re-runs the same modules in Node before the page updates, so PNGs never show a stale pack. A syntax error shows Vite's error overlay, and the Studio picks up again once the file is fixed. The editor compiles JSX on the server, and the PNG preview rasterizes the composition being edited.
+The server runs on Vite. When the config or anything it imports changes, the Studio re-renders in place with the new config: the page does not reload, so the route, the editor's text and every panel's state survive. The server re-runs the same modules in Node before the page updates, so PNGs never show a stale pack. A syntax error shows Vite's error overlay, and the Studio picks up again once the file is fixed. The editor compiles JSX on the server, and the PNG preview rasterizes the composition being edited. An app's `renderPdf` posts its compositions to `/pdf` as JSON of at most 8 MiB.
 
 ### Comparing outputs
 
-Workbench combines browser renders in one **Web** panel, labeled **HTML / React / Snapshot** beneath its title. HTML and its stylesheet render in a shadow root, not an iframe, and its links open in a new tab so following one never unloads the draft. PNG stays separate; Slack, Markdown and Text appear below. When HTML is available, the **Outputs** menu lists the Web panel instead of separate React and Snapshot entries; runtimes without HTML keep their React or Snapshot output. Workbench starts with every output selected: pick one to inspect it at full size, or add others to compare. Output previews always form a single vertical list.
+Workbench combines browser renders in one **Web** panel, labeled **HTML / React / Snapshot** beneath its title. HTML and its stylesheet render in a shadow root, not an iframe, its links open in a new tab so following one never unloads the draft, and its forms do not submit. PNG stays separate; Slack, Markdown and Text appear below. When HTML is available, the **Outputs** menu lists the Web panel instead of separate React and Snapshot entries; runtimes without HTML keep their React or Snapshot output. Workbench starts with every output selected: pick one to inspect it at full size, or add others to compare. Output previews always form a single vertical list.
 
 **Enhancements**, at the right of the Web header, is off by default. The menu lists each registered enhancement whose `appliesTo` predicate matches the current composition, including nested primitives through the runtime's child walker, by its `name` and `description` (or its id, such as `slideCopy`, when it has no `name`). A dropdown showing the selected and applicable counts, such as **Enhancements (0/1)**, enables each independently. An enhancement without a script is host-driven: selecting it enables its render-time behavior but supplies no host controls, such as advancing a slide build. Scripted enhancements run on the HTML preview through the SDK's host-run enhancement helper, and turning one off remounts the unenhanced preview so script-created elements and listeners do not linger. Only explicitly requested pack scripts run; embedded script elements are not executed. The controls are disabled for Snapshot, in Source view, when no enhancements are registered, and for a React-only preview without `createReactContext` or `stylesheet`. Snapshot keeps its fixed frame, theme resolution and visibility rules.
 
@@ -92,7 +92,7 @@ Every URL in the site resolves against `--base`, so the same build works at a do
 A static site has no server, so two things work differently from `dev`:
 
 - **JSX** compiles in the browser with `esbuild-wasm`, fetched the first time the editor needs it.
-- **PNGs** are prerendered. `build` composes every example in both themes through the config's `compose` or `previewExample`, rasterizes each one, and names the file by the SHA-256 of the composition's canonical JSON. The page computes the same key and fetches the file. An edited composition has no file, so the PNG preview says "PNG previews of edited compositions need `isomer-studio dev`." An example that fails to compose or rasterize is reported and left out; the build still succeeds.
+- **PNGs** are prerendered. `build` composes every example in both themes through the config's `compose` or `previewExample`, rasterizes each one at two pixels per CSS pixel, and names the file by the SHA-256 of the composition's canonical JSON: sorted keys, no whitespace, `undefined` properties dropped. `png/manifest.json`, `{ version: 1, entries }`, maps each key in `entries` to its `file`, `primitive`, `example` and `theme`. The page computes the same key and fetches the file. An edited composition has no file, so the PNG preview says "PNG previews of edited compositions need `isomer-studio dev`." An example that fails to compose or rasterize is reported and left out; the build still succeeds.
 
 ## `check`
 

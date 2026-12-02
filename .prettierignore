@@ -6,5 +6,4 @@ THIRD_PARTY_LICENSES.md
 NOTICE.txt
 pnpm-lock.yaml
 .artifacts
-.okf
 packages/isomer-primitives-slides/decks/v1

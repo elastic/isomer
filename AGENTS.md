@@ -46,7 +46,6 @@ Docs define behavior; instructions guide changes. Investigate discrepancies rath
 - [Contributing](CONTRIBUTING.md): development, builds, peer targets, verification, and documentation workflow.
 - [Releasing](RELEASING.md): release and snapshot runbook.
 - Package `docs/`, linked from each scoped instruction file: API and behavior.
-- [.okf/isomer](.okf/isomer): supplementary agent-facing detail; package docs take precedence on concepts they cover.
 
 ## Package map
 
@@ -100,8 +99,6 @@ For prose-only changes, follow [Contributing's documentation checks](CONTRIBUTIN
 - Each package builds as `elastic/eui`'s packages do: `tsc` emits ESM for bundlers to `lib/esm`, Babel emits CommonJS to `lib/cjs`, and `tsc` emits declarations beside it; Node loads the CommonJS build, by `require` and, through the `node` export condition, by `import`.
 - After adding or changing a dependency, run `pnpm licenses:report` and include the updated `THIRD_PARTY_LICENSES.md` and `NOTICE.txt`.
 - Narrative docs live in the root `docs/`, one directory per package: `docs/sdk/`, `docs/runtime/`, `docs/primitives/slides/`, and so on. `docs/index.md` is the site's landing page, and `docs/docset.yml` builds the site for docs-builder and Elastic Internal Docs (Codex); site URLs follow the paths under `docs/`. Preview with `pnpm docs:dev`.
-- `.okf/isomer` keeps agent-facing detail the package docs don't cover; a concept the docs cover points to them instead of restating them. Put what a human reader needs in the package docs. When a change alters detail a concept keeps, update that concept and run `pnpm okf:check` and `pnpm okf:index`.
-- `.okf/**` is excluded from markdown and Prettier formatting because `okf index` owns generated index formatting.
 - Keep comments short. Do not narrate decisions that git history already records.
 - A pack holds no rendered value of its own: every number, length, ratio, and glyph it draws has one authoring source in its theme ([Before you add a value](docs/primitives/slides/primitives.md#before-you-add-a-value-one-source-per-rendered-value)).
 - There is no per-primitive `snapshot` renderer. The `snapshot` surface dispatches to `react` and is handed the pack's stylesheet; do not reintroduce a second tree authored for image layout.

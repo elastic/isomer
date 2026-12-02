@@ -40,7 +40,7 @@ Parse URLs with `URL` and check the protocol and hostname. Don't match them with
 - Removing or renaming an export from a package entry is breaking. Search `docs/` for imports of it.
 - A new required member on a type hosts implement structurally (image backends, adapters, render contexts) breaks existing implementations. Prefer an optional member or a separate type.
 - A breaking change needs `!` or a `BREAKING CHANGE:` footer in its conventional commit.
-- New public API updates the package docs page that documents it (`api.md` in the sdk and runtime, `index.md` in takumi and evals, `contract.md` or `primitives.md` in slides) and any `.okf/isomer` concept that keeps detail the docs don't, in the same PR.
+- New public API updates the package docs page that documents it (`api.md` in the sdk and runtime, `index.md` in takumi and evals, `contract.md` or `primitives.md` in slides) in the same PR.
 
 ## Layout and fitting math
 

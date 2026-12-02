@@ -12,7 +12,7 @@ renderMarkdownEnvelope(composition, dispatcher, { heading }); // # title, _subti
 renderSlackEnvelope(composition, dispatcher, { heading, text, collectAssets, baseUrl });
 ```
 
-`heading: false` leaves out the title and subtitle, and nothing else; the Slack envelope also leaves them out of its default fallback `text`. It defaults to `true`.
+`heading: false` leaves out the title and subtitle, and nothing else; the Slack envelope also leaves them out of its default fallback `text`. It defaults to `true`. The title and subtitle print as text, never markup: the markdown envelope escapes them through `serializeMarkdown`, and the Slack one escapes the subtitle as `mrkdwn`.
 
 The Slack envelope does the most. It emits a `header` block for the title and a `context` block for the subtitle unless `heading` is `false`, then each node's blocks; fits each block to Slack's text, element-count, and image URL limits; enforces Slack's 50-block message budget; escapes the default fallback `text` as `mrkdwn` and clamps it to 4,000 characters; and returns only the asset requests whose placeholder block survived the budget — uploading files for elided blocks would be orphaned work. `baseUrl` is what relative links resolve against; without it they print their labels ([Relative links on Slack](url-trust.md#relative-links-on-slack)).
 
@@ -90,7 +90,7 @@ A renderer is not told the scheme on `react` or `html`. Under `auto` the page al
 
 ## Enhancements
 
-A progressive enhancement is an id, optional `name` and `description` for host UI, a content gate, and usually a script. A render keeps the first definition of each requested id whose gate finds content in the composition, the same way on the `html` and React surfaces, so a composition with no table never ships the sort script. The host opts in by id: `enhancements: ['tableSort']`. The HTML render resolves the request once for every pack: the set reaches every renderer as `context.enhancements`, in place of anything the adapter's context holds, and each resolved enhancement's script is emitted once. A set rather than a field per feature, so adding one costs no plumbing:
+A progressive enhancement is an id, optional `name` and `description` for host UI, a content gate, and usually a script. A render keeps the first definition of each requested id whose gate finds content in the composition, the same way on the `html` and React surfaces, so a composition with no table never ships the sort script. The host opts in by id: `enhancements: ['tableSort']`. The HTML render resolves the request once for every pack: the set reaches every renderer as `context.enhancements`, in place of anything the adapter's context holds, and each resolved enhancement's script is emitted once, after the adapter's `getScriptText`. A set rather than a field per feature, so adding one costs no plumbing:
 
 ```ts
 context.enhancements?.has('tableSort');
@@ -241,7 +241,7 @@ Every `unmodeledSlackBlock` call has an issue asking Isomer to model its block, 
 
 ## Formatting helpers
 
-`./markdown` publishes the `md` builder and `serializeMarkdown`, both printed through one GFM serializer that escapes each value where it lands; `./slack` the mrkdwn escaping and clamping. The structured-value formatters live on the root entry, since every surface needs them. `./text` publishes no formatters: line width, trend glyphs, and threshold copy are editorial choices a pack makes, not contract.
+`./markdown` publishes the `md` builder and `serializeMarkdown`, both printed through one GFM serializer that escapes each value where it lands and prints `-` bullets, `_` emphasis, `**` strong, and tables without padding; `./slack` the mrkdwn escaping and clamping. The structured-value formatters live on the root entry, since every surface needs them. `./text` publishes no formatters: line width, trend glyphs, and threshold copy are editorial choices a pack makes, not contract.
 
 ## Splitting authored Markdown at host elements
 

@@ -1,6 +1,6 @@
 # Authoring a primitive
 
-Each primitive lives in its own directory under `src/primitives/<type>/`. Folder-local exports use the `definePrimitive` keys (`catalog`, `examples`, `schema`, `react`) so the index can import them without aliases. The React file is a `(node, env)` renderer, not a component.
+Each primitive lives in its own directory under `src/primitives/<type>/`. A whole-slide layout's type ends in `Slide` (`titleSlide`, `closingSlide`); every other type starts with `slide`. Folder-local exports use the `definePrimitive` keys (`catalog`, `examples`, `schema`, `react`) so the index can import them without aliases. The React file is a `(node, env)` renderer, not a component.
 
 ## File layout
 
@@ -197,7 +197,7 @@ A container that also draws chrome of its own sets two more. `hasOwnContent: () 
 
 ## Writing catalog copy
 
-`catalog.ts` is what a model reads when it chooses a primitive, rendered into the authoring prompt beside the pack's guide and rules (`src/agent_guide.ts`). Write it for that reader:
+`catalog.ts` is what a model reads when it chooses a primitive, rendered into the authoring prompt beside the pack's guide and rules (`slidesAuthoringGuide` and `slidesAuthoringRules` in `src/agent_guide.ts`). `buildSlidesAuthoringPrompt(profile?, context?)` assembles that prompt over the SDK's `buildAuthoringPrompt` from this pack's primitives alone; a multi-pack host passes its runtime's [`getAuthoringContext()`](../../runtime/authoring-context.md) output as `context`. Write the copy for that reader:
 
 - `purpose` states the reader's need the primitive meets, not what it draws.
 - `useWhen` holds two or three author intents, each a situation rather than a shape.

@@ -34,9 +34,9 @@ Useful individual scripts:
 
 ### Prose-only changes
 
-Documentation and instruction prose alone do not require the full local gate, including before a PR. Run `pnpm lint:md` and `git diff --check`, and check changed local links and section anchors. The Markdown configuration excludes `.github/**` and `.okf/**`; validate changed instructions there explicitly.
+Documentation and instruction prose alone do not require the full local gate, including before a PR. Run `pnpm lint:md` and `git diff --check`, and check changed local links and section anchors. The Markdown configuration excludes `.github/**`; validate changed instructions there explicitly.
 
-Run `pnpm review-instructions --check` when implementation instructions change. For `.libra/` edits, first regenerate with `pnpm review-instructions`. Follow the [OKF workflow](#agent-knowledge-bundle-okf) when changing that bundle.
+Run `pnpm review-instructions --check` when implementation instructions change. For `.libra/` edits, first regenerate with `pnpm review-instructions`.
 
 Executable examples, config, generators, and build behavior are not prose-only. Report commands/results and omitted checks; CI still runs the full gate.
 
@@ -50,25 +50,11 @@ Kibana's build deletes files and directories from `node_modules` by name, in any
 
 ## Adding a package
 
-Create `packages/<name>` with a `package.json` that declares the `build`, `build:*` and `typecheck` scripts, plus `tsconfig.json`, `tsconfig.esm.json`, `tsconfig.types.json`, and `babel.config.js` modeled on a sibling. Then, by hand: add its docs under `docs/<name>/` with a `toc.yml` and a `toc: <name>` entry in `docs/docset.yml`, a `workspace:*` devDependency to the root `package.json`, and a paragraph to `AGENTS.md`. Everything else (typecheck, tests and their source aliases, the license report, and the `check:*` scripts) derives from `packages/*`.
+Create `packages/<name>` with a `package.json` that declares the `build`, `build:*` and `typecheck` scripts, plus `tsconfig.json`, `tsconfig.esm.json`, `tsconfig.types.json`, and `babel.config.js` modeled on a sibling. Then, by hand: add its docs under `docs/<name>/` with a `toc.yml` and a `toc: <name>` entry in `docs/docset.yml` (its README links to the docs site by absolute URL, since `check:pack-contents` fails a relative link out of the tarball), a `workspace:*` devDependency to the root `package.json`, and a paragraph to `AGENTS.md`. Everything else (typecheck, tests and their source aliases, the license report, and the `check:*` scripts) derives from `packages/*`.
 
 ## Releasing
 
 A release never commits to `main`, publishes through npm trusted publishing only, and starts from a dry run. [RELEASING.md](RELEASING.md) is the runbook.
-
-## Agent knowledge bundle (OKF)
-
-`.okf/isomer` is an [Open Knowledge Format](https://github.com/okfcli/okf) bundle: plain markdown with frontmatter that holds agent-facing detail the human docs in `packages/*/docs` don't cover, and points to those docs for the rest. CI validates it, warns on concepts past their `stale_after` date, and checks that every cited repo path still exists.
-
-You only need the `okf` CLI when a change alters detail a concept keeps and you update the bundle to match:
-
-```sh
-brew install --cask okfcli/okf/okf   # or: go install github.com/okfcli/okf/cmd/okf@latest
-pnpm okf:check                        # validate, anchors, generated map
-pnpm okf:index                        # regenerate indexes after editing concepts
-```
-
-CI pins the CLI version in `.github/workflows/okf.yml`.
 
 ## Pull requests
 

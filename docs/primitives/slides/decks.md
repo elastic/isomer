@@ -18,13 +18,13 @@ A deck file is `{ id, title, slides, updatedAt }`. `id` matches the file name, `
 
 1. Write `decks/<id>.json` with `id` set to `<id>`.
 2. Add `{ id, title, load: fromJson(() => import('./<id>.json')) }` to `deckCatalog`. Its title becomes a page under Decks in the Studio's nav.
-3. Run `pnpm vitest run packages/isomer-primitives-slides/src/decks.test.ts`. It fails until every slide validates, renders on every surface, and fits its 1920 × 1080 frame.
+3. Run `pnpm vitest run packages/isomer-primitives-slides/src/decks.test.ts`. It fails until every slide validates, renders on every surface, and fits its 1920 × 1080 frame, and until the file name, `id`, catalog entry, and `title` agree.
 
 ## In the Studio
 
 The app lives at `#/app/decks/<id>/<n>/<step>`, with `n` counting slides from 1 and `step` the builds shown. Without `<n>` it shows the deck's thumbnails, and without `<id>` the list of decks. An unknown slide opens the first, and a step past the slide's last build shows the slide built.
 
-Above the slide, Output switches between the slide and each of the Studio's surfaces: HTML, Slack, Markdown, Text, Snapshot and, when the Studio rasterizes, PNG. Builds step only on the slide; the other views move a whole slide at a time.
+Above the slide, Output switches between the slide and each of the Studio's surfaces: HTML, Slack, Markdown, Text, Snapshot and, when the Studio rasterizes, PNG. Builds step only on the slide; the other views move a whole slide at a time. When a hot update removes the selected surface, such as PNG once `images` turns off, the stage returns to the slide.
 
 | Input                            | Moves to                                          |
 | -------------------------------- | ------------------------------------------------- |
