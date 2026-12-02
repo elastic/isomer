@@ -78,7 +78,7 @@ The address bar carries the draft, so copying it shares what you see, and a relo
 | `lang` | `jsx` or `json`. Without it, `src`'s extension decides (`.tsx` and `.jsx` are JSX), else whether the source opens with `{` or `[`. |
 | `example` | `<type>/<index>`, one of the pack's examples, composed through the config's `compose` or `previewExample`. The draft leaves out the theme the Studio composed it in. |
 
-A draft over 1 MB is too large for any link, `src` included, since a fetched source has the same cap. Once this browser saves it, the address becomes a bare `#/compose`, which reopens it. If the browser cannot store it, the address keeps the last link that fit, and a warning says a reload would lose the edits since. To share one, download it, or split it into smaller compositions. The Workbench's **Open in the composition editor** is disabled for a draft that prints to more than 1 MB.
+A draft over 1 MB is too large for any link, `src` included, since a fetched source has the same cap. Once this browser saves it, the address becomes a bare `#/compose`, which reopens it. If the browser cannot store it, the address is left unchanged, so it may not lead back to any earlier draft, and a warning says a reload would lose it. To share one, download it, or split it into smaller compositions. The Workbench's **Open in the composition editor** is disabled for a draft that prints to more than 1 MB.
 
 JSON from a link is only data, so it renders at once. JSX from a link is code that runs in the page, and under `dev` it can reach the Studio's server, so the preview waits behind **Run this code** until you have read it, and it is not saved as this browser's draft until then. JSX this browser tab wrote or ran runs without asking.
 
