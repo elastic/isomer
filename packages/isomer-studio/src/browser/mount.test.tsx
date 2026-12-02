@@ -80,4 +80,28 @@ describe('mountStudio', () => {
 
     expect(document.title).toBe(title);
   });
+
+  it('features what each update brings, even a list changed in place', async () => {
+    window.location.hash = '#/home';
+    const featured = ['callout'];
+    const featuredTypes = () =>
+      screen
+        .getAllByTestId('featured-primitive')
+        .map(
+          (card) =>
+            card
+              .querySelector('a[href^="#/docs/"]')
+              ?.getAttribute('href')
+              ?.split('/')[2]
+        );
+    let studio: ReturnType<typeof mountStudio> | undefined;
+    act(() => {
+      studio = mountStudio({ runtime, featured }, {});
+    });
+    await waitFor(() => expect(featuredTypes()).toEqual(['callout']));
+
+    featured.splice(0, 1, 'statGroup');
+    act(() => studio?.update({ runtime, featured }, {}));
+    await waitFor(() => expect(featuredTypes()).toEqual(['statGroup']));
+  });
 });

@@ -50,7 +50,6 @@ import { HomeView } from './home/home_view';
 import { createShim } from './model/compile_jsx';
 import { composeExample, composeOf } from './model/compose_example';
 import { describeRuntime } from './model/describe_runtime';
-import { usableFeatured } from './model/featured';
 import { DocsView } from './reference/docs_view';
 import { GalleryView } from './reference/gallery_view';
 import type { StudioContextValue, StudioTheme } from './studio_context';
@@ -450,7 +449,6 @@ const Studio = ({
   onColorModeChange: (colorMode: ColorModePreference) => void;
 }) => {
   const docs = useMemo(() => describeRuntime(runtime), [runtime]);
-  const featuredTypes = useMemo(() => usableFeatured(featured), [featured]);
   const shim = useMemo(() => createShim(runtime.primitives), [runtime]);
   const schemaFor = useCallback(
     (type: string) =>
@@ -478,7 +476,7 @@ const Studio = ({
     (): StudioContextValue => ({
       runtime,
       apps,
-      featured: featuredTypes,
+      featured,
       docs,
       shim,
       schemaFor,
@@ -492,7 +490,7 @@ const Studio = ({
     [
       runtime,
       apps,
-      featuredTypes,
+      featured,
       docs,
       shim,
       schemaFor,

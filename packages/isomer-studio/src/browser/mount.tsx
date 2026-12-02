@@ -11,7 +11,11 @@ import type {} from 'monaco-editor/esm/vs/editor/editor.api';
 
 import type { StudioConfig } from '../config';
 import { appProblems } from '../model/app_problems';
-import { featuredProblems, runtimePrimitiveTypes } from '../model/featured';
+import {
+  featuredProblems,
+  runtimePrimitiveTypes,
+  usableFeatured,
+} from '../model/featured';
 import { imagesProblem } from '../model/images';
 import { withSnapshotFrame } from '../model/snapshot_frame';
 import { IsomerStudio } from '../studio';
@@ -73,6 +77,7 @@ export const mountStudio = (
     root.render(
       <IsomerStudio
         {...withSnapshotFrame(next)}
+        featured={usableFeatured(next.featured)}
         {...{ apps, transformJsx, rasterizePng, renderPdf }}
         configProblems={problems}
       />
