@@ -6,7 +6,12 @@
  */
 
 const { AsyncLocalStorage } = require('node:async_hooks');
-const { existsSync, readFileSync, writeSync } = require('node:fs');
+const {
+  existsSync,
+  readFileSync,
+  realpathSync,
+  writeSync,
+} = require('node:fs');
 const { createRequire } = require('node:module');
 const { basename, dirname, isAbsolute, join, resolve } = require('node:path');
 const { fileURLToPath } = require('node:url');
@@ -184,11 +189,27 @@ const recordLoadFailure = (file, error) => {
 module.exports = {
   active,
   recordPath,
+  recordPaths: (paths) => {
+    if (paths.at(-1) !== asyncSuppression.getStore()) {
+      paths.forEach(recordPath);
+    }
+  },
+  recordRequest: (request, issuer, file) =>
+    record({ loadedRequest: request, issuer, file }),
   recordUnresolved,
   withoutTrace,
   withoutTraceAsync: (file, run) =>
     asyncSuppression.run(
-      file.startsWith('file:') ? fileURLToPath(file) : undefined,
+      file.startsWith('file:')
+        ? withoutTrace(() => {
+            const path = fileURLToPath(file);
+            try {
+              return realpathSync(path);
+            } catch {
+              return path;
+            }
+          })
+        : undefined,
       run
     ),
   rejectWorker,

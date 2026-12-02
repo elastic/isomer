@@ -1349,33 +1349,78 @@ Module._load = function(request, ...rest) {
     60_000
   );
 
-  it('keeps actual optional loads staged when the candidate removes their export', () => {
-    const { dir, config, pkg } = installed(['adapter']);
+  it.each([false, true])(
+    'keeps actual optional loads staged with a package symlink=%s',
+    (linked) => {
+      const { dir, config, pkg } = installed(['adapter']);
+      write(
+        join(dir, 'node_modules/adapter/package.json'),
+        '{"name":"adapter","main":"index.js"}'
+      );
+      write(
+        join(dir, 'node_modules/adapter/index.js'),
+        "require('fixture-pkg');"
+      );
+      const other = join(dir, 'node_modules/other-adapter');
+      write(
+        join(other, 'package.json'),
+        '{"name":"other-adapter","main":"index.js"}'
+      );
+      write(
+        join(other, 'index.js'),
+        "try {module.exports=require('fixture-pkg/new');} catch {if(!process.env.ISOMER_BENCH_AUDIT)require('node:fs').appendFileSync(process.env.FIXTURE_LOG,'fallback\\n'); module.exports={};}"
+      );
+      const nested = join(other, 'node_modules/fixture-pkg');
+      fixture(nested, '1.0.0');
+      dependency(nested, 'nested-dep');
+      write(
+        join(nested, 'package.json'),
+        '{"name":"fixture-pkg","version":"1.0.0","exports":{".":"./index.js","./new":"./index.js"}}'
+      );
+      if (linked) {
+        const stored = join(tmp(), 'stored-package');
+        renameSync(nested, stored);
+        symlinkSync(stored, nested, 'dir');
+      }
+      const candidate = build('b-removes-optional-export');
+      write(
+        join(candidate, 'package.json'),
+        '{"name":"fixture-pkg","version":"2.0.0","exports":{".":"./index.js"}}'
+      );
+      const { status, stderr } = cycleBench(
+        'compare',
+        'load',
+        '--runs',
+        '1',
+        '--scenarios',
+        'adapter',
+        '--config',
+        config,
+        '--alias',
+        'adapter=other-adapter',
+        '--swap',
+        `fixture-pkg=${candidate}`
+      );
+      expect(status, stderr).toBe(0);
+      expect(readFileSync(log, 'utf8')).toContain('fallback');
+      expect(versionOf(pkg)).toBe('1.0.0');
+      expect(versionOf(nested)).toBe('1.0.0');
+    },
+    60_000
+  );
+
+  it('does not credit a failed optional request for a different previously loaded subpath', () => {
+    const { dir, config, pkg } = installed(['./index.js']);
+    const cache = join(tmp(), 'warm');
     write(
-      join(dir, 'node_modules/adapter/package.json'),
-      '{"name":"adapter","main":"index.js"}'
+      join(pkg, 'package.json'),
+      '{"name":"fixture-pkg","version":"1.0.0","exports":{"./old":"./index.js"}}'
     );
     write(
-      join(dir, 'node_modules/adapter/index.js'),
-      "require('fixture-pkg');"
+      join(dir, 'index.js'),
+      `const fs=require('node:fs');if(!fs.existsSync(${JSON.stringify(cache)})){require('fixture-pkg/old');fs.writeFileSync(${JSON.stringify(cache)},'warm');}else{try{require('fixture-pkg/never-existed');}catch{}}`
     );
-    const other = join(dir, 'node_modules/other-adapter');
-    write(
-      join(other, 'package.json'),
-      '{"name":"other-adapter","main":"index.js"}'
-    );
-    write(
-      join(other, 'index.js'),
-      "try {module.exports=require('fixture-pkg/new');} catch {if(!process.env.ISOMER_BENCH_AUDIT)require('node:fs').appendFileSync(process.env.FIXTURE_LOG,'fallback\\n'); module.exports={};}"
-    );
-    const nested = join(other, 'node_modules/fixture-pkg');
-    fixture(nested, '1.0.0');
-    dependency(nested, 'nested-dep');
-    write(
-      join(nested, 'package.json'),
-      '{"name":"fixture-pkg","version":"1.0.0","exports":{".":"./index.js","./new":"./index.js"}}'
-    );
-    const candidate = build('b-removes-optional-export');
+    const candidate = build('b-different-failed-request');
     write(
       join(candidate, 'package.json'),
       '{"name":"fixture-pkg","version":"2.0.0","exports":{".":"./index.js"}}'
@@ -1386,18 +1431,51 @@ Module._load = function(request, ...rest) {
       '--runs',
       '1',
       '--scenarios',
-      'adapter',
+      './index.js',
       '--config',
       config,
-      '--alias',
-      'adapter=other-adapter',
       '--swap',
       `fixture-pkg=${candidate}`
     );
-    expect(status, stderr).toBe(0);
-    expect(readFileSync(log, 'utf8')).toContain('fallback');
+    expect(status, stderr).toBe(1);
+    expect(stderr).toContain('no selected workload loaded');
+    expect(readFileSync(log, 'utf8')).toBe('');
     expect(versionOf(pkg)).toBe('1.0.0');
-    expect(versionOf(nested)).toBe('1.0.0');
+  }, 60_000);
+
+  it('does not confirm a failed loader source read through a preserved symlink', () => {
+    const { dir, config, pkg } = installed(['./index.js']);
+    const unused = join(dir, 'unused/node_modules/fixture-pkg');
+    fixture(unused, '0.5.0');
+    write(join(unused, 'entry.optional'), 'ignored');
+    const linked = join(dir, 'linked/node_modules/fixture-pkg');
+    mkdirSync(dirname(linked), { recursive: true });
+    symlinkSync(unused, linked, 'dir');
+    write(
+      join(dir, 'index.js'),
+      "require('fixture-pkg');module.exports=import('ignored-optional').catch(()=>({}));"
+    );
+    const loader = join(dir, 'loader.mjs');
+    write(
+      loader,
+      `import {readFileSync} from 'node:fs';import {pathToFileURL} from 'node:url';const source=pathToFileURL(${JSON.stringify(join(linked, 'entry.optional'))}).href;export const resolve=(specifier,context,nextResolve)=>specifier==='ignored-optional'?{url:source,shortCircuit:true}:nextResolve(specifier,context);export const load=(url,context,nextLoad)=>{if(url===source){readFileSync(new URL(url));throw Error('optional loader failed');}return nextLoad(url,context);};`
+    );
+    const { status, stderr } = bench(
+      { NODE_OPTIONS: `--experimental-loader=${loader}` },
+      'compare',
+      'load',
+      '--runs',
+      '1',
+      '--scenarios',
+      './index.js',
+      '--config',
+      config,
+      '--swap',
+      `fixture-pkg=${build('b-preserved-loader-link')}`
+    );
+    expect(status, stderr).toBe(0);
+    expect(versionOf(unused)).toBe('0.5.0');
+    expect(versionOf(pkg)).toBe('1.0.0');
   }, 60_000);
 
   it('audits assets consumed by inherited ESM loaders', () => {

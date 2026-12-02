@@ -12,6 +12,8 @@ const { fileURLToPath } = require('node:url');
 const {
   active,
   recordPath,
+  recordPaths,
+  recordRequest,
   recordUnresolved,
   recordFailure,
   recordReport,
@@ -138,6 +140,8 @@ if (active) {
         paths,
         false,
         frame?.request === request && frame.parent === parent
+          ? { request, issuer: parent?.filename }
+          : false
       );
       throw error;
     }
@@ -265,7 +269,7 @@ if (active) {
       handle[method] = async function (...values) {
         const result = await original.apply(this, values);
         if (path !== undefined) {
-          path.forEach(recordPath);
+          recordPaths(path);
         }
         return result;
       };
@@ -285,7 +289,7 @@ if (active) {
           ? descriptors.get(file.fd)
           : inputPaths(file);
     if (path !== undefined) {
-      path.forEach(recordPath);
+      recordPaths(path);
     }
   };
   const readSync = fs.readFileSync;
@@ -372,6 +376,7 @@ if (active) {
       for (const { file, manifest } of frame.owners) {
         if (file === frame.finalFile) {
           recordPath(manifest);
+          recordRequest(destination, frame.parent?.filename, manifest);
         }
       }
       frames.pop();

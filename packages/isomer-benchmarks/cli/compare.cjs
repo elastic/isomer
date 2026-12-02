@@ -653,10 +653,12 @@ const compare = async (args, deps, state = {}) => {
 
     const usedCopies = new Set();
     const observedCopies = new Set(state.confirmed ?? []);
+    const loadedRequests = new Set(state.requests ?? []);
     const history = new Set(state.history ?? []);
     const fingerprint = JSON.stringify([
       [...installed].sort(),
       [...observedCopies].sort(),
+      [...loadedRequests].sort(),
       [...new Set(state.rejected ?? [])].sort(),
     ]);
     if (history.has(fingerprint)) {
@@ -665,17 +667,33 @@ const compare = async (args, deps, state = {}) => {
       );
     }
     history.add(fingerprint);
-    const inspectCopies = (dirs, confirmed = true) => {
-      const loaded = dirs.map((file) => {
-        file = realpathSync(file);
-        for (const dir of [...installed].sort((a, b) => a.length - b.length)) {
-          const prefix = `${dir}${ASIDE}`;
-          if (file === prefix || file.startsWith(`${prefix}${sep}`)) {
-            file = `${dir}${file.slice(prefix.length)}`;
-          }
+    const stablePath = (file) => {
+      file = realpathSync(file);
+      for (const dir of [...installed].sort((a, b) => a.length - b.length)) {
+        const prefix = `${dir}${ASIDE}`;
+        if (file === prefix || file.startsWith(`${prefix}${sep}`)) {
+          file = `${dir}${file.slice(prefix.length)}`;
         }
-        return file;
-      });
+      }
+      return file;
+    };
+
+    const stableIssuer = (file) => {
+      try {
+        return stablePath(file);
+      } catch (error) {
+        if (
+          ['ENOENT', 'ENOTDIR'].includes(error.code) &&
+          dirname(file) !== file
+        ) {
+          return join(stableIssuer(dirname(file)), basename(file));
+        }
+        throw error;
+      }
+    };
+
+    const inspectCopies = (dirs, confirmed = true) => {
+      const loaded = dirs.map(stablePath);
       if (confirmed) {
         for (const dir of loaded) {
           usedCopies.add(dir);
@@ -978,17 +996,44 @@ const compare = async (args, deps, state = {}) => {
           forceStop = undefined;
           try {
             const traceText = Buffer.concat(trace).toString('utf8');
+            const items = traceText
+              .split('\n')
+              .filter(Boolean)
+              .map((line) => JSON.parse(line));
+            const requestKey = (dir, request, issuer) =>
+              JSON.stringify([
+                stablePath(dir),
+                request,
+                issuer === undefined ? null : stableIssuer(issuer),
+              ]);
+            for (const item of items) {
+              if (typeof item?.loadedRequest === 'string') {
+                for (const dir of copiesFromTrace(JSON.stringify(item.file))) {
+                  loadedRequests.add(
+                    requestKey(dir, item.loadedRequest, item.issuer)
+                  );
+                }
+              }
+            }
             if (side === 'b') {
-              const attempts = traceText
-                .split('\n')
-                .filter(Boolean)
-                .map((line) => JSON.parse(line))
-                .filter((item) => item?.attempt)
-                .map((item) => JSON.stringify(item.hint))
-                .join('\n');
-              for (const dir of copiesFromTrace(attempts)) {
-                if (installed.includes(dir) && observedCopies.has(dir)) {
-                  usedCopies.add(dir);
+              for (const item of items) {
+                if (typeof item?.attempt?.request !== 'string') {
+                  continue;
+                }
+                for (const dir of copiesFromTrace(JSON.stringify(item.hint))) {
+                  const stable = stablePath(dir);
+                  if (
+                    installed.includes(stable) &&
+                    loadedRequests.has(
+                      requestKey(
+                        stable,
+                        item.attempt.request,
+                        item.attempt.issuer
+                      )
+                    )
+                  ) {
+                    usedCopies.add(stable);
+                  }
                 }
               }
             }
@@ -1252,6 +1297,7 @@ const compare = async (args, deps, state = {}) => {
         discovered: pruned,
         rejected,
         confirmed: [...observedCopies],
+        requests: [...loadedRequests],
         history: [...history],
       });
     }
@@ -1261,6 +1307,7 @@ const compare = async (args, deps, state = {}) => {
         discovered: [...(state.discovered ?? []), ...discovered],
         rejected: state.rejected,
         confirmed: [...observedCopies],
+        requests: [...loadedRequests],
         history: [...history],
       });
     }
