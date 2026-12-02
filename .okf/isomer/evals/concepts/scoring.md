@@ -11,7 +11,7 @@ sources:
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-evals/src/run.ts
     title: runEvals
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-evals/docs/index.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/evals/index.md
     title: Package docs
 ---
 

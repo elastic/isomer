@@ -17,7 +17,7 @@ sources:
 
 # Definition
 
-One entry exporting the tools, resources, the compose prompt, their types, and result helpers. See the [package doc](https://github.com/elastic/isomer/blob/main/packages/isomer-agent-tools/docs/index.md).
+One entry exporting the tools, resources, the compose prompt, their types, and result helpers. See the [package doc](https://github.com/elastic/isomer/blob/main/docs/agent-tools/index.md).
 
 `scripts/check_module_graph.js` fails when a file under `src/` names `@modelcontextprotocol/sdk` or the package lists it in `dependencies`, `peerDependencies`, or `optionalDependencies`.[^graph]
 

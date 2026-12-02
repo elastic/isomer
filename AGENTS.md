@@ -52,7 +52,7 @@ Docs define behavior; instructions guide changes. Investigate discrepancies rath
 
 The runtime lives in `packages/isomer-runtime` under `assemble/`, `registry/`, and `surfaces/`. Stage barrels there are hand-maintained the same way as the SDK's.
 
-`packages/isomer-primitives-slides` is the in-repo reference pack. Its `src/registry.ts` and `src/body_node.ts` are hand-maintained the same way, and `src/registry.test.ts` fails when they drift. Its docs live in `packages/isomer-primitives-slides/docs/`. Primitive packs for Kibana iterate in that repo.
+`packages/isomer-primitives-slides` is the in-repo reference pack. Its `src/registry.ts` and `src/body_node.ts` are hand-maintained the same way, and `src/registry.test.ts` fails when they drift. Its docs live in `docs/primitives/slides/`. Primitive packs for Kibana iterate in that repo.
 
 `packages/isomer-primitives-charts` is the chart pack: chart primitives on one shared core, `grid` and `unsupported`. Its `./schema` entry holds the contracts (schemas, node types, catalog entries and examples) and imports no renderer; `./scene` holds the Scene types renderers read and the `SceneRenderer` interface; formatting is internal to the resolver, from portable formats that are `Intl` options. Hosts and Kibana materializers build against it. Its `./testing` entry holds the checks any static renderer runs, with `drawExamples`.
 
@@ -62,7 +62,7 @@ The runtime lives in `packages/isomer-runtime` under `assemble/`, `registry/`, a
 
 `packages/isomer-evals` scores whether a model produces valid, well-chosen compositions from a pack's authoring context. It depends on the SDK's public API alone and runs with no credentials.
 
-`packages/isomer-benchmarks` measures what each package costs to load, run and ship, apart from any host, by loading the built packages through their public entries in a fresh process per run, and measures any pack through an `isomer-bench.config.cjs` in the pack's directory. Its `docs/results.md` is generated from the committed `baselines/`. Its `charts` suite is the charts pack's and each chart engine's memory gate, run from each package's `bench:check`.
+`packages/isomer-benchmarks` measures what each package costs to load, run and ship, apart from any host, by loading the built packages through their public entries in a fresh process per run, and measures any pack through an `isomer-bench.config.cjs` in the pack's directory. Its results page, `docs/benchmarks/results.md`, is generated from the committed `baselines/`. Its `charts` suite is the charts pack's and each chart engine's memory gate, run from each package's `bench:check`.
 
 `packages/isomer-studio` is the `isomer-studio` CLI: `dev`, `build` and `check` over a consumer's `isomer-studio.config.ts`. Its `bin` runs the CommonJS build, which loads Vite with `import()`; it ships its browser app prebuilt in `lib/app` and keeps React at 18 until EUI allows 19. `dev` runs on Vite and hot-updates a changed config in place; `build` stays on esbuild. `pnpm studio:dev` runs the CLI from source against the root `isomer-studio.config.ts`, which gathers the in-repo packs with `images: false`. `pnpm test:browser` and `scripts/check_studio_consumer.js` drive it in Chromium.
 
@@ -99,10 +99,10 @@ For prose-only changes, follow [Contributing's documentation checks](CONTRIBUTIN
 - No tsconfig `paths`. Internal resolution is `workspace:*`: a package compiles against its dependencies' built declarations, so `pnpm -r` builds in dependency order.
 - Each package builds as `elastic/eui`'s packages do: `tsc` emits ESM for bundlers to `lib/esm`, Babel emits CommonJS to `lib/cjs`, and `tsc` emits declarations beside it; Node loads the CommonJS build, by `require` and, through the `node` export condition, by `import`.
 - After adding or changing a dependency, run `pnpm licenses:report` and include the updated `THIRD_PARTY_LICENSES.md` and `NOTICE.txt`.
-- Narrative docs live in each package's `docs/`. Root `docs/` is the docs-builder assembler (landing page and OKF map); do not author package pages there. Its package folders are committed copies, because Elastic Internal Docs (Codex) clones and builds `docs/` as committed: run `pnpm docs:assemble` and commit the result whenever package docs change, and CI fails with `pnpm docs:check` when they drift. Preview with `pnpm docs:dev`.
+- Narrative docs live in the root `docs/`, one directory per package: `docs/sdk/`, `docs/runtime/`, `docs/primitives/slides/`, and so on. `docs/index.md` is the site's landing page, and `docs/docset.yml` builds the site for docs-builder and Elastic Internal Docs (Codex); site URLs follow the paths under `docs/`. Preview with `pnpm docs:dev`.
 - `.okf/isomer` keeps agent-facing detail the package docs don't cover; a concept the docs cover points to them instead of restating them. Put what a human reader needs in the package docs. When a change alters detail a concept keeps, update that concept and run `pnpm okf:check` and `pnpm okf:index`.
 - `.okf/**` is excluded from markdown and Prettier formatting because `okf index` owns generated index formatting.
 - Keep comments short. Do not narrate decisions that git history already records.
-- A pack holds no rendered value of its own: every number, length, ratio, and glyph it draws has one authoring source in its theme ([Before you add a value](packages/isomer-primitives-slides/docs/primitives.md#before-you-add-a-value-one-source-per-rendered-value)).
+- A pack holds no rendered value of its own: every number, length, ratio, and glyph it draws has one authoring source in its theme ([Before you add a value](docs/primitives/slides/primitives.md#before-you-add-a-value-one-source-per-rendered-value)).
 - There is no per-primitive `snapshot` renderer. The `snapshot` surface dispatches to `react` and is handed the pack's stylesheet; do not reintroduce a second tree authored for image layout.
-- The pack stylesheet does not reach inside an inline `<svg>`. Anything drawn there needs a literal `fill` / `stroke` alongside its class ([Drawing inside an `svg`](packages/isomer-primitives-slides/docs/primitives.md#drawing-inside-an-svg)).
+- The pack stylesheet does not reach inside an inline `<svg>`. Anything drawn there needs a literal `fill` / `stroke` alongside its class ([Drawing inside an `svg`](docs/primitives/slides/primitives.md#drawing-inside-an-svg)).

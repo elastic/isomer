@@ -8,7 +8,7 @@ status: stable
 stale_after: 2027-03-18
 sources:
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/docs/primitives.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/sdk/primitives.md
     title: Primitive contract
   - id: define
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/src/define

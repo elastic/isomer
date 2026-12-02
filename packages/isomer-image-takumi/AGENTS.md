@@ -4,10 +4,10 @@ Read the [root instructions](../../AGENTS.md) first.
 
 ## Read before changing
 
-- Input and dependency boundaries: [What it is](docs/index.md#what-it-is) and the [runtime snapshot boundary](../isomer-runtime/docs/surfaces.md#a-snapshot-stops-at-markup-and-a-stylesheet).
-- Geometry and measurement: [Scaling and rounding](docs/index.md#what-it-is), [Sizing to content](docs/index.md#sizing-to-content), and [Measuring a layout](docs/index.md#measuring-a-layout).
-- Runtime convenience helpers: [PNG helper](docs/index.md#rendering-a-whole-runtime-call-in-one-step) and [Rendering a PDF](docs/index.md#rendering-a-pdf).
-- Worker or resource changes: [Off the calling thread](docs/index.md#off-the-calling-thread), [Fonts](docs/index.md#fonts), and [Determinism](docs/index.md#determinism).
+- Input and dependency boundaries: [What it is](../../docs/image-takumi/index.md#what-it-is) and the [runtime snapshot boundary](../../docs/runtime/surfaces.md#a-snapshot-stops-at-markup-and-a-stylesheet).
+- Geometry and measurement: [Scaling and rounding](../../docs/image-takumi/index.md#what-it-is), [Sizing to content](../../docs/image-takumi/index.md#sizing-to-content), and [Measuring a layout](../../docs/image-takumi/index.md#measuring-a-layout).
+- Runtime convenience helpers: [PNG helper](../../docs/image-takumi/index.md#rendering-a-whole-runtime-call-in-one-step) and [Rendering a PDF](../../docs/image-takumi/index.md#rendering-a-pdf).
+- Worker or resource changes: [Off the calling thread](../../docs/image-takumi/index.md#off-the-calling-thread), [Fonts](../../docs/image-takumi/index.md#fonts), and [Determinism](../../docs/image-takumi/index.md#determinism).
 
 ## When changing this area
 

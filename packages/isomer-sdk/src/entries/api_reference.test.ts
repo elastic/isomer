@@ -25,7 +25,10 @@ const exportedNames = (file: string): string[] =>
     .map((name) => name.replace(/^\s*type\s+/, '').trim())
     .filter(Boolean);
 
-const apiReference = readFileSync(resolve(src, '..', 'docs', 'api.md'), 'utf8');
+const apiReference = readFileSync(
+  resolve(src, '..', '..', '..', 'docs', 'sdk', 'api.md'),
+  'utf8'
+);
 
 describe('docs/api.md', () => {
   it.each(entries)('names every export of %s', (file) => {

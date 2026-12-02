@@ -11,7 +11,7 @@ sources:
     resource: https://github.com/elastic/isomer/blob/main/packages/isomer-primitives-slides/src/theme/theme.ts
     title: Theme
   - id: docs
-    resource: https://github.com/elastic/isomer/blob/main/packages/isomer-primitives-slides/docs/theme.md
+    resource: https://github.com/elastic/isomer/blob/main/docs/primitives/slides/theme.md
     title: Theme docs
 ---
 

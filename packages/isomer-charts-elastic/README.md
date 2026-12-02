@@ -17,4 +17,4 @@ import { createElasticChartsRenderer } from '@elastic/isomer-charts-elastic';
 import { createElasticChartsNodeRenderer } from '@elastic/isomer-charts-elastic/node';
 ```
 
-Read the [documentation](https://github.com/elastic/isomer/blob/main/packages/isomer-charts-elastic/docs/index.md).
+Read the [documentation](https://github.com/elastic/isomer/blob/main/docs/charts-elastic/index.md).

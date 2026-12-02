@@ -14,7 +14,7 @@ sources:
 
 # Definition
 
-One entry point exporting `createIsomerRuntime`, `defineView`, the error classes, and every option and result type. See the [API reference](https://github.com/elastic/isomer/blob/main/packages/isomer-runtime/docs/api.md).
+One entry point exporting `createIsomerRuntime`, `defineView`, the error classes, and every option and result type. See the [API reference](https://github.com/elastic/isomer/blob/main/docs/runtime/api.md).
 
 The surface factories and `createViewRegistry` stay internal: a runtime builds them.[^barrel]
 

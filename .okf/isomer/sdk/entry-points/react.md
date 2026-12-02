@@ -14,7 +14,7 @@ sources:
 
 # Definition
 
-React renderer helpers, which the `snapshot` surface reuses, plus `applyEnhancements`, `renderMarkdownContent`, and the browser-side `runEnhancementScript`, `findNodeElementPairs`, and `measureDom`.[^barrel] See [`./react`](https://github.com/elastic/isomer/blob/main/packages/isomer-sdk/docs/api.md#react) in the API reference.
+React renderer helpers, which the `snapshot` surface reuses, plus `applyEnhancements`, `renderMarkdownContent`, and the browser-side `runEnhancementScript`, `findNodeElementPairs`, and `measureDom`.[^barrel] See [`./react`](https://github.com/elastic/isomer/blob/main/docs/sdk/api.md#react) in the API reference.
 
 Related: [rendering](/sdk/concepts/rendering.md), [no snapshot renderer](/slides/concepts/no-snapshot-renderer.md).
 
