@@ -33,6 +33,19 @@ describe('bench revision across config loading', { timeout: SPAWNS }, () => {
   afterAll(() => rmSync(repo, { recursive: true, force: true }));
 
   it('retains the starting commit and marks a checkout switched by a config as changed', () => {
+    const env = { ...process.env };
+    const localGitVariables = execFileSync(
+      'git',
+      ['rev-parse', '--local-env-vars'],
+      {
+        encoding: 'utf8',
+      }
+    )
+      .trim()
+      .split('\n');
+    for (const name of localGitVariables) {
+      delete env[name];
+    }
     const source = dirname(dirname(RUN));
     const target = join(repo, 'packages/isomer-benchmarks');
     mkdirSync(target, { recursive: true });
@@ -62,7 +75,7 @@ describe('bench revision across config loading', { timeout: SPAWNS }, () => {
           'core.hooksPath=/dev/null',
           ...args,
         ],
-        { cwd: repo, encoding: 'utf8' }
+        { cwd: repo, encoding: 'utf8', env }
       ).trim();
     const config = join(repo, 'pack.cjs');
     const body =
@@ -95,7 +108,7 @@ describe('bench revision across config loading', { timeout: SPAWNS }, () => {
         '--scenarios',
         'node',
       ],
-      { cwd: repo, encoding: 'utf8' }
+      { cwd: repo, encoding: 'utf8', env }
     );
     expect(stderr).toBe('');
     expect(status).toBe(0);
