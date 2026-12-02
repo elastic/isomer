@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "suite": "takumi",
-  "about": "What takumi costs a fresh Node process on its own, drawing the slides pack's `isomer-every-surface` deck: the parent renders the deck with the `snapshot` surface once, and each child loads only takumi, registers the theme's font faces and draws that input. `Loaded RSS` is after creating the backend and reading the row's input, before any font registers; `Render RSS` is the peak above it, and `RSS after` is after the run, a GC and, for `pdf-close`, `close()`. `Growth` is how much `RSS after` rose past the first pass of a repeated row. Native memory and the PDF worker's show only in RSS; `Heap after` is the main thread's alone. Per-output time is the median, from the request to its output; under a burst it includes the wait in the limiter or for one of the libuv thread pool's threads, and `UV_THREADPOOL_SIZE` is in the environment. `All outputs` excludes the GC between passes. Both no-output rows draw one empty SVG, so their difference is the fonts' registration. Report only: nothing here is bounded yet.",
+  "about": "What takumi costs a fresh Node process on its own, drawing the slides pack's `isomer-every-surface` deck: the parent renders the deck with the `snapshot` surface once, and each child loads only takumi, registers the theme's font faces and draws that input. `Loaded RSS` is after creating the backend and reading the row's input, before any font registers; `Render RSS` is the peak above it before cleanup, and `RSS after` is after the run, a GC and, for `pdf-close`, `close()`. `Growth` is how much `RSS after` rose past the first pass of a repeated row. Native memory and the PDF worker's show only in RSS; `Heap after` is the main thread's alone. `Peak RSS` is the process high-water mark including cleanup. `First output` includes loading takumi, reading and parsing the prepared input, counting its bytes and a forced GC before drawing. Per-output time is the median, from the request to its output; under a burst it includes the wait in the limiter or for one of the libuv thread pool's threads, and `UV_THREADPOOL_SIZE` is in the environment. `All outputs` excludes the GC between passes. Both no-output rows draw one empty SVG, so their difference is the fonts' registration. Report only: nothing here is bounded yet.",
   "environment": {
     "node": "v22.22.0",
     "v8": "12.4.254.21-node.33",
@@ -21,7 +21,7 @@
       "MALLOC_ARENA_MAX": null,
       "UV_THREADPOOL_SIZE": null
     },
-    "commit": "4657656c7aac4b9b40fe1ddc0a2361f39be7cd76",
+    "commit": "c627e5777e4a17c623e3b8b106047134ab22269a",
     "uncommitted": false,
     "packages": {
       "@elastic/isomer-sdk": "0.0.0-development",
@@ -34,8 +34,8 @@
       "react": "18.3.1",
       "react-dom": "18.3.1",
       "zod": "4.6.5",
-      "@takumi-rs/core": "2.18.1",
-      "takumi-pdf": "0.18.3"
+      "@takumi-rs/core": "2.22.1",
+      "takumi-pdf": "0.21.3"
     }
   },
   "packs": [],
@@ -48,7 +48,7 @@
     },
     {
       "key": "pages",
-      "label": "PDF pages",
+      "label": "Pages per PDF, requested",
       "digits": 0
     },
     {
@@ -168,978 +168,978 @@
   "runs": [
     {
       "scenario": "backend",
-      "peakRssMb": 53.09375,
+      "peakRssMb": 56.828125,
       "outputs": 0,
-      "loadedRssMb": 51.203125,
-      "renderRssMb": 1.890625,
-      "rssAfterMb": 53.15625,
-      "heapAfterMb": 4.333099365234375,
-      "firstMs": 13.286875
+      "loadedRssMb": 54.421875,
+      "renderRssMb": 2.359375,
+      "rssAfterMb": 56.828125,
+      "heapAfterMb": 4.433380126953125,
+      "firstMs": 59.281375
     },
     {
       "scenario": "backend",
-      "peakRssMb": 52.953125,
+      "peakRssMb": 56.859375,
       "outputs": 0,
-      "loadedRssMb": 51.03125,
-      "renderRssMb": 1.921875,
-      "rssAfterMb": 53,
-      "heapAfterMb": 4.3327789306640625,
-      "firstMs": 12.16225
+      "loadedRssMb": 54.4375,
+      "renderRssMb": 2.34375,
+      "rssAfterMb": 56.859375,
+      "heapAfterMb": 4.4337158203125,
+      "firstMs": 21.573792
     },
     {
       "scenario": "backend",
-      "peakRssMb": 53.140625,
+      "peakRssMb": 56.890625,
       "outputs": 0,
-      "loadedRssMb": 51.25,
-      "renderRssMb": 1.890625,
-      "rssAfterMb": 53.1875,
-      "heapAfterMb": 4.332847595214844,
-      "firstMs": 13.004583
+      "loadedRssMb": 54.515625,
+      "renderRssMb": 2.3125,
+      "rssAfterMb": 56.890625,
+      "heapAfterMb": 4.4337158203125,
+      "firstMs": 21.673375
     },
     {
       "scenario": "backend",
-      "peakRssMb": 52.96875,
+      "peakRssMb": 56.71875,
       "outputs": 0,
-      "loadedRssMb": 51.03125,
-      "renderRssMb": 1.9375,
-      "rssAfterMb": 53.015625,
-      "heapAfterMb": 4.333099365234375,
-      "firstMs": 12.601208
+      "loadedRssMb": 54.359375,
+      "renderRssMb": 2.328125,
+      "rssAfterMb": 56.71875,
+      "heapAfterMb": 4.4337158203125,
+      "firstMs": 21.695584
     },
     {
       "scenario": "backend",
-      "peakRssMb": 53.09375,
+      "peakRssMb": 56.890625,
       "outputs": 0,
-      "loadedRssMb": 51.171875,
-      "renderRssMb": 1.921875,
-      "rssAfterMb": 53.171875,
-      "heapAfterMb": 4.333099365234375,
-      "firstMs": 12.634167
+      "loadedRssMb": 54.515625,
+      "renderRssMb": 2.328125,
+      "rssAfterMb": 56.890625,
+      "heapAfterMb": 4.4337158203125,
+      "firstMs": 21.282542
     },
     {
       "scenario": "fonts",
-      "peakRssMb": 54.125,
+      "peakRssMb": 57.90625,
       "outputs": 0,
-      "loadedRssMb": 51.078125,
-      "renderRssMb": 3.046875,
-      "rssAfterMb": 54.1875,
-      "heapAfterMb": 4.382881164550781,
-      "firstMs": 17.801625
+      "loadedRssMb": 54.53125,
+      "renderRssMb": 3.3125,
+      "rssAfterMb": 57.90625,
+      "heapAfterMb": 4.47943115234375,
+      "firstMs": 29.389458
     },
     {
       "scenario": "fonts",
-      "peakRssMb": 53.78125,
+      "peakRssMb": 57.625,
       "outputs": 0,
-      "loadedRssMb": 50.734375,
-      "renderRssMb": 3.046875,
-      "rssAfterMb": 53.859375,
-      "heapAfterMb": 4.383270263671875,
-      "firstMs": 17.637916
-    },
-    {
-      "scenario": "fonts",
-      "peakRssMb": 54,
-      "outputs": 0,
-      "loadedRssMb": 50.90625,
-      "renderRssMb": 3.09375,
-      "rssAfterMb": 54.078125,
-      "heapAfterMb": 4.382881164550781,
-      "firstMs": 17.611583
-    },
-    {
-      "scenario": "fonts",
-      "peakRssMb": 54.5,
-      "outputs": 0,
-      "loadedRssMb": 51.296875,
+      "loadedRssMb": 54.34375,
       "renderRssMb": 3.203125,
-      "rssAfterMb": 54.578125,
-      "heapAfterMb": 4.382881164550781,
-      "firstMs": 18.393917
+      "rssAfterMb": 57.625,
+      "heapAfterMb": 4.479362487792969,
+      "firstMs": 28.075333
     },
     {
       "scenario": "fonts",
-      "peakRssMb": 54.296875,
+      "peakRssMb": 57.875,
       "outputs": 0,
-      "loadedRssMb": 51.15625,
-      "renderRssMb": 3.140625,
-      "rssAfterMb": 54.375,
-      "heapAfterMb": 4.382881164550781,
-      "firstMs": 16.5365
+      "loadedRssMb": 54.53125,
+      "renderRssMb": 3.265625,
+      "rssAfterMb": 57.875,
+      "heapAfterMb": 4.47943115234375,
+      "firstMs": 27.2845
+    },
+    {
+      "scenario": "fonts",
+      "peakRssMb": 58.078125,
+      "outputs": 0,
+      "loadedRssMb": 54.609375,
+      "renderRssMb": 3.390625,
+      "rssAfterMb": 58.078125,
+      "heapAfterMb": 4.479362487792969,
+      "firstMs": 26.915
+    },
+    {
+      "scenario": "fonts",
+      "peakRssMb": 57.65625,
+      "outputs": 0,
+      "loadedRssMb": 54.421875,
+      "renderRssMb": 3.171875,
+      "rssAfterMb": 57.65625,
+      "heapAfterMb": 4.479301452636719,
+      "firstMs": 28.013167
     },
     {
       "scenario": "png-first",
-      "peakRssMb": 69.5,
+      "peakRssMb": 72.609375,
       "outputs": 1,
       "inputKb": 11.3056640625,
-      "loadedRssMb": 51.171875,
-      "renderRssMb": 18.328125,
-      "rssAfterMb": 69.59375,
-      "heapAfterMb": 4.53216552734375,
-      "firstMs": 27.162583,
-      "eachMs": 14.200125,
-      "allMs": 15.045541,
+      "loadedRssMb": 54.390625,
+      "renderRssMb": 17.90625,
+      "rssAfterMb": 72.578125,
+      "heapAfterMb": 4.5643768310546875,
+      "firstMs": 43.371834,
+      "eachMs": 20.634082999999997,
+      "allMs": 21.598875,
       "outKb": 66.58984375
     },
     {
       "scenario": "png-first",
-      "peakRssMb": 68.921875,
+      "peakRssMb": 74.375,
       "outputs": 1,
       "inputKb": 11.3056640625,
-      "loadedRssMb": 51.25,
-      "renderRssMb": 17.671875,
-      "rssAfterMb": 69,
-      "heapAfterMb": 4.53216552734375,
-      "firstMs": 27.012708,
-      "eachMs": 14.284666999999999,
-      "allMs": 15.168167,
+      "loadedRssMb": 54.4375,
+      "renderRssMb": 19.734375,
+      "rssAfterMb": 74.359375,
+      "heapAfterMb": 4.563896179199219,
+      "firstMs": 38.013875,
+      "eachMs": 14.584292000000005,
+      "allMs": 15.502167,
       "outKb": 66.58984375
     },
     {
       "scenario": "png-first",
-      "peakRssMb": 69.875,
+      "peakRssMb": 73.625,
       "outputs": 1,
       "inputKb": 11.3056640625,
-      "loadedRssMb": 51.4375,
-      "renderRssMb": 18.4375,
-      "rssAfterMb": 69.9375,
-      "heapAfterMb": 4.53216552734375,
-      "firstMs": 29.234375,
-      "eachMs": 15.639875000000004,
-      "allMs": 16.484625,
+      "loadedRssMb": 54.28125,
+      "renderRssMb": 19.078125,
+      "rssAfterMb": 73.609375,
+      "heapAfterMb": 4.563896179199219,
+      "firstMs": 38.17625,
+      "eachMs": 15.609499999999997,
+      "allMs": 16.558125,
       "outKb": 66.58984375
     },
     {
       "scenario": "png-first",
-      "peakRssMb": 69.765625,
+      "peakRssMb": 74.453125,
       "outputs": 1,
       "inputKb": 11.3056640625,
-      "loadedRssMb": 51.4375,
-      "renderRssMb": 18.328125,
-      "rssAfterMb": 69.859375,
-      "heapAfterMb": 4.53216552734375,
-      "firstMs": 29.231625,
-      "eachMs": 15.098333,
-      "allMs": 16.017584,
+      "loadedRssMb": 54.4375,
+      "renderRssMb": 19.828125,
+      "rssAfterMb": 74.4375,
+      "heapAfterMb": 4.563896179199219,
+      "firstMs": 38.990041,
+      "eachMs": 14.913708,
+      "allMs": 16.11225,
       "outKb": 66.58984375
     },
     {
       "scenario": "png-first",
-      "peakRssMb": 69.15625,
+      "peakRssMb": 74.015625,
       "outputs": 1,
       "inputKb": 11.3056640625,
-      "loadedRssMb": 51.21875,
-      "renderRssMb": 17.9375,
-      "rssAfterMb": 69.234375,
-      "heapAfterMb": 4.5323486328125,
-      "firstMs": 28.38825,
-      "eachMs": 15.016625000000001,
-      "allMs": 15.873542,
+      "loadedRssMb": 54.390625,
+      "renderRssMb": 19.359375,
+      "rssAfterMb": 73.984375,
+      "heapAfterMb": 4.564308166503906,
+      "firstMs": 38.097,
+      "eachMs": 15.294249999999998,
+      "allMs": 16.358708,
       "outKb": 66.58984375
     },
     {
       "scenario": "png-deck",
-      "peakRssMb": 89.09375,
+      "peakRssMb": 93.46875,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.65625,
-      "renderRssMb": 36.4375,
-      "rssAfterMb": 88.765625,
-      "heapAfterMb": 4.8764190673828125,
-      "firstMs": 29.388625,
-      "eachMs": 5.615875000000003,
-      "allMs": 200.540584,
+      "loadedRssMb": 56,
+      "renderRssMb": 37.265625,
+      "rssAfterMb": 93.015625,
+      "heapAfterMb": 4.92193603515625,
+      "firstMs": 38.307708,
+      "eachMs": 5.916583000000003,
+      "allMs": 208.147041,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-deck",
-      "peakRssMb": 88.125,
+      "peakRssMb": 93.75,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 53.171875,
-      "renderRssMb": 34.953125,
-      "rssAfterMb": 87.78125,
-      "heapAfterMb": 4.8772430419921875,
-      "firstMs": 29.567625,
-      "eachMs": 6.605124999999987,
-      "allMs": 256.583458,
+      "loadedRssMb": 56.34375,
+      "renderRssMb": 37.3125,
+      "rssAfterMb": 93.296875,
+      "heapAfterMb": 4.921730041503906,
+      "firstMs": 37.750708,
+      "eachMs": 6.151083999999997,
+      "allMs": 213.135667,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-deck",
-      "peakRssMb": 88.984375,
+      "peakRssMb": 92.828125,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 53.078125,
-      "renderRssMb": 35.90625,
-      "rssAfterMb": 88.609375,
-      "heapAfterMb": 4.877449035644531,
-      "firstMs": 64.782834,
-      "eachMs": 7.914625000000001,
-      "allMs": 300.589292,
+      "loadedRssMb": 56.15625,
+      "renderRssMb": 36.515625,
+      "rssAfterMb": 92.375,
+      "heapAfterMb": 4.922004699707031,
+      "firstMs": 37.20425,
+      "eachMs": 5.64908299999999,
+      "allMs": 203.446,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-deck",
-      "peakRssMb": 87.0625,
+      "peakRssMb": 95.046875,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.828125,
-      "renderRssMb": 34.234375,
-      "rssAfterMb": 86.703125,
-      "heapAfterMb": 4.877418518066406,
-      "firstMs": 38.85425,
-      "eachMs": 7.698958000000005,
-      "allMs": 296.656458,
+      "loadedRssMb": 56.125,
+      "renderRssMb": 38.84375,
+      "rssAfterMb": 94.59375,
+      "heapAfterMb": 4.922019958496094,
+      "firstMs": 40.962375,
+      "eachMs": 5.898291,
+      "allMs": 216.591125,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-deck",
-      "peakRssMb": 88.640625,
+      "peakRssMb": 93.625,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.765625,
-      "renderRssMb": 35.875,
-      "rssAfterMb": 88.28125,
-      "heapAfterMb": 4.877372741699219,
-      "firstMs": 29.568417,
-      "eachMs": 6.103250000000003,
-      "allMs": 233.163333,
+      "loadedRssMb": 56.140625,
+      "renderRssMb": 37.40625,
+      "rssAfterMb": 93.171875,
+      "heapAfterMb": 4.9219512939453125,
+      "firstMs": 38.538583,
+      "eachMs": 5.540166999999997,
+      "allMs": 203.993042,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-deck-2x",
-      "peakRssMb": 140.703125,
+      "peakRssMb": 152.734375,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.90625,
-      "renderRssMb": 87.796875,
-      "rssAfterMb": 140.34375,
-      "heapAfterMb": 4.8766632080078125,
-      "firstMs": 37.226459,
-      "eachMs": 19.380875000000003,
-      "allMs": 622.961583,
+      "loadedRssMb": 56.09375,
+      "renderRssMb": 96.546875,
+      "rssAfterMb": 152.28125,
+      "heapAfterMb": 4.922096252441406,
+      "firstMs": 47.130209,
+      "eachMs": 15.62337500000001,
+      "allMs": 479.807292,
       "outKb": 217.5498046875
     },
     {
       "scenario": "png-deck-2x",
-      "peakRssMb": 141.03125,
+      "peakRssMb": 152.078125,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.953125,
-      "renderRssMb": 88.078125,
-      "rssAfterMb": 140.6875,
-      "heapAfterMb": 4.877449035644531,
-      "firstMs": 51.598375,
-      "eachMs": 18.664083000000005,
-      "allMs": 598.90725,
+      "loadedRssMb": 56,
+      "renderRssMb": 95.984375,
+      "rssAfterMb": 151.625,
+      "heapAfterMb": 4.922111511230469,
+      "firstMs": 46.109083,
+      "eachMs": 15.742625000000004,
+      "allMs": 487.490042,
       "outKb": 217.5498046875
     },
     {
       "scenario": "png-deck-2x",
-      "peakRssMb": 141.265625,
+      "peakRssMb": 152.890625,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.984375,
-      "renderRssMb": 88.28125,
-      "rssAfterMb": 140.84375,
-      "heapAfterMb": 4.877479553222656,
-      "firstMs": 46.498167,
-      "eachMs": 17.853000000000065,
-      "allMs": 560.877,
+      "loadedRssMb": 56.015625,
+      "renderRssMb": 96.828125,
+      "rssAfterMb": 152.4375,
+      "heapAfterMb": 4.922096252441406,
+      "firstMs": 49.000458,
+      "eachMs": 15.718916000000007,
+      "allMs": 486.479375,
       "outKb": 217.5498046875
     },
     {
       "scenario": "png-deck-2x",
-      "peakRssMb": 141.296875,
+      "peakRssMb": 153.078125,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.765625,
-      "renderRssMb": 88.53125,
-      "rssAfterMb": 140.9375,
-      "heapAfterMb": 4.877265930175781,
-      "firstMs": 39.0355,
-      "eachMs": 18.07929200000001,
-      "allMs": 560.4935,
+      "loadedRssMb": 56.03125,
+      "renderRssMb": 96.9375,
+      "rssAfterMb": 152.625,
+      "heapAfterMb": 4.92218017578125,
+      "firstMs": 45.432875,
+      "eachMs": 16.159916000000067,
+      "allMs": 518.862542,
       "outKb": 217.5498046875
     },
     {
       "scenario": "png-deck-2x",
-      "peakRssMb": 139.9375,
+      "peakRssMb": 152.921875,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.8125,
-      "renderRssMb": 87.125,
-      "rssAfterMb": 139.53125,
-      "heapAfterMb": 4.877479553222656,
-      "firstMs": 41.047042,
-      "eachMs": 17.21270800000002,
-      "allMs": 548.986167,
+      "loadedRssMb": 56.09375,
+      "renderRssMb": 96.671875,
+      "rssAfterMb": 152.46875,
+      "heapAfterMb": 4.921806335449219,
+      "firstMs": 46.992875,
+      "eachMs": 15.81145799999996,
+      "allMs": 487.33,
       "outKb": 217.5498046875
     },
     {
       "scenario": "png-repeat",
-      "peakRssMb": 111.015625,
+      "peakRssMb": 100.34375,
       "outputs": 660,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.984375,
-      "renderRssMb": 58.03125,
-      "rssAfterMb": 111.015625,
-      "growthMb": 23.515625,
-      "heapAfterMb": 5.015830993652344,
-      "firstMs": 29.025791,
-      "eachMs": 4.788041000000021,
-      "allMs": 3402.9267899999995,
+      "loadedRssMb": 56.21875,
+      "renderRssMb": 44.0625,
+      "rssAfterMb": 100.296875,
+      "growthMb": 7.46875,
+      "heapAfterMb": 4.947288513183594,
+      "firstMs": 34.90425,
+      "eachMs": 4.172665999999936,
+      "allMs": 2905.2238750000006,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-repeat",
-      "peakRssMb": 111.828125,
+      "peakRssMb": 100.5,
       "outputs": 660,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 53,
-      "renderRssMb": 58.828125,
-      "rssAfterMb": 111.828125,
-      "growthMb": 23.703125,
-      "heapAfterMb": 5.015830993652344,
-      "firstMs": 30.014375,
-      "eachMs": 4.629584000000023,
-      "allMs": 3282.2847939999992,
+      "loadedRssMb": 56.234375,
+      "renderRssMb": 44.203125,
+      "rssAfterMb": 100.453125,
+      "growthMb": 6.265625,
+      "heapAfterMb": 4.947357177734375,
+      "firstMs": 37.465375,
+      "eachMs": 4.127917000000025,
+      "allMs": 2897.870336,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-repeat",
-      "peakRssMb": 112.0625,
+      "peakRssMb": 102.1875,
       "outputs": 660,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.875,
-      "renderRssMb": 59.1875,
-      "rssAfterMb": 112.09375,
-      "growthMb": 22.828125,
-      "heapAfterMb": 5.01580810546875,
-      "firstMs": 35.448042,
-      "eachMs": 5.0220419999998285,
-      "allMs": 3788.5857520000004,
+      "loadedRssMb": 55.90625,
+      "renderRssMb": 46.21875,
+      "rssAfterMb": 102.140625,
+      "growthMb": 8.703125,
+      "heapAfterMb": 4.947288513183594,
+      "firstMs": 35.169541,
+      "eachMs": 4.170541000000185,
+      "allMs": 2951.271376,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-repeat",
-      "peakRssMb": 111.265625,
+      "peakRssMb": 102.890625,
       "outputs": 660,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.875,
-      "renderRssMb": 58.390625,
-      "rssAfterMb": 111.28125,
-      "growthMb": 23.734375,
-      "heapAfterMb": 5.041969299316406,
-      "firstMs": 28.308334,
-      "eachMs": 4.601584000000003,
-      "allMs": 3230.6717909999998,
+      "loadedRssMb": 56.25,
+      "renderRssMb": 46.5625,
+      "rssAfterMb": 102.828125,
+      "growthMb": 10.25,
+      "heapAfterMb": 4.9473876953125,
+      "firstMs": 35.724292,
+      "eachMs": 4.151166999999987,
+      "allMs": 2919.0934989999996,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-repeat",
-      "peakRssMb": 110.625,
+      "peakRssMb": 103.140625,
       "outputs": 660,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.765625,
-      "renderRssMb": 57.859375,
-      "rssAfterMb": 110.625,
-      "growthMb": 22.90625,
-      "heapAfterMb": 5.041908264160156,
-      "firstMs": 29.281125,
-      "eachMs": 4.615291000000013,
-      "allMs": 3258.080497,
+      "loadedRssMb": 56.0625,
+      "renderRssMb": 47.015625,
+      "rssAfterMb": 103.09375,
+      "growthMb": 10.6875,
+      "heapAfterMb": 4.947288513183594,
+      "firstMs": 44.999458,
+      "eachMs": 4.230665999999928,
+      "allMs": 3005.399708,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-repeat-nocache",
-      "peakRssMb": 109.375,
+      "peakRssMb": 92.953125,
       "outputs": 660,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.71875,
-      "renderRssMb": 56.65625,
-      "rssAfterMb": 109.375,
-      "growthMb": 22.75,
-      "heapAfterMb": 5.015937805175781,
-      "firstMs": 28.153917,
-      "eachMs": 4.857833000000028,
-      "allMs": 3378.2008339999998,
+      "loadedRssMb": 55.890625,
+      "renderRssMb": 37,
+      "rssAfterMb": 92.90625,
+      "growthMb": 6.03125,
+      "heapAfterMb": 4.947425842285156,
+      "firstMs": 36.785541,
+      "eachMs": 7.701791000000014,
+      "allMs": 4991.344998,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-repeat-nocache",
-      "peakRssMb": 110.3125,
+      "peakRssMb": 94.421875,
       "outputs": 660,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.703125,
-      "renderRssMb": 57.609375,
-      "rssAfterMb": 110.3125,
-      "growthMb": 23.21875,
-      "heapAfterMb": 5.015968322753906,
-      "firstMs": 27.788167,
-      "eachMs": 4.816499999999905,
-      "allMs": 3346.296043,
+      "loadedRssMb": 56.140625,
+      "renderRssMb": 38.21875,
+      "rssAfterMb": 94.375,
+      "growthMb": 8.734375,
+      "heapAfterMb": 4.9475250244140625,
+      "firstMs": 36.1055,
+      "eachMs": 7.681292000000212,
+      "allMs": 4977.808042000001,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-repeat-nocache",
-      "peakRssMb": 110.546875,
+      "peakRssMb": 93.90625,
       "outputs": 660,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 53.140625,
-      "renderRssMb": 57.40625,
-      "rssAfterMb": 110.5625,
-      "growthMb": 24,
-      "heapAfterMb": 5.0160675048828125,
-      "firstMs": 27.876625,
-      "eachMs": 4.818166999999903,
-      "allMs": 3345.592999,
+      "loadedRssMb": 56.3125,
+      "renderRssMb": 37.53125,
+      "rssAfterMb": 93.859375,
+      "growthMb": 7.984375,
+      "heapAfterMb": 4.947425842285156,
+      "firstMs": 35.166958,
+      "eachMs": 7.760083000000122,
+      "allMs": 5038.906129000001,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-repeat-nocache",
-      "peakRssMb": 113.96875,
+      "peakRssMb": 94.4375,
       "outputs": 660,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.71875,
-      "renderRssMb": 61.25,
-      "rssAfterMb": 114,
-      "growthMb": 25.96875,
-      "heapAfterMb": 5.042106628417969,
-      "firstMs": 28.807625,
-      "eachMs": 6.005540999999539,
-      "allMs": 5377.171290000001,
+      "loadedRssMb": 56.140625,
+      "renderRssMb": 38.21875,
+      "rssAfterMb": 94.390625,
+      "growthMb": 7.5,
+      "heapAfterMb": 4.947456359863281,
+      "firstMs": 41.349125,
+      "eachMs": 7.879500000000007,
+      "allMs": 5129.477083000002,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-repeat-nocache",
-      "peakRssMb": 109.46875,
+      "peakRssMb": 93.234375,
       "outputs": 660,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.953125,
-      "renderRssMb": 56.515625,
-      "rssAfterMb": 109.46875,
-      "growthMb": 22.546875,
-      "heapAfterMb": 5.015998840332031,
-      "firstMs": 43.213375,
-      "eachMs": 4.838625000000093,
-      "allMs": 3433.017918999999,
+      "loadedRssMb": 56.21875,
+      "renderRssMb": 36.953125,
+      "rssAfterMb": 93.1875,
+      "growthMb": 6.609375,
+      "heapAfterMb": 4.947425842285156,
+      "firstMs": 37.650084,
+      "eachMs": 7.845124999999825,
+      "allMs": 5084.170083000001,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-burst-4",
-      "peakRssMb": 125.5625,
+      "peakRssMb": 130.078125,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.765625,
-      "renderRssMb": 72.796875,
-      "rssAfterMb": 125.203125,
-      "heapAfterMb": 4.8785247802734375,
-      "firstMs": 29.667042,
-      "eachMs": 49.400124999999996,
-      "allMs": 75.910375,
+      "loadedRssMb": 56.28125,
+      "renderRssMb": 73.640625,
+      "rssAfterMb": 129.625,
+      "heapAfterMb": 4.927452087402344,
+      "firstMs": 39.200625,
+      "eachMs": 41.890709,
+      "allMs": 68.23375,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-burst-4",
-      "peakRssMb": 126.921875,
+      "peakRssMb": 130.046875,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.953125,
-      "renderRssMb": 73.96875,
-      "rssAfterMb": 126.5625,
-      "heapAfterMb": 4.878456115722656,
-      "firstMs": 29.767208,
-      "eachMs": 44.522417000000004,
-      "allMs": 71.827375,
+      "loadedRssMb": 56.03125,
+      "renderRssMb": 73.921875,
+      "rssAfterMb": 129.59375,
+      "heapAfterMb": 4.927742004394531,
+      "firstMs": 35.985417,
+      "eachMs": 45.365167,
+      "allMs": 71.464708,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-burst-4",
-      "peakRssMb": 126.515625,
+      "peakRssMb": 128.3125,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 53.15625,
-      "renderRssMb": 73.359375,
-      "rssAfterMb": 126.15625,
-      "heapAfterMb": 4.878425598144531,
-      "firstMs": 32.678542,
-      "eachMs": 51.649709,
-      "allMs": 82.821917,
+      "loadedRssMb": 55.953125,
+      "renderRssMb": 72.28125,
+      "rssAfterMb": 127.859375,
+      "heapAfterMb": 4.927436828613281,
+      "firstMs": 34.821125,
+      "eachMs": 37.082708,
+      "allMs": 67.656458,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-burst-4",
-      "peakRssMb": 123.0625,
+      "peakRssMb": 132.640625,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 53.140625,
-      "renderRssMb": 69.921875,
-      "rssAfterMb": 122.75,
-      "heapAfterMb": 4.878456115722656,
-      "firstMs": 29.031041,
-      "eachMs": 48.88558400000001,
-      "allMs": 73.76525,
+      "loadedRssMb": 55.96875,
+      "renderRssMb": 76.59375,
+      "rssAfterMb": 132.1875,
+      "heapAfterMb": 4.927757263183594,
+      "firstMs": 34.814792,
+      "eachMs": 42.556332999999995,
+      "allMs": 70.806875,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-burst-4",
-      "peakRssMb": 123.421875,
+      "peakRssMb": 127.515625,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.796875,
-      "renderRssMb": 70.625,
-      "rssAfterMb": 123.0625,
-      "heapAfterMb": 4.878456115722656,
-      "firstMs": 28.628917,
-      "eachMs": 41.782624999999996,
-      "allMs": 69.819417,
+      "loadedRssMb": 55.96875,
+      "renderRssMb": 71.453125,
+      "rssAfterMb": 127.0625,
+      "heapAfterMb": 4.927757263183594,
+      "firstMs": 34.618125,
+      "eachMs": 39.614582999999996,
+      "allMs": 66.722041,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-burst",
-      "peakRssMb": 131.9375,
+      "peakRssMb": 128.078125,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 53.1875,
-      "renderRssMb": 78.75,
-      "rssAfterMb": 131.53125,
-      "heapAfterMb": 4.87542724609375,
-      "firstMs": 31.26475,
-      "eachMs": 41.746792,
-      "allMs": 69.211959,
+      "loadedRssMb": 56.046875,
+      "renderRssMb": 71.9375,
+      "rssAfterMb": 127.625,
+      "heapAfterMb": 4.91827392578125,
+      "firstMs": 35.279417,
+      "eachMs": 36.13012500000001,
+      "allMs": 61.746042,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-burst",
-      "peakRssMb": 129.015625,
+      "peakRssMb": 128.390625,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.921875,
-      "renderRssMb": 76.09375,
-      "rssAfterMb": 128.625,
-      "heapAfterMb": 4.874809265136719,
-      "firstMs": 33.385417,
-      "eachMs": 48.866,
-      "allMs": 73.406542,
+      "loadedRssMb": 55.9375,
+      "renderRssMb": 72.34375,
+      "rssAfterMb": 127.9375,
+      "heapAfterMb": 4.91827392578125,
+      "firstMs": 35.660875,
+      "eachMs": 42.821084,
+      "allMs": 69.648666,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-burst",
-      "peakRssMb": 127.609375,
+      "peakRssMb": 128.234375,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 53,
-      "renderRssMb": 74.609375,
-      "rssAfterMb": 127.25,
-      "heapAfterMb": 4.8753662109375,
-      "firstMs": 32.540084,
-      "eachMs": 44.37129100000001,
-      "allMs": 71.593458,
+      "loadedRssMb": 56.1875,
+      "renderRssMb": 71.984375,
+      "rssAfterMb": 127.78125,
+      "heapAfterMb": 4.91827392578125,
+      "firstMs": 36.997041,
+      "eachMs": 44.664792,
+      "allMs": 68.625041,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-burst",
-      "peakRssMb": 127.96875,
+      "peakRssMb": 127.375,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.875,
-      "renderRssMb": 75.09375,
-      "rssAfterMb": 127.5625,
-      "heapAfterMb": 4.8732147216796875,
-      "firstMs": 33.120125,
-      "eachMs": 50.339749999999995,
-      "allMs": 76.87525,
+      "loadedRssMb": 55.640625,
+      "renderRssMb": 71.625,
+      "rssAfterMb": 126.921875,
+      "heapAfterMb": 4.918312072753906,
+      "firstMs": 34.954541,
+      "eachMs": 38.688250000000004,
+      "allMs": 65.149291,
       "outKb": 93.6357421875
     },
     {
       "scenario": "png-burst",
-      "peakRssMb": 129.0625,
+      "peakRssMb": 129.5625,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.9375,
-      "renderRssMb": 76.125,
-      "rssAfterMb": 128.6875,
-      "heapAfterMb": 4.875267028808594,
-      "firstMs": 37.316708,
-      "eachMs": 46.197250000000004,
-      "allMs": 75.749542,
+      "loadedRssMb": 56.15625,
+      "renderRssMb": 73.34375,
+      "rssAfterMb": 129.109375,
+      "heapAfterMb": 4.9182891845703125,
+      "firstMs": 34.286333,
+      "eachMs": 40.175042,
+      "allMs": 66.188416,
       "outKb": 93.6357421875
     },
     {
       "scenario": "svg-deck",
-      "peakRssMb": 65.046875,
+      "peakRssMb": 67.03125,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 53.140625,
-      "renderRssMb": 11.90625,
-      "rssAfterMb": 64.671875,
-      "heapAfterMb": 4.928375244140625,
-      "firstMs": 23.040916,
-      "eachMs": 1.685582999999994,
-      "allMs": 58.5875,
+      "loadedRssMb": 55.859375,
+      "renderRssMb": 10.984375,
+      "rssAfterMb": 66.578125,
+      "heapAfterMb": 4.973579406738281,
+      "firstMs": 29.591583,
+      "eachMs": 1.2591250000000045,
+      "allMs": 48.758666,
       "outKb": 92.1083984375
     },
     {
       "scenario": "svg-deck",
-      "peakRssMb": 64.5625,
+      "peakRssMb": 67.65625,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.765625,
-      "renderRssMb": 11.796875,
-      "rssAfterMb": 64.21875,
-      "heapAfterMb": 4.928680419921875,
-      "firstMs": 22.436125,
-      "eachMs": 1.5402079999999998,
-      "allMs": 56.004083,
+      "loadedRssMb": 56.109375,
+      "renderRssMb": 11.375,
+      "rssAfterMb": 67.203125,
+      "heapAfterMb": 4.973594665527344,
+      "firstMs": 29.087,
+      "eachMs": 1.2926670000000016,
+      "allMs": 47.220333,
       "outKb": 92.1083984375
     },
     {
       "scenario": "svg-deck",
-      "peakRssMb": 64.5,
+      "peakRssMb": 67.109375,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.796875,
-      "renderRssMb": 11.703125,
-      "rssAfterMb": 64.140625,
-      "heapAfterMb": 4.9286651611328125,
-      "firstMs": 21.912625,
-      "eachMs": 1.3824999999999932,
-      "allMs": 53.086416,
+      "loadedRssMb": 55.921875,
+      "renderRssMb": 11.03125,
+      "rssAfterMb": 66.65625,
+      "heapAfterMb": 4.973564147949219,
+      "firstMs": 29.088416,
+      "eachMs": 1.3762499999999989,
+      "allMs": 49.531583,
       "outKb": 92.1083984375
     },
     {
       "scenario": "svg-deck",
-      "peakRssMb": 64.671875,
+      "peakRssMb": 67.921875,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 53.109375,
-      "renderRssMb": 11.5625,
-      "rssAfterMb": 64.359375,
-      "heapAfterMb": 4.9287109375,
-      "firstMs": 21.526583,
-      "eachMs": 1.407709000000004,
-      "allMs": 52.716416,
+      "loadedRssMb": 56.15625,
+      "renderRssMb": 11.609375,
+      "rssAfterMb": 67.46875,
+      "heapAfterMb": 4.973594665527344,
+      "firstMs": 28.951333,
+      "eachMs": 1.3107920000000064,
+      "allMs": 47.9975,
       "outKb": 92.1083984375
     },
     {
       "scenario": "svg-deck",
-      "peakRssMb": 64.46875,
+      "peakRssMb": 67.125,
       "outputs": 33,
       "inputKb": 223.3759765625,
-      "loadedRssMb": 52.625,
-      "renderRssMb": 11.84375,
-      "rssAfterMb": 64.109375,
-      "heapAfterMb": 4.9286651611328125,
-      "firstMs": 21.730625,
-      "eachMs": 1.4219170000000005,
-      "allMs": 52.641875,
+      "loadedRssMb": 55.859375,
+      "renderRssMb": 11.140625,
+      "rssAfterMb": 66.671875,
+      "heapAfterMb": 4.973335266113281,
+      "firstMs": 29.249875,
+      "eachMs": 1.3649580000000014,
+      "allMs": 49.628708,
       "outKb": 92.1083984375
     },
     {
       "scenario": "pdf-deck",
-      "peakRssMb": 165.78125,
+      "peakRssMb": 159.484375,
       "outputs": 1,
       "pages": 33,
       "inputKb": 143.9404296875,
-      "loadedRssMb": 51.90625,
-      "renderRssMb": 113.875,
-      "rssAfterMb": 165,
-      "heapAfterMb": 4.884010314941406,
-      "firstMs": 221.484916,
-      "eachMs": 208.10058400000003,
-      "allMs": 208.979792,
-      "outKb": 170.0439453125
+      "loadedRssMb": 55.75,
+      "renderRssMb": 103.625,
+      "rssAfterMb": 158.65625,
+      "heapAfterMb": 4.865653991699219,
+      "firstMs": 234.298333,
+      "eachMs": 211.841833,
+      "allMs": 212.688417,
+      "outKb": 170.01171875
     },
     {
       "scenario": "pdf-deck",
-      "peakRssMb": 161.28125,
+      "peakRssMb": 156.40625,
       "outputs": 1,
       "pages": 33,
       "inputKb": 143.9404296875,
-      "loadedRssMb": 52.015625,
-      "renderRssMb": 109.265625,
-      "rssAfterMb": 160.59375,
-      "heapAfterMb": 4.8848114013671875,
-      "firstMs": 219.270084,
-      "eachMs": 206.9145,
-      "allMs": 207.771625,
-      "outKb": 170.0439453125
+      "loadedRssMb": 55.578125,
+      "renderRssMb": 100.640625,
+      "rssAfterMb": 155.5625,
+      "heapAfterMb": 4.86572265625,
+      "firstMs": 225.350125,
+      "eachMs": 204.213125,
+      "allMs": 205.049125,
+      "outKb": 170.01171875
     },
     {
       "scenario": "pdf-deck",
-      "peakRssMb": 161.8125,
+      "peakRssMb": 163.796875,
       "outputs": 1,
       "pages": 33,
       "inputKb": 143.9404296875,
-      "loadedRssMb": 52.125,
-      "renderRssMb": 109.6875,
-      "rssAfterMb": 161.03125,
-      "heapAfterMb": 4.884757995605469,
-      "firstMs": 220.291292,
-      "eachMs": 207.407625,
-      "allMs": 208.267791,
-      "outKb": 170.0439453125
+      "loadedRssMb": 55.703125,
+      "renderRssMb": 107.90625,
+      "rssAfterMb": 162.953125,
+      "heapAfterMb": 4.8656463623046875,
+      "firstMs": 227.35825,
+      "eachMs": 204.29083300000002,
+      "allMs": 205.246583,
+      "outKb": 170.01171875
     },
     {
       "scenario": "pdf-deck",
-      "peakRssMb": 159.109375,
+      "peakRssMb": 159.84375,
       "outputs": 1,
       "pages": 33,
       "inputKb": 143.9404296875,
-      "loadedRssMb": 52.15625,
-      "renderRssMb": 106.953125,
-      "rssAfterMb": 158.3125,
-      "heapAfterMb": 4.884880065917969,
-      "firstMs": 228.11575,
-      "eachMs": 213.52125,
-      "allMs": 214.444792,
-      "outKb": 170.0439453125
+      "loadedRssMb": 55.640625,
+      "renderRssMb": 104.03125,
+      "rssAfterMb": 159,
+      "heapAfterMb": 4.865608215332031,
+      "firstMs": 223.49775,
+      "eachMs": 202.42279200000002,
+      "allMs": 203.255583,
+      "outKb": 170.01171875
     },
     {
       "scenario": "pdf-deck",
-      "peakRssMb": 164.4375,
+      "peakRssMb": 156.3125,
       "outputs": 1,
       "pages": 33,
       "inputKb": 143.9404296875,
-      "loadedRssMb": 52.171875,
-      "renderRssMb": 112.265625,
-      "rssAfterMb": 163.71875,
-      "heapAfterMb": 4.8848114013671875,
-      "firstMs": 223.261875,
-      "eachMs": 210.541292,
-      "allMs": 211.421542,
-      "outKb": 170.0439453125
+      "loadedRssMb": 55.828125,
+      "renderRssMb": 100.375,
+      "rssAfterMb": 155.46875,
+      "heapAfterMb": 4.86572265625,
+      "firstMs": 224.092167,
+      "eachMs": 202.78475,
+      "allMs": 203.634709,
+      "outKb": 170.01171875
     },
     {
       "scenario": "pdf-repeat",
-      "peakRssMb": 229.625,
+      "peakRssMb": 189.046875,
       "outputs": 20,
       "pages": 33,
       "inputKb": 143.9404296875,
-      "loadedRssMb": 52.09375,
-      "renderRssMb": 177.53125,
-      "rssAfterMb": 226.8125,
-      "growthMb": 65.109375,
-      "heapAfterMb": 5.115379333496094,
-      "firstMs": 218.340875,
-      "eachMs": 70.954208,
-      "allMs": 1572.9022910000003,
-      "outKb": 170.0439453125
+      "loadedRssMb": 55.71875,
+      "renderRssMb": 133.328125,
+      "rssAfterMb": 185.078125,
+      "growthMb": 29.4375,
+      "heapAfterMb": 4.927772521972656,
+      "firstMs": 228.112875,
+      "eachMs": 60.902250000000095,
+      "allMs": 1390.6404989999999,
+      "outKb": 170.01171875
     },
     {
       "scenario": "pdf-repeat",
-      "peakRssMb": 230.921875,
+      "peakRssMb": 190.796875,
       "outputs": 20,
       "pages": 33,
       "inputKb": 143.9404296875,
-      "loadedRssMb": 51.9375,
-      "renderRssMb": 178.984375,
-      "rssAfterMb": 228.109375,
-      "growthMb": 66.1875,
-      "heapAfterMb": 5.116508483886719,
-      "firstMs": 229.188125,
-      "eachMs": 71.81708300000003,
-      "allMs": 1601.36425,
-      "outKb": 170.0439453125
+      "loadedRssMb": 55.734375,
+      "renderRssMb": 135.0625,
+      "rssAfterMb": 186.8125,
+      "growthMb": 25.8125,
+      "heapAfterMb": 4.927787780761719,
+      "firstMs": 224.917667,
+      "eachMs": 60.168791000000056,
+      "allMs": 1357.226584,
+      "outKb": 170.01171875
     },
     {
       "scenario": "pdf-repeat",
-      "peakRssMb": 229.609375,
+      "peakRssMb": 189.75,
       "outputs": 20,
       "pages": 33,
       "inputKb": 143.9404296875,
-      "loadedRssMb": 52.21875,
-      "renderRssMb": 177.390625,
-      "rssAfterMb": 227.875,
-      "growthMb": 67.9375,
-      "heapAfterMb": 5.1132965087890625,
-      "firstMs": 225.038083,
-      "eachMs": 70.40354100000013,
-      "allMs": 1573.0251649999998,
-      "outKb": 170.0439453125
+      "loadedRssMb": 55.703125,
+      "renderRssMb": 134.046875,
+      "rssAfterMb": 185.84375,
+      "growthMb": 26.703125,
+      "heapAfterMb": 4.9275970458984375,
+      "firstMs": 223.556458,
+      "eachMs": 60.15041699999995,
+      "allMs": 1357.8770410000002,
+      "outKb": 170.01171875
     },
     {
       "scenario": "pdf-repeat",
-      "peakRssMb": 232.328125,
+      "peakRssMb": 190.078125,
       "outputs": 20,
       "pages": 33,
       "inputKb": 143.9404296875,
-      "loadedRssMb": 52.03125,
-      "renderRssMb": 180.296875,
-      "rssAfterMb": 229.515625,
-      "growthMb": 69.4375,
-      "heapAfterMb": 5.1126861572265625,
-      "firstMs": 225.730792,
-      "eachMs": 71.52766699999995,
-      "allMs": 1594.3477090000001,
-      "outKb": 170.0439453125
+      "loadedRssMb": 55.953125,
+      "renderRssMb": 134.125,
+      "rssAfterMb": 186.109375,
+      "growthMb": 29.625,
+      "heapAfterMb": 4.9274749755859375,
+      "firstMs": 232.556666,
+      "eachMs": 60.9420419999999,
+      "allMs": 1388.582294,
+      "outKb": 170.01171875
     },
     {
       "scenario": "pdf-repeat",
-      "peakRssMb": 231.984375,
+      "peakRssMb": 193.59375,
       "outputs": 20,
       "pages": 33,
       "inputKb": 143.9404296875,
-      "loadedRssMb": 52.046875,
-      "renderRssMb": 179.9375,
-      "rssAfterMb": 229.1875,
-      "growthMb": 66.1875,
-      "heapAfterMb": 5.112701416015625,
-      "firstMs": 220.622333,
-      "eachMs": 70.26758400000006,
-      "allMs": 1555.5312490000001,
-      "outKb": 170.0439453125
+      "loadedRssMb": 55.796875,
+      "renderRssMb": 137.796875,
+      "rssAfterMb": 189.625,
+      "growthMb": 30.28125,
+      "heapAfterMb": 4.927772521972656,
+      "firstMs": 233.404583,
+      "eachMs": 60.51629200000002,
+      "allMs": 1366.343917,
+      "outKb": 170.01171875
     },
     {
       "scenario": "pdf-close",
-      "peakRssMb": 162.390625,
+      "peakRssMb": 160.375,
       "outputs": 1,
       "pages": 33,
       "inputKb": 143.9404296875,
-      "loadedRssMb": 52.1875,
-      "renderRssMb": 110.203125,
-      "rssAfterMb": 135.421875,
-      "heapAfterMb": 4.85888671875,
-      "firstMs": 225.366042,
-      "eachMs": 212.686084,
-      "allMs": 213.541292,
-      "outKb": 170.0439453125
+      "loadedRssMb": 56.203125,
+      "renderRssMb": 104.125,
+      "rssAfterMb": 133.875,
+      "heapAfterMb": 4.839027404785156,
+      "firstMs": 237.519875,
+      "eachMs": 214.639875,
+      "allMs": 215.483375,
+      "outKb": 170.01171875
     },
     {
       "scenario": "pdf-close",
-      "peakRssMb": 159.046875,
+      "peakRssMb": 159.09375,
       "outputs": 1,
       "pages": 33,
       "inputKb": 143.9404296875,
-      "loadedRssMb": 51.6875,
-      "renderRssMb": 107.359375,
-      "rssAfterMb": 132.078125,
-      "heapAfterMb": 4.8588409423828125,
-      "firstMs": 226.025333,
-      "eachMs": 213.81591699999998,
-      "allMs": 214.684333,
-      "outKb": 170.0439453125
+      "loadedRssMb": 55.734375,
+      "renderRssMb": 103.3125,
+      "rssAfterMb": 132.6875,
+      "heapAfterMb": 4.8390960693359375,
+      "firstMs": 238.431708,
+      "eachMs": 216.125166,
+      "allMs": 217.015875,
+      "outKb": 170.01171875
     },
     {
       "scenario": "pdf-close",
-      "peakRssMb": 160.296875,
+      "peakRssMb": 158.953125,
       "outputs": 1,
       "pages": 33,
       "inputKb": 143.9404296875,
-      "loadedRssMb": 51.984375,
-      "renderRssMb": 108.3125,
-      "rssAfterMb": 133.34375,
-      "heapAfterMb": 4.8585052490234375,
-      "firstMs": 220.438875,
-      "eachMs": 207.271333,
-      "allMs": 208.111625,
-      "outKb": 170.0439453125
+      "loadedRssMb": 55.765625,
+      "renderRssMb": 103.140625,
+      "rssAfterMb": 132.546875,
+      "heapAfterMb": 4.839027404785156,
+      "firstMs": 236.594875,
+      "eachMs": 215.246458,
+      "allMs": 216.082208,
+      "outKb": 170.01171875
     },
     {
       "scenario": "pdf-close",
-      "peakRssMb": 162.171875,
+      "peakRssMb": 160.34375,
       "outputs": 1,
       "pages": 33,
       "inputKb": 143.9404296875,
-      "loadedRssMb": 52,
-      "renderRssMb": 110.171875,
-      "rssAfterMb": 135.203125,
-      "heapAfterMb": 4.8590240478515625,
-      "firstMs": 221.293,
-      "eachMs": 208.34308299999998,
-      "allMs": 209.116416,
-      "outKb": 170.0439453125
+      "loadedRssMb": 55.578125,
+      "renderRssMb": 104.734375,
+      "rssAfterMb": 133.96875,
+      "heapAfterMb": 4.838920593261719,
+      "firstMs": 227.034916,
+      "eachMs": 205.445792,
+      "allMs": 206.382792,
+      "outKb": 170.01171875
     },
     {
       "scenario": "pdf-close",
-      "peakRssMb": 162.265625,
+      "peakRssMb": 157.265625,
       "outputs": 1,
       "pages": 33,
       "inputKb": 143.9404296875,
-      "loadedRssMb": 52.125,
-      "renderRssMb": 110.140625,
-      "rssAfterMb": 135.34375,
-      "heapAfterMb": 4.85888671875,
-      "firstMs": 223.227375,
-      "eachMs": 210.03383300000002,
-      "allMs": 210.903667,
-      "outKb": 170.0439453125
+      "loadedRssMb": 55.78125,
+      "renderRssMb": 101.4375,
+      "rssAfterMb": 130.625,
+      "heapAfterMb": 4.839027404785156,
+      "firstMs": 228.671375,
+      "eachMs": 206.72074999999998,
+      "allMs": 207.598875,
+      "outKb": 170.01171875
     },
     {
       "scenario": "pdf-page",
-      "peakRssMb": 123.25,
+      "peakRssMb": 130.984375,
       "outputs": 1,
       "pages": 1,
       "inputKb": 11.3056640625,
-      "loadedRssMb": 51.21875,
-      "renderRssMb": 72.03125,
-      "rssAfterMb": 123.4375,
-      "heapAfterMb": 4.668815612792969,
-      "firstMs": 115.271542,
-      "eachMs": 101.346583,
-      "allMs": 102.208625,
-      "outKb": 29.103515625
+      "loadedRssMb": 54.5,
+      "renderRssMb": 76.171875,
+      "rssAfterMb": 130.9375,
+      "heapAfterMb": 4.672966003417969,
+      "firstMs": 132.655417,
+      "eachMs": 110.345209,
+      "allMs": 111.28,
+      "outKb": 29.0703125
     },
     {
       "scenario": "pdf-page",
-      "peakRssMb": 122.0625,
+      "peakRssMb": 131.984375,
       "outputs": 1,
       "pages": 1,
       "inputKb": 11.3056640625,
-      "loadedRssMb": 51.15625,
-      "renderRssMb": 70.90625,
-      "rssAfterMb": 122.15625,
-      "heapAfterMb": 4.6676788330078125,
-      "firstMs": 114.511167,
-      "eachMs": 102.719917,
-      "allMs": 103.566208,
-      "outKb": 29.103515625
+      "loadedRssMb": 54.546875,
+      "renderRssMb": 77.140625,
+      "rssAfterMb": 131.921875,
+      "heapAfterMb": 4.672279357910156,
+      "firstMs": 131.607,
+      "eachMs": 109.900041,
+      "allMs": 110.795125,
+      "outKb": 29.0703125
     },
     {
       "scenario": "pdf-page",
-      "peakRssMb": 123.03125,
+      "peakRssMb": 130.046875,
       "outputs": 1,
       "pages": 1,
       "inputKb": 11.3056640625,
-      "loadedRssMb": 51.0625,
-      "renderRssMb": 71.96875,
-      "rssAfterMb": 123.15625,
-      "heapAfterMb": 4.667610168457031,
-      "firstMs": 113.326458,
-      "eachMs": 101.663042,
-      "allMs": 102.501959,
-      "outKb": 29.103515625
+      "loadedRssMb": 54.578125,
+      "renderRssMb": 75.21875,
+      "rssAfterMb": 129.984375,
+      "heapAfterMb": 4.6722869873046875,
+      "firstMs": 131.243542,
+      "eachMs": 109.655,
+      "allMs": 110.571458,
+      "outKb": 29.0703125
     },
     {
       "scenario": "pdf-page",
-      "peakRssMb": 124.5625,
+      "peakRssMb": 132.203125,
       "outputs": 1,
       "pages": 1,
       "inputKb": 11.3056640625,
-      "loadedRssMb": 51.375,
-      "renderRssMb": 73.1875,
-      "rssAfterMb": 124.703125,
-      "heapAfterMb": 4.667610168457031,
-      "firstMs": 113.324959,
-      "eachMs": 100.76325000000001,
-      "allMs": 101.620791,
-      "outKb": 29.103515625
+      "loadedRssMb": 54.546875,
+      "renderRssMb": 77.328125,
+      "rssAfterMb": 132.140625,
+      "heapAfterMb": 4.672966003417969,
+      "firstMs": 132.8015,
+      "eachMs": 111.53533299999998,
+      "allMs": 112.429041,
+      "outKb": 29.0703125
     },
     {
       "scenario": "pdf-page",
-      "peakRssMb": 123.859375,
+      "peakRssMb": 131.3125,
       "outputs": 1,
       "pages": 1,
       "inputKb": 11.3056640625,
-      "loadedRssMb": 51,
-      "renderRssMb": 72.859375,
-      "rssAfterMb": 124.015625,
-      "heapAfterMb": 4.668815612792969,
-      "firstMs": 117.055666,
-      "eachMs": 105.01795900000002,
-      "allMs": 105.935042,
-      "outKb": 29.103515625
+      "loadedRssMb": 54.484375,
+      "renderRssMb": 76.546875,
+      "rssAfterMb": 131.25,
+      "heapAfterMb": 4.6722869873046875,
+      "firstMs": 132.004625,
+      "eachMs": 110.31283299999998,
+      "allMs": 111.123375,
+      "outKb": 29.0703125
     }
   ],
   "summary": {
@@ -1150,34 +1150,34 @@
         "max": 0
       },
       "peakRssMb": {
-        "median": 53.09375,
-        "min": 52.953125,
-        "max": 53.140625
+        "median": 56.859375,
+        "min": 56.71875,
+        "max": 56.890625
       },
       "loadedRssMb": {
-        "median": 51.171875,
-        "min": 51.03125,
-        "max": 51.25
+        "median": 54.4375,
+        "min": 54.359375,
+        "max": 54.515625
       },
       "renderRssMb": {
-        "median": 1.921875,
-        "min": 1.890625,
-        "max": 1.9375
+        "median": 2.328125,
+        "min": 2.3125,
+        "max": 2.359375
       },
       "rssAfterMb": {
-        "median": 53.15625,
-        "min": 53,
-        "max": 53.1875
+        "median": 56.859375,
+        "min": 56.71875,
+        "max": 56.890625
       },
       "heapAfterMb": {
-        "median": 4.333099365234375,
-        "min": 4.3327789306640625,
-        "max": 4.333099365234375
+        "median": 4.4337158203125,
+        "min": 4.433380126953125,
+        "max": 4.4337158203125
       },
       "firstMs": {
-        "median": 12.634167,
-        "min": 12.16225,
-        "max": 13.286875
+        "median": 21.673375,
+        "min": 21.282542,
+        "max": 59.281375
       }
     },
     "fonts": {
@@ -1187,34 +1187,34 @@
         "max": 0
       },
       "peakRssMb": {
-        "median": 54.125,
-        "min": 53.78125,
-        "max": 54.5
+        "median": 57.875,
+        "min": 57.625,
+        "max": 58.078125
       },
       "loadedRssMb": {
-        "median": 51.078125,
-        "min": 50.734375,
-        "max": 51.296875
+        "median": 54.53125,
+        "min": 54.34375,
+        "max": 54.609375
       },
       "renderRssMb": {
-        "median": 3.09375,
-        "min": 3.046875,
-        "max": 3.203125
+        "median": 3.265625,
+        "min": 3.171875,
+        "max": 3.390625
       },
       "rssAfterMb": {
-        "median": 54.1875,
-        "min": 53.859375,
-        "max": 54.578125
+        "median": 57.875,
+        "min": 57.625,
+        "max": 58.078125
       },
       "heapAfterMb": {
-        "median": 4.382881164550781,
-        "min": 4.382881164550781,
-        "max": 4.383270263671875
+        "median": 4.479362487792969,
+        "min": 4.479301452636719,
+        "max": 4.47943115234375
       },
       "firstMs": {
-        "median": 17.637916,
-        "min": 16.5365,
-        "max": 18.393917
+        "median": 28.013167,
+        "min": 26.915,
+        "max": 29.389458
       }
     },
     "png-first": {
@@ -1229,44 +1229,44 @@
         "max": 11.3056640625
       },
       "peakRssMb": {
-        "median": 69.5,
-        "min": 68.921875,
-        "max": 69.875
+        "median": 74.015625,
+        "min": 72.609375,
+        "max": 74.453125
       },
       "loadedRssMb": {
-        "median": 51.25,
-        "min": 51.171875,
-        "max": 51.4375
+        "median": 54.390625,
+        "min": 54.28125,
+        "max": 54.4375
       },
       "renderRssMb": {
-        "median": 18.328125,
-        "min": 17.671875,
-        "max": 18.4375
+        "median": 19.359375,
+        "min": 17.90625,
+        "max": 19.828125
       },
       "rssAfterMb": {
-        "median": 69.59375,
-        "min": 69,
-        "max": 69.9375
+        "median": 73.984375,
+        "min": 72.578125,
+        "max": 74.4375
       },
       "heapAfterMb": {
-        "median": 4.53216552734375,
-        "min": 4.53216552734375,
-        "max": 4.5323486328125
+        "median": 4.563896179199219,
+        "min": 4.563896179199219,
+        "max": 4.5643768310546875
       },
       "firstMs": {
-        "median": 28.38825,
-        "min": 27.012708,
-        "max": 29.234375
+        "median": 38.17625,
+        "min": 38.013875,
+        "max": 43.371834
       },
       "eachMs": {
-        "median": 15.016625000000001,
-        "min": 14.200125,
-        "max": 15.639875000000004
+        "median": 15.294249999999998,
+        "min": 14.584292000000005,
+        "max": 20.634082999999997
       },
       "allMs": {
-        "median": 15.873542,
-        "min": 15.045541,
-        "max": 16.484625
+        "median": 16.358708,
+        "min": 15.502167,
+        "max": 21.598875
       },
       "outKb": {
         "median": 66.58984375,
@@ -1286,44 +1286,44 @@
         "max": 223.3759765625
       },
       "peakRssMb": {
-        "median": 88.640625,
-        "min": 87.0625,
-        "max": 89.09375
+        "median": 93.625,
+        "min": 92.828125,
+        "max": 95.046875
       },
       "loadedRssMb": {
-        "median": 52.828125,
-        "min": 52.65625,
-        "max": 53.171875
+        "median": 56.140625,
+        "min": 56,
+        "max": 56.34375
       },
       "renderRssMb": {
-        "median": 35.875,
-        "min": 34.234375,
-        "max": 36.4375
+        "median": 37.3125,
+        "min": 36.515625,
+        "max": 38.84375
       },
       "rssAfterMb": {
-        "median": 88.28125,
-        "min": 86.703125,
-        "max": 88.765625
+        "median": 93.171875,
+        "min": 92.375,
+        "max": 94.59375
       },
       "heapAfterMb": {
-        "median": 4.877372741699219,
-        "min": 4.8764190673828125,
-        "max": 4.877449035644531
+        "median": 4.9219512939453125,
+        "min": 4.921730041503906,
+        "max": 4.922019958496094
       },
       "firstMs": {
-        "median": 29.568417,
-        "min": 29.388625,
-        "max": 64.782834
+        "median": 38.307708,
+        "min": 37.20425,
+        "max": 40.962375
       },
       "eachMs": {
-        "median": 6.605124999999987,
-        "min": 5.615875000000003,
-        "max": 7.914625000000001
+        "median": 5.898291,
+        "min": 5.540166999999997,
+        "max": 6.151083999999997
       },
       "allMs": {
-        "median": 256.583458,
-        "min": 200.540584,
-        "max": 300.589292
+        "median": 208.147041,
+        "min": 203.446,
+        "max": 216.591125
       },
       "outKb": {
         "median": 93.6357421875,
@@ -1343,44 +1343,44 @@
         "max": 223.3759765625
       },
       "peakRssMb": {
-        "median": 141.03125,
-        "min": 139.9375,
-        "max": 141.296875
+        "median": 152.890625,
+        "min": 152.078125,
+        "max": 153.078125
       },
       "loadedRssMb": {
-        "median": 52.90625,
-        "min": 52.765625,
-        "max": 52.984375
+        "median": 56.03125,
+        "min": 56,
+        "max": 56.09375
       },
       "renderRssMb": {
-        "median": 88.078125,
-        "min": 87.125,
-        "max": 88.53125
+        "median": 96.671875,
+        "min": 95.984375,
+        "max": 96.9375
       },
       "rssAfterMb": {
-        "median": 140.6875,
-        "min": 139.53125,
-        "max": 140.9375
+        "median": 152.4375,
+        "min": 151.625,
+        "max": 152.625
       },
       "heapAfterMb": {
-        "median": 4.877449035644531,
-        "min": 4.8766632080078125,
-        "max": 4.877479553222656
+        "median": 4.922096252441406,
+        "min": 4.921806335449219,
+        "max": 4.92218017578125
       },
       "firstMs": {
-        "median": 41.047042,
-        "min": 37.226459,
-        "max": 51.598375
+        "median": 46.992875,
+        "min": 45.432875,
+        "max": 49.000458
       },
       "eachMs": {
-        "median": 18.07929200000001,
-        "min": 17.21270800000002,
-        "max": 19.380875000000003
+        "median": 15.742625000000004,
+        "min": 15.62337500000001,
+        "max": 16.159916000000067
       },
       "allMs": {
-        "median": 560.877,
-        "min": 548.986167,
-        "max": 622.961583
+        "median": 487.33,
+        "min": 479.807292,
+        "max": 518.862542
       },
       "outKb": {
         "median": 217.5498046875,
@@ -1400,49 +1400,49 @@
         "max": 223.3759765625
       },
       "peakRssMb": {
-        "median": 111.265625,
-        "min": 110.625,
-        "max": 112.0625
+        "median": 102.1875,
+        "min": 100.34375,
+        "max": 103.140625
       },
       "loadedRssMb": {
-        "median": 52.875,
-        "min": 52.765625,
-        "max": 53
+        "median": 56.21875,
+        "min": 55.90625,
+        "max": 56.25
       },
       "renderRssMb": {
-        "median": 58.390625,
-        "min": 57.859375,
-        "max": 59.1875
+        "median": 46.21875,
+        "min": 44.0625,
+        "max": 47.015625
       },
       "rssAfterMb": {
-        "median": 111.28125,
-        "min": 110.625,
-        "max": 112.09375
+        "median": 102.140625,
+        "min": 100.296875,
+        "max": 103.09375
       },
       "growthMb": {
-        "median": 23.515625,
-        "min": 22.828125,
-        "max": 23.734375
+        "median": 8.703125,
+        "min": 6.265625,
+        "max": 10.6875
       },
       "heapAfterMb": {
-        "median": 5.015830993652344,
-        "min": 5.01580810546875,
-        "max": 5.041969299316406
+        "median": 4.947288513183594,
+        "min": 4.947288513183594,
+        "max": 4.9473876953125
       },
       "firstMs": {
-        "median": 29.281125,
-        "min": 28.308334,
-        "max": 35.448042
+        "median": 35.724292,
+        "min": 34.90425,
+        "max": 44.999458
       },
       "eachMs": {
-        "median": 4.629584000000023,
-        "min": 4.601584000000003,
-        "max": 5.0220419999998285
+        "median": 4.170541000000185,
+        "min": 4.127917000000025,
+        "max": 4.230665999999928
       },
       "allMs": {
-        "median": 3282.2847939999992,
-        "min": 3230.6717909999998,
-        "max": 3788.5857520000004
+        "median": 2919.0934989999996,
+        "min": 2897.870336,
+        "max": 3005.399708
       },
       "outKb": {
         "median": 93.6357421875,
@@ -1462,49 +1462,49 @@
         "max": 223.3759765625
       },
       "peakRssMb": {
-        "median": 110.3125,
-        "min": 109.375,
-        "max": 113.96875
+        "median": 93.90625,
+        "min": 92.953125,
+        "max": 94.4375
       },
       "loadedRssMb": {
-        "median": 52.71875,
-        "min": 52.703125,
-        "max": 53.140625
+        "median": 56.140625,
+        "min": 55.890625,
+        "max": 56.3125
       },
       "renderRssMb": {
-        "median": 57.40625,
-        "min": 56.515625,
-        "max": 61.25
+        "median": 37.53125,
+        "min": 36.953125,
+        "max": 38.21875
       },
       "rssAfterMb": {
-        "median": 110.3125,
-        "min": 109.375,
-        "max": 114
+        "median": 93.859375,
+        "min": 92.90625,
+        "max": 94.390625
       },
       "growthMb": {
-        "median": 23.21875,
-        "min": 22.546875,
-        "max": 25.96875
+        "median": 7.5,
+        "min": 6.03125,
+        "max": 8.734375
       },
       "heapAfterMb": {
-        "median": 5.015998840332031,
-        "min": 5.015937805175781,
-        "max": 5.042106628417969
+        "median": 4.947425842285156,
+        "min": 4.947425842285156,
+        "max": 4.9475250244140625
       },
       "firstMs": {
-        "median": 28.153917,
-        "min": 27.788167,
-        "max": 43.213375
+        "median": 36.785541,
+        "min": 35.166958,
+        "max": 41.349125
       },
       "eachMs": {
-        "median": 4.838625000000093,
-        "min": 4.816499999999905,
-        "max": 6.005540999999539
+        "median": 7.760083000000122,
+        "min": 7.681292000000212,
+        "max": 7.879500000000007
       },
       "allMs": {
-        "median": 3378.2008339999998,
-        "min": 3345.592999,
-        "max": 5377.171290000001
+        "median": 5038.906129000001,
+        "min": 4977.808042000001,
+        "max": 5129.477083000002
       },
       "outKb": {
         "median": 93.6357421875,
@@ -1524,44 +1524,44 @@
         "max": 223.3759765625
       },
       "peakRssMb": {
-        "median": 125.5625,
-        "min": 123.0625,
-        "max": 126.921875
+        "median": 130.046875,
+        "min": 127.515625,
+        "max": 132.640625
       },
       "loadedRssMb": {
-        "median": 52.953125,
-        "min": 52.765625,
-        "max": 53.15625
+        "median": 55.96875,
+        "min": 55.953125,
+        "max": 56.28125
       },
       "renderRssMb": {
-        "median": 72.796875,
-        "min": 69.921875,
-        "max": 73.96875
+        "median": 73.640625,
+        "min": 71.453125,
+        "max": 76.59375
       },
       "rssAfterMb": {
-        "median": 125.203125,
-        "min": 122.75,
-        "max": 126.5625
+        "median": 129.59375,
+        "min": 127.0625,
+        "max": 132.1875
       },
       "heapAfterMb": {
-        "median": 4.878456115722656,
-        "min": 4.878425598144531,
-        "max": 4.8785247802734375
+        "median": 4.927742004394531,
+        "min": 4.927436828613281,
+        "max": 4.927757263183594
       },
       "firstMs": {
-        "median": 29.667042,
-        "min": 28.628917,
-        "max": 32.678542
+        "median": 34.821125,
+        "min": 34.618125,
+        "max": 39.200625
       },
       "eachMs": {
-        "median": 48.88558400000001,
-        "min": 41.782624999999996,
-        "max": 51.649709
+        "median": 41.890709,
+        "min": 37.082708,
+        "max": 45.365167
       },
       "allMs": {
-        "median": 73.76525,
-        "min": 69.819417,
-        "max": 82.821917
+        "median": 68.23375,
+        "min": 66.722041,
+        "max": 71.464708
       },
       "outKb": {
         "median": 93.6357421875,
@@ -1581,44 +1581,44 @@
         "max": 223.3759765625
       },
       "peakRssMb": {
-        "median": 129.015625,
-        "min": 127.609375,
-        "max": 131.9375
+        "median": 128.234375,
+        "min": 127.375,
+        "max": 129.5625
       },
       "loadedRssMb": {
-        "median": 52.9375,
-        "min": 52.875,
-        "max": 53.1875
+        "median": 56.046875,
+        "min": 55.640625,
+        "max": 56.1875
       },
       "renderRssMb": {
-        "median": 76.09375,
-        "min": 74.609375,
-        "max": 78.75
+        "median": 71.984375,
+        "min": 71.625,
+        "max": 73.34375
       },
       "rssAfterMb": {
-        "median": 128.625,
-        "min": 127.25,
-        "max": 131.53125
+        "median": 127.78125,
+        "min": 126.921875,
+        "max": 129.109375
       },
       "heapAfterMb": {
-        "median": 4.875267028808594,
-        "min": 4.8732147216796875,
-        "max": 4.87542724609375
+        "median": 4.91827392578125,
+        "min": 4.91827392578125,
+        "max": 4.918312072753906
       },
       "firstMs": {
-        "median": 33.120125,
-        "min": 31.26475,
-        "max": 37.316708
+        "median": 35.279417,
+        "min": 34.286333,
+        "max": 36.997041
       },
       "eachMs": {
-        "median": 46.197250000000004,
-        "min": 41.746792,
-        "max": 50.339749999999995
+        "median": 40.175042,
+        "min": 36.13012500000001,
+        "max": 44.664792
       },
       "allMs": {
-        "median": 73.406542,
-        "min": 69.211959,
-        "max": 76.87525
+        "median": 66.188416,
+        "min": 61.746042,
+        "max": 69.648666
       },
       "outKb": {
         "median": 93.6357421875,
@@ -1638,44 +1638,44 @@
         "max": 223.3759765625
       },
       "peakRssMb": {
-        "median": 64.5625,
-        "min": 64.46875,
-        "max": 65.046875
+        "median": 67.125,
+        "min": 67.03125,
+        "max": 67.921875
       },
       "loadedRssMb": {
-        "median": 52.796875,
-        "min": 52.625,
-        "max": 53.140625
+        "median": 55.921875,
+        "min": 55.859375,
+        "max": 56.15625
       },
       "renderRssMb": {
-        "median": 11.796875,
-        "min": 11.5625,
-        "max": 11.90625
+        "median": 11.140625,
+        "min": 10.984375,
+        "max": 11.609375
       },
       "rssAfterMb": {
-        "median": 64.21875,
-        "min": 64.109375,
-        "max": 64.671875
+        "median": 66.671875,
+        "min": 66.578125,
+        "max": 67.46875
       },
       "heapAfterMb": {
-        "median": 4.9286651611328125,
-        "min": 4.928375244140625,
-        "max": 4.9287109375
+        "median": 4.973579406738281,
+        "min": 4.973335266113281,
+        "max": 4.973594665527344
       },
       "firstMs": {
-        "median": 21.912625,
-        "min": 21.526583,
-        "max": 23.040916
+        "median": 29.088416,
+        "min": 28.951333,
+        "max": 29.591583
       },
       "eachMs": {
-        "median": 1.4219170000000005,
-        "min": 1.3824999999999932,
-        "max": 1.685582999999994
+        "median": 1.3107920000000064,
+        "min": 1.2591250000000045,
+        "max": 1.3762499999999989
       },
       "allMs": {
-        "median": 53.086416,
-        "min": 52.641875,
-        "max": 58.5875
+        "median": 48.758666,
+        "min": 47.220333,
+        "max": 49.628708
       },
       "outKb": {
         "median": 92.1083984375,
@@ -1700,49 +1700,49 @@
         "max": 143.9404296875
       },
       "peakRssMb": {
-        "median": 161.8125,
-        "min": 159.109375,
-        "max": 165.78125
+        "median": 159.484375,
+        "min": 156.3125,
+        "max": 163.796875
       },
       "loadedRssMb": {
-        "median": 52.125,
-        "min": 51.90625,
-        "max": 52.171875
+        "median": 55.703125,
+        "min": 55.578125,
+        "max": 55.828125
       },
       "renderRssMb": {
-        "median": 109.6875,
-        "min": 106.953125,
-        "max": 113.875
+        "median": 103.625,
+        "min": 100.375,
+        "max": 107.90625
       },
       "rssAfterMb": {
-        "median": 161.03125,
-        "min": 158.3125,
-        "max": 165
+        "median": 158.65625,
+        "min": 155.46875,
+        "max": 162.953125
       },
       "heapAfterMb": {
-        "median": 4.8848114013671875,
-        "min": 4.884010314941406,
-        "max": 4.884880065917969
+        "median": 4.865653991699219,
+        "min": 4.865608215332031,
+        "max": 4.86572265625
       },
       "firstMs": {
-        "median": 221.484916,
-        "min": 219.270084,
-        "max": 228.11575
+        "median": 225.350125,
+        "min": 223.49775,
+        "max": 234.298333
       },
       "eachMs": {
-        "median": 208.10058400000003,
-        "min": 206.9145,
-        "max": 213.52125
+        "median": 204.213125,
+        "min": 202.42279200000002,
+        "max": 211.841833
       },
       "allMs": {
-        "median": 208.979792,
-        "min": 207.771625,
-        "max": 214.444792
+        "median": 205.049125,
+        "min": 203.255583,
+        "max": 212.688417
       },
       "outKb": {
-        "median": 170.0439453125,
-        "min": 170.0439453125,
-        "max": 170.0439453125
+        "median": 170.01171875,
+        "min": 170.01171875,
+        "max": 170.01171875
       }
     },
     "pdf-repeat": {
@@ -1762,54 +1762,54 @@
         "max": 143.9404296875
       },
       "peakRssMb": {
-        "median": 230.921875,
-        "min": 229.609375,
-        "max": 232.328125
+        "median": 190.078125,
+        "min": 189.046875,
+        "max": 193.59375
       },
       "loadedRssMb": {
-        "median": 52.046875,
-        "min": 51.9375,
-        "max": 52.21875
+        "median": 55.734375,
+        "min": 55.703125,
+        "max": 55.953125
       },
       "renderRssMb": {
-        "median": 178.984375,
-        "min": 177.390625,
-        "max": 180.296875
+        "median": 134.125,
+        "min": 133.328125,
+        "max": 137.796875
       },
       "rssAfterMb": {
-        "median": 228.109375,
-        "min": 226.8125,
-        "max": 229.515625
+        "median": 186.109375,
+        "min": 185.078125,
+        "max": 189.625
       },
       "growthMb": {
-        "median": 66.1875,
-        "min": 65.109375,
-        "max": 69.4375
+        "median": 29.4375,
+        "min": 25.8125,
+        "max": 30.28125
       },
       "heapAfterMb": {
-        "median": 5.1132965087890625,
-        "min": 5.1126861572265625,
-        "max": 5.116508483886719
+        "median": 4.927772521972656,
+        "min": 4.9274749755859375,
+        "max": 4.927787780761719
       },
       "firstMs": {
-        "median": 225.038083,
-        "min": 218.340875,
-        "max": 229.188125
+        "median": 228.112875,
+        "min": 223.556458,
+        "max": 233.404583
       },
       "eachMs": {
-        "median": 70.954208,
-        "min": 70.26758400000006,
-        "max": 71.81708300000003
+        "median": 60.51629200000002,
+        "min": 60.15041699999995,
+        "max": 60.9420419999999
       },
       "allMs": {
-        "median": 1573.0251649999998,
-        "min": 1555.5312490000001,
-        "max": 1601.36425
+        "median": 1366.343917,
+        "min": 1357.226584,
+        "max": 1390.6404989999999
       },
       "outKb": {
-        "median": 170.0439453125,
-        "min": 170.0439453125,
-        "max": 170.0439453125
+        "median": 170.01171875,
+        "min": 170.01171875,
+        "max": 170.01171875
       }
     },
     "pdf-close": {
@@ -1829,49 +1829,49 @@
         "max": 143.9404296875
       },
       "peakRssMb": {
-        "median": 162.171875,
-        "min": 159.046875,
-        "max": 162.390625
+        "median": 159.09375,
+        "min": 157.265625,
+        "max": 160.375
       },
       "loadedRssMb": {
-        "median": 52,
-        "min": 51.6875,
-        "max": 52.1875
+        "median": 55.765625,
+        "min": 55.578125,
+        "max": 56.203125
       },
       "renderRssMb": {
-        "median": 110.140625,
-        "min": 107.359375,
-        "max": 110.203125
+        "median": 103.3125,
+        "min": 101.4375,
+        "max": 104.734375
       },
       "rssAfterMb": {
-        "median": 135.203125,
-        "min": 132.078125,
-        "max": 135.421875
+        "median": 132.6875,
+        "min": 130.625,
+        "max": 133.96875
       },
       "heapAfterMb": {
-        "median": 4.85888671875,
-        "min": 4.8585052490234375,
-        "max": 4.8590240478515625
+        "median": 4.839027404785156,
+        "min": 4.838920593261719,
+        "max": 4.8390960693359375
       },
       "firstMs": {
-        "median": 223.227375,
-        "min": 220.438875,
-        "max": 226.025333
+        "median": 236.594875,
+        "min": 227.034916,
+        "max": 238.431708
       },
       "eachMs": {
-        "median": 210.03383300000002,
-        "min": 207.271333,
-        "max": 213.81591699999998
+        "median": 214.639875,
+        "min": 205.445792,
+        "max": 216.125166
       },
       "allMs": {
-        "median": 210.903667,
-        "min": 208.111625,
-        "max": 214.684333
+        "median": 215.483375,
+        "min": 206.382792,
+        "max": 217.015875
       },
       "outKb": {
-        "median": 170.0439453125,
-        "min": 170.0439453125,
-        "max": 170.0439453125
+        "median": 170.01171875,
+        "min": 170.01171875,
+        "max": 170.01171875
       }
     },
     "pdf-page": {
@@ -1891,49 +1891,49 @@
         "max": 11.3056640625
       },
       "peakRssMb": {
-        "median": 123.25,
-        "min": 122.0625,
-        "max": 124.5625
+        "median": 131.3125,
+        "min": 130.046875,
+        "max": 132.203125
       },
       "loadedRssMb": {
-        "median": 51.15625,
-        "min": 51,
-        "max": 51.375
+        "median": 54.546875,
+        "min": 54.484375,
+        "max": 54.578125
       },
       "renderRssMb": {
-        "median": 72.03125,
-        "min": 70.90625,
-        "max": 73.1875
+        "median": 76.546875,
+        "min": 75.21875,
+        "max": 77.328125
       },
       "rssAfterMb": {
-        "median": 123.4375,
-        "min": 122.15625,
-        "max": 124.703125
+        "median": 131.25,
+        "min": 129.984375,
+        "max": 132.140625
       },
       "heapAfterMb": {
-        "median": 4.6676788330078125,
-        "min": 4.667610168457031,
-        "max": 4.668815612792969
+        "median": 4.6722869873046875,
+        "min": 4.672279357910156,
+        "max": 4.672966003417969
       },
       "firstMs": {
-        "median": 114.511167,
-        "min": 113.324959,
-        "max": 117.055666
+        "median": 132.004625,
+        "min": 131.243542,
+        "max": 132.8015
       },
       "eachMs": {
-        "median": 101.663042,
-        "min": 100.76325000000001,
-        "max": 105.01795900000002
+        "median": 110.31283299999998,
+        "min": 109.655,
+        "max": 111.53533299999998
       },
       "allMs": {
-        "median": 102.501959,
-        "min": 101.620791,
-        "max": 105.935042
+        "median": 111.123375,
+        "min": 110.571458,
+        "max": 112.429041
       },
       "outKb": {
-        "median": 29.103515625,
-        "min": 29.103515625,
-        "max": 29.103515625
+        "median": 29.0703125,
+        "min": 29.0703125,
+        "max": 29.0703125
       }
     }
   }
