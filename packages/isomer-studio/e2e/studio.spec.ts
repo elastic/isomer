@@ -2175,13 +2175,14 @@ test.describe('dev server reload', () => {
   const writeOptions = async (
     title: string,
     framed: boolean,
-    images = true
+    images = true,
+    featured?: readonly string[]
   ) => {
     // Vite ignores another write to the same file within its 50ms watcher debounce.
     await delay(100);
     writeFileSync(
       join(dir, 'options.ts'),
-      `export const title = ${JSON.stringify(title)};\nexport const framed = ${framed};\nexport const images = ${images};\n`
+      `export const title = ${JSON.stringify(title)};\nexport const framed = ${framed};\nexport const images = ${images};\nexport const featured = ${JSON.stringify(featured)};\n`
     );
   };
 
@@ -2218,7 +2219,7 @@ test.describe('dev server reload', () => {
         "import { createElement } from 'react';",
         "import { createIsomerRuntime } from '@elastic/isomer-runtime';",
         `import { componentsPack } from ${JSON.stringify(join(packageDir, 'src/fixtures/components_pack'))};`,
-        "import { framed, images, title } from './options';",
+        "import { featured, framed, images, title } from './options';",
         '',
         'const card = {',
         '  defaultWidth: 320,',
@@ -2230,6 +2231,7 @@ test.describe('dev server reload', () => {
         'export default {',
         '  title,',
         '  images,',
+        '  featured,',
         "  apps: [{ id: 'counter', title: 'Counter', load: () => import('./counter') }],",
         "  imageFonts: './fonts.ts',",
         '  runtime: createIsomerRuntime({',
@@ -2345,6 +2347,34 @@ test.describe('dev server reload', () => {
     await delay(100);
     writeFonts('[]');
     await expect.poll(postPdf, { timeout: 60_000 }).toBe('200 ');
+  });
+
+  test('features a repeated type once after a hot update, and reports the repeat', async ({
+    page,
+  }) => {
+    await page.goto(dev.url);
+    await writeOptions('Featured reload', false, true, [
+      'callout',
+      'statGroup',
+      'callout',
+    ]);
+
+    await expect(page).toHaveTitle('Featured reload', { timeout: 60_000 });
+    await expect(
+      page.getByText('featured[2] ("callout") repeats an earlier entry.')
+    ).toBeVisible();
+    const types = await page
+      .getByTestId('featured-primitive')
+      .evaluateAll((cards) =>
+        cards.map(
+          (card) =>
+            card
+              .querySelector('a[href^="#/docs/"]')
+              ?.getAttribute('href')
+              ?.split('/')[2]
+        )
+      );
+    expect(types).toEqual(['callout', 'statGroup']);
   });
 });
 

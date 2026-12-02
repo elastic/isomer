@@ -10,19 +10,21 @@ import { FEATURED_COUNT } from '../config';
 import type { PrimitiveDoc } from './describe_runtime';
 
 /**
- * The primitives Home features: the config's `featured`, in its order, skipping types the runtime lacks and repeats;
- * or, without one, up to {@link FEATURED_COUNT} drawn at random without repeats.
+ * The primitives Home features: the config's `featured`, in its order, skipping types the runtime lacks and repeats,
+ * or none when it is not an array; without one, up to {@link FEATURED_COUNT} drawn at random without repeats.
  */
 export const pickFeatured = (
   primitives: readonly PrimitiveDoc[],
-  featured: readonly string[] | undefined,
+  featured: unknown,
   random: () => number = Math.random
 ): PrimitiveDoc[] => {
   if (featured !== undefined) {
-    return [...new Set(featured)].flatMap((type) => {
-      const doc = primitives.find((candidate) => candidate.type === type);
-      return doc ? [doc] : [];
-    });
+    return Array.isArray(featured)
+      ? [...new Set(featured)].flatMap((type) => {
+          const doc = primitives.find((candidate) => candidate.type === type);
+          return doc ? [doc] : [];
+        })
+      : [];
   }
   const pool = [...primitives];
   const picked: PrimitiveDoc[] = [];

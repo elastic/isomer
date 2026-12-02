@@ -37,6 +37,12 @@ describe('pickFeatured', () => {
     ).toEqual(['callout', 'statGroup']);
   });
 
+  it('features nothing from a value that is not an array', () => {
+    expect(pickFeatured(primitives, new Set(['callout']))).toEqual([]);
+    expect(pickFeatured(primitives, 'callout')).toEqual([]);
+    expect(pickFeatured(primitives, 7)).toEqual([]);
+  });
+
   it('draws distinct primitives at random without a configured list', () => {
     const picked = pickFeatured(primitives, undefined, () => 0);
     expect(picked.map(({ type }) => type)).toEqual(types);
