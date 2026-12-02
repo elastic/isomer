@@ -2368,8 +2368,8 @@ test.describe('dev server reload', () => {
 
     await page.goto(dev.url);
     await expect(home).toBeVisible();
-    await page.evaluate(() => {
-      document.documentElement.dataset.mounted = 'featured';
+    await page.getByTestId('home').evaluate((element) => {
+      element.dataset.mounted = 'featured';
     });
 
     await writeOptions('Featured repeat', false, true, [
@@ -2392,9 +2392,10 @@ test.describe('dev server reload', () => {
     ).toBeVisible();
     await expect(home).toBeVisible();
     expect(await featuredTypes()).toEqual([]);
-    expect(
-      await page.evaluate(() => document.documentElement.dataset.mounted)
-    ).toBe('featured');
+    await expect(page.getByTestId('home')).toHaveAttribute(
+      'data-mounted',
+      'featured'
+    );
 
     await page
       .getByTestId('home')
