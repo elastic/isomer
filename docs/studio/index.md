@@ -69,7 +69,7 @@ That is enough for a pack whose primitives render inside a plain `view`. A pack 
 
 ![The composition editor: a slide composition's JSX beside its Web and PNG output](images/composition-editor.png)
 
-The address bar carries the draft, so copying it shares what you see, and a reload keeps it. A bare `#/compose` reopens the last draft in this browser, or, on a first visit, the first example of the config's first `featured` primitive, else of the first primitive in the nav. A link that fails to load says why and opens what a bare `#/compose` would. The query takes:
+The address bar carries the draft, so copying it shares what you see, and a reload keeps it. A bare `#/compose` reopens the last draft in this browser, or, on a first visit, the first example of the config's first `featured` primitive, else of the first primitive in the nav. A link that fails to load says why and keeps the draft already in the editor, unsaved edits included; with none, it opens what a bare `#/compose` would. The query takes:
 
 | Parameter | Loads |
 | --- | --- |
@@ -78,7 +78,7 @@ The address bar carries the draft, so copying it shares what you see, and a relo
 | `lang` | `jsx` or `json`. Without it, `src`'s extension decides (`.tsx` and `.jsx` are JSX), else whether the source opens with `{` or `[`. |
 | `example` | `<type>/<index>`, one of the pack's examples, composed through the config's `compose` or `previewExample`. The draft leaves out the theme the Studio composed it in. |
 
-A draft over 1 MB is too large for any link, `src` included, since a fetched source has the same cap. The address stays at `#/compose`, which reopens it from this browser once it is saved there; if the browser cannot store it, a warning says a reload would lose it. To share one, download it, or split it into smaller compositions. The Workbench's **Open in the composition editor** is disabled for a draft that prints to more than 1 MB.
+A draft over 1 MB is too large for any link, `src` included, since a fetched source has the same cap. Once this browser saves it, the address becomes a bare `#/compose`, which reopens it. If the browser cannot store it, the address keeps the last link that fit, and a warning says a reload would lose the edits since. To share one, download it, or split it into smaller compositions. The Workbench's **Open in the composition editor** is disabled for a draft that prints to more than 1 MB.
 
 JSON from a link is only data, so it renders at once. JSX from a link is code that runs in the page, and under `dev` it can reach the Studio's server, so the preview waits behind **Run this code** until you have read it, and it is not saved as this browser's draft until then. JSX this browser tab wrote or ran runs without asking.
 

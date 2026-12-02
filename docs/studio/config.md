@@ -63,7 +63,7 @@ A runtime's frames share one theme type. When two frames' themes differ, give ea
 
 `images: false` keeps the Studio in the browser. Node never loads `@elastic/isomer-image-takumi` or `imageFonts`, `build` writes no PNGs, PNG previews and PDF actions are hidden, and `dev` answers `/png` and `/pdf` with 404. The `snapshot` surface's markup still renders, and `check --png` refuses the config.
 
-Toggling it in `dev` hot-updates in place, keeping the route and the editor's draft. A value that is not a boolean stops `dev`, `build` and `check`; a browser hot update with one reports it and turns images off. An app that offers PNGs or PDFs should hide those actions when `rasterizePng` or `renderPdf` is absent, and fall back when a surface it is showing leaves `surfaces`, as Decks does.
+Toggling it in `dev` hot-updates in place, keeping the route and the editor's draft. Leaving `images` out keeps images on. Any value other than `true` or `false` stops `dev`, `build` and `check`; a browser hot update with one reports it and turns images off. An app that offers PNGs or PDFs should hide those actions when `rasterizePng` or `renderPdf` is absent, and fall back when a surface it is showing leaves `surfaces`, as Decks does.
 
 ## Featured primitives
 
