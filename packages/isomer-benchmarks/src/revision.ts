@@ -27,12 +27,14 @@ const git = (repo: string, ...args: string[]) =>
 export const revision = (
   repo: string
 ): { commit: string | null; uncommitted?: boolean } => {
+  const dotGit = lstatSync(join(repo, '.git'), { throwIfNoEntry: false });
+  if (dotGit === undefined) {
+    return { commit: null };
+  }
   const head = git(repo, 'rev-parse', 'HEAD');
   if (head.status !== 0) {
     // `error` is set when Git itself couldn't start.
-    // `lstat`, so a `.git` symlink whose target is gone still counts as a checkout.
-    const dotGit = lstatSync(join(repo, '.git'), { throwIfNoEntry: false });
-    if (head.error !== undefined || dotGit === undefined) {
+    if (head.error !== undefined) {
       return { commit: null };
     }
     throw new Error(`git rev-parse HEAD failed in ${repo}:\n${head.stderr}`);

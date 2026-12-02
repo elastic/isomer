@@ -529,6 +529,7 @@ const compare = async (args, deps) => {
   );
   const runs = runsOption(args, 5);
   const passed = options(args, '--config');
+  const before = revision();
   const configs = loadConfigs(
     passed.length > 0 ? passed : DEFAULT_CONFIGS.map((each) => join(REPO, each))
   );
@@ -745,7 +746,6 @@ const compare = async (args, deps) => {
             JSON.stringify(picked),
           ]);
 
-    const before = revision();
     const records = { a: {}, b: {} };
     const drawn = { a: {}, b: {} };
     let swap;
