@@ -102,35 +102,72 @@ const byPackage = (metafile, cwd) => {
 };
 
 const bundle = async ({ build }, { base, entry, platform, external }) => {
-  const result = await build({
-    stdin: {
-      contents: `export * from ${JSON.stringify(entry)};`,
-      resolveDir: base,
-      loader: 'js',
-    },
-    absWorkingDir: base,
-    bundle: true,
-    minify: true,
-    format: 'esm',
-    platform,
-    jsx: 'automatic',
-    write: false,
-    metafile: true,
-    logLevel: 'silent',
-    external: [
-      ...external,
-      ...external.map((name) => `${name}/*`),
-      ...(platform === 'node'
-        ? []
-        : [...builtinModules, ...builtinModules.map((m) => `node:${m}`)]),
-    ],
-    define: { 'process.env.NODE_ENV': '"production"' },
-  });
+  const audit =
+    process.env.ISOMER_BENCH_AUDIT === '1'
+      ? require('../audit_shared.cjs')
+      : null;
+  let result;
+  try {
+    result = await build({
+      stdin: {
+        contents: `export * from ${JSON.stringify(entry)};`,
+        resolveDir: base,
+        loader: 'js',
+      },
+      absWorkingDir: base,
+      bundle: true,
+      minify: true,
+      format: 'esm',
+      platform,
+      jsx: 'automatic',
+      write: false,
+      metafile: true,
+      logLevel: 'silent',
+      ...(audit?.active
+        ? {
+            plugins: [
+              {
+                name: 'discovery-inputs',
+                setup: (builder) => {
+                  builder.onLoad({ filter: /.*/ }, ({ path, namespace }) => {
+                    if (namespace === 'file') {
+                      audit.recordPath(path);
+                    }
+                    return undefined;
+                  });
+                },
+              },
+            ],
+          }
+        : {}),
+      external: [
+        ...external,
+        ...external.map((name) => `${name}/*`),
+        ...(platform === 'node'
+          ? []
+          : [...builtinModules, ...builtinModules.map((m) => `node:${m}`)]),
+      ],
+      define: { 'process.env.NODE_ENV': '"production"' },
+    });
+  } catch (error) {
+    if (audit?.active) {
+      const {
+        buildDiagnosticFiles,
+      } = require('../../lib/cjs/bundle_source.js');
+      for (const file of buildDiagnosticFiles(error, base)) {
+        audit.recordPath(file);
+      }
+    }
+    throw error;
+  }
   const [output] = result.outputFiles;
   return {
     bytes: output.contents.byteLength,
     gzipBytes: gzipSync(output.contents).byteLength,
     packages: byPackage(result.metafile, base),
+    files: Object.keys(result.metafile.inputs)
+      .filter((file) => file !== '<stdin>')
+      .map((file) => resolve(base, file)),
   };
 };
 
@@ -164,11 +201,22 @@ const scenarios = async (configs) => {
 const ownerOf = (base, entry) => {
   const { createRequire } = require('node:module');
   try {
-    return owningManifest(createRequire(join(base, 'noop.js')).resolve(entry));
+    const run = () =>
+      owningManifest(createRequire(join(base, 'noop.js')).resolve(entry));
+    return process.env.ISOMER_BENCH_AUDIT === '1'
+      ? require('../audit_shared.cjs').withoutTrace(run)
+      : run();
   } catch {
     return null;
   }
 };
+
+const externalsFor = (base, entry) => [
+  ...new Set([
+    ...HOST_PROVIDED,
+    ...Object.keys(ownerOf(base, entry)?.peerDependencies ?? {}),
+  ]),
+];
 
 /** The largest packages in each entry's Node bundle besides the entry's own. */
 const largestInputs = ({ runs }) => {
@@ -190,6 +238,9 @@ const largestInputs = ({ runs }) => {
 };
 
 module.exports = {
+  resolvedInputs: async (spec) =>
+    (await bundle(require('esbuild'), spec)).files,
+  externalsFor,
   title: 'Bundling each entry',
   about:
     "What each public entry adds to a host that bundles it, such as a render service or a browser app: esbuild bundles the entry's ESM build, minified, with the entry's peers and React and zod left external, since the host brings them. A peer such as `@elastic/charts` is not counted. The browser column is empty for an entry that only runs on Node. Sizes repeat exactly with the same resolved dependencies, esbuild and Node, whose zlib makes the gzip columns.",
@@ -211,13 +262,7 @@ module.exports = {
   run: async ({ base, entry, nodeOnly }) => {
     const esbuild = require('esbuild');
     const owner = ownerOf(base, entry);
-    // A package's peers stay external: its host brings them.
-    const external = [
-      ...new Set([
-        ...HOST_PROVIDED,
-        ...Object.keys(owner?.peerDependencies ?? {}),
-      ]),
-    ];
+    const external = externalsFor(base, entry);
     const node = await bundle(esbuild, {
       base,
       entry,

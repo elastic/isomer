@@ -104,6 +104,35 @@ describe('bundleSourceEntry', () => {
     });
   });
 
+  it('honors each sibling source’s own tsconfig mappings', async () => {
+    write(
+      'mapped-pack/tsconfig.json',
+      JSON.stringify({
+        compilerOptions: {
+          baseUrl: '.',
+          paths: { sibling: ['../mapped-sibling/index.ts'] },
+        },
+      })
+    );
+    write('mapped-pack/index.ts', "export { value } from 'sibling';");
+    write(
+      'mapped-sibling/tsconfig.json',
+      JSON.stringify({
+        compilerOptions: { baseUrl: '.', paths: { local: ['./value.ts'] } },
+      })
+    );
+    write('mapped-sibling/index.ts', "export { value } from 'local';");
+    write('mapped-sibling/value.ts', "export const value = 'sibling-local';");
+    const outfile = join(root, 'mapped-pack/out.cjs');
+    await bundleSourceEntry({
+      entry: './index.ts',
+      resolveDir: join(root, 'mapped-pack'),
+      outfile,
+    });
+    const loaded: unknown = createRequire(outfile)(outfile);
+    expect(loaded).toEqual({ value: 'sibling-local' });
+  });
+
   it('fails on an entry that does not resolve', async () => {
     await expect(
       bundleSourceEntry({
