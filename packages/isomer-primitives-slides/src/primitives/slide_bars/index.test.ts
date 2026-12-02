@@ -371,7 +371,7 @@ describe('slideBars', () => {
             )
             .join('').length
         : Number.NaN;
-    const spent = cells(withLabel(''));
+    const spent = cells(withLabel('x')) - 1;
     const at = 'x'.repeat(SLACK_LIMITS.tableCellCharsPerMessage - spent);
     expect(withLabel(at)?.type).toBe('table');
     const over = withLabel(`${at}y`);
