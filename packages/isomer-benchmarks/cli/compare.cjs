@@ -697,7 +697,15 @@ const compare = async (args, deps, state = {}) => {
           : []
       );
       if (failures.length === 0 && stderr !== '') {
-        failures.push(stderr);
+        const lines = stderr.split('\n');
+        const last = lines.findLastIndex((line) =>
+          /^(?:[A-Za-z_$][\w$]*Error|Error|[A-Za-z_$][\w$]*Exception)(?: \[[^\]\r\n]*\])?:/.test(
+            line
+          )
+        );
+        if (last >= 0) {
+          failures.push(lines.slice(last).join('\n'));
+        }
       }
       for (const item of items) {
         if (

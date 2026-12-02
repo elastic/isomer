@@ -1160,6 +1160,24 @@ Module._load = function(request, ...rest) {
               ? "require('fixture-pkg');"
               : "module.exports = import('fixture-pkg/new');"
       );
+      if (kind === 'logged-exit') {
+        const optional = join(other, 'optional');
+        const unused = join(optional, 'node_modules/fixture-pkg');
+        fixture(unused, '0.5.0');
+        write(
+          join(unused, 'package.json'),
+          '{"name":"fixture-pkg","version":"0.5.0","exports":{".":"./index.js"}}'
+        );
+        write(
+          join(optional, 'probe.cjs'),
+          `try {require.resolve('fixture-pkg/optional');} catch(error) {console.error(error);}`
+        );
+        const entry = join(other, 'index.js');
+        write(
+          entry,
+          `require('./optional/probe.cjs');\n${readFileSync(entry, 'utf8')}`
+        );
+      }
       const nested = join(other, 'node_modules/fixture-pkg');
       fixture(nested, '1.0.0');
       dependency(nested, 'nested-dep');
