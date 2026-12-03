@@ -83,11 +83,13 @@ const footnoteDefinitions = (
 ): Map<string, FootnoteDefinition> => {
   const definitions = new Map<string, FootnoteDefinition>();
   const collect = (node: RootContent): void => {
-    if (node.type === 'footnoteDefinition') {
-      if (!definitions.has(node.identifier)) {
-        definitions.set(node.identifier, node);
-      }
-    } else if ('children' in node) {
+    if (
+      node.type === 'footnoteDefinition' &&
+      !definitions.has(node.identifier)
+    ) {
+      definitions.set(node.identifier, node);
+    }
+    if ('children' in node) {
       (node.children as RootContent[]).forEach(collect);
     }
   };

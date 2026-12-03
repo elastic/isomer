@@ -286,6 +286,12 @@ describe('renderMarkdownContent', () => {
       expect(out).toMatch(/Two<sup><a [^>]*>2<\/a><\/sup>/);
     });
 
+    it('finds a definition nested in another', () => {
+      const out = notes('Text[^b].\n\n[^a]: Outer.\n\n    [^b]: Inner.');
+      expect(out).toContain(`<p>Text${ref(1)}.</p>`);
+      expect(out).toContain('Inner.');
+    });
+
     it('gives each render its own ids', () => {
       const content = md.authored('Text[^a].\n\n[^a]: Note.');
       const out = renderToStaticMarkup(
