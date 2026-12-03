@@ -46,6 +46,7 @@ export type {
 } from './surfaces/markdown';
 export type {
   ReactRenderArgs,
+  ReactRenderDefaults,
   ReactRenderNodeOptions,
   ReactRenderOptions,
   ReactSurface,

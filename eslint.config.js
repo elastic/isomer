@@ -245,6 +245,7 @@ export default tseslint.config(
     'pack',
     'validate',
     'render',
+    'studio',
     'author',
     'testing',
   ]),
@@ -252,12 +253,13 @@ export default tseslint.config(
     'pack',
     'validate',
     'render',
+    'studio',
     'author',
     'testing',
   ]),
   sdkStageBoundary(
     'pack',
-    ['validate', 'render', 'author', 'testing'],
+    ['validate', 'render', 'studio', 'author', 'testing'],
     [
       {
         regex: 'define/slack_',
@@ -268,7 +270,7 @@ export default tseslint.config(
   ),
   sdkStageBoundary(
     'validate',
-    ['render', 'author', 'testing'],
+    ['render', 'studio', 'author', 'testing'],
     [
       {
         regex: 'define/slack_',
@@ -279,7 +281,7 @@ export default tseslint.config(
   ),
   sdkStageBoundary(
     'render',
-    ['author', 'testing'],
+    ['studio', 'author', 'testing'],
     [
       {
         regex: 'define/slack_',
@@ -288,6 +290,7 @@ export default tseslint.config(
       },
     ]
   ),
+  sdkStageBoundary('studio', ['author', 'testing']),
   {
     files: ['packages/isomer-sdk/src/render/slack/**/*.{ts,tsx}'],
     ignores: [

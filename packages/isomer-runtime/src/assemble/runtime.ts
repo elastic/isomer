@@ -49,6 +49,7 @@ import {
   type HTMLStyleAdapter,
   type HtmlSurface,
   type MarkdownSurface,
+  type ReactRenderDefaults,
   type ReactSurface,
   type SlackSurface,
   type SnapshotSurface,
@@ -123,6 +124,12 @@ export interface IsomerRuntimeOptions<
     PrimitiveStyleCollector,
     TRenderContext
   >;
+  /**
+   * Defaults for every `react` render, which a render's own options override:
+   * `{ wrapper: true }` wraps each render in the `.isomer` root a styled pack's
+   * stylesheet is scoped to, without passing `wrapper` on every call.
+   */
+  react?: ReactRenderDefaults;
   /**
    * Fallback `aria-label` for the `html` wrapper, and the `react` one when
    * `wrapper` is set, when the composition has neither `meta.ariaLabel` nor a
@@ -296,7 +303,10 @@ export const createIsomerRuntime: CreateIsomerRuntime = (<
   );
   const defaultAriaLabel = options.defaultAriaLabel ?? 'View';
   const surfaces: RuntimeSurfaces<TRenderContext> = {
-    react: createReactSurface(dispatcher, enhancements, defaultAriaLabel),
+    react: createReactSurface(dispatcher, enhancements, defaultAriaLabel, {
+      styleAdapter,
+      defaults: options.react,
+    }),
     html: createHtmlSurface(
       dispatcher,
       validate,

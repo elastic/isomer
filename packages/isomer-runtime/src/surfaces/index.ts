@@ -21,6 +21,7 @@ export {
 export {
   type ReactContextArg,
   type ReactRenderArgs,
+  type ReactRenderDefaults,
   type ReactRenderNodeOptions,
   type ReactRenderOptions,
   type ReactSurface,

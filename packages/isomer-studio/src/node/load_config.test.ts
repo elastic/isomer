@@ -179,6 +179,35 @@ export default { title: 'Shared', runtime: { surfaces: {} }, shared };
     expect(config.title).toBe('CommonJS');
   });
 
+  it('imports a config exported as `studioConfig`, with no default export', async () => {
+    const configPath = write(
+      'isomer-studio.config.mjs',
+      'export const studioConfig = { title: "Named", runtime: { surfaces: {} } };\n'
+    );
+    const config = await loadStudioConfig(configPath, { loader: 'none' });
+    expect(config.title).toBe('Named');
+  });
+
+  it('imports a CommonJS `studioConfig` export', async () => {
+    const configPath = write(
+      'isomer-studio.config.cjs',
+      'exports.studioConfig = { title: "CommonJS named", runtime: { surfaces: {} } };\n'
+    );
+    const config = await loadStudioConfig(configPath, { loader: 'none' });
+    expect(config.title).toBe('CommonJS named');
+  });
+
+  it('prefers the default export to `studioConfig`', async () => {
+    const configPath = write(
+      'isomer-studio.config.mjs',
+      `export const studioConfig = { title: "Named", runtime: { surfaces: {} } };
+export default { title: "Default", runtime: { surfaces: {} } };
+`
+    );
+    const config = await loadStudioConfig(configPath, { loader: 'none' });
+    expect(config.title).toBe('Default');
+  });
+
   it('rejects a default export that is not a Studio config', async () => {
     const configPath = write(
       'isomer-studio.config.mjs',
@@ -187,7 +216,7 @@ export default { title: 'Shared', runtime: { surfaces: {} }, shared };
     await expect(
       loadStudioConfig(configPath, { loader: 'none' })
     ).rejects.toThrow(
-      `${configPath} must default-export defineStudioConfig({ runtime, ... }).`
+      `${configPath} must default-export, or export as \`studioConfig\`, a Studio config: { runtime, ... }.`
     );
   });
 

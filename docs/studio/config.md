@@ -5,7 +5,7 @@ description: What an isomer-studio.config.ts exports, how previewExample and com
 
 # The config
 
-A config file default-exports `defineStudioConfig({ ... })`. `defineStudioConfig` returns its argument; it exists so the object is typed. The runtime exports are `defineStudioConfig` and `adoptStylesheet`. The types are `StudioConfig`, `StudioCompose`, `StudioRuntime`, `StudioTheme`, and, for [apps](#apps), `StudioApp`, `StudioAppPage`, `StudioAppProps`, `StudioAppSurface`, `StudioPreviewProps`, `StudioSurfaceProps`, `PreviewZoom` and `RenderPdf`.
+A config file default-exports its config, or exports it as `studioConfig`; the default export wins when there are both. `defineStudioConfig` returns its argument; it exists so the object is typed. The runtime exports are `defineStudioConfig` and `adoptStylesheet`. The types are `StudioConfig`, `StudioCompose`, `StudioRuntime`, `StudioTheme`, and, for [apps](#apps), `StudioApp`, `StudioAppPage`, `StudioAppProps`, `StudioAppSurface`, `StudioPreviewProps`, `StudioSurfaceProps`, `PreviewZoom` and `RenderPdf`. The SDK exports the same types, so a config types without the Studio installed; see [Typing the config](#typing-the-config).
 
 ```ts
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
@@ -37,6 +37,28 @@ export default defineStudioConfig({
 | `imageFonts`                 | No       | A module path, relative to the config, whose default export lists the takumi `FontLoader`s PNGs and PDFs draw text with. See [Image fonts](#image-fonts).                                                                                                                                                     |
 | `images`                     | No       | `false` turns off PNGs and PDFs: no PNG previews, Decks PDFs or prerendered PNGs, and takumi never loads. See [Turning images off](#turning-images-off).                                                                                                                                                      |
 | `featured`                   | No       | Primitive types Home features, in order. Without it Home draws six at random on each load. See [Featured primitives](#featured-primitives).                                                                                                                                                                   |
+
+## Typing the config
+
+Run through `npx`, the Studio resolves its own `@elastic/isomer-studio` import when it loads the config, but the pack's type checker cannot, because the package is not installed. The SDK, which every pack has, exports the config's types, so a config can type itself with nothing more:
+
+```ts
+import type { StudioConfig } from '@elastic/isomer-sdk';
+
+export default {
+  runtime: createIsomerRuntime({ packs: [myPack] }),
+} satisfies StudioConfig;
+```
+
+In JavaScript, annotate the export with `/** @type {import('@elastic/isomer-sdk').StudioConfig} */`. A repository that bans default exports, as Kibana's `import/no-default-export` does, exports the config by name instead, and needs no lint exception:
+
+```ts
+export const studioConfig = {
+  runtime: createIsomerRuntime({ packs: [myPack] }),
+} satisfies StudioConfig;
+```
+
+The SDK's `StudioConfig`, `StudioApp` and `StudioAppProps` take the runtime's type as an argument and default to `StudioConfigRuntime`, the packs and surfaces of what `createIsomerRuntime` returns. The Studio's own types are the SDK's with its `StudioRuntime` filled in. `defineStudioConfig` stays for a project that installs the Studio. The config's `createIsomerRuntime` import type-checks only when `@elastic/isomer-runtime` is installed; the Studio brings it at run time either way. `init` writes the SDK form unless the project installs the Studio; see [`init`](commands.md#init).
 
 ## `previewExample` and `compose`
 

@@ -53,6 +53,8 @@ export type PackStyleAdapter = {
   createCollector: (...args: never[]) => object;
   createRenderContext: (...args: never[]) => unknown;
   renderStyles: (...args: never[]) => string;
+  /** The live React render context, as `HTMLStyleAdapter.createLiveRenderContext`. */
+  createLiveRenderContext?: (...args: never[]) => unknown;
 };
 
 /**

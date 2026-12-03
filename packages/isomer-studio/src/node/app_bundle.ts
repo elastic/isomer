@@ -46,20 +46,24 @@ const HOSTS: Readonly<Record<AppMode, { module: string; name: string }>> = {
   build: { module: 'static_host', name: 'staticHost' },
 };
 
-/** The bundle's entry: the config's default export mounted with the mode's host functions. In `dev`, a changed config re-renders the mounted Studio in place. */
+/** The bundle's entry: the config's default or `studioConfig` export mounted with the mode's host functions. In `dev`, a changed config re-renders the mounted Studio in place. */
 export const appEntry = (configPath: string, mode: AppMode): string => {
   const { module, name } = HOSTS[mode];
   const config = JSON.stringify(configPath);
   return [
-    `import config from ${config};`,
-    `import { mountStudio } from ${JSON.stringify(browserModule('mount'))};`,
+    `import * as configModule from ${config};`,
+    `import { mountStudio, studioConfigExport } from ${JSON.stringify(browserModule('mount'))};`,
     `import { ${name} } from ${JSON.stringify(browserModule(module))};`,
+    'const config = studioConfigExport(configModule);',
     `const studio = mountStudio(config, ${name}(config));`,
     ...(mode === 'dev'
       ? [
           'if (import.meta.hot) {',
           `  import.meta.hot.accept(${config}, (next) => {`,
-          `    if (next) studio.update(next.default, ${name}(next.default));`,
+          '    if (next) {',
+          '      const nextConfig = studioConfigExport(next);',
+          `      studio.update(nextConfig, ${name}(nextConfig));`,
+          '    }',
           '  });',
           '}',
         ]

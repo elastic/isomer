@@ -5,9 +5,11 @@
  * 2.0.
  */
 
-import type { Composition } from '@elastic/isomer-sdk';
+import type { Composition, RenderPdf } from '@elastic/isomer-sdk';
 
 import type { StudioConfig } from './config';
+
+export type { RenderPdf };
 
 /**
  * Compiles JSX source to JavaScript using the classic runtime: elements become `h(...)` calls and
@@ -25,12 +27,6 @@ export const PNG_SCALE = 2;
 export type RasterizePng = (
   composition: Composition,
   options: { signal: AbortSignal }
-) => Promise<Blob>;
-
-/** Writes compositions as one PDF on the host, a page each, drawn like {@link RasterizePng}'s images. */
-export type RenderPdf = (
-  compositions: readonly Composition[],
-  options?: { title?: string | undefined; signal?: AbortSignal | undefined }
 ) => Promise<Blob>;
 
 export interface IsomerStudioProps extends StudioConfig {

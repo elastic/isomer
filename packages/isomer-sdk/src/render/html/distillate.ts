@@ -61,32 +61,79 @@ export const createDistillateStyleAdapter = <
     }
     return owner;
   };
+  // Records each handle in the collector of the distillery that owns it.
+  const route = (
+    collectors: readonly DistilleryCollector<THandle>[],
+    handles: readonly THandle[]
+  ): string => {
+    collectors.forEach((target, index) => {
+      const owned = handles.filter((handle) => ownerOf(handle) === index);
+      if (owned.length > 0) {
+        target.useHandles(owned);
+      }
+    });
+    return handles.map(({ readableName }) => readableName).join(' ');
+  };
+  const stylesOf = (
+    collectors: readonly DistilleryCollector<THandle>[],
+    scheme?: 'light' | 'dark'
+  ): string =>
+    engines
+      .map((engine, index) =>
+        engine.renderStyles(
+          collectors[index]!,
+          undefined,
+          scheme ? { scheme } : undefined
+        )
+      )
+      .filter(Boolean)
+      .join('\n');
+  type Context = StyledRenderContext<THandle>;
+  const live = new WeakMap<Document | ShadowRoot, Context>();
+  const liveContext = (root: Document | ShadowRoot): Context => {
+    const collectors = engines.map((engine) =>
+      engine.artifactCollector('readable')
+    );
+    const seen = new WeakSet<object>();
+    let element: HTMLStyleElement | undefined;
+    let scheduled = false;
+    const flush = () => {
+      scheduled = false;
+      if (element === undefined) {
+        const owner = 'head' in root ? root : root.ownerDocument;
+        element = owner.createElement('style');
+        ('head' in root ? root.head : root).appendChild(element);
+      }
+      element.textContent = stylesOf(collectors);
+    };
+    return {
+      resolveClassName: (...handles) => {
+        const className = route(collectors, handles);
+        if (!scheduled && handles.some((handle) => !seen.has(handle))) {
+          scheduled = true;
+          queueMicrotask(flush);
+        }
+        handles.forEach((handle) => seen.add(handle));
+        return className;
+      },
+    };
+  };
   return {
     createCollector: () => ({
       collectors: engines.map((engine) => engine.artifactCollector('readable')),
     }),
     createRenderContext: (collector) => ({
-      resolveClassName: (...handles) => {
-        collector.collectors.forEach((target, index) => {
-          const owned = handles.filter((handle) => ownerOf(handle) === index);
-          if (owned.length > 0) {
-            target.useHandles(owned);
-          }
-        });
-        return handles.map(({ readableName }) => readableName).join(' ');
-      },
+      resolveClassName: (...handles) => route(collector.collectors, handles),
       [STYLE_SCOPE]: collector,
     }),
-    renderStyles: ({ collectors }, { scheme }) =>
-      engines
-        .map((engine, index) =>
-          engine.renderStyles(
-            collectors[index]!,
-            undefined,
-            scheme ? { scheme } : undefined
-          )
-        )
-        .filter(Boolean)
-        .join('\n'),
+    renderStyles: ({ collectors }, { scheme }) => stylesOf(collectors, scheme),
+    createLiveRenderContext: (root) => {
+      let context = live.get(root);
+      if (context === undefined) {
+        context = liveContext(root);
+        live.set(root, context);
+      }
+      return context;
+    },
   };
 };
