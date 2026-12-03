@@ -36,6 +36,8 @@ type Side = (typeof SIDES)[number];
 interface LineMarker {
   readonly glyph?: MarkerGlyph;
   readonly text?: string;
+  /** A group's count, on a badge in `color`, in place of a glyph. */
+  readonly badge?: { readonly count: string; readonly ink: SceneColor };
   readonly color: SceneColor;
   /** Where it sits on screen. */
   readonly side: Side;
@@ -52,7 +54,7 @@ const ROTATED: Record<Side, Side> = {
 const onScreen = (scene: XyScene, side: Side): Side =>
   scene.orientation === 'horizontal' ? ROTATED[side] : side;
 
-/** A point annotation's marker, Kibana's triangle when the Scene names no glyph; a group of several events prints its count instead, as Kibana's grouped marker does. */
+/** A point annotation's marker, Kibana's triangle when the Scene names no glyph; a group of several events draws its count on a badge instead, `9+` past nine, as Kibana's `NumberIcon` does. */
 export const annotationMarker = (
   annotation: Extract<SceneAnnotation, { kind: 'point' }>,
   scene: XyScene,
@@ -60,7 +62,10 @@ export const annotationMarker = (
 ): LineMarker =>
   count > 1
     ? {
-        text: String(count),
+        badge: {
+          count: count < 10 ? String(count) : '9+',
+          ink: annotation.ink,
+        },
         color: annotation.color,
         side: onScreen(scene, 'top'),
       }
@@ -108,7 +113,7 @@ const TOWARD_PLOT: Record<Side, number> = {
 };
 
 const LineMarkerElement = ({
-  marker: { glyph, text, color, side },
+  marker: { glyph, text, badge, color, side },
   env,
 }: {
   marker: LineMarker;
@@ -116,16 +121,22 @@ const LineMarkerElement = ({
 }) => {
   const { handles, vars } = elasticModule;
   const level = side === 'top' || side === 'bottom';
-  const drawnGlyph =
-    glyph === undefined ? null : (
-      <Glyph
-        key="glyph"
-        name={glyph}
-        {...{ color }}
-        size={LINE_MARKER.glyph}
-        rotate={glyph === 'default' ? TOWARD_PLOT[side] : 0}
-      />
-    );
+  const drawnGlyph = badge ? (
+    <span
+      key="glyph"
+      className={cls(env, handles.lineMarkerBadge)}
+      style={varStyle(vars.badge, { fill: color, ink: badge.ink })}>
+      {badge.count}
+    </span>
+  ) : glyph === undefined ? null : (
+    <Glyph
+      key="glyph"
+      name={glyph}
+      {...{ color }}
+      size={LINE_MARKER.glyph}
+      rotate={glyph === 'default' ? TOWARD_PLOT[side] : 0}
+    />
+  );
   const label =
     text === undefined ? null : (
       <span

@@ -216,6 +216,7 @@ describe('XyScene layers', () => {
             kind: 'point' as const,
             at: 0,
             color: '#384861',
+            ink: '#B4C1D5',
             tooltip: { entries: [] },
           },
         },

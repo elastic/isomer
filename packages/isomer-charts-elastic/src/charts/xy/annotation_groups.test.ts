@@ -30,6 +30,7 @@ const HOUR = 3_600_000;
 const MINUTE = 60_000;
 const RED = '#ff0000';
 const BLUE = '#0000ff';
+const WHITE = '#ffffff';
 
 /** A point annotation `minutes` after the Scene's first x position. */
 const pointIn =
@@ -38,6 +39,7 @@ const pointIn =
     kind: 'point',
     at: (scene.categories[0]!.x as number) + minutes * MINUTE,
     color: RED,
+    ink: WHITE,
     tooltip: { entries: [] },
     ...extra,
   });
@@ -91,6 +93,7 @@ describe('annotationGroups', () => {
           at: START,
           label: 'Deploy, Rollback',
           color: RED,
+          ink: WHITE,
           tooltip: { entries: [] },
         },
         count: 3,
@@ -111,8 +114,15 @@ describe('annotationGroups', () => {
         line(70, { color: BLUE, line: { width: 2, dash: 'dashed' } }),
       ])
     );
-    expect(same?.annotation).toMatchObject({ color: RED, line: dotted });
-    expect(mixed?.annotation.color).toBe(xyTimeSeriesScene.chrome.textSubdued);
+    expect(same?.annotation).toMatchObject({
+      color: RED,
+      ink: WHITE,
+      line: dotted,
+    });
+    expect(mixed?.annotation).toMatchObject({
+      color: xyTimeSeriesScene.chrome.textSubdued,
+      ink: xyTimeSeriesScene.subduedInk,
+    });
     expect(mixed?.annotation).not.toHaveProperty('line');
   });
 

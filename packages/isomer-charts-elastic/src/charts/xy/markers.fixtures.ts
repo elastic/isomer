@@ -8,13 +8,27 @@
 import type { XyScene } from '@elastic/isomer-primitives-charts/scene';
 import { unescapeMarkup } from '@elastic/isomer-primitives-charts/testing';
 
+import { elasticModule } from '../../shared/styles';
+
 import { annotationGroups } from './annotation_groups';
 
-/** A line marker as drawn: its text, and the fill its glyph paints with, if it has one. */
+/** A line marker as drawn: its text, the fill its glyph paints with, and its count badge's colors, if it has them. */
 export interface DrawnMarker {
   readonly text: string;
   readonly glyph: string | undefined;
+  readonly badge?: { readonly fill: string; readonly ink: string } | undefined;
 }
+
+const { fill: badgeFill, ink: badgeInk } = elasticModule.vars.badge;
+
+/** The badge colors in an inline style, read as the browser or the markup holds them. */
+const badgeOf = (
+  value: (prop: string) => string | undefined
+): DrawnMarker['badge'] => {
+  const fill = value(badgeFill.propName);
+  const ink = value(badgeInk.propName);
+  return fill === undefined || ink === undefined ? undefined : { fill, ink };
+};
 
 const order = (markers: DrawnMarker[]) =>
   markers.sort(
@@ -26,7 +40,7 @@ const order = (markers: DrawnMarker[]) =>
 /**
  * The markers the contract asks for: every point annotation line, a group of
  * events in one bucket drawing one, with the renderer's default glyph when it
- * names none and its count when it groups several, and every reference line with a glyph or text.
+ * names none and its count on a badge in its colors when it groups several, `9+` past nine, and every reference line with a glyph or text.
  */
 export const sceneMarkers = (scene: XyScene): DrawnMarker[] => {
   const groups = annotationGroups(scene);
@@ -37,10 +51,14 @@ export const sceneMarkers = (scene: XyScene): DrawnMarker[] => {
         if (!group) {
           return [];
         }
-        const { text = '', color } = group.annotation;
+        const { text = '', color, ink } = group.annotation;
         return [
           group.count > 1
-            ? { text: String(group.count), glyph: undefined }
+            ? {
+                text: group.count < 10 ? String(group.count) : '9+',
+                glyph: undefined,
+                badge: { fill: color, ink },
+              }
             : { text, glyph: color },
         ];
       }
@@ -80,6 +98,10 @@ export const markupMarkers = (markup: string): DrawnMarker[] =>
             [...marker.matchAll(/>([^<]*)</g)].map(([, run]) => run).join('')
           ),
           glyph: fills[0],
+          badge: badgeOf(
+            (prop) =>
+              new RegExp(`${prop}:([^;"]+)`).exec(marker)?.[1] ?? undefined
+          ),
         };
       })
   );
@@ -92,5 +114,11 @@ export const domMarkers = (container: HTMLElement): DrawnMarker[] =>
         .map(({ textContent }) => textContent ?? '')
         .join(''),
       glyph: marker.querySelector('path')?.getAttribute('fill') ?? undefined,
+      badge: badgeOf(
+        (prop) =>
+          marker
+            .querySelector<HTMLElement>(`[style*="${prop}"]`)
+            ?.style.getPropertyValue(prop) || undefined
+      ),
     }))
   );

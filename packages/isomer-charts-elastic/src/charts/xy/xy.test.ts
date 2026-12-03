@@ -613,6 +613,7 @@ describe('elastic-charts renderer: line markers', () => {
           at: horizontalScene.categories[1]!.x as number,
           text: 'Deploy',
           color: '#ff0000',
+          ink: '#000000',
           tooltip: { entries: [] },
         },
       },
@@ -643,6 +644,36 @@ describe('elastic-charts renderer: line markers', () => {
     expect(annotation?.querySelector('g')?.getAttribute('transform')).toBe(
       'rotate(90 8 8)'
     );
+  });
+
+  it('draws a group’s count on a badge in its colors, 9+ past nine, in one room', async () => {
+    const at = horizontalScene.categories[1]!.x as number;
+    const event = (index: number): XySceneLayer => ({
+      kind: 'annotation',
+      annotation: {
+        kind: 'point',
+        at,
+        text: `Deploy ${index}`,
+        color: '#D33115',
+        ink: '#B4C1D5',
+        tooltip: { entries: [] },
+      },
+    });
+    const grouped: XyScene = {
+      ...horizontalScene,
+      layers: [
+        ...horizontalScene.layers,
+        ...Array.from({ length: 12 }, (_, index) => event(index)),
+      ],
+    };
+    expect(domMarkers(await draw(grouped))).toEqual([
+      {
+        text: '9+',
+        glyph: undefined,
+        badge: { fill: '#D33115', ink: '#B4C1D5' },
+      },
+    ]);
+    expect(xyTheme(grouped).chartMargins).toEqual({ right: 20 });
   });
 
   it('leaves a room for a glyph, and two for a glyph with text, where no axis labels the side', () => {
