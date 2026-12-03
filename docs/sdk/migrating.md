@@ -94,7 +94,7 @@ That covers `SlackActionsBlock`, `SlackContainerBlock`, `SlackContextBlock`, `Sl
 
 ## Requirements
 
-- **`@elastic/charts` 74.** `@elastic/isomer-charts-elastic` peers `^74.0.0` instead of `^73.5.0`, so a host on 73.x upgrades `@elastic/charts` before the engine ([Elastic Charts engine](../charts-elastic/index.md)).
+- **`@elastic/charts` 74.** `@elastic/isomer-charts-elastic` peers `@elastic/charts` `^74.0.0`; a host on the `@next` snapshots' `^73.5.0` peer upgrades `@elastic/charts` first ([Elastic Charts engine](../charts-elastic/index.md)).
 - **Node 22.13.0 or later** for `@elastic/isomer-image-takumi`, `@elastic/isomer-primitives-charts`, and `@elastic/isomer-charts-elastic`; each declares it in `engines`.
 
 ## Output that changes
@@ -107,8 +107,8 @@ A host whose tests pin rendered output sees these diffs.
 - **React renders in the browser.** The runtime's `react` surface takes the `context` fields a render leaves out from the style adapter's `createLiveRenderContext(document)`, so class names resolve and their CSS goes to one `<style>` in the document head. Fields a render passes still win. A server render gets only its own `context`, so a host that hydrates server-rendered React passes a `context` on both sides that sets at least `resolveClassName`. Outside production, a render that resolves class names without `wrapper` warns once per runtime ([Styled with no setup](../runtime/surfaces.md#styled-with-no-setup)).
 - **JSX whitespace.** Text that is only ASCII whitespace, such as the space JSX keeps in `<A /> <B />`, is ignored where elements are expected instead of throwing `EXPECTED_JSX_ELEMENT`. `textFromChildren` collapses and trims ASCII whitespace only, so a non-breaking or other Unicode space in a text child stays ([JSX](authoring.md#jsx)).
 - **Charts pack and engine, since the `@next` snapshots.** 0.5.0 is the first stable release of `@elastic/isomer-primitives-charts` and `@elastic/isomer-charts-elastic`, so these changes matter only to a host that built on their `0.4.1-main` snapshots. Drawings follow Kibana more closely ([charts pack](../primitives/charts/index.md), [Elastic Charts engine](../charts-elastic/index.md)):
-  - `xyChart` legend statistics show only on a `temporal` or `linear` x axis and are computed as Elastic Charts computes them; `count` skips missing values and `variance` and `standard_deviation` divide by n − 1 ([Legend statistics](../primitives/charts/xy-chart.md#legend-statistics)).
-  - A point annotation with no `icon` or `line` resolves to a `triangle` on a 1 px `solid` line, and the engine's tooltip names it by its `label`.
+  - An `xyChart` Scene states legend statistics only on a `temporal` or `linear` x axis, computed as Elastic Charts computes them: `count` skips missing values, and `variance` and `standard_deviation` divide by n − 1. The engine does not draw them yet ([Legend statistics](../primitives/charts/xy-chart.md#legend-statistics)).
+  - A point annotation with no `line` resolves to a 1 px `solid` line, the engine draws Kibana's outlined triangle for one with no `icon`, and its tooltip names it by its `label`.
   - A `metric` with a `bar` or `trend` colors the bar or trend, not the tile; `value.applyColorTo` applies only to a tile with neither ([`metric`](../primitives/charts/metric.md)).
   - A `dataTable` column without `width` keeps at least 100 px, and a table whose every column sets a width is exactly their sum wide instead of filling its box ([`dataTable`](../primitives/charts/data-table.md)).
   - The engine fits a percentage-stacked area's missing values to zero instead of drawing a gap.
