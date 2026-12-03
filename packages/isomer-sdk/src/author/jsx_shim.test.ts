@@ -539,6 +539,41 @@ describe('buildJsxShim', () => {
     ).toEqual([{ type: 'closing', links: [] }]);
   });
 
+  it('ignores whitespace between branded children, but not text or a non-breaking space', () => {
+    const schema = z.object({
+      type: z.literal('closing'),
+      links: fromChildren('link', z.array(z.object({ label: z.string() }))),
+    });
+    const {
+      Closing,
+      Composition: Root,
+      toComposition: convert,
+    } = buildJsxShim([{ type: 'closing' as const, schema }]);
+    const closing = (gap: string) =>
+      convert(
+        createElement(
+          Root,
+          null,
+          createElement(
+            Closing,
+            null,
+            createElement(Closing.Link, { label: 'a' }),
+            gap,
+            createElement(Closing.Link, { label: 'b' })
+          )
+        )
+      ).body;
+
+    expect(closing(' ')).toEqual([
+      { type: 'closing', links: [{ label: 'a' }, { label: 'b' }] },
+    ]);
+    for (const gap of ['x', String.fromCodePoint(0xa0)]) {
+      expect(() => closing(gap)).toThrow(
+        expect.objectContaining({ code: 'EXPECTED_JSX_ELEMENT' })
+      );
+    }
+  });
+
   it('fills the one unbranded slot when children() also visits a branded field', () => {
     const node = z.object({ type: z.string() });
     const schema = z.object({
