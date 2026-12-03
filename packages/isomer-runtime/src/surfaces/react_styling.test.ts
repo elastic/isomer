@@ -132,6 +132,33 @@ describe('react surface styling', () => {
     ).toBe('<p class="host" data-event="no">Box</p>');
   });
 
+  it("fills from a live context's prototype members", () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    class LiveContext {
+      #prefix = 'live';
+      resolveClassName(...handles: StyleHandle[]): string {
+        return handles.map(({ key }) => `${this.#prefix}-${key}`).join(' ');
+      }
+    }
+    const runtime = createIsomerRuntime<unknown, StyledRenderContext>({
+      packs: [styledPack],
+      styleAdapter: {
+        createCollector: () => ({}),
+        createRenderContext: () => ({}),
+        renderStyles: () => '',
+        createLiveRenderContext: () => new LiveContext(),
+      },
+    });
+
+    expect(
+      renderToStaticMarkup(
+        runtime.surfaces.react.renderNode(box, {
+          context: { onEvent: () => undefined },
+        })
+      )
+    ).toBe('<p class="live-root" data-event="yes">Box</p>');
+  });
+
   it("wraps every render when the runtime's react defaults ask, unless a render opts out", () => {
     const runtime = createIsomerRuntime({
       packs: [styledPack],

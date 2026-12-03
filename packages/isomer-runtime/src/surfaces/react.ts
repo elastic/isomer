@@ -140,8 +140,28 @@ const ran = new WeakSet<Element>();
 /** Sources already warned about a script with no `wrapper`, so a re-render does not repeat it. */
 const warned = new WeakSet<object>();
 
-const development =
-  typeof process !== 'undefined' && process.env.NODE_ENV !== 'production';
+// A bundler substitutes `process.env.NODE_ENV` while leaving no `process` global, so read it directly.
+const development = (() => {
+  try {
+    return process.env.NODE_ENV !== 'production';
+  } catch {
+    return false;
+  }
+})();
+
+/** Every key `value` reads, own or inherited, short of `Object.prototype`. */
+const readableKeys = (value: object): PropertyKey[] => {
+  const keys = new Set<PropertyKey>();
+  for (
+    let level: object | null = value;
+    level !== null && level !== Object.prototype;
+    level = Object.getPrototypeOf(level) as object | null
+  ) {
+    Reflect.ownKeys(level).forEach((key) => keys.add(key));
+  }
+  keys.delete('constructor');
+  return [...keys];
+};
 
 /** `host` with each field it lacks read from `live`, or `live` when the render passed no context. */
 const fillContext = <TRenderContext>(
@@ -151,17 +171,18 @@ const fillContext = <TRenderContext>(
   if (host === undefined || live === undefined || typeof live !== 'object') {
     return host ?? live;
   }
-  return Reflect.ownKeys(live as object).reduce(
-    (context, key) =>
-      Object(context) === context && key in (context as object)
-        ? context
-        : contextWith(
-            context,
-            key,
-            (live as Record<PropertyKey, unknown>)[key]
-          ),
-    host
-  );
+  const source = live as object;
+  return readableKeys(source).reduce((context, key) => {
+    if (Object(context) === context && key in (context as object)) {
+      return context;
+    }
+    const value: unknown = Reflect.get(source, key, source);
+    return contextWith(
+      context,
+      key as string | symbol,
+      typeof value === 'function' ? value.bind(source) : value
+    );
+  }, host);
 };
 
 const isStyled = (context: unknown): boolean =>
