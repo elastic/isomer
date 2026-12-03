@@ -76,7 +76,7 @@ describe('metric colors', () => {
           colors: { bands },
         },
         { scheme: 'light' }
-      ).tiles.map(({ background }) => background);
+      ).tiles.map(({ background, progress }) => progress?.color ?? background);
 
     it('colors a tile at its bar’s maximum with the last band', () => {
       const node = withBackground({ kind: 'bar', max: 'max' });
@@ -139,69 +139,50 @@ describe('metric colors', () => {
 });
 
 describe('metric overlays', () => {
-  it.each(['light', 'dark'] as const)(
-    'keeps metric overlays visible in %s',
-    (scheme) => {
-      const progress = resolveChart(
-        withBackground({ kind: 'bar', max: 'max' }),
-        {
-          scheme,
-        }
-      ).tiles[0]!;
-      expect(progress.background).toBe('#ff0000');
-      expect(progress.progress?.fraction).toBe(0.5);
-      expect(progress.progress?.color).not.toBe(progress.background);
-      const trend = resolveChart(
-        withBackground({
-          kind: 'trend',
-          x: 't',
-          y: 'v',
-          data: {
-            columns: [
-              { id: 't', label: 'Time', type: 'date', role: 'dimension' },
-              { id: 'v', label: 'Value', type: 'number', role: 'metric' },
-            ],
-            rows: [
-              [0, 1],
-              [1, 2],
-            ],
-          },
-        }),
-        { scheme }
-      ).tiles[0]!;
-      expect(trend.trend?.color).not.toBe(trend.background);
-    }
-  );
+  const trendOf = (): MetricNode['background'] => ({
+    kind: 'trend',
+    x: 't',
+    y: 'v',
+    data: {
+      columns: [
+        { id: 't', label: 'Time', type: 'date', role: 'dimension' },
+        { id: 'v', label: 'Value', type: 'number', role: 'metric' },
+      ],
+      rows: [
+        [0, 1],
+        [1, 2],
+      ],
+    },
+  });
 
-  it.each(['bar', 'trend'] as const)(
-    'contrasts a %s overlay against an opaque long-form background',
-    (kind) => {
-      const node = withBackground(
-        kind === 'bar'
-          ? { kind, max: 'max' }
-          : {
-              kind,
-              x: 't',
-              y: 'v',
-              data: {
-                columns: [
-                  { id: 't', label: 'Time', type: 'date', role: 'dimension' },
-                  { id: 'v', label: 'Value', type: 'number', role: 'metric' },
-                ],
-                rows: [
-                  [0, 1],
-                  [1, 2],
-                ],
-              },
-            }
-      );
-      node.value.color = { light: '#ff0000', dark: '#ff0000' };
-      const tile = resolveChart(node, { scheme: 'light' }).tiles[0]!;
+  describe.each(['light', 'dark'] as const)('in %s', (scheme) => {
+    const uncolored = withBackground(undefined);
+    delete uncolored.value.color;
+    const plain = resolveChart(uncolored, { scheme }).tiles[0]!;
+
+    it.each([undefined, 'background', 'value'] as const)(
+      'paints the bar or trend, on a plain tile, with applyColorTo %s',
+      (applyColorTo) => {
+        for (const background of [
+          { kind: 'bar', max: 'max' } as const,
+          trendOf(),
+        ]) {
+          const node = withBackground(background);
+          node.value.applyColorTo = applyColorTo;
+          const tile = resolveChart(node, { scheme }).tiles[0]!;
+          expect(tile.progress?.color ?? tile.trend?.color).toBe('#ff0000');
+          expect(tile.background).toBe(plain.background);
+          expect(tile.value.color).toBe(plain.value.color);
+        }
+      }
+    );
+
+    it('fills a tile with no bar or trend', () => {
       expect(
-        kind === 'bar' ? tile.progress?.color : tile.trend?.color
-      ).not.toBe(tile.background);
-    }
-  );
+        resolveChart(withBackground(undefined), { scheme }).tiles[0]!.background
+      ).toBe('#ff0000');
+    });
+  });
 
   it('reads multivalue values and bar maxima at their first non-null value', () => {
     const tile = resolveChart(

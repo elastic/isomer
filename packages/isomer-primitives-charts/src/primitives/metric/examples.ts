@@ -92,7 +92,7 @@ export const examples: PrimitiveExample<MetricNode>[] = [
   {
     name: 'Breakdown with Other and missing buckets',
     description:
-      'One tile per row, including the Other bucket and a missing (null) bucket, colored by percentage bands of each tile’s maximum.',
+      'One tile per row, including the Other bucket and a missing (null) bucket, colored by percentage bands of each tile’s maximum, which color its bar.',
     node: {
       type: 'metric',
       title: 'Disk used by host',
@@ -137,7 +137,6 @@ export const examples: PrimitiveExample<MetricNode>[] = [
         column: 'used',
         color: 'bands',
         bandsRange: 'percentage',
-        applyColorTo: 'background',
       },
       background: { kind: 'bar', max: 'capacity', orientation: 'horizontal' },
       breakdown: { column: 'host', maxColumns: 2 },

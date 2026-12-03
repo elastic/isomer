@@ -149,7 +149,9 @@ const metricObjectSchema = z.object({
       applyColorTo: z
         .enum(['value', 'background'])
         .optional()
-        .describe('What the color paints. Absent means `background`.'),
+        .describe(
+          'What the color paints on a tile with no `background`: the tile, or the value text. A bar or trend takes the color instead. Absent means `background`.'
+        ),
     })
     .describe('The headline value of each tile, and its color.'),
   secondary: z
