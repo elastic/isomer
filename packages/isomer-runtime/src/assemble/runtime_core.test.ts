@@ -21,6 +21,7 @@ import {
 import {
   boldPrimitive,
   drawingRuntime,
+  holderPrimitive,
   notePrimitive,
   packOf,
   plainPrimitive,
@@ -132,7 +133,7 @@ describe('pack versions', () => {
     ['createCoreIsomerRuntime', createCoreIsomerRuntime],
     ['createIsomerRuntime', createIsomerRuntime],
   ] as const)(
-    '%s stamps the packs a body uses, nested ones too, keeping a higher recorded version',
+    '%s stamps the packs a body uses, nested ones too, keeping what is recorded unless it is lower or not an integer',
     (_, create) => {
       const runtime = create({ packs });
 
@@ -145,12 +146,37 @@ describe('pack versions', () => {
           ...nested,
           packVersions: { outer: 1, inner: 4, gone: 1 },
         }).packVersions
-      ).toEqual({ outer: 2, inner: 4 });
+      ).toEqual({ outer: 2, inner: 4, gone: 1 });
+      expect(
+        runtime.validate(
+          runtime.stampPackVersions({
+            ...nested,
+            packVersions: { unused: 2, inner: Number.NaN },
+          })
+        ).errors
+      ).toEqual([expect.objectContaining({ path: 'packVersions.unused' })]);
       expect(runtime.validate(runtime.stampPackVersions(nested)).valid).toBe(
         true
       );
     }
   );
+
+  it('stamps a pack whose node sits in a field the tree walk does not visit', () => {
+    const { children: _walked, ...unwalked } = holderPrimitive;
+    const runtime = createCoreIsomerRuntime({
+      packs: [
+        definePrimitivePack({ id: 'host', primitives: [unwalked] }),
+        definePrimitivePack({ id: 'inner', primitives: [boldPrimitive] }),
+      ],
+    });
+
+    expect(
+      runtime.stampPackVersions({
+        type: 'view',
+        body: [{ type: 'holder', child: { type: 'bold', text: 'In' } }],
+      }).packVersions
+    ).toEqual({ host: 1, inner: 1 });
+  });
 
   it('refuses a composition stamped above an assembled pack on every validating surface', () => {
     const runtime = drawingRuntime(notePrimitive);

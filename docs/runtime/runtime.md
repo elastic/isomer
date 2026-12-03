@@ -73,7 +73,7 @@ runtime.surfaces.react.render(composition, { context: { scheme: 'dark' } });
 | `getAuthoringContext()` | Authoring schema, catalog, and live view summaries for an agent |
 | `getCapabilities()` | The primitive types, surfaces, formats, per-primitive surface support, and enhancements this host supports |
 | `getCompositionSchema()` | The same schema `validate` / `parse` use internally |
-| `stampPackVersions(composition)` | A shallow copy whose [`packVersions`](../sdk/composition.md#pack-versions) names each pack the body uses, nested nodes included, at its `version`, or the version already recorded if higher, so stamping never hides a newer one. It checks nothing, so validate first, and stamp before storing |
+| `stampPackVersions(composition)` | A shallow copy whose [`packVersions`](../sdk/composition.md#pack-versions) names each pack the body uses, any node in it included, at its `version`, or the version already recorded if that is a higher integer. Entries for packs the body does not use are kept as recorded, so stamping never hides a newer one. It checks nothing, so validate first, and stamp before storing |
 
 ## What it refuses, and when
 

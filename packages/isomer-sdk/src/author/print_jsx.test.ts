@@ -30,8 +30,8 @@ import { buildJsxShim, textFromChildren } from './jsx_shim';
 import type { PrintJsxEnv } from './print_jsx';
 import { printCompositionJsx, printNodeJsx, printValue } from './print_jsx';
 
-/** Compiles authoring JSX against `shim`'s components and returns its body. */
-const compileJsx = (source: string, shim: JsxShim): PrimitiveNode[] => {
+/** Compiles authoring JSX against `shim`'s components and returns the composition. */
+const compileComposition = (source: string, shim: JsxShim) => {
   const { outputText } = ts.transpileModule(`result = ${source};`, {
     compilerOptions: {
       jsx: ts.JsxEmit.React,
@@ -48,8 +48,11 @@ const compileJsx = (source: string, shim: JsxShim): PrimitiveNode[] => {
   runInNewContext(outputText, context);
   return shim.toComposition(
     context.result as ReactElement<CompositionAuthorProps>
-  ).body;
+  );
 };
+
+const compileJsx = (source: string, shim: JsxShim): PrimitiveNode[] =>
+  compileComposition(source, shim).body;
 
 const definition = <TNode extends PrimitiveNode, TSchema extends z.ZodObject>(
   type: string,
@@ -200,6 +203,18 @@ describe('printCompositionJsx', () => {
     expect(printCompositionJsx(body, env, { root: {} })).toBe(
       printCompositionJsx(body, env)
     );
+  });
+
+  it('reads back every root field, packVersions included', () => {
+    const root = {
+      version: 1 as const,
+      packVersions: { callouts: 2 },
+      title: 'Disk',
+      meta: { source: 'test' },
+    };
+    expect(
+      compileComposition(printCompositionJsx(body, env, { root }), env.shim)
+    ).toEqual({ type: 'view', ...root, body });
   });
 
   it('keeps the root fields with an empty body', () => {

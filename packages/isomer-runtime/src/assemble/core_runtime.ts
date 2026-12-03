@@ -11,7 +11,6 @@ import {
   type CheckedValidationResult,
   composePacks,
   type Composition,
-  createChildNodeWalker,
   createCompositionParser,
   createCompositionValidator,
   createPrimitiveDispatcher,
@@ -186,7 +185,8 @@ export interface CoreIsomerRuntime<
   /**
    * A shallow copy of `composition` whose `packVersions` names each pack its
    * body uses, at this runtime's version, or the one already recorded if
-   * higher. Validate first: stamping does not check the body.
+   * higher. Entries for packs the body does not use are kept as recorded.
+   * Validate first: stamping does not check the body.
    */
   stampPackVersions<TNode extends PrimitiveNode>(
     composition: Composition<TNode>
@@ -267,7 +267,6 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
     packVersions,
   });
   const parse = createCompositionParser(definitions, budget);
-  const walk = createChildNodeWalker(definitions);
   const viewRegistry = createViewRegistry<THostContext, PrimitiveNode>(
     validate,
     budget
@@ -316,7 +315,7 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
         getCompositionSchema: () =>
           getCompositionSchemaForDefinitions(definitions),
         stampPackVersions: (composition) =>
-          stampPackVersions(composition, packs, walk),
+          stampPackVersions(composition, packs),
       };
     },
   };
@@ -338,26 +337,37 @@ export const createCoreIsomerRuntime = <
   return core.finish(core.surfaces);
 };
 
+// Every object in the body with a string `type`, so a node a pack holds outside
+// its declared children, such as a `fromNodeChildren` field, counts as used.
+const typesIn = (value: unknown, found: Set<string>): Set<string> => {
+  if (Array.isArray(value)) {
+    value.forEach((item) => typesIn(item, found));
+  } else if (value !== null && typeof value === 'object') {
+    const { type } = value as { type?: unknown };
+    if (typeof type === 'string') {
+      found.add(type);
+    }
+    Object.values(value).forEach((item) => typesIn(item, found));
+  }
+  return found;
+};
+
 const stampPackVersions = <TNode extends PrimitiveNode>(
   composition: Composition<TNode>,
-  packs: readonly Pick<AnyPrimitivePack, 'id' | 'version' | 'types'>[],
-  walk: ReturnType<typeof createChildNodeWalker>
+  packs: readonly Pick<AnyPrimitivePack, 'id' | 'version' | 'types'>[]
 ): Composition<TNode> => {
-  const used = new Set<string>();
-  const visit = (node: PrimitiveNode): void => {
-    used.add(node.type);
-    walk(node).forEach(({ node: child }) => visit(child as PrimitiveNode));
-  };
-  composition.body.forEach(visit);
+  const used = typesIn(composition.body, new Set());
   const recorded = composition.packVersions ?? {};
-  const packVersions = Object.fromEntries(
-    packs
-      .filter(({ types }) => [...types].some((type) => used.has(type)))
-      .map(({ id, version = 1 }) => [
-        id,
-        Math.max(version, Object.hasOwn(recorded, id) ? recorded[id]! : 0),
-      ])
-  );
+  const packVersions = { ...recorded };
+  for (const { id, version = 1, types } of packs) {
+    if ([...types].some((type) => used.has(type))) {
+      const prior = Object.hasOwn(recorded, id) ? recorded[id] : undefined;
+      packVersions[id] = Math.max(
+        version,
+        Number.isSafeInteger(prior) ? prior! : 0
+      );
+    }
+  }
   return { ...composition, packVersions };
 };
 
