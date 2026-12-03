@@ -49,8 +49,11 @@ const fakeModule = (name: string, source: string) => {
   write(`node_modules/${name}/index.js`, source);
 };
 
-/** A project with React 18, a runtime whose result lists the packs it was given, and `defineStudioConfig`. */
-const project = (manifest: Record<string, unknown> = {}) => {
+/** A project with React 18, the SDK, a runtime whose result lists the packs it was given, and, unless `studio` is `false`, `defineStudioConfig`. */
+const project = (
+  manifest: Record<string, unknown> = {},
+  { studio = true }: { studio?: boolean } = {}
+) => {
   write('package.json', JSON.stringify({ name: 'my-pack', ...manifest }));
   fakeModule('react', 'module.exports = {};\n');
   write(
@@ -61,10 +64,13 @@ const project = (manifest: Record<string, unknown> = {}) => {
     '@elastic/isomer-runtime',
     'exports.createIsomerRuntime = ({ packs }) => ({ surfaces: {}, primitives: [], packs: packs.map(({ id }) => id) });\n'
   );
-  fakeModule(
-    '@elastic/isomer-studio',
-    'exports.defineStudioConfig = (config) => config;\n'
-  );
+  fakeModule('@elastic/isomer-sdk', 'module.exports = {};\n');
+  if (studio) {
+    fakeModule(
+      '@elastic/isomer-studio',
+      'exports.defineStudioConfig = (config) => config;\n'
+    );
+  }
 };
 
 const roots: string[] = [];
@@ -255,7 +261,7 @@ describe('writeInitConfig', () => {
       const configPath = await writeInitConfig(root);
       expect(configPath).toBe(join(root, 'isomer-studio.config.ts'));
       expect(readFileSync(configPath, 'utf8')).toContain(
-        "import { mine } from './src/index';"
+        "import { mine } from './src/index';\n\nexport default defineStudioConfig({"
       );
       const config = await loadStudioConfig(configPath);
       expect(config).toMatchObject({
@@ -288,6 +294,36 @@ describe('writeInitConfig', () => {
       expect(config.runtime).toMatchObject({ packs: ['mine'] });
     }
   );
+
+  it('types a TypeScript config from the SDK when the project does not install the Studio', async () => {
+    project({ type: 'module' }, { studio: false });
+    write('tsconfig.json', '{}');
+    write('src/index.ts', `export const mine = ${PACK('mine')};\n`);
+
+    const configPath = await writeInitConfig(root);
+    const source = readFileSync(configPath, 'utf8');
+    expect(source).toContain(
+      "import type { StudioConfig } from '@elastic/isomer-sdk';"
+    );
+    expect(source).toContain('} satisfies StudioConfig;');
+    expect(source).not.toContain('@elastic/isomer-studio');
+    const config = await loadStudioConfig(configPath);
+    expect(config.runtime).toMatchObject({ packs: ['mine'] });
+  });
+
+  it('types a JavaScript config with JSDoc when the project does not install the Studio', async () => {
+    project({ type: 'module' }, { studio: false });
+    write('index.js', `export const mine = ${PACK('mine')};\n`);
+
+    const configPath = await writeInitConfig(root);
+    const source = readFileSync(configPath, 'utf8');
+    expect(source).toContain(
+      "/** @type {import('@elastic/isomer-sdk').StudioConfig} */\nexport default {"
+    );
+    expect(source).not.toContain('@elastic/isomer-studio');
+    const config = await loadStudioConfig(configPath);
+    expect(config.runtime).toMatchObject({ packs: ['mine'] });
+  });
 
   it('refuses to replace a config or write one for no pack', async () => {
     project({ type: 'module' });

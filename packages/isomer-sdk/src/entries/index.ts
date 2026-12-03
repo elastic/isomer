@@ -113,6 +113,20 @@ export {
   withoutAnchors,
 } from '../render';
 export {
+  type PreviewZoom,
+  type RenderPdf,
+  type StudioApp,
+  type StudioAppPage,
+  type StudioAppProps,
+  type StudioAppSurface,
+  type StudioCompose,
+  type StudioConfig,
+  type StudioConfigRuntime,
+  type StudioPreviewProps,
+  type StudioSurfaceProps,
+  type StudioTheme,
+} from '../studio';
+export {
   type AuthoringJsonSchemaOptions,
   type CheckedComposition,
   type CheckedValidationResult,

@@ -425,6 +425,11 @@ const checkInit = async (cli, dir, { title, config }) => {
     throw new Error('build wrote no site.');
   }
 
+  await assertDevPage(cli, dir);
+};
+
+/** `isomer-studio` in `dir` serves a page that shows the consumer pack's banner without throwing. */
+const assertDevPage = async (cli, dir) => {
   const { child, url } = await startDev(cli, dir);
   const browser = await chromium.launch();
   try {
@@ -532,8 +537,8 @@ const KIBANA_PACKAGE = 'src/platform/packages/shared/kbn-consumer-pack';
 
 /**
  * A Kibana-shaped pack: a CommonJS package with a root `index.ts` and no `main`, inside a repository whose one
- * `node_modules` holds every dependency. With `installed`, the repository has the Studio and the runtime too, and
- * runs its own Studio.
+ * `node_modules` holds every dependency, the runtime and TypeScript among them, as Kibana's does. With `installed`, the
+ * repository has the Studio too, and runs its own Studio.
  */
 const checkKibanaPack = async (
   tempDir,
@@ -550,13 +555,15 @@ const checkKibanaPack = async (
     version: '9.3.0',
     dependencies: {
       ...packDependencies(packed),
+      '@elastic/isomer-runtime': packed['@elastic/isomer-runtime'],
       ...(installed
-        ? {
-            '@elastic/isomer-runtime': packed['@elastic/isomer-runtime'],
-            '@elastic/isomer-studio': packed['@elastic/isomer-studio'],
-          }
+        ? { '@elastic/isomer-studio': packed['@elastic/isomer-studio'] }
         : {}),
       '@kbn/consumer-pack': `file:${KIBANA_PACKAGE}`,
+    },
+    devDependencies: {
+      '@types/react': devDependencies['@types/react'],
+      typescript: devDependencies.typescript,
     },
     overrides: packed,
   });
@@ -583,8 +590,11 @@ const checkKibanaPack = async (
   );
   writeFileSync(join(pkg, 'src/pack.tsx'), PACK_MODULE);
   npmInstall(repo);
-  if (!installed) {
-    assertNoStudio(repo);
+  if (
+    !installed &&
+    existsSync(join(repo, 'node_modules/@elastic/isomer-studio'))
+  ) {
+    throw new Error(`${repo} should not install @elastic/isomer-studio.`);
   }
   const cli = installed
     ? join(repo, 'node_modules/@elastic/isomer-studio/bin/isomer-studio.js')
@@ -593,6 +603,40 @@ const checkKibanaPack = async (
     title: '@kbn/consumer-pack',
     config: 'isomer-studio.config.ts',
   });
+  await checkConfigTypes(repo, pkg, { installed });
+  if (!installed) {
+    await checkNamedConfig(cli, repo, pkg);
+  }
+};
+
+/** The config `init` wrote types with what the repository installs: `defineStudioConfig` with the Studio, the SDK's `StudioConfig` without it. */
+const checkConfigTypes = async (repo, pkg, { installed }) => {
+  const source = readFileSync(join(pkg, 'isomer-studio.config.ts'), 'utf-8');
+  const typing = installed
+    ? "import { defineStudioConfig } from '@elastic/isomer-studio';"
+    : '} satisfies StudioConfig;';
+  if (!source.includes(typing)) {
+    throw new Error(`init did not write \`${typing}\`:\n${source}`);
+  }
+  run(repo, join(repo, 'node_modules/.bin/tsc'), ['-p', pkg]);
+};
+
+/** A config exported as `studioConfig`, with no default export, as a repository that bans default exports writes it. */
+const checkNamedConfig = async (cli, repo, pkg) => {
+  const configPath = join(pkg, 'isomer-studio.config.ts');
+  writeFileSync(
+    configPath,
+    readFileSync(configPath, 'utf-8').replace(
+      'export default {',
+      'export const studioConfig = {'
+    )
+  );
+  run(repo, join(repo, 'node_modules/.bin/tsc'), ['-p', pkg]);
+  const { stdout: checked } = run(pkg, process.execPath, [cli, 'check']);
+  if (!/^@kbn\/consumer-pack: \d+ passed, 0 failed/m.test(checked)) {
+    throw new Error(`The named config did not pass:\n${checked}`);
+  }
+  await assertDevPage(cli, pkg);
 };
 
 /** Runs the Studio as `npx @elastic/isomer-studio` does, installed on its own, beside packs that have only the SDK, React and zod. */
@@ -603,7 +647,7 @@ const checkColdNpx = async (tempDir, packed) => {
   await checkKibanaPack(tempDir, packed, cli);
   await checkKibanaPack(tempDir, packed, cli, { installed: true });
   console.log(
-    'Cold npx: init, check, build and dev passed in an ES module pack, a JavaScript pack and a Kibana-shaped package, and in a Kibana-shaped package that installs the Studio.'
+    'Cold npx: init, check, build and dev passed in an ES module pack, a JavaScript pack and a Kibana-shaped package, whose config type-checks without the Studio and loads as a named export, and in a Kibana-shaped package that installs the Studio.'
   );
 };
 

@@ -89,6 +89,10 @@ Value types: `DisplayValue`, `StructuredValue`, `StructuredValueFormat`, `NamedC
 
 Zod helpers so a pack states constraints the same way everywhere: `z` and `requiredString`. Zod 4's `z.number()` already rejects `NaN` and both infinities, and an enum's error is worded centrally.
 
+## Root entry — Studio config types
+
+The types of an `isomer-studio.config.ts`, so a pack types its config with only the SDK installed while the Studio runs through `npx`: `export default { … } satisfies StudioConfig`. `StudioConfig`, `StudioApp` and `StudioAppProps` take the runtime's type as an argument, defaulting to `StudioConfigRuntime`, the part of what `createIsomerRuntime` returns that the SDK can describe without the runtime. The rest are `StudioCompose`, `StudioTheme`, `StudioAppPage`, `StudioAppSurface`, `StudioPreviewProps`, `StudioSurfaceProps`, `PreviewZoom` and `RenderPdf`. `@elastic/isomer-studio` exports the same types with its runtime type filled in; see [The Studio's config](../studio/config.md#typing-the-config).
+
 ## `./html`
 
 `renderHTMLWithDispatcher` and the types a style adapter is written against: `HTMLStyleAdapter`, `HTMLRenderOptions`, `HTMLRenderResult`, `HTMLRenderDispatcher`, `EnhancementDefinition`. `createDistillateStyleAdapter`, given every pack's distillery, is the adapter the runtime builds from its packs' `distillery` fields, and `DistilleryCollectors` its per-render collector, one per distillery; see [Style adapters](rendering.md#style-adapters). `HTMLRenderOptions.enhancements` is a list of enhancement ids; the render keeps the first definition of each that applies to the body and emits its script once, in its own function scope. `HTMLRenderOptions.anchors` turns anchors on directly, for tests. `HTMLRenderOptions.scheme` resolves the stylesheet's `light-dark(…)` to one scheme, as the `snapshot` surface asks for.
@@ -155,7 +159,7 @@ The cases, one per example: the node validates alone and inside a composition; `
 
 ## Where the code is
 
-Imports flow one direction: `composition/` → `define/` → `pack/` → `validate/` → `render/`. `author/` and `testing/` may import any stage; stages must not import fronts. ESLint enforces it, and that the SDK never imports the runtime. `check:module-graph` walks each entry's built output and fails when it reaches a dependency the entry must not load: `react-dom` from `.`, `./text`, `./markdown`, `./slack`, or `./author`, and React or the GFM packages from `./schema`.
+Imports flow one direction: `composition/` → `define/` → `pack/` → `validate/` → `render/`. `studio/` holds the Studio config types and may import any stage before it; `author/` and `testing/` may import any stage; stages must not import fronts. ESLint enforces it, and that the SDK never imports the runtime. `check:module-graph` walks each entry's built output and fails when it reaches a dependency the entry must not load: `react-dom` from `.`, `./text`, `./markdown`, `./slack`, or `./author`, and React or the GFM packages from `./schema`.
 
 | Stage | Owns |
 | --- | --- |
@@ -164,6 +168,7 @@ Imports flow one direction: `composition/` → `define/` → `pack/` → `valida
 | `pack/` | `definePrimitivePack`, `composePacks`, capabilities, `EnhancementDefinition` |
 | `validate/` | Composition schema and identity cache, validator, parser, URL trust, JSON Schema |
 | `render/` | Dispatcher, envelopes, HTML/text/markdown/Slack, `formatDisplayValue` |
+| `studio/` | `StudioConfig` and the other Studio config types |
 
 Stage barrels and entry barrels are both hand-maintained, because the selection is the point. A subpath gets a file in `src/entries/` when its public surface spans more than one module or needs a package-level name: `.` draws from every core stage, each surface entry combines the shared envelope contract with that surface's formatter, and `./react` holds composition-level React helpers and dispatcher context. `./author` and `./testing` are single-module surfaces and point straight at their barrel.
 
