@@ -17,6 +17,7 @@ import {
 } from '@elastic/isomer-primitives-charts/scene';
 
 import { TAG_CLOUD_LABEL } from '../charts/tag_cloud/label';
+import { LINE_MARKER } from '../charts/xy/line_marker';
 
 import { EMPTY_LINE_HEIGHT, EMPTY_TEXT_SIZE } from './empty';
 
@@ -42,7 +43,14 @@ interface ElasticStyles {
       | 'empty'
       | 'tagCloud'
       | 'tagCloudCloud'
-      | 'tagCloudLabel',
+      | 'tagCloudLabel'
+      | 'lineMarker'
+      | 'lineMarkerColumn'
+      | 'lineMarkerRow'
+      | 'lineMarkerText'
+      | 'lineMarkerTextLevel'
+      | 'lineMarkerTurned'
+      | 'lineMarkerTextTurned',
       StyleHandle
     >
   >;
@@ -121,6 +129,49 @@ export const elasticModule: ElasticStyles = createVarsModule(
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    `,
+    /** A line marker: its glyph and text, centered on the line. */
+    lineMarker: css`
+      display: flex;
+      align-items: center;
+    `,
+    /** Above or below the plot: glyph and text stacked. */
+    lineMarkerColumn: css`
+      flex-direction: column;
+    `,
+    /** Beside the plot: glyph and text side by side. */
+    lineMarkerRow: css`
+      flex-direction: row;
+    `,
+    /** A line marker's text, in the line's color, on one line. */
+    lineMarkerText: css`
+      ${ink}
+      color: ${ink.color};
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    `,
+    /** Cut at `MarkerBody`'s length, across the line or turned along it. */
+    lineMarkerTextLevel: css`
+      max-width: ${LINE_MARKER.text}px;
+    `,
+    /** Kibana's `xyDecorationRotatedWrapper`: the box side text turns in, `MarkerBody`'s width beside the plot. */
+    lineMarkerTurned: css`
+      display: inline-block;
+      width: ${LINE_MARKER.turnedBox}px;
+      overflow: hidden;
+      line-height: 1.5;
+    `,
+    /** Kibana's `xyDecorationRotatedWrapper__label`: turned to read upward, its box as tall as the text is long. */
+    lineMarkerTextTurned: css`
+      display: inline-block;
+      transform: translate(0, 100%) rotate(-90deg);
+      transform-origin: 0 0;
+      &::after {
+        content: '';
+        float: left;
+        margin-top: 100%;
+      }
     `,
   })
 );

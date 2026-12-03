@@ -4,7 +4,7 @@ A working host: one composition rendered to every surface, then a registered vie
 
 ## 1. Add the dependencies
 
-A runtime needs this package, the SDK, a pack, `zod`, `react`, and `react-dom`. The last two are required even for a text- or Slack-only host: `createIsomerRuntime` always builds the `react` and `html` surfaces, and `html` loads `react-dom/server`. `@elastic/isomer-image-takumi` is only for the PNG in step 4.
+A runtime needs this package, the SDK, a pack, `zod`, `react`, and `react-dom`. The last two are required even for a text- or Slack-only host: `createIsomerRuntime` always builds the `react` and `html` surfaces, and `html` loads `react-dom/server`. A host where `react-dom/server` cannot load builds with `createCoreIsomerRuntime` from `@elastic/isomer-runtime/core` instead, which has every surface but `html` and `snapshot` ([API](api.md#the-core-entry)). `@elastic/isomer-image-takumi` is only for the PNG in step 4.
 
 ```sh
 npm install @elastic/isomer-runtime @elastic/isomer-sdk react react-dom zod

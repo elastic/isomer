@@ -105,6 +105,8 @@ The types of an `isomer-studio.config.ts`, so a pack types its config with only 
 
 The browser-side helpers, exported here rather than from the root entry: `runEnhancementScript` takes a `scripts: 'host'` render's `js` and the `.isomer` section the host inserted, and runs the one against the other; `findNodeElementPairs` lists each `react`-visible node of a body, in pre-order, with its anchored element under a DOM root; `measureDom` returns the `LayoutBox` tree a browser laid an element out as, for `checkLayout`.
 
+`createDistillateStyleAdapter` and `DistilleryCollectors` are exported here as well as from `./html`, so a runtime that styles live React renders without the `html` surface, such as `@elastic/isomer-runtime/core`, loads no `react-dom/server`.
+
 ## `./text`, `./markdown`, `./slack`
 
 `./text` — `renderTextEnvelope` with `TextEnvelopeOptions`, and `TextEnvelopeDispatcher`. Text formatting is pack-owned; the SDK ships no house style.
@@ -159,7 +161,7 @@ The cases, one per example: the node validates alone and inside a composition; `
 
 ## Where the code is
 
-Imports flow one direction: `composition/` → `define/` → `pack/` → `validate/` → `render/`. `studio/` holds the Studio config types and may import any stage before it; `author/` and `testing/` may import any stage; stages must not import fronts. ESLint enforces it, and that the SDK never imports the runtime. `check:module-graph` walks each entry's built output and fails when it reaches a dependency the entry must not load: `react-dom` from `.`, `./text`, `./markdown`, `./slack`, or `./author`, and React or the GFM packages from `./schema`.
+Imports flow one direction: `composition/` → `define/` → `pack/` → `validate/` → `render/`. `studio/` holds the Studio config types and may import any stage before it; `author/` and `testing/` may import any stage; stages must not import fronts. ESLint enforces it, and that the SDK never imports the runtime. `check:module-graph` walks each entry's built output and fails when it reaches a dependency the entry must not load: `react-dom` from `.`, `./text`, `./markdown`, `./slack`, or `./author`, `react-dom/server` from `./react`, and React or the GFM packages from `./schema`.
 
 | Stage | Owns |
 | --- | --- |

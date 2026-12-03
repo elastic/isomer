@@ -120,10 +120,10 @@ export const createIsomerTools = <THostContext = unknown>(
       `Host formats ${shadowed.map((name) => `"${name}"`).join(', ')} shadow the runtime's own; rename them.`
     );
   }
-  const formatNames = [...RUNTIME_FORMATS, ...hostFormats] as [
-    string,
-    ...string[],
-  ];
+  const formatNames = [
+    ...RUNTIME_FORMATS.filter((name) => runtime.surfaces[name] !== undefined),
+    ...hostFormats,
+  ] as [string, ...string[]];
 
   const check = (value: unknown) => checkComposition(runtime, value, frame);
 
@@ -154,6 +154,9 @@ export const createIsomerTools = <THostContext = unknown>(
           runtime.surfaces.markdown.render(composition, { heading })
         );
       case 'html':
+        if (runtime.surfaces.html === undefined) {
+          return textResult('The html format is not available.', true);
+        }
         return textResult(
           runtime.surfaces.html.render(composition, {
             ...themed,

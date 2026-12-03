@@ -11,7 +11,7 @@ import {
   type PrimitiveNode,
   type PrimitiveStyleCollector,
 } from '@elastic/isomer-sdk';
-import { createDistillateStyleAdapter } from '@elastic/isomer-sdk/html';
+import { createDistillateStyleAdapter } from '@elastic/isomer-sdk/react';
 
 import type { HTMLStyleAdapter } from '../surfaces';
 

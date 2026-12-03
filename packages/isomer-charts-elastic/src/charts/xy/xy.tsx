@@ -67,6 +67,14 @@ import {
   type XyDatum,
   xyHandlers,
 } from './events';
+import {
+  annotationMarker,
+  axisMarkerPadding,
+  markerMargins,
+  markerProps,
+  markerRooms,
+  referenceLineMarker,
+} from './markers';
 
 /** Value axes are continuous; an ordinal or time value axis draws linear. */
 const VALUE_SCALE = {
@@ -192,6 +200,7 @@ const yDomainOf = (axis: SceneAxis, scene: XyScene) => {
 };
 
 const axisElement = (axis: SceneAxis, scene: XyScene): ReactNode => {
+  const padding = axisMarkerPadding(axis, markerRooms(scene));
   const shared = {
     id: axis.id,
     position: POSITION[axis.position],
@@ -199,7 +208,12 @@ const axisElement = (axis: SceneAxis, scene: XyScene): ReactNode => {
     gridLine: { visible: axis.showGrid },
     tickFormat: tickLabeler(axis, scene),
     style: {
-      tickLabel: { visible: axis.showTicks, rotation: axis.labelRotation },
+      ...padding,
+      tickLabel: {
+        visible: axis.showTicks,
+        rotation: axis.labelRotation,
+        ...padding.tickLabel,
+      },
       tickLine: { visible: axis.showTicks },
     },
   };
@@ -425,7 +439,9 @@ const REFERENCE_FILL_OPACITY = 0.1;
 const referenceLineElements = (
   line: SceneReferenceLine,
   index: number,
-  zIndex: number
+  zIndex: number,
+  scene: XyScene,
+  env: SceneRenderEnv
 ): ReactNode[] => {
   const onX = line.axis === 'x';
   const dash = dashOf(line.strokeDash, line.strokeWidth);
@@ -438,6 +454,7 @@ const referenceLineElements = (
         onX ? AnnotationDomainType.XDomain : AnnotationDomainType.YDomain
       }
       {...(onX ? {} : { groupId: line.axis })}
+      {...markerProps(referenceLineMarker(line, scene), env)}
       dataValues={[
         {
           dataValue: line.value,
@@ -483,7 +500,8 @@ const annotationElement = (
   annotation: SceneAnnotation,
   index: number,
   zIndex: number,
-  scene: XyScene
+  scene: XyScene,
+  env: SceneRenderEnv
 ): ReactNode => {
   const id = `annotation-${index}`;
   if (annotation.kind === 'range') {
@@ -521,6 +539,7 @@ const annotationElement = (
       id={id}
       zIndex={zIndex}
       domainType={AnnotationDomainType.XDomain}
+      {...markerProps(annotationMarker(annotation, scene), env)}
       dataValues={[
         {
           dataValue: annotation.at,
@@ -623,7 +642,7 @@ export const layerZIndex = (scene: XyScene, position: number): number => {
 };
 
 /** The Scene's layers in spec order. Each kind keeps its own index. */
-const layerElements = (scene: XyScene): ReactNode[] => {
+const layerElements = (scene: XyScene, env: SceneRenderEnv): ReactNode[] => {
   const next = { series: 0, referenceLine: 0, annotation: 0 };
   return scene.layers.flatMap((layer, position) => {
     switch (layer.kind) {
@@ -633,7 +652,9 @@ const layerElements = (scene: XyScene): ReactNode[] => {
         return referenceLineElements(
           layer.line,
           next.referenceLine++,
-          layerZIndex(scene, position)
+          layerZIndex(scene, position),
+          scene,
+          env
         );
       case 'annotation':
         return [
@@ -641,25 +662,30 @@ const layerElements = (scene: XyScene): ReactNode[] => {
             layer.annotation,
             next.annotation++,
             layerZIndex(scene, position),
-            scene
+            scene,
+            env
           ),
         ];
     }
   });
 };
 
-/** The base theme's overrides: the Scene's chrome, legend truncation and, with value labels, their style. */
-export const xyTheme = (scene: XyScene): PartialTheme => ({
-  ...chromeTheme(scene.chrome),
-  legend: { labelOptions: { maxLines: scene.legend.maxLines } },
-  ...(seriesOf(scene).some(({ valueLabels }) => valueLabels)
-    ? {
-        barSeriesStyle: {
-          displayValue: valueLabelStyle(scene.orientation === 'horizontal'),
-        },
-      }
-    : {}),
-});
+/** The base theme's overrides: the Scene's chrome, legend truncation, room for line markers and, with value labels, their style. */
+export const xyTheme = (scene: XyScene): PartialTheme => {
+  const margins = markerMargins(scene, markerRooms(scene));
+  return {
+    ...chromeTheme(scene.chrome),
+    ...(Object.keys(margins).length === 0 ? {} : { chartMargins: margins }),
+    legend: { labelOptions: { maxLines: scene.legend.maxLines } },
+    ...(seriesOf(scene).some(({ valueLabels }) => valueLabels)
+      ? {
+          barSeriesStyle: {
+            displayValue: valueLabelStyle(scene.orientation === 'horizontal'),
+          },
+        }
+      : {}),
+  };
+};
 
 /** An xy Scene's spec elements, for `<Chart>` or headless drawing; `null` when it is empty. */
 export const xySpecs = (
@@ -694,7 +720,7 @@ export const xySpecs = (
       {axisElement(scene.axes.x, scene)}
       {scene.axes.y ? axisElement(scene.axes.y, scene) : null}
       {scene.axes.y2 ? axisElement(scene.axes.y2, scene) : null}
-      {layerElements(scene)}
+      {layerElements(scene, env)}
     </>
   );
 };
