@@ -217,7 +217,7 @@ const annotationSchema = z.discriminatedUnion('kind', [
     icon: glyphSchema
       .optional()
       .describe(
-        'The glyph its marker draws at the top of the plot. Absent means `triangle`.'
+        'The glyph its marker draws at the top of the plot. Absent means Kibana’s default marker, an outlined triangle pointing at the plot.'
       ),
     line: z
       .strictObject({

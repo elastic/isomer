@@ -1361,7 +1361,7 @@ describe('an unvalidated annotation time', () => {
 });
 
 describe('point annotation defaults', () => {
-  it('draws a triangle marker on a 1 px solid line unless the node states its own', () => {
+  it('leaves the icon to the engine and draws a 1 px solid line unless the node states its own', () => {
     const scene = resolve(
       xy({
         layers: [
@@ -1389,7 +1389,7 @@ describe('point annotation defaults', () => {
           : []
       )
     ).toEqual([
-      ['triangle', { width: 1, dash: 'solid' }],
+      [undefined, { width: 1, dash: 'solid' }],
       ['flag', { width: 3, dash: 'dashed' }],
     ]);
   });

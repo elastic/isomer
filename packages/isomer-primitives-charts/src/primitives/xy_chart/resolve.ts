@@ -107,7 +107,6 @@ const DEFAULTS = {
   areaOpacity: 0.3,
   areaFill: 'gradient',
   barMinimumHeight: 1,
-  annotationIcon: 'triangle',
   annotationLine: { width: 1, dash: 'solid' },
 } as const;
 
@@ -810,7 +809,7 @@ const annotationsOf = ({
                 ...(event.label === undefined ? {} : { label: event.label }),
                 ...(event.text === undefined ? {} : { text: event.text }),
                 color,
-                icon: event.icon ?? DEFAULTS.annotationIcon,
+                ...(event.icon === undefined ? {} : { icon: event.icon }),
                 line: { ...(event.line ?? DEFAULTS.annotationLine) },
                 tooltip: {
                   header: when(at),
