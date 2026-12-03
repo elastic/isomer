@@ -53,6 +53,13 @@ const rule = (className: string) =>
 
 const CHOSEN = 'Chosen columns, widths and pre-rendered values';
 
+const host = {
+  id: 'host',
+  label: 'host.name',
+  type: 'string',
+  role: 'dimension',
+} as const;
+
 const firstPage = (scene: TableScene) =>
   scene.paging ? scene.order.slice(0, scene.paging.pageSize) : scene.order;
 
@@ -135,6 +142,8 @@ describe('TableView', () => {
     reads('chartsTable-root', 'color', vars.box.ink);
     reads('chartsTable-root', 'background', vars.box.fill);
     reads('chartsTable-column', 'width', vars.column.width);
+    reads('chartsTable-table', 'width', vars.grid.width);
+    reads('chartsTable-table', 'min-width', vars.grid.minWidth);
     reads('chartsTable-shaded', 'background', vars.shade.fill);
     reads('chartsTable-ink', 'color', vars.ink.color);
     reads('chartsTable-filled', 'background', vars.cell.fill);
@@ -222,6 +231,42 @@ describe('TableView', () => {
     const sized = { ...scene, size: { width: 300, height } };
     expect(tableHeight(sized)).toBe(height);
     expect(markup(sized).match(/<tr data-row=/g)).toHaveLength(2);
+  });
+
+  it('keeps the least column width for a column without one when set widths fill the table', () => {
+    const scene = {
+      ...tableOf(example('Set widths that fill the table')),
+      size: { width: 600, height: 200 },
+    };
+    const table = /<table[^>]*>/.exec(markup(scene))![0];
+    expect(table).toContain(
+      sets(
+        vars.grid.minWidth,
+        `${263 + 303 + CHARTS_THEME.table.minColumnWidth}px`
+      )
+    );
+    expect(table).not.toContain(vars.grid.width.propName);
+  });
+
+  it('keeps every set width and clips on the right when the columns are wider than the table', () => {
+    const scene = {
+      ...tableOf({
+        type: 'dataTable',
+        data: {
+          columns: [host, { ...host, id: 'agent', label: 'agent' }],
+          rows: [['web-01', 'curl']],
+        },
+        columns: [
+          { column: 'host', width: 400 },
+          { column: 'agent', width: 400 },
+        ],
+      }),
+      size: { width: 600, height: 200 },
+    };
+    const table = /<table[^>]*>/.exec(markup(scene))![0];
+    expect(table).toContain(sets(vars.grid.width, '800px'));
+    expect(table).toContain(sets(vars.grid.minWidth, '800px'));
+    expect(rule('chartsTable-root')).toContain('overflow:hidden');
   });
 
   it('draws the title, description and notes', () => {

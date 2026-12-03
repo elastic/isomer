@@ -29,6 +29,20 @@ export const hasFooter = (scene: TableScene) =>
 export const chromeRows = (scene: TableScene) =>
   1 + (hasFooter(scene) ? 1 : 0) + (scene.paging ? 1 : 0);
 
+/**
+ * The least width the columns take: each set width, and `minColumnWidth` for
+ * each column without one. A table with every width set is exactly that wide.
+ */
+export const columnsWidth = (
+  scene: TableScene
+): { readonly min: number; readonly exact: boolean } => ({
+  min: scene.columns.reduce(
+    (total, { width }) => total + (width ?? theme.minColumnWidth),
+    0
+  ),
+  exact: scene.columns.every(({ width }) => width !== undefined),
+});
+
 /** The height a table draws at: the Scene's, else its lines and first page's rows. */
 export const tableHeight = (scene: TableScene): number =>
   scene.size?.height ??

@@ -120,6 +120,8 @@ export const CHARTS_THEME = {
       expanded: { font: 16, padding: 8, rowHeight: 40 },
     },
     lineWidth: 1,
+    /** The least width of a column that sets none, in pixels, as EUI's data grid `DEFAULT_COLUMN_WIDTH`. */
+    minColumnWidth: 100,
     headerWeight: 700,
     /** A bar's thickness as a share of the row height. */
     barThickness: 0.3,
