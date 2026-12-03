@@ -8,8 +8,9 @@
 // Builder content as React elements, read from the blocks the Markdown and
 // Slack surfaces read. Unstyled: a pack's stylesheet owns the look.
 
-import { createElement, Fragment, type ReactNode } from 'react';
+import { createElement, Fragment, type ReactNode, useId } from 'react';
 import type {
+  FootnoteDefinition,
   List,
   ListItem,
   PhrasingContent,
@@ -24,7 +25,7 @@ import {
   sanitizeParsedNavigationHref,
 } from '../../validate/url';
 import { resolvedMarkdownBlocks } from '../markdown/blocks';
-import { footnoteLabel, plainText } from '../markdown/plain_text';
+import { plainText } from '../markdown/plain_text';
 
 const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const;
 
@@ -34,6 +35,12 @@ export type MarkdownContentElement =
   | { readonly type: 'code' }
   | { readonly type: 'delete' }
   | { readonly type: 'emphasis' }
+  /** The `a` in a footnote's `li` that links back to one of its references. */
+  | { readonly type: 'footnoteBackReference' }
+  /** The `sup` around a reference's link to its footnote. */
+  | { readonly type: 'footnoteReference' }
+  /** The `section` that lists the footnotes after the content; its `ol` and `li` are a `list` and its `listItem`s. */
+  | { readonly type: 'footnotes' }
   | { readonly type: 'heading'; readonly depth: 1 | 2 | 3 | 4 | 5 | 6 }
   | { readonly type: 'image' }
   | { readonly type: 'inlineCode' }
@@ -56,10 +63,45 @@ export interface MarkdownContentOptions {
   readonly className?: (element: MarkdownContentElement) => string | undefined;
 }
 
+// One render's footnotes: numbered by first reference, with each reference
+// counted so its definition links back to every one.
+interface Footnotes {
+  readonly prefix: string;
+  readonly definitions: ReadonlyMap<string, FootnoteDefinition>;
+  readonly order: string[];
+  readonly calls: Map<string, number>;
+}
+
 interface Context {
   readonly className?: MarkdownContentOptions['className'];
   readonly listDepth: number;
+  readonly notes: Footnotes;
 }
+
+const footnoteDefinitions = (
+  nodes: readonly RootContent[]
+): Map<string, FootnoteDefinition> => {
+  const definitions = new Map<string, FootnoteDefinition>();
+  const collect = (node: RootContent): void => {
+    if (
+      node.type === 'footnoteDefinition' &&
+      !definitions.has(node.identifier)
+    ) {
+      definitions.set(node.identifier, node);
+    }
+    if ('children' in node) {
+      (node.children as RootContent[]).forEach(collect);
+    }
+  };
+  nodes.forEach(collect);
+  return definitions;
+};
+
+const fnId = (notes: Footnotes, number: number): string =>
+  `${notes.prefix}fn-${number}`;
+
+const fnrefId = (notes: Footnotes, number: number, call: number): string =>
+  `${notes.prefix}fnref-${number}${call > 1 ? `-${call}` : ''}`;
 
 type Props = Record<string, unknown>;
 
@@ -77,6 +119,36 @@ const keyed = (nodes: readonly ReactNode[]): ReactNode[] =>
 
 const inlines = (cx: Context, nodes: readonly PhrasingContent[]): ReactNode[] =>
   keyed(nodes.map((node) => inline(cx, node)));
+
+const footnoteReference = (
+  cx: Context,
+  identifier: string,
+  label: string
+): ReactNode => {
+  const { notes } = cx;
+  if (!notes.definitions.has(identifier)) {
+    return label;
+  }
+  if (!notes.calls.has(identifier)) {
+    notes.order.push(identifier);
+  }
+  const call = (notes.calls.get(identifier) ?? 0) + 1;
+  notes.calls.set(identifier, call);
+  const number = notes.order.indexOf(identifier) + 1;
+  return createElement(
+    'sup',
+    classed(cx, { type: 'footnoteReference' }),
+    createElement(
+      'a',
+      {
+        href: `#${fnId(notes, number)}`,
+        id: fnrefId(notes, number, call),
+        'data-footnote-ref': '',
+      },
+      String(number)
+    )
+  );
+};
 
 const inline = (cx: Context, node: PhrasingContent): ReactNode => {
   switch (node.type) {
@@ -119,6 +191,8 @@ const inline = (cx: Context, node: PhrasingContent): ReactNode => {
         ),
         ...inlines(cx, node.children)
       );
+    case 'footnoteReference':
+      return footnoteReference(cx, node.identifier, plainText(node));
     case 'image': {
       const src = sanitizeParsedAssetUrl(node.url);
       return src === null
@@ -201,27 +275,39 @@ const listItem = (
   );
 };
 
+// Padded tables stay within one cell per character the parser reads, so a
+// wide header over many short rows cannot multiply the authored cells.
+const MAX_PADDED_CELLS = 16_384;
+
+// Each row has the header's width, as GFM has it: a short row gains empty
+// cells and a long one loses the cells past the header. A table too large to
+// pad keeps each short row's authored cells.
 const tableRows = (cx: Context, table: Table): ReactNode => {
   const [header, ...body] = table.children;
+  const width = header?.children.length ?? 0;
+  const pad = width * table.children.length <= MAX_PADDED_CELLS;
   const cells = (row: Table['children'][number], tag: 'th' | 'td'): ReactNode =>
     createElement(
       'tr',
       classed(cx, { type: 'tableRow' }),
-      ...row.children.map((cell, index) => {
-        const align = table.align?.[index];
-        return createElement(
-          tag,
-          classed(
-            cx,
-            { type: 'tableCell', header: tag === 'th' },
-            {
-              key: index,
-              ...(align ? { style: { textAlign: align } } : {}),
-            }
-          ),
-          ...inlines(cx, cell.children)
-        );
-      })
+      ...Array.from(
+        { length: pad ? width : Math.min(width, row.children.length) },
+        (_, index) => {
+          const align = table.align?.[index];
+          return createElement(
+            tag,
+            classed(
+              cx,
+              { type: 'tableCell', header: tag === 'th' },
+              {
+                key: index,
+                ...(align ? { style: { textAlign: align } } : {}),
+              }
+            ),
+            ...inlines(cx, row.children[index]?.children ?? [])
+          );
+        }
+      )
     );
   return createElement(
     Fragment,
@@ -302,27 +388,146 @@ const block = (cx: Context, node: RootContent): ReactNode => {
       return createElement('hr', classed(cx, { type: 'thematicBreak' }));
     case 'html':
       return createElement('p', classed(cx, { type: 'paragraph' }), node.value);
-    case 'footnoteDefinition': {
-      const [first, ...rest] = node.children;
-      return createElement(
-        Fragment,
-        null,
-        createElement(
-          'p',
-          classed(cx, { type: 'paragraph' }),
-          `${footnoteLabel(node)}: `,
-          ...(first?.type === 'paragraph' ? inlines(cx, first.children) : [])
-        ),
-        ...blocks(cx, first?.type === 'paragraph' ? rest : node.children)
-      );
-    }
     default:
       return null;
   }
 };
 
+const backReferences = (
+  cx: Context,
+  identifier: string,
+  number: number
+): ReactNode[] =>
+  Array.from({ length: cx.notes.calls.get(identifier) ?? 0 }, (_, index) => {
+    const call = index + 1;
+    return createElement(
+      Fragment,
+      { key: call },
+      ' ',
+      createElement(
+        'a',
+        classed(
+          cx,
+          { type: 'footnoteBackReference' },
+          {
+            href: `#${fnrefId(cx.notes, number, call)}`,
+            'data-footnote-backref': '',
+            'aria-label': `Back to reference ${number}${call > 1 ? `-${call}` : ''}`,
+          }
+        ),
+        '\u21a9',
+        ...(call > 1
+          ? [createElement('sup', { key: 'call' }, String(call))]
+          : [])
+      )
+    );
+  });
+
+// A definition's body, with its closing paragraph's text kept apart so the
+// back-references can join it once every note has been read.
+interface FootnoteBody {
+  readonly content: ReactNode[];
+  readonly closing: ReactNode[] | null;
+}
+
+const footnoteBody = (cx: Context, identifier: string): FootnoteBody => {
+  const children = cx.notes.definitions.get(identifier)!.children;
+  const last = children[children.length - 1];
+  const closing = last?.type === 'paragraph' ? last : null;
+  return {
+    content: blocks(cx, closing ? children.slice(0, -1) : children),
+    closing: closing ? inlines(cx, closing.children) : null,
+  };
+};
+
+// A definition's back-references close its last paragraph, or follow its
+// content when that ends in another block.
+const footnoteItem = (
+  cx: Context,
+  identifier: string,
+  number: number,
+  { content, closing }: FootnoteBody
+): ReactNode => {
+  const links = backReferences(cx, identifier, number);
+  const body = closing
+    ? [
+        ...content,
+        createElement(
+          'p',
+          classed(cx, { type: 'paragraph' }),
+          ...closing,
+          ...links
+        ),
+      ]
+    : [...content, ...links];
+  return createElement(
+    'li',
+    classed(
+      cx,
+      { type: 'listItem' },
+      { key: number, id: fnId(cx.notes, number) }
+    ),
+    ...keyed(body)
+  );
+};
+
+// Definitions follow the content in reference order, and a definition no
+// reference cites is left out. A reference inside a definition numbers the
+// note it cites after the ones already listed. Every body is read before any
+// back-reference is drawn, so a note cited from a later note links back to it.
+const footnoteSection = (cx: Context): ReactNode => {
+  const { order } = cx.notes;
+  const listDepth = cx.listDepth + 1;
+  const inner = { ...cx, listDepth };
+  const bodies: FootnoteBody[] = [];
+  for (let index = 0; index < order.length; index++) {
+    bodies.push(footnoteBody(inner, order[index]!));
+  }
+  const listed = bodies.map((body, index) =>
+    footnoteItem(inner, order[index]!, index + 1, body)
+  );
+  if (listed.length === 0) {
+    return null;
+  }
+  const className = cx.className?.({ type: 'footnotes' });
+  return createElement(
+    'section',
+    {
+      className: className ? `footnotes ${className}` : 'footnotes',
+      'data-footnotes': '',
+      'aria-label': 'Footnotes',
+    },
+    createElement(
+      'ol',
+      classed(cx, { type: 'list', ordered: true, depth: listDepth }),
+      ...listed
+    )
+  );
+};
+
+const MarkdownBlocks = ({
+  nodes,
+  className,
+}: {
+  readonly nodes: readonly RootContent[];
+  readonly className: MarkdownContentOptions['className'];
+}): ReactNode => {
+  const cx: Context = {
+    className,
+    listDepth: 0,
+    notes: {
+      prefix: `${useId()}-`,
+      definitions: footnoteDefinitions(nodes),
+      order: [],
+      calls: new Map(),
+    },
+  };
+  const content = blocks(cx, nodes);
+  return createElement(Fragment, null, ...content, footnoteSection(cx));
+};
+
 /**
- * Builder content as React elements: paragraphs, headings, lists, quotes, code, tables, and thematic breaks, with inline marks, links, and images. Source from `md.authored` is parsed as GFM, once, as the Markdown and Slack surfaces read it.
+ * Builder content as React elements: paragraphs, headings, lists, quotes, code, tables, and thematic breaks, with inline marks, links, images, and footnotes. Source from `md.authored` is parsed as GFM, once, as the Markdown and Slack surfaces read it.
  *
  * Links and images follow `md`'s URL policy: a blocked link keeps its label on {@link BLOCKED_HREF}, and a blocked image degrades to its alt text.
  *
@@ -332,11 +537,7 @@ export const renderMarkdownContent = (
   content: MarkdownContent,
   options: MarkdownContentOptions = {}
 ): ReactNode =>
-  createElement(
-    Fragment,
-    null,
-    ...blocks(
-      { className: options.className, listDepth: 0 },
-      resolvedMarkdownBlocks(content) as RootContent[]
-    )
-  );
+  createElement(MarkdownBlocks, {
+    nodes: resolvedMarkdownBlocks(content) as RootContent[],
+    className: options.className,
+  });
