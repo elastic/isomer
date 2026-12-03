@@ -64,7 +64,7 @@ A host that edits or displays a node in its JSX form, such as a composition edit
 
 `printNodeJsx(node, { schemaFor, shim })` goes the other way: it prints a node as the JSX that `shim` reads back to it, and `printCompositionJsx(body, env)` prints a body inside `<Composition>`. Each branded field prints as children, each nested node as an element, and a field stays a prop wherever children would not read back to the same value, such as text the shim would collapse. Pass `readSpec: () => undefined` to print every field as a prop. A key that is not a JSX attribute name prints as a spread of a quoted key (`{...{ "a b": 1 }}`), and a type whose printed tag is not a JavaScript identifier or a dotted path of them throws `UNKNOWN_PRIMITIVE_TYPE`: `class` prints as `<Class />`, while `status-card` throws, though JSX allows a hyphenated tag. Printed JSX never carries syntax from the data.
 
-`textFromChildren` remains for hosts that unwrap text children themselves. `textFromChildren` collapses whitespace by default; pass `{ collapseWhitespace: false }` when indentation and newlines are significant.
+`textFromChildren` remains for hosts that unwrap text children themselves. `textFromChildren` collapses whitespace by default; pass `{ collapseWhitespace: false }` when indentation and newlines are significant. Whitespace here means ASCII whitespace: a non-breaking or other Unicode space is content and stays. Where elements are expected, text that is only whitespace, such as the space JSX keeps in `<A /> <B />`, is ignored.
 
 ### Declarations for an editor
 

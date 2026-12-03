@@ -301,7 +301,7 @@ const toAuthorComposition = <TNode extends PrimitiveNode>(
   const props = element.props;
   const resolvedBody =
     props.body ??
-    flattenChildren(props.children).map((child) =>
+    elementChildren(props.children).map((child) =>
       bodyNodeFromElement<TNode>(child, env)
     );
   const spec: AuthorComposition<TNode> = {
@@ -376,9 +376,9 @@ const bodyNodeFromElement = <TNode extends PrimitiveNode>(
       converted[unique.field] === undefined &&
       rawChildren !== undefined
     ) {
-      const nested = flattenChildren(rawChildren).map(parseChild);
+      const nested = elementChildren(rawChildren).map(parseChild);
       converted[unique.field] = slotValue(nested, unique);
-    } else if (slots.length === 0 && flattenChildren(rawChildren).length > 0) {
+    } else if (slots.length === 0 && elementChildren(rawChildren).length > 0) {
       throw new IsomerError(
         'UNEXPECTED_CHILDREN',
         `<${capitalize(type)}> takes no JSX children; set its fields through props.`
@@ -478,6 +478,15 @@ const fillAuthoredFields = (
     );
   }
 
+  if (unsetText.length === 0) {
+    if (textNodes.some((child) => !isBlankText(child))) {
+      throw new IsomerError(
+        'EXPECTED_JSX_ELEMENT',
+        'Expected an Isomer JSX element.'
+      );
+    }
+    return;
+  }
   if (textNodes.length === 0) {
     for (const field of unsetText) {
       if (!field.optional) {
@@ -488,12 +497,6 @@ const fillAuthoredFields = (
       }
     }
     return;
-  }
-  if (unsetText.length === 0) {
-    throw new IsomerError(
-      'EXPECTED_JSX_ELEMENT',
-      'Expected an Isomer JSX element.'
-    );
   }
   for (const field of unsetText) {
     converted[field.field] = textFromChildren(textNodes, {
@@ -510,7 +513,7 @@ const valueFromChildField = (
   owner: string
 ): unknown => {
   if (isJsxNodes(value)) {
-    return valueFromBrand(flattenChildren(value), field, env, owner);
+    return valueFromBrand(elementChildren(value), field, env, owner);
   }
   return value;
 };
@@ -563,7 +566,7 @@ const itemFromElement = (
   if (field.toItem) {
     return field.toItem(element.props, {
       parseChildren: (nested) =>
-        flattenChildren(nested).map((node) => bodyNodeFromElement(node, env)),
+        elementChildren(nested).map((node) => bodyNodeFromElement(node, env)),
     });
   }
   const props = withoutChildren<Record<string, unknown>>(element);
@@ -671,7 +674,7 @@ const nodesFromJsx = <TNode extends PrimitiveNode>(
     return [parseChild(value)];
   }
   if (isValidElement(value) && value.type === Fragment) {
-    return flattenChildren(value).map(parseChild);
+    return elementChildren(value).map(parseChild);
   }
   return undefined;
 };
@@ -693,6 +696,17 @@ export const flattenChildren = (children: ReactNode): ReactNode[] =>
     }
     return child;
   });
+
+// ASCII whitespace only: a non-breaking or other Unicode space is content.
+const SPACE_RUN = /[ \t\n\f\r]+/g;
+const EDGE_SPACE = /^[ \t\n\f\r]+|[ \t\n\f\r]+$/g;
+
+const isBlankText = (child: ReactNode): boolean =>
+  typeof child === 'string' && child.replace(SPACE_RUN, '') === '';
+
+/** Children where elements are expected, without the whitespace JSX keeps between elements on one line. */
+const elementChildren = (children: ReactNode): ReactNode[] =>
+  flattenChildren(children).filter((child) => !isBlankText(child));
 
 const lineBreak = /\r\n|[\n\r\u2028\u2029]/;
 
@@ -735,9 +749,9 @@ export const textFromChildren = (
     return dedentSource(text);
   }
   if (options?.collapseWhitespace === false) {
-    return text.trim();
+    return text.replace(EDGE_SPACE, '');
   }
-  return text.replace(/\s+/g, ' ').trim();
+  return text.replace(SPACE_RUN, ' ').replace(EDGE_SPACE, '');
 };
 
 /** An element's props without `children` and without `undefined` entries. */

@@ -73,6 +73,33 @@ describe('buildJsxShim', () => {
     });
   });
 
+  it('ignores whitespace between sibling elements, as `<A /> <B />` on one line gives', () => {
+    const spec = toComposition(
+      createElement(
+        Composition,
+        null,
+        createElement(Note, { body: 'a' }),
+        ' ',
+        createElement(Note, { body: 'b' })
+      )
+    );
+
+    expect(spec.body).toEqual([
+      { type: 'note', body: 'a' },
+      { type: 'note', body: 'b' },
+    ]);
+    expect(() =>
+      toComposition(
+        createElement(
+          Composition,
+          null,
+          createElement(Note, { body: 'a' }),
+          String.fromCodePoint(0xa0)
+        )
+      )
+    ).toThrow(expect.objectContaining({ code: 'EXPECTED_JSX_ELEMENT' }));
+  });
+
   it('carries every root field onto the composition', () => {
     const spec = toComposition(
       createElement(
@@ -510,6 +537,41 @@ describe('buildJsxShim', () => {
     expect(
       convert(createElement(Root, null, createElement(Closing, null, []))).body
     ).toEqual([{ type: 'closing', links: [] }]);
+  });
+
+  it('ignores whitespace between branded children, but not text or a non-breaking space', () => {
+    const schema = z.object({
+      type: z.literal('closing'),
+      links: fromChildren('link', z.array(z.object({ label: z.string() }))),
+    });
+    const {
+      Closing,
+      Composition: Root,
+      toComposition: convert,
+    } = buildJsxShim([{ type: 'closing' as const, schema }]);
+    const closing = (gap: string) =>
+      convert(
+        createElement(
+          Root,
+          null,
+          createElement(
+            Closing,
+            null,
+            createElement(Closing.Link, { label: 'a' }),
+            gap,
+            createElement(Closing.Link, { label: 'b' })
+          )
+        )
+      ).body;
+
+    expect(closing(' ')).toEqual([
+      { type: 'closing', links: [{ label: 'a' }, { label: 'b' }] },
+    ]);
+    for (const gap of ['x', String.fromCodePoint(0xa0)]) {
+      expect(() => closing(gap)).toThrow(
+        expect.objectContaining({ code: 'EXPECTED_JSX_ELEMENT' })
+      );
+    }
   });
 
   it('fills the one unbranded slot when children() also visits a branded field', () => {
@@ -1272,6 +1334,17 @@ describe('readAuthoredSpec', () => {
 describe('textFromChildren', () => {
   it('collapses whitespace by default', () => {
     expect(textFromChildren('  foo\n  bar  ')).toBe('foo bar');
+  });
+
+  it('keeps non-breaking and other Unicode spaces', () => {
+    const nbsp = String.fromCodePoint(0xa0);
+    const narrow = String.fromCodePoint(0x202f);
+    expect(textFromChildren(` 10${nbsp}GB  1${narrow}234${nbsp}`)).toBe(
+      `10${nbsp}GB 1${narrow}234${nbsp}`
+    );
+    expect(textFromChildren(`${nbsp}a\n`, { collapseWhitespace: false })).toBe(
+      `${nbsp}a`
+    );
   });
 
   it('preserves newlines when collapseWhitespace is false', () => {
