@@ -59,6 +59,7 @@ import { commonSettings } from '../../shared/settings';
 import { chromeTheme, kibanaBaseTheme } from '../../shared/theme';
 import { SceneTooltipTable } from '../../shared/tooltip';
 
+import { annotationGroups } from './annotation_groups';
 import {
   isXyDatum,
   legendSelect,
@@ -624,6 +625,7 @@ export const layerZIndex = (scene: XyScene, position: number): number => {
 /** The Scene's layers in spec order. Each kind keeps its own index. */
 const layerElements = (scene: XyScene): ReactNode[] => {
   const next = { series: 0, referenceLine: 0, annotation: 0 };
+  const groups = annotationGroups(scene);
   return scene.layers.flatMap((layer, position) => {
     switch (layer.kind) {
       case 'series':
@@ -634,15 +636,21 @@ const layerElements = (scene: XyScene): ReactNode[] => {
           next.referenceLine++,
           layerZIndex(scene, position)
         );
-      case 'annotation':
+      case 'annotation': {
+        const index = next.annotation++;
+        const group = groups.get(position);
+        if (group === null) {
+          return [];
+        }
         return [
           annotationElement(
-            layer.annotation,
-            next.annotation++,
+            group?.annotation ?? layer.annotation,
+            index,
             layerZIndex(scene, position),
             scene
           ),
         ];
+      }
     }
   });
 };
