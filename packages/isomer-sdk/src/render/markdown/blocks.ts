@@ -74,25 +74,54 @@ const parsedBlocks = (gfm: string): RootContent[] => {
 /** GFM as mdast blocks with references resolved, typed `unknown[]` so no declaration names mdast; source past the parse budget is its literal paragraphs. */
 export const gfmBlocks = (gfm: string): readonly unknown[] => parsedBlocks(gfm);
 
-// Markdown printed as written is read as the GFM it holds; authored source
-// that sanitizing left inert is never parsed.
-const expanded = (node: Nodes): Nodes[] => {
-  if ((node.type as string) === VERBATIM_TYPE) {
-    const { value, source } = node as unknown as {
-      value: string;
-      source?: string;
+// Each parsed source is a document of its own, so its footnotes are scoped
+// to it, as its references are; the label still prints as written.
+const scopedFootnotes = (node: Nodes, scope: string): Nodes => {
+  if (node.type === 'footnoteReference') {
+    return {
+      ...node,
+      identifier: `${scope}${node.identifier}`,
+      label: node.label ?? node.identifier,
     };
-    return source === undefined
-      ? parsedBlocks(value)
-      : literalParagraphs(source);
   }
-  return 'children' in node
-    ? [{ ...node, children: node.children.flatMap(expanded) } as Nodes]
-    : [node];
+  const scoped =
+    node.type === 'footnoteDefinition'
+      ? {
+          ...node,
+          identifier: `${scope}${node.identifier}`,
+          label: node.label ?? node.identifier,
+        }
+      : node;
+  return 'children' in scoped
+    ? ({
+        ...scoped,
+        children: scoped.children.map((child) => scopedFootnotes(child, scope)),
+      } as Nodes)
+    : scoped;
 };
 
 /** `content` as flat mdast blocks with authored source parsed, typed `unknown[]` so no declaration names mdast. */
 export const resolvedMarkdownBlocks = (
   content: MarkdownContent
-): readonly unknown[] =>
-  (markdownBlocks(content) as RootContent[]).flatMap(expanded);
+): readonly unknown[] => {
+  let documents = 0;
+  // Markdown printed as written is read as the GFM it holds; authored source
+  // that sanitizing left inert is never parsed.
+  const expanded = (node: Nodes): Nodes[] => {
+    if ((node.type as string) === VERBATIM_TYPE) {
+      const { value, source } = node as unknown as {
+        value: string;
+        source?: string;
+      };
+      if (source !== undefined) {
+        return literalParagraphs(source);
+      }
+      const scope = `${documents++}:`;
+      return parsedBlocks(value).map((block) => scopedFootnotes(block, scope));
+    }
+    return 'children' in node
+      ? [{ ...node, children: node.children.flatMap(expanded) } as Nodes]
+      : [node];
+  };
+  return (markdownBlocks(content) as RootContent[]).flatMap(expanded);
+};

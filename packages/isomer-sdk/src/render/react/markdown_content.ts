@@ -294,21 +294,34 @@ const backReferences = (
     );
   });
 
+// A definition's body, with its closing paragraph's text kept apart so the
+// back-references can join it once every note has been read.
+interface FootnoteBody {
+  readonly content: ReactNode[];
+  readonly closing: ReactNode[] | null;
+}
+
+const footnoteBody = (identifier: string, notes: Footnotes): FootnoteBody => {
+  const children = notes.definitions.get(identifier)!.children;
+  const last = children[children.length - 1];
+  const closing = last?.type === 'paragraph' ? last : null;
+  return {
+    content: blocks(closing ? children.slice(0, -1) : children, notes),
+    closing: closing ? inlines(closing.children, notes) : null,
+  };
+};
+
 // A definition's back-references close its last paragraph, or follow its
 // content when that ends in another block.
 const footnoteItem = (
   identifier: string,
   number: number,
+  { content, closing }: FootnoteBody,
   notes: Footnotes
 ): ReactNode => {
-  const children = notes.definitions.get(identifier)!.children;
-  const last = children[children.length - 1];
-  const closing = last?.type === 'paragraph' ? last : null;
-  const content = blocks(closing ? children.slice(0, -1) : children, notes);
-  const text = closing ? inlines(closing.children, notes) : [];
   const links = backReferences(identifier, number, notes);
   const body = closing
-    ? [...content, createElement('p', null, ...text, ...links)]
+    ? [...content, createElement('p', null, ...closing, ...links)]
     : [...content, ...links];
   return createElement(
     'li',
@@ -319,12 +332,16 @@ const footnoteItem = (
 
 // Definitions follow the content in reference order, and a definition no
 // reference cites is left out. A reference inside a definition numbers the
-// note it cites after the ones already listed.
+// note it cites after the ones already listed. Every body is read before any
+// back-reference is drawn, so a note cited from a later note links back to it.
 const footnoteSection = (notes: Footnotes): ReactNode => {
-  const listed: ReactNode[] = [];
+  const bodies: FootnoteBody[] = [];
   for (let index = 0; index < notes.order.length; index++) {
-    listed.push(footnoteItem(notes.order[index]!, index + 1, notes));
+    bodies.push(footnoteBody(notes.order[index]!, notes));
   }
+  const listed = bodies.map((body, index) =>
+    footnoteItem(notes.order[index]!, index + 1, body, notes)
+  );
   return listed.length === 0
     ? null
     : createElement(

@@ -249,6 +249,28 @@ describe('renderMarkdownContent', () => {
       );
     });
 
+    it('links a note back to a citation from a later note', () => {
+      expect(notes('A[^a], b[^b].\n\n[^a]: Alpha.\n[^b]: Beta, see[^a].')).toBe(
+        `<p>A${ref(1)}, b${ref(2)}.</p>` +
+          section(
+            `<li id="ID-fn-1"><p>Alpha.${back(1)}${back(1, 2)}</p></li>`,
+            `<li id="ID-fn-2"><p>Beta, see${ref(1, 2)}.${back(2)}</p></li>`
+          )
+      );
+    });
+
+    it('scopes a label to the authored source that defines it', () => {
+      const out = html([
+        md.authored('One[^1].\n\n[^1]: First.'),
+        md.authored('Two[^1].\n\n[^1]: Second.'),
+      ]);
+      expect(out).toContain('First.');
+      expect(out).toContain('Second.');
+      expect(out.match(/data-footnote-ref/g)).toHaveLength(2);
+      expect(out).toMatch(/One<sup><a [^>]*>1<\/a><\/sup>/);
+      expect(out).toMatch(/Two<sup><a [^>]*>2<\/a><\/sup>/);
+    });
+
     it('gives each render its own ids', () => {
       const content = md.authored('Text[^a].\n\n[^a]: Note.');
       const out = renderToStaticMarkup(
