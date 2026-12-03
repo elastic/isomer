@@ -502,7 +502,8 @@ const annotationElement = (
   index: number,
   zIndex: number,
   scene: XyScene,
-  env: SceneRenderEnv
+  env: SceneRenderEnv,
+  count = 1
 ): ReactNode => {
   const id = `annotation-${index}`;
   if (annotation.kind === 'range') {
@@ -541,7 +542,7 @@ const annotationElement = (
       id={id}
       zIndex={zIndex}
       domainType={AnnotationDomainType.XDomain}
-      {...markerProps(annotationMarker(annotation, scene), env)}
+      {...markerProps(annotationMarker(annotation, scene, count), env)}
       dataValues={[
         {
           dataValue: annotation.at,
@@ -669,7 +670,8 @@ const layerElements = (scene: XyScene, env: SceneRenderEnv): ReactNode[] => {
             index,
             layerZIndex(scene, position),
             scene,
-            env
+            env,
+            group?.count
           ),
         ];
       }

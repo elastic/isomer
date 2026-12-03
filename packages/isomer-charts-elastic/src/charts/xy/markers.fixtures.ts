@@ -26,7 +26,7 @@ const order = (markers: DrawnMarker[]) =>
 /**
  * The markers the contract asks for: every point annotation line, a group of
  * events in one bucket drawing one, with the renderer's default glyph when it
- * names none, and every reference line with a glyph or text.
+ * names none and its count when it groups several, and every reference line with a glyph or text.
  */
 export const sceneMarkers = (scene: XyScene): DrawnMarker[] => {
   const groups = annotationGroups(scene);
@@ -38,7 +38,11 @@ export const sceneMarkers = (scene: XyScene): DrawnMarker[] => {
           return [];
         }
         const { text = '', color } = group.annotation;
-        return [{ text, glyph: color }];
+        return [
+          group.count > 1
+            ? { text: String(group.count), glyph: undefined }
+            : { text, glyph: color },
+        ];
       }
       if (layer.kind === 'referenceLine') {
         const { icon, label, color } = layer.line;

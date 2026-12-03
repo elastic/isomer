@@ -26,6 +26,7 @@ import { Glyph, type MarkerGlyph } from '../../shared/glyphs';
 import { POSITION } from '../../shared/legend';
 import { elasticModule } from '../../shared/styles';
 
+import { annotationGroups } from './annotation_groups';
 import { LINE_MARKER } from './line_marker';
 
 const SIDES = ['top', 'bottom', 'left', 'right'] as const;
@@ -51,16 +52,24 @@ const ROTATED: Record<Side, Side> = {
 const onScreen = (scene: XyScene, side: Side): Side =>
   scene.orientation === 'horizontal' ? ROTATED[side] : side;
 
-/** A point annotation's marker, Kibana's triangle when the Scene names no glyph. */
+/** A point annotation's marker, Kibana's triangle when the Scene names no glyph; a group of several events prints its count instead, as Kibana's grouped marker does. */
 export const annotationMarker = (
   annotation: Extract<SceneAnnotation, { kind: 'point' }>,
-  scene: XyScene
-): LineMarker => ({
-  glyph: annotation.icon ?? 'default',
-  ...(annotation.text === undefined ? {} : { text: annotation.text }),
-  color: annotation.color,
-  side: onScreen(scene, 'top'),
-});
+  scene: XyScene,
+  count = 1
+): LineMarker =>
+  count > 1
+    ? {
+        text: String(count),
+        color: annotation.color,
+        side: onScreen(scene, 'top'),
+      }
+    : {
+        glyph: annotation.icon ?? 'default',
+        ...(annotation.text === undefined ? {} : { text: annotation.text }),
+        color: annotation.color,
+        side: onScreen(scene, 'top'),
+      };
 
 /** Kibana's `getBaseIconPlacement` on a vertical chart: `auto` puts a y line's marker across the plot from its axis, unless an axis is there. */
 const referenceSide = (line: SceneReferenceLine, scene: XyScene): Side => {
@@ -168,12 +177,14 @@ export const markerProps = (
 /** Kibana's `getLinesCausedPaddings`: a room on each side with a marker, two where a glyph has text. */
 export const markerRooms = (scene: XyScene): Partial<Record<Side, number>> => {
   const rooms: Partial<Record<Side, number>> = {};
-  for (const layer of scene.layers) {
+  const groups = annotationGroups(scene);
+  for (const [position, layer] of scene.layers.entries()) {
+    const group = groups.get(position);
     const marker =
       layer.kind === 'referenceLine'
         ? referenceLineMarker(layer.line, scene)
-        : layer.kind === 'annotation' && layer.annotation.kind === 'point'
-          ? annotationMarker(layer.annotation, scene)
+        : group
+          ? annotationMarker(group.annotation, scene, group.count)
           : undefined;
     if (marker !== undefined) {
       const room =
