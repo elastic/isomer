@@ -100,6 +100,25 @@ const timeAxisExample = ({
   },
 });
 
+type PointEvent = Extract<
+  Extract<
+    XyChartNode['layers'][number],
+    { kind: 'annotations' }
+  >['events'][number],
+  { kind: 'point' }
+>;
+
+/** One point event `minutes` after `START` per offset, as a query annotation emits one per matching document. */
+const eventsAt = (
+  minutes: readonly number[],
+  event: Omit<PointEvent, 'kind' | 'at'>
+): PointEvent[] =>
+  minutes.map((offset) => ({
+    kind: 'point',
+    at: START + offset * MINUTE,
+    ...event,
+  }));
+
 /** One line over a time axis. The catalog's example. */
 export const xyTimeSeries: XyChartNode = {
   type: 'xyChart',
@@ -421,6 +440,41 @@ export const examples: PrimitiveExample<XyChartNode>[] = [
         x: { scale: 'temporal' },
         y: { domain: { kind: 'custom', min: 0, max: 1 } },
       },
+    },
+  },
+  {
+    name: 'Dense annotations per bucket',
+    description:
+      'Query-style annotation layers with one event per matching document, several in some hourly buckets, over hourly bars.',
+    node: {
+      type: 'xyChart',
+      title: 'Delays and cancellations',
+      data: {
+        columns: [timeColumn, { ...countColumn, label: 'Flights' }],
+        rows: hours(12).map((time, index) => [
+          time,
+          pick([42, 38, 51, 47, 55, 61, 58, 49, 44, 40, 52, 46], index),
+        ]),
+      },
+      layers: [
+        { kind: 'data', mark: 'bar', x: 'time', y: [{ column: 'count' }] },
+        {
+          kind: 'annotations',
+          events: eventsAt(
+            [5, 20, 70, 140, 150, 155, 170, 250, 400, 410, 415, 430, 440, 600],
+            { label: 'Flight delayed', icon: 'alert', color: vis('#F6726A') }
+          ),
+        },
+        {
+          kind: 'annotations',
+          events: eventsAt([145, 615], {
+            label: 'Flight cancelled',
+            icon: 'bell',
+            color: vis('#61A2FF'),
+          }),
+        },
+      ],
+      axes: { x: { scale: 'temporal', interval: HOUR } },
     },
   },
   {

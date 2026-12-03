@@ -8,6 +8,8 @@
 import type { XyScene } from '@elastic/isomer-primitives-charts/scene';
 import { unescapeMarkup } from '@elastic/isomer-primitives-charts/testing';
 
+import { annotationGroups } from './annotation_groups';
+
 /** A line marker as drawn: its text, and the fill its glyph paints with, if it has one. */
 export interface DrawnMarker {
   readonly text: string;
@@ -22,16 +24,25 @@ const order = (markers: DrawnMarker[]) =>
   );
 
 /**
- * The markers the contract asks for: every point annotation, with the
- * renderer's default glyph when it names none, and every reference line with
- * a glyph or text.
+ * The markers the contract asks for: every point annotation line, a group of
+ * events in one bucket drawing one, with the renderer's default glyph when it
+ * names none and its count when it groups several, and every reference line with a glyph or text.
  */
-export const sceneMarkers = (scene: XyScene): DrawnMarker[] =>
-  order(
-    scene.layers.flatMap((layer): DrawnMarker[] => {
+export const sceneMarkers = (scene: XyScene): DrawnMarker[] => {
+  const groups = annotationGroups(scene);
+  return order(
+    scene.layers.flatMap((layer, position): DrawnMarker[] => {
       if (layer.kind === 'annotation' && layer.annotation.kind === 'point') {
-        const { text = '', color } = layer.annotation;
-        return [{ text, glyph: color }];
+        const group = groups.get(position);
+        if (!group) {
+          return [];
+        }
+        const { text = '', color } = group.annotation;
+        return [
+          group.count > 1
+            ? { text: String(group.count), glyph: undefined }
+            : { text, glyph: color },
+        ];
       }
       if (layer.kind === 'referenceLine') {
         const { icon, label, color } = layer.line;
@@ -47,6 +58,7 @@ export const sceneMarkers = (scene: XyScene): DrawnMarker[] =>
       return [];
     })
   );
+};
 
 /** Each `echAnnotation__marker` in a static drawing's markup. */
 export const markupMarkers = (markup: string): DrawnMarker[] =>

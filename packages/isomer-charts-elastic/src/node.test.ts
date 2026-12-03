@@ -135,6 +135,16 @@ describe('createElasticChartsNodeRenderer', () => {
     }
   );
 
+  it('draws the point annotations of one bucket as one line', () => {
+    const dense = charts.filter(({ example }) =>
+      example.includes('Dense annotations per bucket')
+    );
+    expect(dense.length).toBeGreaterThan(0);
+    for (const { markup } of dense) {
+      expect(debugStateOf(markup)?.annotations).toHaveLength(7);
+    }
+  });
+
   const snapshotOf = (body: (typeof xyChartExamples)[number]['node'][]) =>
     createIsomerRuntime({
       packs: [createChartsPack({ sceneRenderers: [renderer] })],

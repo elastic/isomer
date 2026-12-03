@@ -59,6 +59,7 @@ import { commonSettings } from '../../shared/settings';
 import { chromeTheme, kibanaBaseTheme } from '../../shared/theme';
 import { SceneTooltipTable } from '../../shared/tooltip';
 
+import { annotationGroups } from './annotation_groups';
 import {
   isXyDatum,
   legendSelect,
@@ -501,7 +502,8 @@ const annotationElement = (
   index: number,
   zIndex: number,
   scene: XyScene,
-  env: SceneRenderEnv
+  env: SceneRenderEnv,
+  count = 1
 ): ReactNode => {
   const id = `annotation-${index}`;
   if (annotation.kind === 'range') {
@@ -539,7 +541,7 @@ const annotationElement = (
       id={id}
       zIndex={zIndex}
       domainType={AnnotationDomainType.XDomain}
-      {...markerProps(annotationMarker(annotation, scene), env)}
+      {...markerProps(annotationMarker(annotation, scene, count), env)}
       dataValues={[
         {
           dataValue: annotation.at,
@@ -644,6 +646,7 @@ export const layerZIndex = (scene: XyScene, position: number): number => {
 /** The Scene's layers in spec order. Each kind keeps its own index. */
 const layerElements = (scene: XyScene, env: SceneRenderEnv): ReactNode[] => {
   const next = { series: 0, referenceLine: 0, annotation: 0 };
+  const groups = annotationGroups(scene);
   return scene.layers.flatMap((layer, position) => {
     switch (layer.kind) {
       case 'series':
@@ -656,16 +659,23 @@ const layerElements = (scene: XyScene, env: SceneRenderEnv): ReactNode[] => {
           scene,
           env
         );
-      case 'annotation':
+      case 'annotation': {
+        const index = next.annotation++;
+        const group = groups.get(position);
+        if (group === null) {
+          return [];
+        }
         return [
           annotationElement(
-            layer.annotation,
-            next.annotation++,
+            group?.annotation ?? layer.annotation,
+            index,
             layerZIndex(scene, position),
             scene,
-            env
+            env,
+            group?.count
           ),
         ];
+      }
     }
   });
 };
