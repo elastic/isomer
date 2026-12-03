@@ -23,7 +23,7 @@ The page needs Elastic Charts' stylesheet for the Scene's scheme, `theme_light.c
 
 The few elements this engine draws beside Elastic Charts' own, a metric's secondary text without a badge and its tooltip, the legend's filter buttons, and an empty chart's note, take classes from the charts pack's distillery (`chartsElastic-*`), with what only the Scene knows in Distillate vars. Through the runtime, the pack's distillery emits their rules; a host that draws the `react` surface itself ships `chartsStylesheet()` and `elasticChartsStylesheet()` beside Elastic Charts' stylesheet. `elasticChartsStylesheet()` holds this engine's rules alone and needs nothing loaded first, so a host that builds its CSS before it loads the engine, such as one that code-splits it, still gets them.
 
-`@elastic/charts`, React and React DOM are peer dependencies, so a host shares its own copy. `@elastic/charts` is supported from 73.5.0, the first release that draws without a browser, and `ELASTIC_CHARTS_VERSION` is the release this engine is built and tested against.
+`@elastic/charts`, React and React DOM are peer dependencies, so a host shares its own copy. `@elastic/charts` is supported from 74.0.0, and `ELASTIC_CHARTS_VERSION` is the release this engine is built and tested against.
 
 ## Drawing on a server
 

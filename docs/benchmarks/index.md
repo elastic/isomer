@@ -10,12 +10,12 @@ description: Measures what each Isomer package costs to load, run and ship, apar
 ## TL;DR
 
 - **Isomer's per-request work is cheap.** A 100-node composition validates in about 0.2 ms, and validating and rendering it as HTML or a snapshot takes about 0.2 to 0.25 ms end to end. Each further node adds about 1.2 µs, almost all of it validation.
-- **Loading code at startup is where the cost is.** The SDK and the runtime with takumi hold about 72 MB RSS before any request, against 42 MB for Node alone. A pack adds its own: about 78 MB with the charts pack and 95 MB with the slides pack.
-- **The heaviest single entry is the Elastic Charts engine,** at about 730 CommonJS modules, because it loads `@elastic/charts`. With the SDK and the runtime it reaches about 118 MB. A host that only validates or resolves charts doesn't need it.
+- **Loading code at startup is where the cost is.** The SDK and the runtime with takumi hold about 69 MB RSS before any request, against 42 MB for Node alone. A pack adds its own: about 74 MB with the charts pack and 92 MB with the slides pack.
+- **The Elastic Charts engine loads about 110 CommonJS modules but holds about 84 MB RSS,** because `@elastic/charts` loads as one prebundled Node build. With the SDK and the runtime it reaches about 94 MB. A host that only validates or resolves charts doesn't need it.
 - **Bundled, the SDK root is about 185 KB minified, but only about 40 KB is its own code.** The rest is the Markdown parser, which `./react` and `./slack` pull in too. The runtime is about 340 KB, since it also bundles `acorn`, about 120 KB, to check embedded scripts.
 - **Subpaths help:** `@elastic/isomer-sdk/text` loads 3 modules against about 150 for the SDK root, and the charts pack's `/scene` and `/resolve` load under 50 against about 320 for its root.
 - **Pay one-time costs at startup:** assemble the runtime once (about 1.5 ms for 10 primitive types, 5.5 ms for 200) and validate one composition, since the first costs about ten times the rest.
-- **Drawing charts outweighs all of that.** With the Elastic Charts engine loaded, a process holds about 131 MB before its first chart. One xy line at the charts pack's whole input budget takes about 0.65 s to validate and render as a snapshot, under 0.1 s to rasterize, and peaks at about 360 MB. A host bounds that with `inputBudget` and a limiter: 16 small charts at once peak about 75 MB lower through a limiter of 2, and finish about 45 ms later.
+- **Drawing charts outweighs all of that.** With the Elastic Charts engine loaded, a process holds about 105 MB before its first chart. One xy line at the charts pack's whole input budget takes about 0.6 s to validate and render as a snapshot, under 0.1 s to rasterize, and peaks at about 390 MB. A host bounds that with `inputBudget` and a limiter: 16 small charts at once peak about 70 MB lower through a limiter of 2, and finish about 30 ms later.
 - **takumi itself is light; its PDF worker isn't.** Loading takumi and registering the slides theme's 10 font faces holds about 58 MB RSS, and a 1920×1080 slide takes about 6 ms to PNG. A cold one-page PDF, which starts the PDF worker, takes about 130 ms including benchmark setup and raises peak RSS by about 75 MB. On macOS, the repeated PNG run ended about 9 MB above its first pass after 660 outputs; two samples do not establish a sustained growth rate.
 - **Not measured yet:** the slides pack's own render cost, and container limits.
 
@@ -88,7 +88,7 @@ Paths are relative to the directory you ran the command in.
 - **Another build of a dependency.** Install it in one checkout as a host adopting it would, with any code change it needs, then build. For a tarball from `npm pack`, from that checkout's root:
 
   ```sh
-  npm pkg set "pnpm.overrides.@elastic/charts=file:/path/to/elastic-charts-73.5.1.tgz"
+  npm pkg set "pnpm.overrides.@elastic/charts=file:/path/to/elastic-charts-74.0.0.tgz"
   pnpm install --no-frozen-lockfile
   pnpm build
   ```

@@ -24,7 +24,7 @@ import { elasticModule } from './shared/styles';
 import { sceneSpecs } from './specs';
 
 /** The Elastic Charts release this engine is built and tested against. */
-export const ELASTIC_CHARTS_VERSION = '73.5.1';
+export const ELASTIC_CHARTS_VERSION = '74.0.0';
 
 const KINDS: readonly SceneKind[] = [
   'metric',

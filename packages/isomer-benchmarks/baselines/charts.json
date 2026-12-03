@@ -21,7 +21,8 @@
       "MALLOC_ARENA_MAX": null,
       "UV_THREADPOOL_SIZE": null
     },
-    "commit": "260fd23298c3d2fd1a91146f897238e72879bfe2",
+    "commit": "3d1ceb57b6b6d906444770e757261f677d72b8aa",
+    "uncommitted": false,
     "packages": {
       "@elastic/isomer-sdk": "0.0.0-development",
       "@elastic/isomer-runtime": "0.0.0-development",
@@ -206,45 +207,31 @@
   "runs": [
     {
       "scenario": "charts:resolve",
-      "peakRssMb": 88.5,
+      "peakRssMb": 88.8125,
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 76.296875,
-      "renderRssMb": 12.203125,
-      "heapAfterGcMb": 16.379356384277344,
-      "coldStartMs": 153.871083,
-      "allMs": 37.861042,
-      "validateMs": 0.168416,
-      "sceneMs": 0.125542
+      "loadedRssMb": 75.140625,
+      "renderRssMb": 13.671875,
+      "heapAfterGcMb": 16.238174438476562,
+      "coldStartMs": 121.917333,
+      "allMs": 41.434375,
+      "validateMs": 0.225875,
+      "sceneMs": 0.17275
     },
     {
       "scenario": "charts:resolve",
-      "peakRssMb": 88.875,
+      "peakRssMb": 88.4375,
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 76.390625,
-      "renderRssMb": 12.484375,
-      "heapAfterGcMb": 16.36811065673828,
-      "coldStartMs": 127.070167,
-      "allMs": 37.490083,
-      "validateMs": 0.179542,
-      "sceneMs": 0.128375
-    },
-    {
-      "scenario": "charts:resolve",
-      "peakRssMb": 88.421875,
-      "compositions": 54,
-      "charts": 54,
-      "values": 400,
-      "loadedRssMb": 76.046875,
-      "renderRssMb": 12.375,
-      "heapAfterGcMb": 16.3682861328125,
-      "coldStartMs": 122.519125,
-      "allMs": 36.95525,
-      "validateMs": 0.172917,
-      "sceneMs": 0.126167
+      "loadedRssMb": 75.1875,
+      "renderRssMb": 13.25,
+      "heapAfterGcMb": 16.238243103027344,
+      "coldStartMs": 117.288583,
+      "allMs": 39.80425,
+      "validateMs": 0.220958,
+      "sceneMs": 0.147708
     },
     {
       "scenario": "charts:resolve",
@@ -252,1134 +239,1148 @@
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 76.25,
-      "renderRssMb": 12.125,
-      "heapAfterGcMb": 16.36756134033203,
-      "coldStartMs": 123.678917,
-      "allMs": 38.050292,
-      "validateMs": 0.173375,
-      "sceneMs": 0.132416
+      "loadedRssMb": 74.90625,
+      "renderRssMb": 13.46875,
+      "heapAfterGcMb": 16.228248596191406,
+      "coldStartMs": 112.482166,
+      "allMs": 36.6005,
+      "validateMs": 0.162875,
+      "sceneMs": 0.136916
     },
     {
       "scenario": "charts:resolve",
-      "peakRssMb": 88.671875,
+      "peakRssMb": 88.03125,
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 76.15625,
-      "renderRssMb": 12.515625,
-      "heapAfterGcMb": 16.378463745117188,
-      "coldStartMs": 120.01575,
-      "allMs": 39.165667,
-      "validateMs": 0.184791,
-      "sceneMs": 0.159375
+      "loadedRssMb": 74.96875,
+      "renderRssMb": 13.0625,
+      "heapAfterGcMb": 16.22840118408203,
+      "coldStartMs": 109.629667,
+      "allMs": 34.68225,
+      "validateMs": 0.155,
+      "sceneMs": 0.123125
+    },
+    {
+      "scenario": "charts:resolve",
+      "peakRssMb": 89.0625,
+      "compositions": 54,
+      "charts": 54,
+      "values": 400,
+      "loadedRssMb": 75.671875,
+      "renderRssMb": 13.390625,
+      "heapAfterGcMb": 16.22844696044922,
+      "coldStartMs": 137.354667,
+      "allMs": 35.787542,
+      "validateMs": 0.165083,
+      "sceneMs": 0.138417
     },
     {
       "scenario": "charts:resolve-budget",
-      "peakRssMb": 255.140625,
+      "peakRssMb": 252.875,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 75.90625,
-      "renderRssMb": 179.234375,
-      "heapAfterGcMb": 21.579917907714844,
-      "coldStartMs": 542.854542,
-      "allMs": 427.2845,
-      "validateMs": 82.533667,
-      "sceneMs": 344.549917
+      "loadedRssMb": 75.1875,
+      "renderRssMb": 177.6875,
+      "heapAfterGcMb": 21.441741943359375,
+      "coldStartMs": 519.912833,
+      "allMs": 420.404333,
+      "validateMs": 80.877042,
+      "sceneMs": 339.34925
     },
     {
       "scenario": "charts:resolve-budget",
-      "peakRssMb": 248.578125,
+      "peakRssMb": 247.84375,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 76.140625,
-      "renderRssMb": 172.4375,
-      "heapAfterGcMb": 21.5859375,
-      "coldStartMs": 557.238292,
-      "allMs": 426.132375,
-      "validateMs": 86.087167,
-      "sceneMs": 339.877167
+      "loadedRssMb": 74.90625,
+      "renderRssMb": 172.9375,
+      "heapAfterGcMb": 21.441688537597656,
+      "coldStartMs": 515.306458,
+      "allMs": 409.056417,
+      "validateMs": 77.465875,
+      "sceneMs": 331.4165
     },
     {
       "scenario": "charts:resolve-budget",
-      "peakRssMb": 248.671875,
+      "peakRssMb": 254.9375,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 76.296875,
-      "renderRssMb": 172.375,
-      "heapAfterGcMb": 21.581748962402344,
-      "coldStartMs": 539.270667,
-      "allMs": 425.537167,
-      "validateMs": 80.264208,
-      "sceneMs": 345.085125
+      "loadedRssMb": 75.40625,
+      "renderRssMb": 179.53125,
+      "heapAfterGcMb": 21.43975067138672,
+      "coldStartMs": 533.275458,
+      "allMs": 413.399167,
+      "validateMs": 78.31325,
+      "sceneMs": 334.888792
     },
     {
       "scenario": "charts:resolve-budget",
-      "peakRssMb": 248.203125,
+      "peakRssMb": 248.9375,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 76.28125,
-      "renderRssMb": 171.921875,
-      "heapAfterGcMb": 21.579864501953125,
-      "coldStartMs": 536.595459,
-      "allMs": 418.9485,
-      "validateMs": 80.248584,
-      "sceneMs": 338.460458
+      "loadedRssMb": 74.921875,
+      "renderRssMb": 174.015625,
+      "heapAfterGcMb": 21.439964294433594,
+      "coldStartMs": 498.795125,
+      "allMs": 394.17025,
+      "validateMs": 78.9805,
+      "sceneMs": 315.027167
     },
     {
       "scenario": "charts:resolve-budget",
-      "peakRssMb": 254.765625,
+      "peakRssMb": 272.546875,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 75.9375,
-      "renderRssMb": 178.828125,
-      "heapAfterGcMb": 21.58824920654297,
-      "coldStartMs": 580.199208,
-      "allMs": 464.36275,
-      "validateMs": 80.665125,
-      "sceneMs": 383.495708
+      "loadedRssMb": 74.65625,
+      "renderRssMb": 197.890625,
+      "heapAfterGcMb": 21.44012451171875,
+      "coldStartMs": 501.294667,
+      "allMs": 399.82725,
+      "validateMs": 75.395875,
+      "sceneMs": 324.280625
     },
     {
       "scenario": "charts:baseline",
-      "peakRssMb": 103.90625,
+      "peakRssMb": 101.890625,
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 84.546875,
-      "renderRssMb": 19.359375,
-      "heapAfterGcMb": 17.590293884277344,
-      "coldStartMs": 171.386708,
-      "allMs": 85.476209,
-      "validateMs": 0.182708,
-      "sceneMs": 0.450917,
-      "rasterMs": 0.488458,
+      "loadedRssMb": 83.21875,
+      "renderRssMb": 18.671875,
+      "heapAfterGcMb": 17.45538330078125,
+      "coldStartMs": 151.901542,
+      "allMs": 79.0695,
+      "validateMs": 0.158875,
+      "sceneMs": 0.432666,
+      "rasterMs": 0.422625,
       "pngKb": 5.224609375,
       "pngWidthPx": 960,
       "pngHeightPx": 90
     },
     {
       "scenario": "charts:baseline",
-      "peakRssMb": 104.328125,
+      "peakRssMb": 102.484375,
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 84.21875,
-      "renderRssMb": 20.109375,
-      "heapAfterGcMb": 17.590438842773438,
-      "coldStartMs": 145.874667,
-      "allMs": 79.604792,
-      "validateMs": 0.183041,
-      "sceneMs": 0.497458,
-      "rasterMs": 0.479375,
+      "loadedRssMb": 83.75,
+      "renderRssMb": 18.734375,
+      "heapAfterGcMb": 17.457984924316406,
+      "coldStartMs": 124.727584,
+      "allMs": 72.3595,
+      "validateMs": 0.13925,
+      "sceneMs": 0.434209,
+      "rasterMs": 0.402416,
       "pngKb": 5.224609375,
       "pngWidthPx": 960,
       "pngHeightPx": 90
     },
     {
       "scenario": "charts:baseline",
-      "peakRssMb": 104.75,
+      "peakRssMb": 102.78125,
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 84.609375,
-      "renderRssMb": 20.140625,
-      "heapAfterGcMb": 17.594528198242188,
-      "coldStartMs": 149.608166,
-      "allMs": 83.471208,
-      "validateMs": 0.176666,
-      "sceneMs": 0.474916,
-      "rasterMs": 0.481458,
+      "loadedRssMb": 83.953125,
+      "renderRssMb": 18.828125,
+      "heapAfterGcMb": 17.456077575683594,
+      "coldStartMs": 2730.352209,
+      "allMs": 139.856167,
+      "validateMs": 0.278834,
+      "sceneMs": 0.705125,
+      "rasterMs": 0.680625,
       "pngKb": 5.224609375,
       "pngWidthPx": 960,
       "pngHeightPx": 90
     },
     {
       "scenario": "charts:baseline",
-      "peakRssMb": 103.9375,
+      "peakRssMb": 102.03125,
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 83.921875,
-      "renderRssMb": 20.015625,
-      "heapAfterGcMb": 17.59021759033203,
-      "coldStartMs": 140.531,
-      "allMs": 80.212125,
-      "validateMs": 0.180959,
-      "sceneMs": 0.480792,
-      "rasterMs": 0.446375,
+      "loadedRssMb": 83.75,
+      "renderRssMb": 18.28125,
+      "heapAfterGcMb": 17.45806884765625,
+      "coldStartMs": 339.7525,
+      "allMs": 173.418667,
+      "validateMs": 0.200458,
+      "sceneMs": 0.584416,
+      "rasterMs": 0.670292,
       "pngKb": 5.224609375,
       "pngWidthPx": 960,
       "pngHeightPx": 90
     },
     {
       "scenario": "charts:baseline",
-      "peakRssMb": 104.015625,
+      "peakRssMb": 102.015625,
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 84.5,
-      "renderRssMb": 19.515625,
-      "heapAfterGcMb": 17.606834411621094,
-      "coldStartMs": 140.505666,
-      "allMs": 77.654625,
-      "validateMs": 0.159958,
-      "sceneMs": 0.43125,
-      "rasterMs": 0.414625,
+      "loadedRssMb": 83.578125,
+      "renderRssMb": 18.4375,
+      "heapAfterGcMb": 17.458152770996094,
+      "coldStartMs": 208.381416,
+      "allMs": 109.834625,
+      "validateMs": 0.245792,
+      "sceneMs": 0.649459,
+      "rasterMs": 0.645416,
       "pngKb": 5.224609375,
       "pngWidthPx": 960,
       "pngHeightPx": 90
     },
     {
       "scenario": "charts:budget",
-      "peakRssMb": 286.84375,
+      "peakRssMb": 290.265625,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 84.109375,
-      "renderRssMb": 202.734375,
-      "heapAfterGcMb": 22.332427978515625,
-      "coldStartMs": 652.379792,
-      "allMs": 511.140125,
-      "validateMs": 75.460875,
-      "sceneMs": 433.317166,
-      "rasterMs": 2.17525,
+      "loadedRssMb": 83.859375,
+      "renderRssMb": 206.40625,
+      "heapAfterGcMb": 22.196151733398438,
+      "coldStartMs": 936.662458,
+      "allMs": 767.141458,
+      "validateMs": 146.097917,
+      "sceneMs": 618.2015,
+      "rasterMs": 2.626459,
       "pngKb": 5.5029296875,
       "pngWidthPx": 1920,
       "pngHeightPx": 104
     },
     {
       "scenario": "charts:budget",
-      "peakRssMb": 288.90625,
+      "peakRssMb": 288.71875,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 83.90625,
-      "renderRssMb": 205,
-      "heapAfterGcMb": 22.330604553222656,
-      "coldStartMs": 640.147791,
-      "allMs": 505.058125,
-      "validateMs": 73.713542,
-      "sceneMs": 428.929042,
-      "rasterMs": 2.209209,
+      "loadedRssMb": 83.859375,
+      "renderRssMb": 204.859375,
+      "heapAfterGcMb": 22.19593048095703,
+      "coldStartMs": 950.738792,
+      "allMs": 726.244875,
+      "validateMs": 120.72175,
+      "sceneMs": 603.076833,
+      "rasterMs": 2.211917,
       "pngKb": 5.5029296875,
       "pngWidthPx": 1920,
       "pngHeightPx": 104
     },
     {
       "scenario": "charts:budget",
-      "peakRssMb": 284.375,
+      "peakRssMb": 292.578125,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 84.296875,
-      "renderRssMb": 200.078125,
-      "heapAfterGcMb": 22.336463928222656,
-      "coldStartMs": 653.197792,
-      "allMs": 520.220167,
-      "validateMs": 74.178416,
-      "sceneMs": 441.848375,
-      "rasterMs": 3.921875,
+      "loadedRssMb": 83.59375,
+      "renderRssMb": 208.984375,
+      "heapAfterGcMb": 22.198043823242188,
+      "coldStartMs": 654.190292,
+      "allMs": 513.41175,
+      "validateMs": 75.518333,
+      "sceneMs": 435.613583,
+      "rasterMs": 2.110291,
       "pngKb": 5.5029296875,
       "pngWidthPx": 1920,
       "pngHeightPx": 104
     },
     {
       "scenario": "charts:budget",
-      "peakRssMb": 287.75,
+      "peakRssMb": 291.3125,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 84.578125,
-      "renderRssMb": 203.171875,
-      "heapAfterGcMb": 22.333839416503906,
-      "coldStartMs": 654.198292,
-      "allMs": 512.847959,
-      "validateMs": 75.472334,
-      "sceneMs": 435.106458,
-      "rasterMs": 2.07825,
+      "loadedRssMb": 84.015625,
+      "renderRssMb": 207.296875,
+      "heapAfterGcMb": 22.197959899902344,
+      "coldStartMs": 664.7065,
+      "allMs": 532.819625,
+      "validateMs": 76.043375,
+      "sceneMs": 454.320125,
+      "rasterMs": 2.25625,
       "pngKb": 5.5029296875,
       "pngWidthPx": 1920,
       "pngHeightPx": 104
     },
     {
       "scenario": "charts:budget",
-      "peakRssMb": 289.640625,
+      "peakRssMb": 287.71875,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 84.34375,
-      "renderRssMb": 205.296875,
-      "heapAfterGcMb": 22.3321533203125,
-      "coldStartMs": 659.78575,
-      "allMs": 514.561416,
-      "validateMs": 73.931833,
-      "sceneMs": 438.319084,
-      "rasterMs": 2.102208,
+      "loadedRssMb": 83.859375,
+      "renderRssMb": 203.859375,
+      "heapAfterGcMb": 22.19593048095703,
+      "coldStartMs": 677.030625,
+      "allMs": 499.82175,
+      "validateMs": 75.042417,
+      "sceneMs": 422.526209,
+      "rasterMs": 2.036792,
       "pngKb": 5.5029296875,
       "pngWidthPx": 1920,
       "pngHeightPx": 104
     },
     {
       "scenario": "charts-elastic:draw",
-      "peakRssMb": 181.75,
+      "peakRssMb": 163.125,
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 122.21875,
-      "renderRssMb": 59.53125,
-      "heapAfterGcMb": 37.692710876464844,
-      "coldStartMs": 518.4595,
-      "allMs": 313.984,
-      "validateMs": 0.253958,
-      "sceneMs": 4.1365
+      "loadedRssMb": 100.390625,
+      "renderRssMb": 62.734375,
+      "heapAfterGcMb": 29.409339904785156,
+      "coldStartMs": 224.600125,
+      "allMs": 264.752833,
+      "validateMs": 0.230375,
+      "sceneMs": 3.98175
     },
     {
       "scenario": "charts-elastic:draw",
-      "peakRssMb": 181.671875,
+      "peakRssMb": 164.65625,
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 125.09375,
-      "renderRssMb": 56.578125,
-      "heapAfterGcMb": 37.69042205810547,
-      "coldStartMs": 365.318833,
-      "allMs": 320.32275,
-      "validateMs": 0.236375,
-      "sceneMs": 4.42325
+      "loadedRssMb": 102.515625,
+      "renderRssMb": 62.140625,
+      "heapAfterGcMb": 29.393692016601562,
+      "coldStartMs": 199.170375,
+      "allMs": 267.078417,
+      "validateMs": 0.220084,
+      "sceneMs": 4.012667
     },
     {
       "scenario": "charts-elastic:draw",
-      "peakRssMb": 182.375,
+      "peakRssMb": 162.1875,
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 122.75,
-      "renderRssMb": 59.625,
-      "heapAfterGcMb": 37.70072937011719,
-      "coldStartMs": 367.375459,
-      "allMs": 316.127625,
-      "validateMs": 0.243541,
-      "sceneMs": 4.228125
+      "loadedRssMb": 100.609375,
+      "renderRssMb": 61.578125,
+      "heapAfterGcMb": 29.382965087890625,
+      "coldStartMs": 176.689917,
+      "allMs": 262.813542,
+      "validateMs": 0.237,
+      "sceneMs": 3.972667
     },
     {
       "scenario": "charts-elastic:draw",
-      "peakRssMb": 181.765625,
+      "peakRssMb": 163.625,
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 124.84375,
-      "renderRssMb": 56.921875,
-      "heapAfterGcMb": 37.717369079589844,
-      "coldStartMs": 370.541958,
-      "allMs": 313.169291,
-      "validateMs": 0.241875,
-      "sceneMs": 4.404458
+      "loadedRssMb": 101.484375,
+      "renderRssMb": 62.140625,
+      "heapAfterGcMb": 29.399124145507812,
+      "coldStartMs": 185.816416,
+      "allMs": 281.885166,
+      "validateMs": 0.238,
+      "sceneMs": 4.175084
     },
     {
       "scenario": "charts-elastic:draw",
-      "peakRssMb": 181.15625,
+      "peakRssMb": 162.96875,
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 125.140625,
-      "renderRssMb": 56.015625,
-      "heapAfterGcMb": 37.716522216796875,
-      "coldStartMs": 375.704125,
-      "allMs": 325.687792,
-      "validateMs": 0.27625,
-      "sceneMs": 3.958458
+      "loadedRssMb": 100.375,
+      "renderRssMb": 62.59375,
+      "heapAfterGcMb": 29.395606994628906,
+      "coldStartMs": 188.51425,
+      "allMs": 270.540333,
+      "validateMs": 0.224292,
+      "sceneMs": 4.088125
     },
     {
       "scenario": "charts-elastic:engine",
-      "peakRssMb": 212.53125,
+      "peakRssMb": 193.84375,
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 130.4375,
-      "renderRssMb": 82.09375,
-      "heapAfterGcMb": 38.503631591796875,
-      "coldStartMs": 383.9735,
-      "allMs": 592.681292,
-      "validateMs": 0.316,
-      "sceneMs": 4.335417,
-      "rasterMs": 4.641583,
+      "loadedRssMb": 105.390625,
+      "renderRssMb": 88.453125,
+      "heapAfterGcMb": 30.20960235595703,
+      "coldStartMs": 197.277875,
+      "allMs": 529.769958,
+      "validateMs": 0.355,
+      "sceneMs": 4.184583,
+      "rasterMs": 4.876875,
       "pngKb": 32.8935546875,
       "pngWidthPx": 960,
       "pngHeightPx": 572
     },
     {
       "scenario": "charts-elastic:engine",
-      "peakRssMb": 213.71875,
+      "peakRssMb": 194.75,
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 131.765625,
-      "renderRssMb": 81.953125,
-      "heapAfterGcMb": 38.503173828125,
-      "coldStartMs": 390.47175,
-      "allMs": 596.649291,
-      "validateMs": 0.343208,
-      "sceneMs": 4.445375,
-      "rasterMs": 4.65025,
+      "loadedRssMb": 105.1875,
+      "renderRssMb": 89.5625,
+      "heapAfterGcMb": 30.20612335205078,
+      "coldStartMs": 195.3825,
+      "allMs": 535.857,
+      "validateMs": 0.344875,
+      "sceneMs": 4.341709,
+      "rasterMs": 4.906375,
       "pngKb": 32.8935546875,
       "pngWidthPx": 960,
       "pngHeightPx": 572
     },
     {
       "scenario": "charts-elastic:engine",
-      "peakRssMb": 214.515625,
+      "peakRssMb": 190.59375,
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 130.828125,
-      "renderRssMb": 83.6875,
-      "heapAfterGcMb": 38.502845764160156,
-      "coldStartMs": 404.300875,
-      "allMs": 605.857791,
-      "validateMs": 0.344292,
-      "sceneMs": 4.534959,
-      "rasterMs": 4.785542,
+      "loadedRssMb": 106.3125,
+      "renderRssMb": 84.28125,
+      "heapAfterGcMb": 30.211456298828125,
+      "coldStartMs": 203.08125,
+      "allMs": 511.733584,
+      "validateMs": 0.3,
+      "sceneMs": 4.208417,
+      "rasterMs": 4.355416,
       "pngKb": 32.8935546875,
       "pngWidthPx": 960,
       "pngHeightPx": 572
     },
     {
       "scenario": "charts-elastic:engine",
-      "peakRssMb": 211.328125,
+      "peakRssMb": 193.34375,
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 130.484375,
-      "renderRssMb": 80.84375,
-      "heapAfterGcMb": 38.50495910644531,
-      "coldStartMs": 380.135459,
-      "allMs": 577.391958,
-      "validateMs": 0.349792,
-      "sceneMs": 4.313791,
-      "rasterMs": 4.721167,
+      "loadedRssMb": 105.09375,
+      "renderRssMb": 88.25,
+      "heapAfterGcMb": 30.20989990234375,
+      "coldStartMs": 193.782959,
+      "allMs": 516.274375,
+      "validateMs": 0.338375,
+      "sceneMs": 3.819917,
+      "rasterMs": 4.675875,
       "pngKb": 32.8935546875,
       "pngWidthPx": 960,
       "pngHeightPx": 572
     },
     {
       "scenario": "charts-elastic:engine",
-      "peakRssMb": 213.25,
+      "peakRssMb": 194.53125,
       "compositions": 54,
       "charts": 54,
       "values": 400,
-      "loadedRssMb": 130.953125,
-      "renderRssMb": 82.296875,
-      "heapAfterGcMb": 38.49554443359375,
-      "coldStartMs": 381.041916,
-      "allMs": 589.383583,
-      "validateMs": 0.325792,
-      "sceneMs": 4.457167,
-      "rasterMs": 4.890375,
+      "loadedRssMb": 104.8125,
+      "renderRssMb": 89.71875,
+      "heapAfterGcMb": 30.210121154785156,
+      "coldStartMs": 196.7025,
+      "allMs": 524.240166,
+      "validateMs": 0.309375,
+      "sceneMs": 4.23175,
+      "rasterMs": 4.592208,
       "pngKb": 32.8935546875,
       "pngWidthPx": 960,
       "pngHeightPx": 572
     },
     {
       "scenario": "charts-elastic:xy-quarter",
-      "peakRssMb": 232.671875,
+      "peakRssMb": 229.3125,
       "compositions": 1,
       "charts": 1,
       "values": 62500,
-      "loadedRssMb": 131,
-      "renderRssMb": 101.671875,
-      "heapAfterGcMb": 35.38452911376953,
-      "coldStartMs": 627.033542,
-      "allMs": 264.636208,
-      "validateMs": 27.987584,
-      "sceneMs": 182.377042,
-      "rasterMs": 54.103458,
+      "loadedRssMb": 107.96875,
+      "renderRssMb": 121.34375,
+      "heapAfterGcMb": 27.347381591796875,
+      "coldStartMs": 440.319708,
+      "allMs": 256.370292,
+      "validateMs": 27.719667,
+      "sceneMs": 173.148958,
+      "rasterMs": 55.322959,
       "pngKb": 70.8408203125,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:xy-quarter",
-      "peakRssMb": 233.5625,
+      "peakRssMb": 228,
       "compositions": 1,
       "charts": 1,
       "values": 62500,
-      "loadedRssMb": 130.46875,
-      "renderRssMb": 103.09375,
-      "heapAfterGcMb": 35.38377380371094,
-      "coldStartMs": 633.569125,
-      "allMs": 267.926959,
-      "validateMs": 28.13025,
-      "sceneMs": 185.744375,
-      "rasterMs": 53.875125,
+      "loadedRssMb": 106.578125,
+      "renderRssMb": 121.421875,
+      "heapAfterGcMb": 27.345489501953125,
+      "coldStartMs": 451.970083,
+      "allMs": 266.971334,
+      "validateMs": 28.551792,
+      "sceneMs": 184.156,
+      "rasterMs": 54.08675,
       "pngKb": 70.8408203125,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:xy-quarter",
-      "peakRssMb": 231.953125,
+      "peakRssMb": 220.34375,
       "compositions": 1,
       "charts": 1,
       "values": 62500,
-      "loadedRssMb": 131.09375,
-      "renderRssMb": 100.859375,
-      "heapAfterGcMb": 35.38636016845703,
-      "coldStartMs": 686.489334,
-      "allMs": 283.692333,
-      "validateMs": 30.859291,
-      "sceneMs": 195.19425,
-      "rasterMs": 57.4755,
+      "loadedRssMb": 105.96875,
+      "renderRssMb": 114.375,
+      "heapAfterGcMb": 27.338729858398438,
+      "coldStartMs": 453.390584,
+      "allMs": 263.399666,
+      "validateMs": 28.058458,
+      "sceneMs": 181.197875,
+      "rasterMs": 53.966666,
       "pngKb": 70.8408203125,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:xy-quarter",
-      "peakRssMb": 232.21875,
+      "peakRssMb": 218.078125,
       "compositions": 1,
       "charts": 1,
       "values": 62500,
-      "loadedRssMb": 130.5625,
-      "renderRssMb": 101.65625,
-      "heapAfterGcMb": 35.38983154296875,
-      "coldStartMs": 625.206875,
-      "allMs": 261.646291,
-      "validateMs": 27.651375,
-      "sceneMs": 180.551375,
-      "rasterMs": 53.27575,
+      "loadedRssMb": 105.40625,
+      "renderRssMb": 112.671875,
+      "heapAfterGcMb": 27.330223083496094,
+      "coldStartMs": 445.341917,
+      "allMs": 257.684959,
+      "validateMs": 27.869666,
+      "sceneMs": 175.449709,
+      "rasterMs": 54.224375,
       "pngKb": 70.8408203125,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:xy-quarter",
-      "peakRssMb": 231.40625,
+      "peakRssMb": 226.828125,
       "compositions": 1,
       "charts": 1,
       "values": 62500,
-      "loadedRssMb": 130.75,
-      "renderRssMb": 100.65625,
-      "heapAfterGcMb": 35.38617706298828,
-      "coldStartMs": 631.718,
-      "allMs": 267.864,
-      "validateMs": 28.604334,
-      "sceneMs": 183.571584,
-      "rasterMs": 55.533167,
+      "loadedRssMb": 105.609375,
+      "renderRssMb": 121.21875,
+      "heapAfterGcMb": 27.342788696289062,
+      "coldStartMs": 459.694416,
+      "allMs": 262.697792,
+      "validateMs": 29.9335,
+      "sceneMs": 179.089125,
+      "rasterMs": 53.498292,
       "pngKb": 70.8408203125,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:xy-half",
-      "peakRssMb": 283.4375,
+      "peakRssMb": 268.515625,
       "compositions": 1,
       "charts": 1,
       "values": 124999,
-      "loadedRssMb": 130.75,
-      "renderRssMb": 152.6875,
-      "heapAfterGcMb": 36.82172393798828,
-      "coldStartMs": 776.013292,
-      "allMs": 407.045459,
-      "validateMs": 45.815334,
-      "sceneMs": 289.935667,
-      "rasterMs": 71.103083,
+      "loadedRssMb": 106.328125,
+      "renderRssMb": 162.1875,
+      "heapAfterGcMb": 28.771865844726562,
+      "coldStartMs": 602.941958,
+      "allMs": 417.16675,
+      "validateMs": 43.91125,
+      "sceneMs": 302.739792,
+      "rasterMs": 70.357208,
       "pngKb": 68.724609375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:xy-half",
-      "peakRssMb": 272.234375,
+      "peakRssMb": 267.90625,
       "compositions": 1,
       "charts": 1,
       "values": 124999,
-      "loadedRssMb": 132.5,
-      "renderRssMb": 139.734375,
-      "heapAfterGcMb": 36.818031311035156,
-      "coldStartMs": 828.911291,
-      "allMs": 420.238667,
-      "validateMs": 45.303042,
-      "sceneMs": 302.770875,
-      "rasterMs": 71.959958,
+      "loadedRssMb": 104.859375,
+      "renderRssMb": 163.046875,
+      "heapAfterGcMb": 28.774490356445312,
+      "coldStartMs": 589.958416,
+      "allMs": 407.408125,
+      "validateMs": 43.573417,
+      "sceneMs": 292.941959,
+      "rasterMs": 70.717333,
       "pngKb": 68.724609375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:xy-half",
-      "peakRssMb": 290.015625,
+      "peakRssMb": 268.875,
       "compositions": 1,
       "charts": 1,
       "values": 124999,
-      "loadedRssMb": 130.6875,
-      "renderRssMb": 159.328125,
-      "heapAfterGcMb": 36.817283630371094,
-      "coldStartMs": 778.605208,
-      "allMs": 412.622709,
-      "validateMs": 45.708917,
-      "sceneMs": 296.251542,
-      "rasterMs": 70.487333,
+      "loadedRssMb": 105.671875,
+      "renderRssMb": 163.203125,
+      "heapAfterGcMb": 28.765121459960938,
+      "coldStartMs": 609.221125,
+      "allMs": 424.478666,
+      "validateMs": 49.977792,
+      "sceneMs": 304.172625,
+      "rasterMs": 70.140375,
       "pngKb": 68.724609375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:xy-half",
-      "peakRssMb": 290.3125,
+      "peakRssMb": 267.484375,
       "compositions": 1,
       "charts": 1,
       "values": 124999,
-      "loadedRssMb": 131.015625,
-      "renderRssMb": 159.296875,
-      "heapAfterGcMb": 36.81786346435547,
-      "coldStartMs": 765.169292,
-      "allMs": 405.685959,
-      "validateMs": 45.665083,
-      "sceneMs": 289.673375,
-      "rasterMs": 70.17425,
+      "loadedRssMb": 105.578125,
+      "renderRssMb": 161.90625,
+      "heapAfterGcMb": 28.769561767578125,
+      "coldStartMs": 593.813959,
+      "allMs": 406.825875,
+      "validateMs": 44.428875,
+      "sceneMs": 292.131542,
+      "rasterMs": 70.113959,
       "pngKb": 68.724609375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:xy-half",
-      "peakRssMb": 290.375,
+      "peakRssMb": 271.875,
       "compositions": 1,
       "charts": 1,
       "values": 124999,
-      "loadedRssMb": 130.75,
-      "renderRssMb": 159.625,
-      "heapAfterGcMb": 36.81592559814453,
-      "coldStartMs": 775.914208,
-      "allMs": 414.49075,
-      "validateMs": 46.492375,
-      "sceneMs": 296.031291,
-      "rasterMs": 71.788167,
+      "loadedRssMb": 104.90625,
+      "renderRssMb": 166.96875,
+      "heapAfterGcMb": 28.763092041015625,
+      "coldStartMs": 583.662792,
+      "allMs": 403.822167,
+      "validateMs": 42.838125,
+      "sceneMs": 290.331833,
+      "rasterMs": 70.514667,
       "pngKb": 68.724609375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:budget-draw",
-      "peakRssMb": 359.28125,
+      "peakRssMb": 360.140625,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 124.328125,
-      "renderRssMb": 234.953125,
-      "heapAfterGcMb": 39.01606750488281,
-      "coldStartMs": 988.448667,
-      "allMs": 634.060792,
-      "validateMs": 73.160084,
-      "sceneMs": 560.679917
+      "loadedRssMb": 101.78125,
+      "renderRssMb": 258.359375,
+      "heapAfterGcMb": 30.94409942626953,
+      "coldStartMs": 809.565542,
+      "allMs": 608.46025,
+      "validateMs": 72.857583,
+      "sceneMs": 535.400666
     },
     {
       "scenario": "charts-elastic:budget-draw",
-      "peakRssMb": 358.84375,
+      "peakRssMb": 358.328125,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 126.421875,
-      "renderRssMb": 232.421875,
-      "heapAfterGcMb": 38.99378204345703,
-      "coldStartMs": 994.318667,
-      "allMs": 643.045292,
-      "validateMs": 74.031292,
-      "sceneMs": 568.754625
+      "loadedRssMb": 102.375,
+      "renderRssMb": 255.953125,
+      "heapAfterGcMb": 30.95201873779297,
+      "coldStartMs": 781.825417,
+      "allMs": 611.945416,
+      "validateMs": 67.909917,
+      "sceneMs": 543.831833
     },
     {
       "scenario": "charts-elastic:budget-draw",
-      "peakRssMb": 357.15625,
+      "peakRssMb": 364.84375,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 124.796875,
-      "renderRssMb": 232.359375,
-      "heapAfterGcMb": 39.01780700683594,
-      "coldStartMs": 997.297833,
-      "allMs": 643.067583,
-      "validateMs": 73.785375,
-      "sceneMs": 569.063834
+      "loadedRssMb": 100.609375,
+      "renderRssMb": 264.234375,
+      "heapAfterGcMb": 30.94580841064453,
+      "coldStartMs": 773.204125,
+      "allMs": 600.794583,
+      "validateMs": 70.712,
+      "sceneMs": 529.873958
     },
     {
       "scenario": "charts-elastic:budget-draw",
-      "peakRssMb": 362.078125,
+      "peakRssMb": 360.828125,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 124.734375,
-      "renderRssMb": 237.34375,
-      "heapAfterGcMb": 39.01585388183594,
-      "coldStartMs": 998.282625,
-      "allMs": 644.176083,
-      "validateMs": 73.362167,
-      "sceneMs": 570.59975
+      "loadedRssMb": 101.53125,
+      "renderRssMb": 259.296875,
+      "heapAfterGcMb": 30.94800567626953,
+      "coldStartMs": 771.434333,
+      "allMs": 604.4545,
+      "validateMs": 73.499958,
+      "sceneMs": 530.750417
     },
     {
       "scenario": "charts-elastic:budget-draw",
-      "peakRssMb": 357.796875,
+      "peakRssMb": 360,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 123.828125,
-      "renderRssMb": 233.96875,
-      "heapAfterGcMb": 39.015533447265625,
-      "coldStartMs": 1021.002459,
-      "allMs": 643.58925,
-      "validateMs": 78.408958,
-      "sceneMs": 564.95225
+      "loadedRssMb": 100.875,
+      "renderRssMb": 259.125,
+      "heapAfterGcMb": 30.943267822265625,
+      "coldStartMs": 780.470625,
+      "allMs": 609.016959,
+      "validateMs": 69.34925,
+      "sceneMs": 539.470042
     },
     {
       "scenario": "charts-elastic:budget-xy",
-      "peakRssMb": 364,
+      "peakRssMb": 398.96875,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 130.703125,
-      "renderRssMb": 233.296875,
-      "heapAfterGcMb": 39.676025390625,
-      "coldStartMs": 1106.973084,
-      "allMs": 728.978917,
-      "validateMs": 73.1565,
-      "sceneMs": 564.752417,
-      "rasterMs": 90.881292,
+      "loadedRssMb": 106.640625,
+      "renderRssMb": 292.328125,
+      "heapAfterGcMb": 31.62683868408203,
+      "coldStartMs": 888.30275,
+      "allMs": 708.677416,
+      "validateMs": 69.276167,
+      "sceneMs": 549.321084,
+      "rasterMs": 89.874583,
       "pngKb": 62.3349609375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:budget-xy",
-      "peakRssMb": 361.5,
+      "peakRssMb": 384.234375,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 131,
-      "renderRssMb": 230.5,
-      "heapAfterGcMb": 39.67527770996094,
-      "coldStartMs": 1088.347667,
-      "allMs": 722.61375,
-      "validateMs": 73.055625,
-      "sceneMs": 558.469,
-      "rasterMs": 90.887083,
+      "loadedRssMb": 105.015625,
+      "renderRssMb": 279.21875,
+      "heapAfterGcMb": 31.63001251220703,
+      "coldStartMs": 876.829625,
+      "allMs": 688.252791,
+      "validateMs": 70.306,
+      "sceneMs": 528.151,
+      "rasterMs": 89.597208,
       "pngKb": 62.3349609375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:budget-xy",
-      "peakRssMb": 363.96875,
+      "peakRssMb": 387.125,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 131.625,
-      "renderRssMb": 232.34375,
-      "heapAfterGcMb": 39.67322540283203,
-      "coldStartMs": 1098.171583,
-      "allMs": 727.84175,
-      "validateMs": 74.412084,
-      "sceneMs": 560.360375,
-      "rasterMs": 92.885125,
+      "loadedRssMb": 105.3125,
+      "renderRssMb": 281.8125,
+      "heapAfterGcMb": 31.629196166992188,
+      "coldStartMs": 868.662417,
+      "allMs": 685.872625,
+      "validateMs": 71.923042,
+      "sceneMs": 525.506875,
+      "rasterMs": 88.269708,
       "pngKb": 62.3349609375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:budget-xy",
-      "peakRssMb": 361.75,
+      "peakRssMb": 388.734375,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 130.9375,
-      "renderRssMb": 230.8125,
-      "heapAfterGcMb": 39.671844482421875,
-      "coldStartMs": 1111.317292,
-      "allMs": 724.023458,
-      "validateMs": 73.127,
-      "sceneMs": 558.80875,
-      "rasterMs": 91.913625,
+      "loadedRssMb": 104.8125,
+      "renderRssMb": 283.921875,
+      "heapAfterGcMb": 31.631118774414062,
+      "coldStartMs": 878.324625,
+      "allMs": 696.949083,
+      "validateMs": 70.864542,
+      "sceneMs": 536.184292,
+      "rasterMs": 89.724583,
       "pngKb": 62.3349609375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:budget-xy",
-      "peakRssMb": 361.4375,
+      "peakRssMb": 384.90625,
       "compositions": 1,
       "charts": 1,
       "values": 250000,
-      "loadedRssMb": 130.859375,
-      "renderRssMb": 230.578125,
-      "heapAfterGcMb": 39.67051696777344,
-      "coldStartMs": 1100.379875,
-      "allMs": 727.312542,
-      "validateMs": 72.32325,
-      "sceneMs": 562.796875,
-      "rasterMs": 91.998083,
+      "loadedRssMb": 106.546875,
+      "renderRssMb": 278.359375,
+      "heapAfterGcMb": 31.63158416748047,
+      "coldStartMs": 858.627916,
+      "allMs": 682.159417,
+      "validateMs": 72.872583,
+      "sceneMs": 519.008042,
+      "rasterMs": 90.106,
       "pngKb": 62.3349609375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:budget-grid",
-      "peakRssMb": 349.3125,
+      "peakRssMb": 330.015625,
       "compositions": 1,
       "charts": 40,
       "values": 249999,
-      "loadedRssMb": 131.390625,
-      "renderRssMb": 217.921875,
-      "heapAfterGcMb": 41.80903625488281,
-      "coldStartMs": 1298.982416,
-      "allMs": 934.5895,
-      "validateMs": 63.730875,
-      "sceneMs": 673.26625,
-      "rasterMs": 197.382958,
+      "loadedRssMb": 105.453125,
+      "renderRssMb": 224.5625,
+      "heapAfterGcMb": 33.65370178222656,
+      "coldStartMs": 1035.218625,
+      "allMs": 854.348458,
+      "validateMs": 62.613,
+      "sceneMs": 604.208917,
+      "rasterMs": 187.333833,
       "pngKb": 195.7119140625,
       "pngWidthPx": 1920,
       "pngHeightPx": 4528
     },
     {
       "scenario": "charts-elastic:budget-grid",
-      "peakRssMb": 349.828125,
+      "peakRssMb": 331.5,
       "compositions": 1,
       "charts": 40,
       "values": 249999,
-      "loadedRssMb": 130.609375,
-      "renderRssMb": 219.21875,
-      "heapAfterGcMb": 41.80591583251953,
-      "coldStartMs": 1272.811333,
-      "allMs": 907.564834,
-      "validateMs": 64.639167,
-      "sceneMs": 645.520417,
-      "rasterMs": 197.1815,
+      "loadedRssMb": 105.328125,
+      "renderRssMb": 226.171875,
+      "heapAfterGcMb": 33.65458679199219,
+      "coldStartMs": 1023.437917,
+      "allMs": 843.432083,
+      "validateMs": 60.097291,
+      "sceneMs": 595.035917,
+      "rasterMs": 188.093375,
       "pngKb": 195.7119140625,
       "pngWidthPx": 1920,
       "pngHeightPx": 4528
     },
     {
       "scenario": "charts-elastic:budget-grid",
-      "peakRssMb": 349.609375,
+      "peakRssMb": 360.765625,
       "compositions": 1,
       "charts": 40,
       "values": 249999,
-      "loadedRssMb": 131.734375,
-      "renderRssMb": 217.875,
-      "heapAfterGcMb": 41.807220458984375,
-      "coldStartMs": 1276.319542,
-      "allMs": 908.010125,
-      "validateMs": 64.254208,
-      "sceneMs": 645.451708,
-      "rasterMs": 198.082917,
+      "loadedRssMb": 105.171875,
+      "renderRssMb": 255.59375,
+      "heapAfterGcMb": 33.64710998535156,
+      "coldStartMs": 1015.305542,
+      "allMs": 837.733542,
+      "validateMs": 61.672292,
+      "sceneMs": 586.480667,
+      "rasterMs": 189.352417,
       "pngKb": 195.7119140625,
       "pngWidthPx": 1920,
       "pngHeightPx": 4528
     },
     {
       "scenario": "charts-elastic:budget-grid",
-      "peakRssMb": 349.59375,
+      "peakRssMb": 329.625,
       "compositions": 1,
       "charts": 40,
       "values": 249999,
-      "loadedRssMb": 130.703125,
-      "renderRssMb": 218.890625,
-      "heapAfterGcMb": 41.80992126464844,
-      "coldStartMs": 1280.278458,
-      "allMs": 914.749375,
-      "validateMs": 63.843958,
-      "sceneMs": 652.154625,
-      "rasterMs": 198.534417,
+      "loadedRssMb": 105,
+      "renderRssMb": 224.625,
+      "heapAfterGcMb": 33.65131378173828,
+      "coldStartMs": 1030.957458,
+      "allMs": 853.6155,
+      "validateMs": 60.963125,
+      "sceneMs": 605.137,
+      "rasterMs": 187.296958,
       "pngKb": 195.7119140625,
       "pngWidthPx": 1920,
       "pngHeightPx": 4528
     },
     {
       "scenario": "charts-elastic:budget-grid",
-      "peakRssMb": 349.40625,
+      "peakRssMb": 364.90625,
       "compositions": 1,
       "charts": 40,
       "values": 249999,
-      "loadedRssMb": 130.171875,
-      "renderRssMb": 219.234375,
-      "heapAfterGcMb": 41.803199768066406,
-      "coldStartMs": 1286.143917,
-      "allMs": 921.392541,
-      "validateMs": 65.114208,
-      "sceneMs": 654.918,
-      "rasterMs": 201.159708,
+      "loadedRssMb": 104.734375,
+      "renderRssMb": 260.171875,
+      "heapAfterGcMb": 33.64916229248047,
+      "coldStartMs": 1017.538459,
+      "allMs": 839.807917,
+      "validateMs": 60.7215,
+      "sceneMs": 590.407542,
+      "rasterMs": 188.512042,
       "pngKb": 195.7119140625,
       "pngWidthPx": 1920,
       "pngHeightPx": 4528
     },
     {
       "scenario": "charts-elastic:burst-limited",
-      "peakRssMb": 263.421875,
+      "peakRssMb": 253.28125,
       "compositions": 16,
       "charts": 16,
       "values": 400,
-      "loadedRssMb": 131.296875,
-      "renderRssMb": 132.125,
-      "heapAfterGcMb": 37.462371826171875,
-      "coldStartMs": 431.80325,
-      "allMs": 313.962125,
-      "validateMs": 0.427458,
-      "sceneMs": 8.236208,
-      "rasterMs": 23.691,
+      "loadedRssMb": 104.828125,
+      "renderRssMb": 148.453125,
+      "heapAfterGcMb": 29.190940856933594,
+      "coldStartMs": 229.569334,
+      "allMs": 287.735167,
+      "validateMs": 0.482917,
+      "sceneMs": 7.375333,
+      "rasterMs": 24.266958,
       "pngKb": 76.7802734375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1144
     },
     {
       "scenario": "charts-elastic:burst-limited",
-      "peakRssMb": 258.0625,
+      "peakRssMb": 252.03125,
       "compositions": 16,
       "charts": 16,
       "values": 400,
-      "loadedRssMb": 130.875,
-      "renderRssMb": 127.1875,
-      "heapAfterGcMb": 37.46147155761719,
-      "coldStartMs": 438.239625,
-      "allMs": 330.34275,
-      "validateMs": 0.412834,
-      "sceneMs": 8.847291,
-      "rasterMs": 23.617,
+      "loadedRssMb": 106.9375,
+      "renderRssMb": 145.09375,
+      "heapAfterGcMb": 29.197128295898438,
+      "coldStartMs": 234.714125,
+      "allMs": 268.662458,
+      "validateMs": 0.423916,
+      "sceneMs": 7.1445,
+      "rasterMs": 22.575042,
       "pngKb": 76.7802734375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1144
     },
     {
       "scenario": "charts-elastic:burst-limited",
-      "peakRssMb": 259.953125,
+      "peakRssMb": 251.171875,
       "compositions": 16,
       "charts": 16,
       "values": 400,
-      "loadedRssMb": 131.46875,
-      "renderRssMb": 128.484375,
-      "heapAfterGcMb": 37.46308135986328,
-      "coldStartMs": 450.024125,
-      "allMs": 340.778334,
-      "validateMs": 0.4265,
-      "sceneMs": 8.148458,
-      "rasterMs": 25.111042,
+      "loadedRssMb": 106.84375,
+      "renderRssMb": 144.328125,
+      "heapAfterGcMb": 29.191505432128906,
+      "coldStartMs": 237.636667,
+      "allMs": 267.449083,
+      "validateMs": 0.484542,
+      "sceneMs": 6.961833,
+      "rasterMs": 22.3775,
       "pngKb": 76.7802734375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1144
     },
     {
       "scenario": "charts-elastic:burst-limited",
-      "peakRssMb": 257.53125,
+      "peakRssMb": 253.921875,
       "compositions": 16,
       "charts": 16,
       "values": 400,
-      "loadedRssMb": 130.25,
-      "renderRssMb": 127.28125,
-      "heapAfterGcMb": 37.46246337890625,
-      "coldStartMs": 427.635666,
-      "allMs": 309.799208,
-      "validateMs": 0.403416,
-      "sceneMs": 8.456417,
-      "rasterMs": 24.062,
+      "loadedRssMb": 104.875,
+      "renderRssMb": 149.046875,
+      "heapAfterGcMb": 29.191238403320312,
+      "coldStartMs": 233.223792,
+      "allMs": 265.939667,
+      "validateMs": 0.424584,
+      "sceneMs": 6.979334,
+      "rasterMs": 21.635083,
       "pngKb": 76.7802734375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1144
     },
     {
       "scenario": "charts-elastic:burst-limited",
-      "peakRssMb": 253,
+      "peakRssMb": 256.90625,
       "compositions": 16,
       "charts": 16,
       "values": 400,
-      "loadedRssMb": 130.875,
-      "renderRssMb": 122.125,
-      "heapAfterGcMb": 37.461082458496094,
-      "coldStartMs": 430.792,
-      "allMs": 328.061583,
-      "validateMs": 0.51125,
-      "sceneMs": 8.264083,
-      "rasterMs": 24.995375,
+      "loadedRssMb": 105.03125,
+      "renderRssMb": 151.875,
+      "heapAfterGcMb": 29.18927001953125,
+      "coldStartMs": 230.339583,
+      "allMs": 266.567708,
+      "validateMs": 0.426417,
+      "sceneMs": 7.808,
+      "rasterMs": 21.846459,
       "pngKb": 76.7802734375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1144
     },
     {
       "scenario": "charts-elastic:burst-unlimited",
-      "peakRssMb": 339.609375,
+      "peakRssMb": 324.546875,
       "compositions": 16,
       "charts": 16,
       "values": 400,
-      "loadedRssMb": 130.75,
-      "renderRssMb": 208.859375,
-      "heapAfterGcMb": 37.461830139160156,
-      "coldStartMs": 646.495292,
-      "allMs": 310.672375,
-      "validateMs": 0.384292,
-      "sceneMs": 8.756875,
-      "rasterMs": 147.70725,
+      "loadedRssMb": 105.171875,
+      "renderRssMb": 219.375,
+      "heapAfterGcMb": 29.185516357421875,
+      "coldStartMs": 344.204833,
+      "allMs": 232.401083,
+      "validateMs": 0.35275,
+      "sceneMs": 6.60225,
+      "rasterMs": 102.001125,
       "pngKb": 76.7802734375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1144
     },
     {
       "scenario": "charts-elastic:burst-unlimited",
-      "peakRssMb": 335.34375,
+      "peakRssMb": 342.171875,
       "compositions": 16,
       "charts": 16,
       "values": 400,
-      "loadedRssMb": 131.171875,
-      "renderRssMb": 204.171875,
-      "heapAfterGcMb": 37.46216583251953,
-      "coldStartMs": 573.802667,
-      "allMs": 283.43025,
-      "validateMs": 0.449458,
-      "sceneMs": 7.78825,
-      "rasterMs": 136.917833,
+      "loadedRssMb": 105.1875,
+      "renderRssMb": 236.984375,
+      "heapAfterGcMb": 29.189102172851562,
+      "coldStartMs": 346.723125,
+      "allMs": 234.3035,
+      "validateMs": 0.384791,
+      "sceneMs": 7.172542,
+      "rasterMs": 101.358958,
       "pngKb": 76.7802734375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1144
     },
     {
       "scenario": "charts-elastic:burst-unlimited",
-      "peakRssMb": 331.546875,
+      "peakRssMb": 322.328125,
       "compositions": 16,
       "charts": 16,
       "values": 400,
-      "loadedRssMb": 130.4375,
-      "renderRssMb": 201.109375,
-      "heapAfterGcMb": 37.46080017089844,
-      "coldStartMs": 571.306958,
-      "allMs": 282.67425,
-      "validateMs": 0.377583,
-      "sceneMs": 8.318791,
-      "rasterMs": 132.787209,
+      "loadedRssMb": 107.15625,
+      "renderRssMb": 215.171875,
+      "heapAfterGcMb": 29.18878173828125,
+      "coldStartMs": 349.576583,
+      "allMs": 235.3065,
+      "validateMs": 0.379541,
+      "sceneMs": 6.771208,
+      "rasterMs": 103.578208,
       "pngKb": 76.7802734375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1144
     },
     {
       "scenario": "charts-elastic:burst-unlimited",
-      "peakRssMb": 336.3125,
+      "peakRssMb": 335.3125,
       "compositions": 16,
       "charts": 16,
       "values": 400,
-      "loadedRssMb": 131.421875,
-      "renderRssMb": 204.890625,
-      "heapAfterGcMb": 37.461875915527344,
-      "coldStartMs": 678.789083,
-      "allMs": 369.12825,
-      "validateMs": 0.440708,
-      "sceneMs": 8.87725,
-      "rasterMs": 210.300667,
+      "loadedRssMb": 104.703125,
+      "renderRssMb": 230.609375,
+      "heapAfterGcMb": 29.195724487304688,
+      "coldStartMs": 343.910583,
+      "allMs": 234.3905,
+      "validateMs": 0.340542,
+      "sceneMs": 7.021458,
+      "rasterMs": 101.032209,
       "pngKb": 76.7802734375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1144
     },
     {
       "scenario": "charts-elastic:burst-unlimited",
-      "peakRssMb": 324.8125,
+      "peakRssMb": 315.046875,
       "compositions": 16,
       "charts": 16,
       "values": 400,
-      "loadedRssMb": 131.171875,
-      "renderRssMb": 193.640625,
-      "heapAfterGcMb": 37.46654510498047,
-      "coldStartMs": 573.331416,
-      "allMs": 283.631209,
-      "validateMs": 0.385833,
-      "sceneMs": 8.149917,
-      "rasterMs": 134.025458,
+      "loadedRssMb": 105.171875,
+      "renderRssMb": 209.875,
+      "heapAfterGcMb": 29.1956787109375,
+      "coldStartMs": 355.054167,
+      "allMs": 244.716875,
+      "validateMs": 0.455292,
+      "sceneMs": 7.018375,
+      "rasterMs": 110.393917,
       "pngKb": 76.7802734375,
       "pngWidthPx": 1920,
       "pngHeightPx": 1144
     },
     {
       "scenario": "charts-elastic:one",
-      "peakRssMb": 178.59375,
+      "peakRssMb": 164.78125,
       "compositions": 1,
       "charts": 1,
       "values": 58,
-      "loadedRssMb": 130.84375,
-      "renderRssMb": 47.75,
-      "heapAfterGcMb": 34.193084716796875,
-      "coldStartMs": 417.826,
-      "allMs": 58.664959,
-      "validateMs": 3.29325,
-      "sceneMs": 40.50875,
-      "rasterMs": 14.723583,
+      "loadedRssMb": 105.265625,
+      "renderRssMb": 59.515625,
+      "heapAfterGcMb": 26.05138397216797,
+      "coldStartMs": 221.310125,
+      "allMs": 46.680708,
+      "validateMs": 2.993708,
+      "sceneMs": 29.574542,
+      "rasterMs": 13.980125,
       "pngKb": 27.4140625,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:one",
-      "peakRssMb": 180.734375,
+      "peakRssMb": 166,
       "compositions": 1,
       "charts": 1,
       "values": 58,
-      "loadedRssMb": 130.53125,
-      "renderRssMb": 50.203125,
-      "heapAfterGcMb": 34.19683837890625,
-      "coldStartMs": 417.687,
-      "allMs": 58.159042,
-      "validateMs": 3.300416,
-      "sceneMs": 39.625167,
-      "rasterMs": 15.080709,
+      "loadedRssMb": 106.53125,
+      "renderRssMb": 59.46875,
+      "heapAfterGcMb": 26.05236053466797,
+      "coldStartMs": 221.791041,
+      "allMs": 47.868125,
+      "validateMs": 2.83225,
+      "sceneMs": 30.670125,
+      "rasterMs": 14.22425,
       "pngKb": 27.4140625,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:one",
-      "peakRssMb": 180.390625,
+      "peakRssMb": 164.78125,
       "compositions": 1,
       "charts": 1,
       "values": 58,
-      "loadedRssMb": 130.453125,
-      "renderRssMb": 49.9375,
-      "heapAfterGcMb": 34.19493103027344,
-      "coldStartMs": 417.712166,
-      "allMs": 61.21125,
-      "validateMs": 3.459792,
-      "sceneMs": 40.616459,
-      "rasterMs": 16.967417,
+      "loadedRssMb": 105.359375,
+      "renderRssMb": 59.421875,
+      "heapAfterGcMb": 26.043800354003906,
+      "coldStartMs": 220.307208,
+      "allMs": 47.884416,
+      "validateMs": 3.1655,
+      "sceneMs": 29.951708,
+      "rasterMs": 14.623,
       "pngKb": 27.4140625,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:one",
-      "peakRssMb": 178.78125,
+      "peakRssMb": 163.625,
       "compositions": 1,
       "charts": 1,
       "values": 58,
-      "loadedRssMb": 130.828125,
-      "renderRssMb": 47.953125,
-      "heapAfterGcMb": 34.19581604003906,
-      "coldStartMs": 421.873167,
-      "allMs": 60.009042,
-      "validateMs": 3.316708,
-      "sceneMs": 41.820708,
-      "rasterMs": 14.713708,
+      "loadedRssMb": 104.78125,
+      "renderRssMb": 58.84375,
+      "heapAfterGcMb": 26.049224853515625,
+      "coldStartMs": 221.705375,
+      "allMs": 47.64425,
+      "validateMs": 3.064292,
+      "sceneMs": 30.251833,
+      "rasterMs": 14.199125,
       "pngKb": 27.4140625,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
     },
     {
       "scenario": "charts-elastic:one",
-      "peakRssMb": 181.09375,
+      "peakRssMb": 165.125,
       "compositions": 1,
       "charts": 1,
       "values": 58,
-      "loadedRssMb": 131.03125,
-      "renderRssMb": 50.0625,
-      "heapAfterGcMb": 34.196144104003906,
-      "coldStartMs": 437.738083,
-      "allMs": 60.420041,
-      "validateMs": 3.29,
-      "sceneMs": 41.1645,
-      "rasterMs": 15.815833,
+      "loadedRssMb": 105.609375,
+      "renderRssMb": 59.515625,
+      "heapAfterGcMb": 26.052871704101562,
+      "coldStartMs": 220.661417,
+      "allMs": 48.506875,
+      "validateMs": 3.307541,
+      "sceneMs": 31.161125,
+      "rasterMs": 13.904917,
       "pngKb": 27.4140625,
       "pngWidthPx": 1920,
       "pngHeightPx": 1108
@@ -1403,44 +1404,44 @@
         "max": 400
       },
       "peakRssMb": {
-        "median": 88.5,
-        "min": 88.375,
-        "max": 88.875
+        "median": 88.4375,
+        "min": 88.03125,
+        "max": 89.0625
       },
       "loadedRssMb": {
-        "median": 76.25,
-        "min": 76.046875,
-        "max": 76.390625
+        "median": 75.140625,
+        "min": 74.90625,
+        "max": 75.671875
       },
       "renderRssMb": {
-        "median": 12.375,
-        "min": 12.125,
-        "max": 12.515625
+        "median": 13.390625,
+        "min": 13.0625,
+        "max": 13.671875
       },
       "heapAfterGcMb": {
-        "median": 16.3682861328125,
-        "min": 16.36756134033203,
-        "max": 16.379356384277344
+        "median": 16.22844696044922,
+        "min": 16.228248596191406,
+        "max": 16.238243103027344
       },
       "coldStartMs": {
-        "median": 123.678917,
-        "min": 120.01575,
-        "max": 153.871083
+        "median": 117.288583,
+        "min": 109.629667,
+        "max": 137.354667
       },
       "allMs": {
-        "median": 37.861042,
-        "min": 36.95525,
-        "max": 39.165667
+        "median": 36.6005,
+        "min": 34.68225,
+        "max": 41.434375
       },
       "validateMs": {
-        "median": 0.173375,
-        "min": 0.168416,
-        "max": 0.184791
+        "median": 0.165083,
+        "min": 0.155,
+        "max": 0.225875
       },
       "sceneMs": {
-        "median": 0.128375,
-        "min": 0.125542,
-        "max": 0.159375
+        "median": 0.138417,
+        "min": 0.123125,
+        "max": 0.17275
       }
     },
     "charts:resolve-budget": {
@@ -1460,44 +1461,44 @@
         "max": 250000
       },
       "peakRssMb": {
-        "median": 248.671875,
-        "min": 248.203125,
-        "max": 255.140625
+        "median": 252.875,
+        "min": 247.84375,
+        "max": 272.546875
       },
       "loadedRssMb": {
-        "median": 76.140625,
-        "min": 75.90625,
-        "max": 76.296875
+        "median": 74.921875,
+        "min": 74.65625,
+        "max": 75.40625
       },
       "renderRssMb": {
-        "median": 172.4375,
-        "min": 171.921875,
-        "max": 179.234375
+        "median": 177.6875,
+        "min": 172.9375,
+        "max": 197.890625
       },
       "heapAfterGcMb": {
-        "median": 21.581748962402344,
-        "min": 21.579864501953125,
-        "max": 21.58824920654297
+        "median": 21.44012451171875,
+        "min": 21.43975067138672,
+        "max": 21.441741943359375
       },
       "coldStartMs": {
-        "median": 542.854542,
-        "min": 536.595459,
-        "max": 580.199208
+        "median": 515.306458,
+        "min": 498.795125,
+        "max": 533.275458
       },
       "allMs": {
-        "median": 426.132375,
-        "min": 418.9485,
-        "max": 464.36275
+        "median": 409.056417,
+        "min": 394.17025,
+        "max": 420.404333
       },
       "validateMs": {
-        "median": 80.665125,
-        "min": 80.248584,
-        "max": 86.087167
+        "median": 78.31325,
+        "min": 75.395875,
+        "max": 80.877042
       },
       "sceneMs": {
-        "median": 344.549917,
-        "min": 338.460458,
-        "max": 383.495708
+        "median": 331.4165,
+        "min": 315.027167,
+        "max": 339.34925
       }
     },
     "charts:baseline": {
@@ -1517,49 +1518,49 @@
         "max": 400
       },
       "peakRssMb": {
-        "median": 104.015625,
-        "min": 103.90625,
-        "max": 104.75
+        "median": 102.03125,
+        "min": 101.890625,
+        "max": 102.78125
       },
       "loadedRssMb": {
-        "median": 84.5,
-        "min": 83.921875,
-        "max": 84.609375
+        "median": 83.75,
+        "min": 83.21875,
+        "max": 83.953125
       },
       "renderRssMb": {
-        "median": 20.015625,
-        "min": 19.359375,
-        "max": 20.140625
+        "median": 18.671875,
+        "min": 18.28125,
+        "max": 18.828125
       },
       "heapAfterGcMb": {
-        "median": 17.590438842773438,
-        "min": 17.59021759033203,
-        "max": 17.606834411621094
+        "median": 17.457984924316406,
+        "min": 17.45538330078125,
+        "max": 17.458152770996094
       },
       "coldStartMs": {
-        "median": 145.874667,
-        "min": 140.505666,
-        "max": 171.386708
+        "median": 208.381416,
+        "min": 124.727584,
+        "max": 2730.352209
       },
       "allMs": {
-        "median": 80.212125,
-        "min": 77.654625,
-        "max": 85.476209
+        "median": 109.834625,
+        "min": 72.3595,
+        "max": 173.418667
       },
       "validateMs": {
-        "median": 0.180959,
-        "min": 0.159958,
-        "max": 0.183041
+        "median": 0.200458,
+        "min": 0.13925,
+        "max": 0.278834
       },
       "sceneMs": {
-        "median": 0.474916,
-        "min": 0.43125,
-        "max": 0.497458
+        "median": 0.584416,
+        "min": 0.432666,
+        "max": 0.705125
       },
       "rasterMs": {
-        "median": 0.479375,
-        "min": 0.414625,
-        "max": 0.488458
+        "median": 0.645416,
+        "min": 0.402416,
+        "max": 0.680625
       },
       "pngKb": {
         "median": 5.224609375,
@@ -1594,49 +1595,49 @@
         "max": 250000
       },
       "peakRssMb": {
-        "median": 287.75,
-        "min": 284.375,
-        "max": 289.640625
+        "median": 290.265625,
+        "min": 287.71875,
+        "max": 292.578125
       },
       "loadedRssMb": {
-        "median": 84.296875,
-        "min": 83.90625,
-        "max": 84.578125
+        "median": 83.859375,
+        "min": 83.59375,
+        "max": 84.015625
       },
       "renderRssMb": {
-        "median": 203.171875,
-        "min": 200.078125,
-        "max": 205.296875
+        "median": 206.40625,
+        "min": 203.859375,
+        "max": 208.984375
       },
       "heapAfterGcMb": {
-        "median": 22.332427978515625,
-        "min": 22.330604553222656,
-        "max": 22.336463928222656
+        "median": 22.196151733398438,
+        "min": 22.19593048095703,
+        "max": 22.198043823242188
       },
       "coldStartMs": {
-        "median": 653.197792,
-        "min": 640.147791,
-        "max": 659.78575
+        "median": 677.030625,
+        "min": 654.190292,
+        "max": 950.738792
       },
       "allMs": {
-        "median": 512.847959,
-        "min": 505.058125,
-        "max": 520.220167
+        "median": 532.819625,
+        "min": 499.82175,
+        "max": 767.141458
       },
       "validateMs": {
-        "median": 74.178416,
-        "min": 73.713542,
-        "max": 75.472334
+        "median": 76.043375,
+        "min": 75.042417,
+        "max": 146.097917
       },
       "sceneMs": {
-        "median": 435.106458,
-        "min": 428.929042,
-        "max": 441.848375
+        "median": 454.320125,
+        "min": 422.526209,
+        "max": 618.2015
       },
       "rasterMs": {
-        "median": 2.17525,
-        "min": 2.07825,
-        "max": 3.921875
+        "median": 2.211917,
+        "min": 2.036792,
+        "max": 2.626459
       },
       "pngKb": {
         "median": 5.5029296875,
@@ -1671,44 +1672,44 @@
         "max": 400
       },
       "peakRssMb": {
-        "median": 181.75,
-        "min": 181.15625,
-        "max": 182.375
+        "median": 163.125,
+        "min": 162.1875,
+        "max": 164.65625
       },
       "loadedRssMb": {
-        "median": 124.84375,
-        "min": 122.21875,
-        "max": 125.140625
+        "median": 100.609375,
+        "min": 100.375,
+        "max": 102.515625
       },
       "renderRssMb": {
-        "median": 56.921875,
-        "min": 56.015625,
-        "max": 59.625
+        "median": 62.140625,
+        "min": 61.578125,
+        "max": 62.734375
       },
       "heapAfterGcMb": {
-        "median": 37.70072937011719,
-        "min": 37.69042205810547,
-        "max": 37.717369079589844
+        "median": 29.395606994628906,
+        "min": 29.382965087890625,
+        "max": 29.409339904785156
       },
       "coldStartMs": {
-        "median": 370.541958,
-        "min": 365.318833,
-        "max": 518.4595
+        "median": 188.51425,
+        "min": 176.689917,
+        "max": 224.600125
       },
       "allMs": {
-        "median": 316.127625,
-        "min": 313.169291,
-        "max": 325.687792
+        "median": 267.078417,
+        "min": 262.813542,
+        "max": 281.885166
       },
       "validateMs": {
-        "median": 0.243541,
-        "min": 0.236375,
-        "max": 0.27625
+        "median": 0.230375,
+        "min": 0.220084,
+        "max": 0.238
       },
       "sceneMs": {
-        "median": 4.228125,
-        "min": 3.958458,
-        "max": 4.42325
+        "median": 4.012667,
+        "min": 3.972667,
+        "max": 4.175084
       }
     },
     "charts-elastic:engine": {
@@ -1728,49 +1729,49 @@
         "max": 400
       },
       "peakRssMb": {
-        "median": 213.25,
-        "min": 211.328125,
-        "max": 214.515625
+        "median": 193.84375,
+        "min": 190.59375,
+        "max": 194.75
       },
       "loadedRssMb": {
-        "median": 130.828125,
-        "min": 130.4375,
-        "max": 131.765625
+        "median": 105.1875,
+        "min": 104.8125,
+        "max": 106.3125
       },
       "renderRssMb": {
-        "median": 82.09375,
-        "min": 80.84375,
-        "max": 83.6875
+        "median": 88.453125,
+        "min": 84.28125,
+        "max": 89.71875
       },
       "heapAfterGcMb": {
-        "median": 38.503173828125,
-        "min": 38.49554443359375,
-        "max": 38.50495910644531
+        "median": 30.20989990234375,
+        "min": 30.20612335205078,
+        "max": 30.211456298828125
       },
       "coldStartMs": {
-        "median": 383.9735,
-        "min": 380.135459,
-        "max": 404.300875
+        "median": 196.7025,
+        "min": 193.782959,
+        "max": 203.08125
       },
       "allMs": {
-        "median": 592.681292,
-        "min": 577.391958,
-        "max": 605.857791
+        "median": 524.240166,
+        "min": 511.733584,
+        "max": 535.857
       },
       "validateMs": {
-        "median": 0.343208,
-        "min": 0.316,
-        "max": 0.349792
+        "median": 0.338375,
+        "min": 0.3,
+        "max": 0.355
       },
       "sceneMs": {
-        "median": 4.445375,
-        "min": 4.313791,
-        "max": 4.534959
+        "median": 4.208417,
+        "min": 3.819917,
+        "max": 4.341709
       },
       "rasterMs": {
-        "median": 4.721167,
-        "min": 4.641583,
-        "max": 4.890375
+        "median": 4.675875,
+        "min": 4.355416,
+        "max": 4.906375
       },
       "pngKb": {
         "median": 32.8935546875,
@@ -1805,49 +1806,49 @@
         "max": 62500
       },
       "peakRssMb": {
-        "median": 232.21875,
-        "min": 231.40625,
-        "max": 233.5625
+        "median": 226.828125,
+        "min": 218.078125,
+        "max": 229.3125
       },
       "loadedRssMb": {
-        "median": 130.75,
-        "min": 130.46875,
-        "max": 131.09375
+        "median": 105.96875,
+        "min": 105.40625,
+        "max": 107.96875
       },
       "renderRssMb": {
-        "median": 101.65625,
-        "min": 100.65625,
-        "max": 103.09375
+        "median": 121.21875,
+        "min": 112.671875,
+        "max": 121.421875
       },
       "heapAfterGcMb": {
-        "median": 35.38617706298828,
-        "min": 35.38377380371094,
-        "max": 35.38983154296875
+        "median": 27.342788696289062,
+        "min": 27.330223083496094,
+        "max": 27.347381591796875
       },
       "coldStartMs": {
-        "median": 631.718,
-        "min": 625.206875,
-        "max": 686.489334
+        "median": 451.970083,
+        "min": 440.319708,
+        "max": 459.694416
       },
       "allMs": {
-        "median": 267.864,
-        "min": 261.646291,
-        "max": 283.692333
+        "median": 262.697792,
+        "min": 256.370292,
+        "max": 266.971334
       },
       "validateMs": {
-        "median": 28.13025,
-        "min": 27.651375,
-        "max": 30.859291
+        "median": 28.058458,
+        "min": 27.719667,
+        "max": 29.9335
       },
       "sceneMs": {
-        "median": 183.571584,
-        "min": 180.551375,
-        "max": 195.19425
+        "median": 179.089125,
+        "min": 173.148958,
+        "max": 184.156
       },
       "rasterMs": {
-        "median": 54.103458,
-        "min": 53.27575,
-        "max": 57.4755
+        "median": 54.08675,
+        "min": 53.498292,
+        "max": 55.322959
       },
       "pngKb": {
         "median": 70.8408203125,
@@ -1882,49 +1883,49 @@
         "max": 124999
       },
       "peakRssMb": {
-        "median": 290.015625,
-        "min": 272.234375,
-        "max": 290.375
+        "median": 268.515625,
+        "min": 267.484375,
+        "max": 271.875
       },
       "loadedRssMb": {
-        "median": 130.75,
-        "min": 130.6875,
-        "max": 132.5
+        "median": 105.578125,
+        "min": 104.859375,
+        "max": 106.328125
       },
       "renderRssMb": {
-        "median": 159.296875,
-        "min": 139.734375,
-        "max": 159.625
+        "median": 163.046875,
+        "min": 161.90625,
+        "max": 166.96875
       },
       "heapAfterGcMb": {
-        "median": 36.81786346435547,
-        "min": 36.81592559814453,
-        "max": 36.82172393798828
+        "median": 28.769561767578125,
+        "min": 28.763092041015625,
+        "max": 28.774490356445312
       },
       "coldStartMs": {
-        "median": 776.013292,
-        "min": 765.169292,
-        "max": 828.911291
+        "median": 593.813959,
+        "min": 583.662792,
+        "max": 609.221125
       },
       "allMs": {
-        "median": 412.622709,
-        "min": 405.685959,
-        "max": 420.238667
+        "median": 407.408125,
+        "min": 403.822167,
+        "max": 424.478666
       },
       "validateMs": {
-        "median": 45.708917,
-        "min": 45.303042,
-        "max": 46.492375
+        "median": 43.91125,
+        "min": 42.838125,
+        "max": 49.977792
       },
       "sceneMs": {
-        "median": 296.031291,
-        "min": 289.673375,
-        "max": 302.770875
+        "median": 292.941959,
+        "min": 290.331833,
+        "max": 304.172625
       },
       "rasterMs": {
-        "median": 71.103083,
-        "min": 70.17425,
-        "max": 71.959958
+        "median": 70.357208,
+        "min": 70.113959,
+        "max": 70.717333
       },
       "pngKb": {
         "median": 68.724609375,
@@ -1959,44 +1960,44 @@
         "max": 250000
       },
       "peakRssMb": {
-        "median": 358.84375,
-        "min": 357.15625,
-        "max": 362.078125
+        "median": 360.140625,
+        "min": 358.328125,
+        "max": 364.84375
       },
       "loadedRssMb": {
-        "median": 124.734375,
-        "min": 123.828125,
-        "max": 126.421875
+        "median": 101.53125,
+        "min": 100.609375,
+        "max": 102.375
       },
       "renderRssMb": {
-        "median": 233.96875,
-        "min": 232.359375,
-        "max": 237.34375
+        "median": 259.125,
+        "min": 255.953125,
+        "max": 264.234375
       },
       "heapAfterGcMb": {
-        "median": 39.01585388183594,
-        "min": 38.99378204345703,
-        "max": 39.01780700683594
+        "median": 30.94580841064453,
+        "min": 30.943267822265625,
+        "max": 30.95201873779297
       },
       "coldStartMs": {
-        "median": 997.297833,
-        "min": 988.448667,
-        "max": 1021.002459
+        "median": 780.470625,
+        "min": 771.434333,
+        "max": 809.565542
       },
       "allMs": {
-        "median": 643.067583,
-        "min": 634.060792,
-        "max": 644.176083
+        "median": 608.46025,
+        "min": 600.794583,
+        "max": 611.945416
       },
       "validateMs": {
-        "median": 73.785375,
-        "min": 73.160084,
-        "max": 78.408958
+        "median": 70.712,
+        "min": 67.909917,
+        "max": 73.499958
       },
       "sceneMs": {
-        "median": 568.754625,
-        "min": 560.679917,
-        "max": 570.59975
+        "median": 535.400666,
+        "min": 529.873958,
+        "max": 543.831833
       }
     },
     "charts-elastic:budget-xy": {
@@ -2016,49 +2017,49 @@
         "max": 250000
       },
       "peakRssMb": {
-        "median": 361.75,
-        "min": 361.4375,
-        "max": 364
+        "median": 387.125,
+        "min": 384.234375,
+        "max": 398.96875
       },
       "loadedRssMb": {
-        "median": 130.9375,
-        "min": 130.703125,
-        "max": 131.625
+        "median": 105.3125,
+        "min": 104.8125,
+        "max": 106.640625
       },
       "renderRssMb": {
-        "median": 230.8125,
-        "min": 230.5,
-        "max": 233.296875
+        "median": 281.8125,
+        "min": 278.359375,
+        "max": 292.328125
       },
       "heapAfterGcMb": {
-        "median": 39.67322540283203,
-        "min": 39.67051696777344,
-        "max": 39.676025390625
+        "median": 31.63001251220703,
+        "min": 31.62683868408203,
+        "max": 31.63158416748047
       },
       "coldStartMs": {
-        "median": 1100.379875,
-        "min": 1088.347667,
-        "max": 1111.317292
+        "median": 876.829625,
+        "min": 858.627916,
+        "max": 888.30275
       },
       "allMs": {
-        "median": 727.312542,
-        "min": 722.61375,
-        "max": 728.978917
+        "median": 688.252791,
+        "min": 682.159417,
+        "max": 708.677416
       },
       "validateMs": {
-        "median": 73.127,
-        "min": 72.32325,
-        "max": 74.412084
+        "median": 70.864542,
+        "min": 69.276167,
+        "max": 72.872583
       },
       "sceneMs": {
-        "median": 560.360375,
-        "min": 558.469,
-        "max": 564.752417
+        "median": 528.151,
+        "min": 519.008042,
+        "max": 549.321084
       },
       "rasterMs": {
-        "median": 91.913625,
-        "min": 90.881292,
-        "max": 92.885125
+        "median": 89.724583,
+        "min": 88.269708,
+        "max": 90.106
       },
       "pngKb": {
         "median": 62.3349609375,
@@ -2093,49 +2094,49 @@
         "max": 249999
       },
       "peakRssMb": {
-        "median": 349.59375,
-        "min": 349.3125,
-        "max": 349.828125
+        "median": 331.5,
+        "min": 329.625,
+        "max": 364.90625
       },
       "loadedRssMb": {
-        "median": 130.703125,
-        "min": 130.171875,
-        "max": 131.734375
+        "median": 105.171875,
+        "min": 104.734375,
+        "max": 105.453125
       },
       "renderRssMb": {
-        "median": 218.890625,
-        "min": 217.875,
-        "max": 219.234375
+        "median": 226.171875,
+        "min": 224.5625,
+        "max": 260.171875
       },
       "heapAfterGcMb": {
-        "median": 41.807220458984375,
-        "min": 41.803199768066406,
-        "max": 41.80992126464844
+        "median": 33.65131378173828,
+        "min": 33.64710998535156,
+        "max": 33.65458679199219
       },
       "coldStartMs": {
-        "median": 1280.278458,
-        "min": 1272.811333,
-        "max": 1298.982416
+        "median": 1023.437917,
+        "min": 1015.305542,
+        "max": 1035.218625
       },
       "allMs": {
-        "median": 914.749375,
-        "min": 907.564834,
-        "max": 934.5895
+        "median": 843.432083,
+        "min": 837.733542,
+        "max": 854.348458
       },
       "validateMs": {
-        "median": 64.254208,
-        "min": 63.730875,
-        "max": 65.114208
+        "median": 60.963125,
+        "min": 60.097291,
+        "max": 62.613
       },
       "sceneMs": {
-        "median": 652.154625,
-        "min": 645.451708,
-        "max": 673.26625
+        "median": 595.035917,
+        "min": 586.480667,
+        "max": 605.137
       },
       "rasterMs": {
-        "median": 198.082917,
-        "min": 197.1815,
-        "max": 201.159708
+        "median": 188.093375,
+        "min": 187.296958,
+        "max": 189.352417
       },
       "pngKb": {
         "median": 195.7119140625,
@@ -2170,49 +2171,49 @@
         "max": 400
       },
       "peakRssMb": {
-        "median": 258.0625,
-        "min": 253,
-        "max": 263.421875
+        "median": 253.28125,
+        "min": 251.171875,
+        "max": 256.90625
       },
       "loadedRssMb": {
-        "median": 130.875,
-        "min": 130.25,
-        "max": 131.46875
+        "median": 105.03125,
+        "min": 104.828125,
+        "max": 106.9375
       },
       "renderRssMb": {
-        "median": 127.28125,
-        "min": 122.125,
-        "max": 132.125
+        "median": 148.453125,
+        "min": 144.328125,
+        "max": 151.875
       },
       "heapAfterGcMb": {
-        "median": 37.462371826171875,
-        "min": 37.461082458496094,
-        "max": 37.46308135986328
+        "median": 29.191238403320312,
+        "min": 29.18927001953125,
+        "max": 29.197128295898438
       },
       "coldStartMs": {
-        "median": 431.80325,
-        "min": 427.635666,
-        "max": 450.024125
+        "median": 233.223792,
+        "min": 229.569334,
+        "max": 237.636667
       },
       "allMs": {
-        "median": 328.061583,
-        "min": 309.799208,
-        "max": 340.778334
+        "median": 267.449083,
+        "min": 265.939667,
+        "max": 287.735167
       },
       "validateMs": {
-        "median": 0.4265,
-        "min": 0.403416,
-        "max": 0.51125
+        "median": 0.426417,
+        "min": 0.423916,
+        "max": 0.484542
       },
       "sceneMs": {
-        "median": 8.264083,
-        "min": 8.148458,
-        "max": 8.847291
+        "median": 7.1445,
+        "min": 6.961833,
+        "max": 7.808
       },
       "rasterMs": {
-        "median": 24.062,
-        "min": 23.617,
-        "max": 25.111042
+        "median": 22.3775,
+        "min": 21.635083,
+        "max": 24.266958
       },
       "pngKb": {
         "median": 76.7802734375,
@@ -2247,49 +2248,49 @@
         "max": 400
       },
       "peakRssMb": {
-        "median": 335.34375,
-        "min": 324.8125,
-        "max": 339.609375
+        "median": 324.546875,
+        "min": 315.046875,
+        "max": 342.171875
       },
       "loadedRssMb": {
-        "median": 131.171875,
-        "min": 130.4375,
-        "max": 131.421875
+        "median": 105.171875,
+        "min": 104.703125,
+        "max": 107.15625
       },
       "renderRssMb": {
-        "median": 204.171875,
-        "min": 193.640625,
-        "max": 208.859375
+        "median": 219.375,
+        "min": 209.875,
+        "max": 236.984375
       },
       "heapAfterGcMb": {
-        "median": 37.461875915527344,
-        "min": 37.46080017089844,
-        "max": 37.46654510498047
+        "median": 29.189102172851562,
+        "min": 29.185516357421875,
+        "max": 29.195724487304688
       },
       "coldStartMs": {
-        "median": 573.802667,
-        "min": 571.306958,
-        "max": 678.789083
+        "median": 346.723125,
+        "min": 343.910583,
+        "max": 355.054167
       },
       "allMs": {
-        "median": 283.631209,
-        "min": 282.67425,
-        "max": 369.12825
+        "median": 234.3905,
+        "min": 232.401083,
+        "max": 244.716875
       },
       "validateMs": {
-        "median": 0.385833,
-        "min": 0.377583,
-        "max": 0.449458
+        "median": 0.379541,
+        "min": 0.340542,
+        "max": 0.455292
       },
       "sceneMs": {
-        "median": 8.318791,
-        "min": 7.78825,
-        "max": 8.87725
+        "median": 7.018375,
+        "min": 6.60225,
+        "max": 7.172542
       },
       "rasterMs": {
-        "median": 136.917833,
-        "min": 132.787209,
-        "max": 210.300667
+        "median": 102.001125,
+        "min": 101.032209,
+        "max": 110.393917
       },
       "pngKb": {
         "median": 76.7802734375,
@@ -2324,49 +2325,49 @@
         "max": 58
       },
       "peakRssMb": {
-        "median": 180.390625,
-        "min": 178.59375,
-        "max": 181.09375
+        "median": 164.78125,
+        "min": 163.625,
+        "max": 166
       },
       "loadedRssMb": {
-        "median": 130.828125,
-        "min": 130.453125,
-        "max": 131.03125
+        "median": 105.359375,
+        "min": 104.78125,
+        "max": 106.53125
       },
       "renderRssMb": {
-        "median": 49.9375,
-        "min": 47.75,
-        "max": 50.203125
+        "median": 59.46875,
+        "min": 58.84375,
+        "max": 59.515625
       },
       "heapAfterGcMb": {
-        "median": 34.19581604003906,
-        "min": 34.193084716796875,
-        "max": 34.19683837890625
+        "median": 26.05138397216797,
+        "min": 26.043800354003906,
+        "max": 26.052871704101562
       },
       "coldStartMs": {
-        "median": 417.826,
-        "min": 417.687,
-        "max": 437.738083
+        "median": 221.310125,
+        "min": 220.307208,
+        "max": 221.791041
       },
       "allMs": {
-        "median": 60.009042,
-        "min": 58.159042,
-        "max": 61.21125
+        "median": 47.868125,
+        "min": 46.680708,
+        "max": 48.506875
       },
       "validateMs": {
-        "median": 3.300416,
-        "min": 3.29,
-        "max": 3.459792
+        "median": 3.064292,
+        "min": 2.83225,
+        "max": 3.307541
       },
       "sceneMs": {
-        "median": 40.616459,
-        "min": 39.625167,
-        "max": 41.820708
+        "median": 30.251833,
+        "min": 29.574542,
+        "max": 31.161125
       },
       "rasterMs": {
-        "median": 15.080709,
-        "min": 14.713708,
-        "max": 16.967417
+        "median": 14.199125,
+        "min": 13.904917,
+        "max": 14.623
       },
       "pngKb": {
         "median": 27.4140625,
