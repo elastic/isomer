@@ -46,7 +46,11 @@ runtime.surfaces.react.render(composition, {
 });
 ```
 
-Omit `wrapper` and the surface returns bare content.
+Omit `wrapper` and the surface returns bare content. A host that wants the wrapper on every render sets it once on the runtime, and a render's own `wrapper`, including `false`, still wins:
+
+```ts
+const runtime = createIsomerRuntime({ packs, react: { wrapper: true } });
+```
 
 Pass `enhancements` to render with a pack's enhancements, by id, exactly as on the `html` surface: ids resolve against the enhancements the runtime's packs register, and an id none registers is ignored. Those whose `appliesTo` finds something in the body reach every renderer as `context.enhancements`, and turn node anchors on when one declares `anchors: true`. Each one's `script` runs once against the `wrapper` section when it mounts, and a new composition or node object mounts a fresh section, so a script never runs twice on the same elements. A script needs `wrapper`; without one the surface warns once for that composition and runs nothing. An enhancement the host drives, with no `script`, needs no wrapper: the host finds the parts it acts on with `findNodeElementPairs` after the render commits.
 
@@ -68,6 +72,14 @@ runtime.surfaces.react.render(composition, { context: { scheme: 'dark' } });
 The first parameter is the host context views build with, the second the render context, the third the theme; [Runtime](runtime.md#typing-the-render-context) covers when each is worth naming.
 
 The React surface imports `@elastic/isomer-sdk/react`, not `./html`, so that module does not load `react-dom/server`. The package entry still does: `createIsomerRuntime` always constructs both `react` and `html`, so `react` and `react-dom` are required peers of this package.
+
+### Styled with no setup
+
+In the browser, the React surface styles a render through the same adapter the `html` surface uses. When that adapter has `createLiveRenderContext`, as the one built from packs' `distillery` fields does, the surface asks it for a live context for `document`: resolving a class name writes its CSS to one `<style>` in the document head, shared by every render from that runtime. A render's own `context` keeps every field it sets, so a `context: { onEvent }` is still styled, and one with its own `resolveClassName` replaces the adapter's. On the server there is no document to write to, and a render gets only its own `context`; the `html` surface is what styles server output.
+
+A pack's stylesheet is scoped to the `.isomer` root, so a styled render without `wrapper` draws class names whose rules never match. In development, the surface warns once per runtime when a render that resolves class names has no `wrapper`.
+
+For a shadow root, pass a live `context` for it, as [Embedding](embedding.md#rendering-react-into-the-shadow-root) shows.
 
 ## Slack renders a node as a message
 

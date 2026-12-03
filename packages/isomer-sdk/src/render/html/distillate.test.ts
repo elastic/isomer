@@ -110,4 +110,73 @@ describe('createDistillateStyleAdapter', () => {
       styleScopeOf(adapter.createRenderContext(adapter.createCollector({}), {}))
     ).not.toBe(scope);
   });
+
+  describe('createLiveRenderContext', () => {
+    /** A stand-in document whose `head`, and any shadow root on it, record appended styles. */
+    const fakeDocument = () => {
+      const created: { textContent: string | null }[] = [];
+      const parentOf = () => {
+        const children: object[] = [];
+        return { children, appendChild: (node: object) => children.push(node) };
+      };
+      const head = parentOf();
+      const document = {
+        head,
+        createElement: () => {
+          const element = { textContent: null };
+          created.push(element);
+          return element;
+        },
+      };
+      const shadow = { ...parentOf(), ownerDocument: document };
+      return {
+        document: document as unknown as Document,
+        shadow: shadow as unknown as ShadowRoot,
+        head,
+        created,
+      };
+    };
+
+    it("writes every distillery's rules to one style in the root as handles resolve", async () => {
+      const one = distilleryOf('one');
+      const two = distilleryOf('two');
+      const adapter = createDistillateStyleAdapter([
+        one.distillery,
+        two.distillery,
+      ]);
+      const { document, head, created } = fakeDocument();
+      const { resolveClassName } = adapter.createLiveRenderContext!(document);
+
+      expect(resolveClassName?.(two.handle('b'), one.handle('a'))).toBe(
+        'two-b one-a'
+      );
+      expect(created).toEqual([]);
+      await Promise.resolve();
+      expect(head.children).toEqual(created);
+      expect(created.map(({ textContent }) => textContent)).toEqual([
+        '.one-a{}\n.two-b{}',
+      ]);
+
+      resolveClassName?.(one.handle('c'));
+      await Promise.resolve();
+      expect(created).toHaveLength(1);
+      expect(created[0]!.textContent).toBe('.one-a{}.one-c{}\n.two-b{}');
+    });
+
+    it('shares one context per root, and appends to a shadow root itself', async () => {
+      const one = distilleryOf('one');
+      const adapter = createDistillateStyleAdapter([one.distillery]);
+      const { document, shadow, head, created } = fakeDocument();
+      const context = adapter.createLiveRenderContext!(shadow);
+
+      expect(adapter.createLiveRenderContext!(shadow)).toBe(context);
+      expect(adapter.createLiveRenderContext!(document)).not.toBe(context);
+      context.resolveClassName?.(one.handle('a'));
+      await Promise.resolve();
+      expect(head.children).toEqual([]);
+      expect((shadow as unknown as { children: object[] }).children).toEqual(
+        created
+      );
+    });
+  });
 });
