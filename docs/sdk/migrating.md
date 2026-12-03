@@ -26,13 +26,13 @@
 | `CapabilitySources` | `Parameters<typeof describeCapabilities>[1]` |
 | `ComposedPacks` | `ReturnType<typeof composePacks>` |
 | `PackStyleAdapter` | `NonNullable<PrimitivePackInput['styleAdapter']>`. A pack styled with Distillate declares `distillery` instead ([Style adapters](rendering.md#style-adapters)) |
-| `FormatDisplayValueOptions` | `Parameters<typeof formatDisplayValue>[1]` |
+| `FormatDisplayValueOptions` | `NonNullable<Parameters<typeof formatDisplayValue>[1]>` |
 | `LayoutRect` | `LayoutBox` extends it; use `Pick<LayoutBox, 'x' \| 'y' \| 'width' \| 'height'>` |
 | `PayloadMeasurement` | `HTMLRenderResult['measurement']`, from `./html` |
-| `PrimitiveDispatcherOptions` | `Parameters<typeof createPrimitiveDispatcher>[1]` |
+| `PrimitiveDispatcherOptions` | `NonNullable<Parameters<typeof createPrimitiveDispatcher>[1]>` |
 | `CompositionSchemaOptions` | Dropped as internal: it configured `buildCompositionSchema`, which no entry exports. `getCompositionSchemaForDefinitions` builds the schema |
-| `CompositionValidatorOptions` | `Parameters<typeof createCompositionValidator>[1]` |
-| `UrlSchemaOptions` | `Parameters<typeof assetUrl>[0]` |
+| `CompositionValidatorOptions` | `NonNullable<Parameters<typeof createCompositionValidator>[1]>` |
+| `UrlSchemaOptions` | `NonNullable<Parameters<typeof assetUrl>[0]>` |
 
 ## Removed from `./html` and `./react`
 
@@ -41,7 +41,7 @@
 | `HTMLDispatcherRenderOptions<MyNode, MyCollector, MyContext>` | `Parameters<typeof renderHTMLWithDispatcher<MyNode, MyCollector, MyContext>>[1]`; the collector and context default as before |
 | `HTMLEnhancementScope` | Dropped as internal. An adapter's `collectViewStyles` and `getScriptText` still receive it; read it as `Parameters<NonNullable<HTMLStyleAdapter['getScriptText']>>[2]` |
 | `ReactContentDispatcher<MyNode, MyContext>` (both entries) | `Parameters<typeof renderCompositionContent<MyNode, MyContext>>[1]`. Any object with `renderReact`, such as a `PrimitiveDispatcher`, satisfies it |
-| `ReactContentOptions` (both entries) | `Parameters<typeof renderCompositionContent>[3]` |
+| `ReactContentOptions` (both entries) | `NonNullable<Parameters<typeof renderCompositionContent>[3]>` |
 
 ## Removed from `./slack`
 
@@ -67,7 +67,7 @@ That covers `SlackActionsBlock`, `SlackContainerBlock`, `SlackContextBlock`, `Sl
 
 | 0.4 name | In 0.5 |
 | --- | --- |
-| `SplitAuthoredMarkdownOptions` | `Parameters<typeof splitAuthoredMarkdown>[1]` |
+| `SplitAuthoredMarkdownOptions` | `NonNullable<Parameters<typeof splitAuthoredMarkdown>[1]>` |
 
 ## Removed from `./author`
 
