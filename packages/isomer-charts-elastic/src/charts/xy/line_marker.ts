@@ -18,4 +18,6 @@ export const LINE_MARKER = {
   text: ROOM * 3,
   /** `MarkerBody`'s width for the box it turns side text in, to read upward. */
   turnedBox: ROOM,
+  /** `NumberIcon`'s badge for a group's count: EUI's `size.base` high, `xxxs` medium text. */
+  badge: { size: 16, font: 9, weight: 450, letterSpacing: -0.5 },
 } as const;

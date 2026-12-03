@@ -185,6 +185,8 @@ export type SceneAnnotation =
       readonly label?: string;
       readonly text?: string;
       readonly color: SceneColor;
+      /** Text on `color`, whichever scheme's text color contrasts more. */
+      readonly ink: SceneColor;
       readonly icon?: ChartGlyph;
       readonly line?: {
         readonly width: number;
@@ -223,6 +225,8 @@ export interface XyScene extends SceneBase {
   readonly layers: readonly XySceneLayer[];
   readonly legend: SceneLegend;
   readonly barMinimumHeight: number;
+  /** Text on `chrome.textSubdued`, whichever scheme's text color contrasts more. */
+  readonly subduedInk: SceneColor;
   /** A helper mark: the current-time marker, in epoch milliseconds. */
   readonly currentTime?: number;
   /** Present when there is nothing to draw: the reason, and the text to draw instead. */

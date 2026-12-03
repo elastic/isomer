@@ -1410,6 +1410,42 @@ describe('point annotation defaults', () => {
       ['flag', { width: 3, dash: 'dashed' }],
     ]);
   });
+
+  // Kibana's `getGroupedAnnotationTextColor`: Borealis `textParagraph` of whichever scheme contrasts more.
+  it.each([
+    ['light', '#D33115', '#B4C1D5', '#B4C1D5'],
+    ['light', '#F6726A', '#384861', '#B4C1D5'],
+    ['dark', '#D33115', '#B4C1D5', '#384861'],
+  ] as const)(
+    'states text on a %s %s annotation, and on the subdued color',
+    (scheme, color, ink, subduedInk) => {
+      const scene = resolveChart(
+        xy({
+          layers: [
+            ...xy().layers,
+            {
+              kind: 'annotations',
+              events: [
+                { kind: 'point', at: 1, color: { light: color, dark: color } },
+              ],
+            },
+          ],
+        }),
+        { scheme, size: { width: 480, height: 240 } }
+      );
+      if (scene.kind !== 'xy') {
+        throw new Error('expected an xy Scene');
+      }
+      expect(
+        scene.layers.flatMap((layer) =>
+          layer.kind === 'annotation' && layer.annotation.kind === 'point'
+            ? [layer.annotation.ink]
+            : []
+        )
+      ).toEqual([ink]);
+      expect(scene.subduedInk).toBe(subduedInk);
+    }
+  );
 });
 
 describe('an xy chart with nothing to draw', () => {

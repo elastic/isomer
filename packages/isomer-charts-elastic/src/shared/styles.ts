@@ -50,13 +50,15 @@ interface ElasticStyles {
       | 'lineMarkerText'
       | 'lineMarkerTextLevel'
       | 'lineMarkerTurned'
-      | 'lineMarkerTextTurned',
+      | 'lineMarkerTextTurned'
+      | 'lineMarkerBadge',
       StyleHandle
     >
   >;
   readonly vars: {
     readonly ink: LocalVarGroup<'color'>;
     readonly anchor: LocalVarGroup<'top' | 'left'>;
+    readonly badge: LocalVarGroup<'fill' | 'ink'>;
     readonly empty: LocalVarGroup<keyof typeof BOX_DEFAULTS>;
     readonly tagCloud: LocalVarGroup<keyof typeof BOX_DEFAULTS>;
   };
@@ -68,10 +70,11 @@ export const elasticModule: ElasticStyles = createVarsModule(
   (vars) => ({
     ink: vars('ink', { color: 'currentColor' }),
     anchor: vars('anchor', { top: '0px', left: '0px' }),
+    badge: vars('badge', { fill: 'currentColor', ink: 'currentColor' }),
     empty: vars('empty', BOX_DEFAULTS),
     tagCloud: vars('tagCloud', BOX_DEFAULTS),
   }),
-  ({ css }, { ink, anchor, empty, tagCloud }) => ({
+  ({ css }, { ink, anchor, badge, empty, tagCloud }) => ({
     /** A metric's secondary text without a badge, in the Scene's color. */
     secondary: css`
       ${ink}
@@ -172,6 +175,22 @@ export const elasticModule: ElasticStyles = createVarsModule(
         float: left;
         margin-top: 100%;
       }
+    `,
+    /** Kibana's `NumberIcon`: a group's count on a pill in the group's color. */
+    lineMarkerBadge: css`
+      ${badge}
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: ${LINE_MARKER.badge.size}px;
+      height: ${LINE_MARKER.badge.size}px;
+      border-radius: ${LINE_MARKER.badge.size}px;
+      background: ${badge.fill};
+      color: ${badge.ink};
+      font-size: ${LINE_MARKER.badge.font}px;
+      font-weight: ${LINE_MARKER.badge.weight};
+      letter-spacing: ${LINE_MARKER.badge.letterSpacing}px;
+      line-height: ${LINE_MARKER.badge.size}px;
     `,
   })
 );

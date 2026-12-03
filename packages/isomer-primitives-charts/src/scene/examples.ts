@@ -202,6 +202,7 @@ export const xyTimeSeriesScene: XyScene = {
     ],
   },
   barMinimumHeight: 1,
+  subduedInk: '#B4C1D5',
 };
 
 const TIME_LABEL = '@timestamp per hour';
@@ -428,4 +429,5 @@ export const xyInteractiveScene: XyScene = {
     ),
   },
   barMinimumHeight: 1,
+  subduedInk: '#B4C1D5',
 };

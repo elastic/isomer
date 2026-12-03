@@ -38,13 +38,14 @@ const merge = (
     ...new Set(events.flatMap(({ text, label }) => text ?? label ?? [])),
   ];
   const { header } = first.tooltip;
+  const sameColor = events.every(({ color }) => color === first.color);
   return {
     kind: 'point',
     at,
     ...(labels.length === 0 ? {} : { label: labels.join(', ') }),
-    color: events.every(({ color }) => color === first.color)
-      ? first.color
-      : scene.chrome.textSubdued,
+    ...(sameColor
+      ? { color: first.color, ink: first.ink }
+      : { color: scene.chrome.textSubdued, ink: scene.subduedInk }),
     ...(first.line && events.every(({ line }) => sameLine(line, first.line))
       ? { line: first.line }
       : {}),

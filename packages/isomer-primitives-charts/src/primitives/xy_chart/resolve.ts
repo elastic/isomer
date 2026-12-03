@@ -26,7 +26,7 @@ import type {
   SceneSelection,
 } from '../../scene';
 import type { Cell, ChartColumn, PortableFormat } from '../../schema';
-import { categoricalColor, keyColor, resolveColor } from '../../theme';
+import { categoricalColor, keyColor, resolveColor, textOn } from '../../theme';
 
 import type {
   SceneAnnotation,
@@ -809,6 +809,7 @@ const annotationsOf = ({
                 ...(event.label === undefined ? {} : { label: event.label }),
                 ...(event.text === undefined ? {} : { text: event.text }),
                 color,
+                ink: textOn(color, resolution.chrome.background),
                 ...(event.icon === undefined ? {} : { icon: event.icon }),
                 line: { ...(event.line ?? DEFAULTS.annotationLine) },
                 tooltip: {
@@ -1005,6 +1006,10 @@ export const resolveXy = (
       items: legendItems,
     },
     barMinimumHeight: node.style?.barMinimumHeight ?? DEFAULTS.barMinimumHeight,
+    subduedInk: textOn(
+      resolution.chrome.textSubdued,
+      resolution.chrome.background
+    ),
     ...(currentTime === undefined ? {} : { currentTime }),
     ...(empty ? { empty } : {}),
   };
