@@ -7,6 +7,7 @@
 
 import { renderToStaticMarkup } from 'react-dom/server';
 import { definePrimitivePack } from '@elastic/isomer-sdk';
+import { fromNodeChildren } from '@elastic/isomer-sdk/author';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z } from 'zod';
 
@@ -161,21 +162,50 @@ describe('pack versions', () => {
     }
   );
 
-  it('stamps a pack whose node sits in a field the tree walk does not visit', () => {
-    const { children: _walked, ...unwalked } = holderPrimitive;
+  it('stamps nodes in fromNodeChildren fields, not objects in other data', () => {
+    const { children: _walked, ...holder } = holderPrimitive;
+    const unwalked = {
+      ...holder,
+      schema: z.object({
+        type: z.literal('holder'),
+        child: fromNodeChildren(z.looseObject({ type: z.string() })),
+        data: z.unknown().optional(),
+      }),
+    };
     const runtime = createCoreIsomerRuntime({
       packs: [
         definePrimitivePack({ id: 'host', primitives: [unwalked] }),
         definePrimitivePack({ id: 'inner', primitives: [boldPrimitive] }),
+        definePrimitivePack({ id: 'other', primitives: [plainPrimitive] }),
       ],
     });
 
     expect(
       runtime.stampPackVersions({
         type: 'view',
-        body: [{ type: 'holder', child: { type: 'bold', text: 'In' } }],
+        body: [
+          {
+            type: 'holder',
+            child: { type: 'bold', text: 'In' },
+            data: { type: 'plain' },
+          },
+        ],
       }).packVersions
     ).toEqual({ host: 1, inner: 1 });
+  });
+
+  it('stamps a pack named __proto__ as its own entry', () => {
+    const runtime = createCoreIsomerRuntime({
+      packs: [
+        definePrimitivePack({ id: '__proto__', primitives: [notePrimitive] }),
+      ],
+    });
+    const { packVersions } = runtime.stampPackVersions(view('Hi'));
+
+    expect(Object.hasOwn(packVersions!, '__proto__')).toBe(true);
+    expect(JSON.parse(JSON.stringify(packVersions))).toEqual(
+      JSON.parse('{"__proto__":1}')
+    );
   });
 
   it('refuses a composition stamped above an assembled pack on every validating surface', () => {

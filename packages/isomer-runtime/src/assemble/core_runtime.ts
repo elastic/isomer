@@ -11,6 +11,7 @@ import {
   type CheckedValidationResult,
   composePacks,
   type Composition,
+  createChildNodeWalker,
   createCompositionParser,
   createCompositionValidator,
   createPrimitiveDispatcher,
@@ -29,6 +30,7 @@ import {
   type PrimitiveRenderContext,
   type PrimitiveStyleCollector,
 } from '@elastic/isomer-sdk';
+import { readAuthoredSpec } from '@elastic/isomer-sdk/author';
 import type { HTMLStyleAdapter } from '@elastic/isomer-sdk/html';
 import type { ZodObject } from 'zod';
 
@@ -267,6 +269,7 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
     packVersions,
   });
   const parse = createCompositionParser(definitions, budget);
+  const typesIn = createNodeTypeCollector(definitions);
   const viewRegistry = createViewRegistry<THostContext, PrimitiveNode>(
     validate,
     budget
@@ -315,7 +318,7 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
         getCompositionSchema: () =>
           getCompositionSchemaForDefinitions(definitions),
         stampPackVersions: (composition) =>
-          stampPackVersions(composition, packs),
+          stampPackVersions(composition, packs, typesIn),
       };
     },
   };
@@ -337,28 +340,50 @@ export const createCoreIsomerRuntime = <
   return core.finish(core.surfaces);
 };
 
-// Every object in the body with a string `type`, so a node a pack holds outside
-// its declared children, such as a `fromNodeChildren` field, counts as used.
-const typesIn = (value: unknown, found: Set<string>): Set<string> => {
-  if (Array.isArray(value)) {
-    value.forEach((item) => typesIn(item, found));
-  } else if (value !== null && typeof value === 'object') {
-    const { type } = value as { type?: unknown };
-    if (typeof type === 'string') {
+/** Each node in `nodes`, its walked children and its `fromNodeChildren` fields included. */
+const createNodeTypeCollector = (
+  definitions: readonly AnyPrimitiveDefinition[]
+) => {
+  const walk = createChildNodeWalker(definitions);
+  const nodeFields = new Map(
+    definitions.map(({ type, schema }) => [
+      type,
+      (readAuthoredSpec(schema).nodes ?? []).map(({ field }) => field),
+    ])
+  );
+  return (nodes: readonly unknown[]): Set<string> => {
+    const found = new Set<string>();
+    const visit = (node: unknown): void => {
+      if (node === null || typeof node !== 'object') {
+        return;
+      }
+      const { type } = node as { type?: unknown };
+      if (typeof type !== 'string') {
+        return;
+      }
       found.add(type);
-    }
-    Object.values(value).forEach((item) => typesIn(item, found));
-  }
-  return found;
+      walk(node).forEach(({ node: child }) => visit(child));
+      for (const field of nodeFields.get(type) ?? []) {
+        const value = (node as Record<string, unknown>)[field];
+        (Array.isArray(value) ? value : [value]).forEach(visit);
+      }
+    };
+    nodes.forEach(visit);
+    return found;
+  };
 };
 
 const stampPackVersions = <TNode extends PrimitiveNode>(
   composition: Composition<TNode>,
-  packs: readonly Pick<AnyPrimitivePack, 'id' | 'version' | 'types'>[]
+  packs: readonly Pick<AnyPrimitivePack, 'id' | 'version' | 'types'>[],
+  typesIn: (nodes: readonly unknown[]) => Set<string>
 ): Composition<TNode> => {
-  const used = typesIn(composition.body, new Set());
+  const used = typesIn(composition.body);
   const recorded = composition.packVersions ?? {};
-  const packVersions = { ...recorded };
+  const packVersions = Object.create(null) as Record<string, number>;
+  for (const [id, version] of Object.entries(recorded)) {
+    packVersions[id] = version;
+  }
   for (const { id, version = 1, types } of packs) {
     if ([...types].some((type) => used.has(type))) {
       const prior = Object.hasOwn(recorded, id) ? recorded[id] : undefined;
@@ -368,7 +393,7 @@ const stampPackVersions = <TNode extends PrimitiveNode>(
       );
     }
   }
-  return { ...composition, packVersions };
+  return { ...composition, packVersions: { ...packVersions } };
 };
 
 /** Per limit, the largest of the SDK default and every pack's declared budget. */
