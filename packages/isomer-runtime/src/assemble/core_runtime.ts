@@ -11,6 +11,7 @@ import {
   type CheckedValidationResult,
   composePacks,
   type Composition,
+  createChildNodeWalker,
   createCompositionParser,
   createCompositionValidator,
   createPrimitiveDispatcher,
@@ -182,6 +183,14 @@ export interface CoreIsomerRuntime<
    * use internally, memoized per definitions-array identity.
    */
   getCompositionSchema(): ZodObject;
+  /**
+   * A shallow copy of `composition` whose `packVersions` names each pack its
+   * body uses, at this runtime's version, or the one already recorded if
+   * higher. Validate first: stamping does not check the body.
+   */
+  stampPackVersions<TNode extends PrimitiveNode>(
+    composition: Composition<TNode>
+  ): Composition<TNode>;
 }
 
 type RuntimeStyleAdapter<TRenderContext> = HTMLStyleAdapter<
@@ -250,8 +259,15 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
       ),
     },
   };
-  const validate = createCompositionValidator(definitions, budget);
+  const packVersions = Object.fromEntries(
+    packs.map(({ id, version = 1 }) => [id, version])
+  );
+  const validate = createCompositionValidator(definitions, {
+    ...budget,
+    packVersions,
+  });
   const parse = createCompositionParser(definitions, budget);
+  const walk = createChildNodeWalker(definitions);
   const viewRegistry = createViewRegistry<THostContext, PrimitiveNode>(
     validate,
     budget
@@ -299,6 +315,8 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
         parse,
         getCompositionSchema: () =>
           getCompositionSchemaForDefinitions(definitions),
+        stampPackVersions: (composition) =>
+          stampPackVersions(composition, packs, walk),
       };
     },
   };
@@ -318,6 +336,29 @@ export const createCoreIsomerRuntime = <
 ): CoreIsomerRuntime<THostContext, TRenderContext, TTheme> => {
   const core = assembleCoreRuntime(options, resolveRuntimeStyling(options));
   return core.finish(core.surfaces);
+};
+
+const stampPackVersions = <TNode extends PrimitiveNode>(
+  composition: Composition<TNode>,
+  packs: readonly Pick<AnyPrimitivePack, 'id' | 'version' | 'types'>[],
+  walk: ReturnType<typeof createChildNodeWalker>
+): Composition<TNode> => {
+  const used = new Set<string>();
+  const visit = (node: PrimitiveNode): void => {
+    used.add(node.type);
+    walk(node).forEach(({ node: child }) => visit(child as PrimitiveNode));
+  };
+  composition.body.forEach(visit);
+  const recorded = composition.packVersions ?? {};
+  const packVersions = Object.fromEntries(
+    packs
+      .filter(({ types }) => [...types].some((type) => used.has(type)))
+      .map(({ id, version = 1 }) => [
+        id,
+        Math.max(version, Object.hasOwn(recorded, id) ? recorded[id]! : 0),
+      ])
+  );
+  return { ...composition, packVersions };
 };
 
 /** Per limit, the largest of the SDK default and every pack's declared budget. */

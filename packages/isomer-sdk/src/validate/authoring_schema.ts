@@ -279,6 +279,9 @@ const slimAuthoringSchema = (
   const next = cloneJson(schema);
   dropSafeIntegerMaxima(next);
   dropNodeIdAndSurfaces(next);
+  if (isJsonObject(next.properties)) {
+    delete next.properties.packVersions;
+  }
   const flattened = flattenRefOnlyDefs(next);
   const inlined = inlineScalarDefs(flattened);
   const pruned = pruneUnreferencedDefs(inlined);

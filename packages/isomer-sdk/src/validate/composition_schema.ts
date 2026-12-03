@@ -39,6 +39,11 @@ export const metaSchema = z.object({
     .optional(),
 });
 
+/** The most packs a composition's `packVersions` may name; `validate` enforces it. */
+export const MAX_PACK_VERSIONS = 64;
+
+const packVersionsSchema = z.record(z.string().min(1).max(256), z.int().min(1));
+
 /** Options for the `Composition` envelope schema a body-node union is wrapped in. */
 export interface CompositionSchemaOptions {
   /** The union the envelope's `body` array holds, as {@link resolveVocabulary} builds it. */
@@ -60,6 +65,7 @@ export const buildCompositionSchema = ({
     .object({
       type: z.literal('view', { error: 'type must be "view"' }),
       version: z.literal(1).optional(),
+      packVersions: packVersionsSchema.optional(),
       title: z.string().optional(),
       subtitle: z.string().optional(),
       theme: renderThemeSchema.optional(),

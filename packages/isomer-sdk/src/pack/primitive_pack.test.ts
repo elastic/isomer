@@ -52,6 +52,27 @@ const enhancement = (id: string): EnhancementDefinition => ({
 });
 
 describe('definePrimitivePack', () => {
+  it('versions a pack 1 unless it says otherwise', () => {
+    expect(
+      definePrimitivePack({ id: 'p', primitives: [leaf('a')] }).version
+    ).toBe(1);
+    expect(
+      definePrimitivePack({ id: 'p', version: 3, primitives: [leaf('a')] })
+        .version
+    ).toBe(3);
+  });
+
+  it.each([0, -1, 1.5, Number.NaN, 2 ** 53])(
+    'refuses version %s',
+    (version) => {
+      expect(
+        caught(() =>
+          definePrimitivePack({ id: 'p', version, primitives: [leaf('a')] })
+        )
+      ).toMatchObject({ name: 'IsomerError', code: 'INVALID_PACK_VERSION' });
+    }
+  );
+
   it('rejects an empty inventory', () => {
     expect(() =>
       definePrimitivePack({ id: 'empty', surfaces: [], primitives: [] })

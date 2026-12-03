@@ -6,6 +6,7 @@
  */
 
 import { renderToStaticMarkup } from 'react-dom/server';
+import { definePrimitivePack } from '@elastic/isomer-sdk';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z } from 'zod';
 
@@ -18,10 +19,13 @@ import {
   type IsomerRuntime,
 } from './index';
 import {
+  boldPrimitive,
   drawingRuntime,
   notePrimitive,
   packOf,
+  plainPrimitive,
   view,
+  wrapPrimitive,
 } from './runtime.fixtures';
 
 describe('createCoreIsomerRuntime', () => {
@@ -106,5 +110,77 @@ describe('createCoreIsomerRuntime', () => {
   it('is what a full runtime satisfies', () => {
     expectTypeOf<IsomerRuntime>().toExtend<CoreIsomerRuntime>();
     expectTypeOf(drawingRuntime(notePrimitive)).toExtend<CoreIsomerRuntime>();
+  });
+});
+
+describe('pack versions', () => {
+  const packs = [
+    definePrimitivePack({
+      id: 'outer',
+      version: 2,
+      primitives: [wrapPrimitive, notePrimitive],
+    }),
+    definePrimitivePack({ id: 'inner', primitives: [boldPrimitive] }),
+    definePrimitivePack({ id: 'unused', primitives: [plainPrimitive] }),
+  ];
+  const nested = {
+    type: 'view' as const,
+    body: [{ type: 'wrap', items: [{ type: 'bold', text: 'In' }] }],
+  };
+
+  it.each([
+    ['createCoreIsomerRuntime', createCoreIsomerRuntime],
+    ['createIsomerRuntime', createIsomerRuntime],
+  ] as const)(
+    '%s stamps the packs a body uses, nested ones too, keeping a higher recorded version',
+    (_, create) => {
+      const runtime = create({ packs });
+
+      expect(runtime.stampPackVersions(nested)).toEqual({
+        ...nested,
+        packVersions: { outer: 2, inner: 1 },
+      });
+      expect(
+        runtime.stampPackVersions({
+          ...nested,
+          packVersions: { outer: 1, inner: 4, gone: 1 },
+        }).packVersions
+      ).toEqual({ outer: 2, inner: 4 });
+      expect(runtime.validate(runtime.stampPackVersions(nested)).valid).toBe(
+        true
+      );
+    }
+  );
+
+  it('refuses a composition stamped above an assembled pack on every validating surface', () => {
+    const runtime = drawingRuntime(notePrimitive);
+    const future = {
+      ...view('Later'),
+      packVersions: { 'test.drawing': 2 },
+    };
+    const refusal = (render: () => unknown) => {
+      try {
+        render();
+      } catch (error) {
+        return error;
+      }
+      return undefined;
+    };
+    const refused = {
+      name: 'CompositionValidationError',
+      errors: [{ path: 'packVersions.test.drawing' }],
+    };
+
+    expect(runtime.validate(future).valid).toBe(false);
+    for (const render of [
+      () => runtime.surfaces.text.render(future),
+      () => runtime.surfaces.markdown.render(future),
+      () => runtime.surfaces.slack.render(future),
+      () => runtime.surfaces.snapshot.render(future),
+      () =>
+        runtime.surfaces.html.render(future, { onValidationError: 'throw' }),
+    ]) {
+      expect(refusal(render)).toMatchObject(refused);
+    }
   });
 });
