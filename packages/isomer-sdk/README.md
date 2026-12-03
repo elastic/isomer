@@ -59,6 +59,10 @@ export const metricsPack = definePrimitivePack({
 
 `react`, `text`, and `markdown` are mandatory, which is what makes every composition degrade. `slack` is optional and falls back through Markdown. There is no `snapshot` renderer: the `snapshot` surface reuses `react`. Hand the pack to `createIsomerRuntime` from `@elastic/isomer-runtime` and every surface renders it.
 
+## Upgrading from 0.4
+
+0.5 removes internal names from every entry, adds `./schema`, and moves the build from `dist/` to `lib/`. [Migrating from 0.4 to 0.5](https://elastic.github.io/isomer/sdk/migrating) says what replaces each removed name.
+
 ## Docs
 
 The [SDK docs](https://elastic.github.io/isomer/sdk/) have the [quick start](https://elastic.github.io/isomer/sdk/quick-start), the [primitive](https://elastic.github.io/isomer/sdk/primitives) and [pack](https://elastic.github.io/isomer/sdk/packs) contracts, [composition and validation](https://elastic.github.io/isomer/sdk/composition), [dispatch](https://elastic.github.io/isomer/sdk/dispatch), [rendering](https://elastic.github.io/isomer/sdk/rendering), [frame](https://elastic.github.io/isomer/sdk/frame), [URL trust](https://elastic.github.io/isomer/sdk/url-trust), [authoring](https://elastic.github.io/isomer/sdk/authoring), and the [API reference](https://elastic.github.io/isomer/sdk/api).

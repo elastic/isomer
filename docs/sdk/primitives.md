@@ -165,7 +165,7 @@ The four slots are `accent` for the one emphasised element, `muted` for bodies, 
 
 A fallback is the author's choice. A hex fallback is the icon's default look when the host sets nothing; it is one look for every mode. A `currentColor` fallback inherits the host's text colour instead. A host restyles icons by setting the variables, across the page or scoped to one type, as Kibana does for its illustrations ([kibana#221938](https://github.com/elastic/kibana/issues/221938)): one SVG, with the colours supplied per theme and mode.
 
-An icon is exempt from the rule that a pack holds no rendered value of its own: its geometry and fallbacks are host-facing defaults the pack never draws.
+An icon is exempt from the [rule that a pack holds no rendered value of its own](../primitives/slides/primitives.md#before-you-add-a-value-one-source-per-rendered-value): its geometry and fallbacks are host-facing defaults the pack never draws.
 
 ## Pack types
 

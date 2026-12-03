@@ -6,18 +6,12 @@ A working host: one composition rendered to every surface, then a registered vie
 
 A runtime needs this package, the SDK, a pack, `zod`, `react`, and `react-dom`. The last two are required even for a text- or Slack-only host: `createIsomerRuntime` always builds the `react` and `html` surfaces, and `html` loads `react-dom/server`. `@elastic/isomer-image-takumi` is only for the PNG in step 4.
 
-```jsonc
-{
-  "dependencies": {
-    "@elastic/isomer-image-takumi": "^0.1.0",
-    "@elastic/isomer-runtime": "^0.1.0",
-    "@elastic/isomer-sdk": "^0.1.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "zod": "^4.5.4"
-  }
-}
+```sh
+npm install @elastic/isomer-runtime @elastic/isomer-sdk react react-dom zod
+npm install @elastic/isomer-image-takumi
 ```
+
+Every Isomer package ships at one version; keep them on the same one. While Isomer is below 1.0, a caret range admits only patches, so moving to a new minor is an explicit upgrade.
 
 The pack is the host's own. The reference pack this page imports as `@elastic/isomer-primitives-slides` is not published to npm: it lives in [the repository](https://github.com/elastic/isomer/tree/main/packages/isomer-primitives-slides) as the pack to copy, so a host copies it into its own codebase, or writes a pack with the SDK's [`definePrimitivePack`](../sdk/packs.md), and imports it under whatever name it gives it.
 
@@ -149,7 +143,7 @@ const takumi = createTakumiImageBackend({ fonts });
 const png = await takumi.png(rendered);
 ```
 
-`fonts` is the host's to register, and the pack's [font notes](../slides/styling.md#fonts-on-the-snapshot-surface) say which families and weights. The result is the PNG at the top of the repository README. See [Frame](frame.md) for how a render picks a frame and its geometry.
+`fonts` is the host's to register, and the pack's [font notes](../primitives/slides/styling.md#fonts-on-the-snapshot-surface) say which families and weights. The result is the PNG at the top of the repository README. See [Frame](frame.md) for how a render picks a frame and its geometry.
 
 ## 5. Register a view
 

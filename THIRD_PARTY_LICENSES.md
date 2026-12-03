@@ -12,12 +12,14 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `@babel/generator` | 7.29.8 | MIT | `node_modules/.pnpm/@babel+generator@7.29.8/node_modules/@babel/generator` |  |
 | `@babel/helper-globals` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-globals@7.29.7/node_modules/@babel/helper-globals` |  |
 | `@babel/helper-module-imports` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-module-imports@7.29.7/node_modules/@babel/helper-module-imports` |  |
+| `@babel/helper-string-parser` | 7.29.11 | MIT | `node_modules/.pnpm/@babel+helper-string-parser@7.29.11/node_modules/@babel/helper-string-parser` |  |
 | `@babel/helper-string-parser` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-string-parser@7.29.7/node_modules/@babel/helper-string-parser` |  |
 | `@babel/helper-validator-identifier` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-validator-identifier@7.29.7/node_modules/@babel/helper-validator-identifier` |  |
 | `@babel/parser` | 7.29.9 | MIT | `node_modules/.pnpm/@babel+parser@7.29.9/node_modules/@babel/parser` |  |
 | `@babel/runtime` | 7.29.10 | MIT | `node_modules/.pnpm/@babel+runtime@7.29.10/node_modules/@babel/runtime` |  |
 | `@babel/template` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+template@7.29.7/node_modules/@babel/template` |  |
 | `@babel/traverse` | 7.29.10 | MIT | `node_modules/.pnpm/@babel+traverse@7.29.10/node_modules/@babel/traverse` |  |
+| `@babel/types` | 7.29.11 | MIT | `node_modules/.pnpm/@babel+types@7.29.11/node_modules/@babel/types` |  |
 | `@babel/types` | 7.29.8 | MIT | `node_modules/.pnpm/@babel+types@7.29.8/node_modules/@babel/types` |  |
 | `@base2/pretty-print-object` | 1.0.1 | BSD-2-Clause | `node_modules/.pnpm/@base2+pretty-print-object@1.0.1/node_modules/@base2/pretty-print-object` |  |
 | `@elastic/datemath` | 5.0.3 | Apache-2.0 | `node_modules/.pnpm/@elastic+datemath@5.0.3_moment@2.31.0/node_modules/@elastic/datemath` |  |
@@ -413,112 +415,133 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `@actions/http-client` | 4.0.1 | MIT | `node_modules/.pnpm/@actions+http-client@4.0.1/node_modules/@actions/http-client` |  |
 | `@actions/io` | 3.0.2 | MIT | `node_modules/.pnpm/@actions+io@3.0.2/node_modules/@actions/io` |  |
 | `@adobe/css-tools` | 4.5.0 | MIT | `node_modules/.pnpm/@adobe+css-tools@4.5.0/node_modules/@adobe/css-tools` |  |
-| `@babel/cli` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+cli@7.29.7_@babel+core@7.29.7/node_modules/@babel/cli` | `@nicolo-ribaudo/chokidar-2`, `chokidar` |
+| `@babel/cli` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+cli@7.29.7_@babel+core@7.29.17/node_modules/@babel/cli` | `@nicolo-ribaudo/chokidar-2`, `chokidar` |
+| `@babel/code-frame` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+code-frame@7.29.17/node_modules/@babel/code-frame` |  |
 | `@babel/code-frame` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+code-frame@7.29.7/node_modules/@babel/code-frame` |  |
-| `@babel/compat-data` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+compat-data@7.29.7/node_modules/@babel/compat-data` |  |
-| `@babel/core` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+core@7.29.7/node_modules/@babel/core` |  |
+| `@babel/compat-data` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+compat-data@7.29.17/node_modules/@babel/compat-data` |  |
+| `@babel/core` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+core@7.29.17/node_modules/@babel/core` |  |
 | `@babel/generator` | 7.29.12 | MIT | `node_modules/.pnpm/@babel+generator@7.29.12/node_modules/@babel/generator` |  |
+| `@babel/generator` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+generator@7.29.17/node_modules/@babel/generator` |  |
 | `@babel/generator` | 7.29.8 | MIT | `node_modules/.pnpm/@babel+generator@7.29.8/node_modules/@babel/generator` |  |
+| `@babel/helper-annotate-as-pure` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-annotate-as-pure@7.29.17/node_modules/@babel/helper-annotate-as-pure` |  |
 | `@babel/helper-annotate-as-pure` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-annotate-as-pure@7.29.7/node_modules/@babel/helper-annotate-as-pure` |  |
-| `@babel/helper-compilation-targets` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-compilation-targets@7.29.7/node_modules/@babel/helper-compilation-targets` |  |
-| `@babel/helper-create-class-features-plugin` | 7.29.12 | MIT | `node_modules/.pnpm/@babel+helper-create-class-features-plugin@7.29.12_@babel+core@7.29.7/node_modules/@babel/helper-create-class-features-plugin` |  |
-| `@babel/helper-create-regexp-features-plugin` | 7.29.10 | MIT | `node_modules/.pnpm/@babel+helper-create-regexp-features-plugin@7.29.10_@babel+core@7.29.7/node_modules/@babel/helper-create-regexp-features-plugin` |  |
-| `@babel/helper-define-polyfill-provider` | 0.6.8 | MIT | `node_modules/.pnpm/@babel+helper-define-polyfill-provider@0.6.8_@babel+core@7.29.7/node_modules/@babel/helper-define-polyfill-provider` |  |
+| `@babel/helper-compilation-targets` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-compilation-targets@7.29.17/node_modules/@babel/helper-compilation-targets` |  |
+| `@babel/helper-create-class-features-plugin` | 7.29.12 | MIT | `node_modules/.pnpm/@babel+helper-create-class-features-plugin@7.29.12_@babel+core@7.29.17/node_modules/@babel/helper-create-class-features-plugin` |  |
+| `@babel/helper-create-class-features-plugin` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-create-class-features-plugin@7.29.17_@babel+core@7.29.17/node_modules/@babel/helper-create-class-features-plugin` |  |
+| `@babel/helper-create-regexp-features-plugin` | 7.29.10 | MIT | `node_modules/.pnpm/@babel+helper-create-regexp-features-plugin@7.29.10_@babel+core@7.29.17/node_modules/@babel/helper-create-regexp-features-plugin` |  |
+| `@babel/helper-create-regexp-features-plugin` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-create-regexp-features-plugin@7.29.17_@babel+core@7.29.17/node_modules/@babel/helper-create-regexp-features-plugin` |  |
+| `@babel/helper-define-polyfill-provider` | 0.6.8 | MIT | `node_modules/.pnpm/@babel+helper-define-polyfill-provider@0.6.8_@babel+core@7.29.17/node_modules/@babel/helper-define-polyfill-provider` |  |
+| `@babel/helper-globals` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-globals@7.29.17/node_modules/@babel/helper-globals` |  |
 | `@babel/helper-globals` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-globals@7.29.7/node_modules/@babel/helper-globals` |  |
+| `@babel/helper-member-expression-to-functions` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-member-expression-to-functions@7.29.17/node_modules/@babel/helper-member-expression-to-functions` |  |
 | `@babel/helper-member-expression-to-functions` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-member-expression-to-functions@7.29.7/node_modules/@babel/helper-member-expression-to-functions` |  |
+| `@babel/helper-module-imports` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-module-imports@7.29.17/node_modules/@babel/helper-module-imports` |  |
 | `@babel/helper-module-imports` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-module-imports@7.29.7/node_modules/@babel/helper-module-imports` |  |
-| `@babel/helper-module-transforms` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-module-transforms@7.29.7_@babel+core@7.29.7/node_modules/@babel/helper-module-transforms` |  |
+| `@babel/helper-module-transforms` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-module-transforms@7.29.17_@babel+core@7.29.17/node_modules/@babel/helper-module-transforms` |  |
+| `@babel/helper-module-transforms` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-module-transforms@7.29.7_@babel+core@7.29.17/node_modules/@babel/helper-module-transforms` |  |
+| `@babel/helper-optimise-call-expression` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-optimise-call-expression@7.29.17/node_modules/@babel/helper-optimise-call-expression` |  |
 | `@babel/helper-optimise-call-expression` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-optimise-call-expression@7.29.7/node_modules/@babel/helper-optimise-call-expression` |  |
+| `@babel/helper-plugin-utils` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-plugin-utils@7.29.17/node_modules/@babel/helper-plugin-utils` |  |
 | `@babel/helper-plugin-utils` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-plugin-utils@7.29.7/node_modules/@babel/helper-plugin-utils` |  |
-| `@babel/helper-remap-async-to-generator` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-remap-async-to-generator@7.29.7_@babel+core@7.29.7/node_modules/@babel/helper-remap-async-to-generator` |  |
-| `@babel/helper-replace-supers` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-replace-supers@7.29.7_@babel+core@7.29.7/node_modules/@babel/helper-replace-supers` |  |
+| `@babel/helper-remap-async-to-generator` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-remap-async-to-generator@7.29.17_@babel+core@7.29.17/node_modules/@babel/helper-remap-async-to-generator` |  |
+| `@babel/helper-replace-supers` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-replace-supers@7.29.17_@babel+core@7.29.17/node_modules/@babel/helper-replace-supers` |  |
+| `@babel/helper-replace-supers` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-replace-supers@7.29.7_@babel+core@7.29.17/node_modules/@babel/helper-replace-supers` |  |
+| `@babel/helper-skip-transparent-expression-wrappers` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-skip-transparent-expression-wrappers@7.29.17/node_modules/@babel/helper-skip-transparent-expression-wrappers` |  |
 | `@babel/helper-skip-transparent-expression-wrappers` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-skip-transparent-expression-wrappers@7.29.7/node_modules/@babel/helper-skip-transparent-expression-wrappers` |  |
 | `@babel/helper-string-parser` | 7.29.11 | MIT | `node_modules/.pnpm/@babel+helper-string-parser@7.29.11/node_modules/@babel/helper-string-parser` |  |
+| `@babel/helper-string-parser` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-string-parser@7.29.17/node_modules/@babel/helper-string-parser` |  |
 | `@babel/helper-string-parser` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-string-parser@7.29.7/node_modules/@babel/helper-string-parser` |  |
+| `@babel/helper-validator-identifier` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-validator-identifier@7.29.17/node_modules/@babel/helper-validator-identifier` |  |
 | `@babel/helper-validator-identifier` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-validator-identifier@7.29.7/node_modules/@babel/helper-validator-identifier` |  |
+| `@babel/helper-validator-option` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-validator-option@7.29.17/node_modules/@babel/helper-validator-option` |  |
 | `@babel/helper-validator-option` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-validator-option@7.29.7/node_modules/@babel/helper-validator-option` |  |
-| `@babel/helper-wrap-function` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-wrap-function@7.29.7/node_modules/@babel/helper-wrap-function` |  |
-| `@babel/helpers` | 7.29.10 | MIT | `node_modules/.pnpm/@babel+helpers@7.29.10/node_modules/@babel/helpers` |  |
+| `@babel/helper-wrap-function` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-wrap-function@7.29.17/node_modules/@babel/helper-wrap-function` |  |
+| `@babel/helpers` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helpers@7.29.17/node_modules/@babel/helpers` |  |
 | `@babel/parser` | 7.29.12 | MIT | `node_modules/.pnpm/@babel+parser@7.29.12/node_modules/@babel/parser` |  |
+| `@babel/parser` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+parser@7.29.17/node_modules/@babel/parser` |  |
 | `@babel/parser` | 7.29.8 | MIT | `node_modules/.pnpm/@babel+parser@7.29.8/node_modules/@babel/parser` |  |
 | `@babel/parser` | 7.29.9 | MIT | `node_modules/.pnpm/@babel+parser@7.29.9/node_modules/@babel/parser` |  |
-| `@babel/plugin-bugfix-firefox-class-in-computed-class-key` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-bugfix-firefox-class-in-computed-class-key@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-bugfix-firefox-class-in-computed-class-key` |  |
-| `@babel/plugin-bugfix-safari-class-field-initializer-scope` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-bugfix-safari-class-field-initializer-scope@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-bugfix-safari-class-field-initializer-scope` |  |
-| `@babel/plugin-bugfix-safari-id-destructuring-collision-in-function-expression` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-bugfix-safari-id-destructuring-collision-in-function-expression@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-bugfix-safari-id-destructuring-collision-in-function-expression` |  |
-| `@babel/plugin-bugfix-safari-rest-destructuring-rhs-array` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-bugfix-safari-rest-destructuring-rhs-array@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-bugfix-safari-rest-destructuring-rhs-array` |  |
-| `@babel/plugin-bugfix-v8-spread-parameters-in-optional-chaining` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-bugfix-v8-spread-parameters-in-optional-chaining@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-bugfix-v8-spread-parameters-in-optional-chaining` |  |
-| `@babel/plugin-bugfix-v8-static-class-fields-redefine-readonly` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-bugfix-v8-static-class-fields-redefine-readonly@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-bugfix-v8-static-class-fields-redefine-readonly` |  |
-| `@babel/plugin-proposal-private-property-in-object` | 7.21.0-placeholder-for-preset-env.2 | MIT | `node_modules/.pnpm/@babel+plugin-proposal-private-property-in-object@7.21.0-placeholder-for-preset-env.2_@babel+core@7.29.7/node_modules/@babel/plugin-proposal-private-property-in-object` |  |
-| `@babel/plugin-syntax-import-assertions` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-syntax-import-assertions@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-syntax-import-assertions` |  |
-| `@babel/plugin-syntax-import-attributes` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-syntax-import-attributes@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-syntax-import-attributes` |  |
-| `@babel/plugin-syntax-jsx` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-syntax-jsx@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-syntax-jsx` |  |
-| `@babel/plugin-syntax-typescript` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-syntax-typescript@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-syntax-typescript` |  |
-| `@babel/plugin-syntax-unicode-sets-regex` | 7.18.6 | MIT | `node_modules/.pnpm/@babel+plugin-syntax-unicode-sets-regex@7.18.6_@babel+core@7.29.7/node_modules/@babel/plugin-syntax-unicode-sets-regex` |  |
-| `@babel/plugin-transform-arrow-functions` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-arrow-functions@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-arrow-functions` |  |
-| `@babel/plugin-transform-async-generator-functions` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-async-generator-functions@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-async-generator-functions` |  |
-| `@babel/plugin-transform-async-to-generator` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-async-to-generator@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-async-to-generator` |  |
-| `@babel/plugin-transform-block-scoped-functions` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-block-scoped-functions@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-block-scoped-functions` |  |
-| `@babel/plugin-transform-block-scoping` | 7.29.12 | MIT | `node_modules/.pnpm/@babel+plugin-transform-block-scoping@7.29.12_@babel+core@7.29.7/node_modules/@babel/plugin-transform-block-scoping` |  |
-| `@babel/plugin-transform-class-properties` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-class-properties@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-class-properties` |  |
-| `@babel/plugin-transform-class-static-block` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-class-static-block@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-class-static-block` |  |
-| `@babel/plugin-transform-classes` | 7.29.11 | MIT | `node_modules/.pnpm/@babel+plugin-transform-classes@7.29.11_@babel+core@7.29.7/node_modules/@babel/plugin-transform-classes` |  |
-| `@babel/plugin-transform-computed-properties` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-computed-properties@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-computed-properties` |  |
-| `@babel/plugin-transform-destructuring` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-destructuring@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-destructuring` |  |
-| `@babel/plugin-transform-dotall-regex` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-dotall-regex@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-dotall-regex` |  |
-| `@babel/plugin-transform-duplicate-keys` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-duplicate-keys@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-duplicate-keys` |  |
-| `@babel/plugin-transform-duplicate-named-capturing-groups-regex` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-duplicate-named-capturing-groups-regex@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-duplicate-named-capturing-groups-regex` |  |
-| `@babel/plugin-transform-dynamic-import` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-dynamic-import@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-dynamic-import` |  |
-| `@babel/plugin-transform-explicit-resource-management` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-explicit-resource-management@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-explicit-resource-management` |  |
-| `@babel/plugin-transform-exponentiation-operator` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-exponentiation-operator@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-exponentiation-operator` |  |
-| `@babel/plugin-transform-export-namespace-from` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-export-namespace-from@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-export-namespace-from` |  |
-| `@babel/plugin-transform-for-of` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-for-of@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-for-of` |  |
-| `@babel/plugin-transform-function-name` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-function-name@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-function-name` |  |
-| `@babel/plugin-transform-json-strings` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-json-strings@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-json-strings` |  |
-| `@babel/plugin-transform-literals` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-literals@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-literals` |  |
-| `@babel/plugin-transform-logical-assignment-operators` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-logical-assignment-operators@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-logical-assignment-operators` |  |
-| `@babel/plugin-transform-member-expression-literals` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-member-expression-literals@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-member-expression-literals` |  |
-| `@babel/plugin-transform-modules-amd` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-modules-amd@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-modules-amd` |  |
-| `@babel/plugin-transform-modules-commonjs` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-modules-commonjs@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-modules-commonjs` |  |
-| `@babel/plugin-transform-modules-systemjs` | 7.29.8 | MIT | `node_modules/.pnpm/@babel+plugin-transform-modules-systemjs@7.29.8_@babel+core@7.29.7/node_modules/@babel/plugin-transform-modules-systemjs` |  |
-| `@babel/plugin-transform-modules-umd` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-modules-umd@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-modules-umd` |  |
-| `@babel/plugin-transform-named-capturing-groups-regex` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-named-capturing-groups-regex@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-named-capturing-groups-regex` |  |
-| `@babel/plugin-transform-new-target` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-new-target@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-new-target` |  |
-| `@babel/plugin-transform-nullish-coalescing-operator` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-nullish-coalescing-operator@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-nullish-coalescing-operator` |  |
-| `@babel/plugin-transform-numeric-separator` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-numeric-separator@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-numeric-separator` |  |
-| `@babel/plugin-transform-object-rest-spread` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-object-rest-spread@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-object-rest-spread` |  |
-| `@babel/plugin-transform-object-super` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-object-super@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-object-super` |  |
-| `@babel/plugin-transform-optional-catch-binding` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-optional-catch-binding@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-optional-catch-binding` |  |
-| `@babel/plugin-transform-optional-chaining` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-optional-chaining@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-optional-chaining` |  |
-| `@babel/plugin-transform-parameters` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-parameters@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-parameters` |  |
-| `@babel/plugin-transform-private-methods` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-private-methods@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-private-methods` |  |
-| `@babel/plugin-transform-private-property-in-object` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-private-property-in-object@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-private-property-in-object` |  |
-| `@babel/plugin-transform-property-literals` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-property-literals@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-property-literals` |  |
-| `@babel/plugin-transform-react-display-name` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-react-display-name@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-react-display-name` |  |
-| `@babel/plugin-transform-react-jsx` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-react-jsx@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-react-jsx` |  |
-| `@babel/plugin-transform-react-jsx-development` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-react-jsx-development@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-react-jsx-development` |  |
-| `@babel/plugin-transform-react-pure-annotations` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-react-pure-annotations@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-react-pure-annotations` |  |
-| `@babel/plugin-transform-regenerator` | 7.29.8 | MIT | `node_modules/.pnpm/@babel+plugin-transform-regenerator@7.29.8_@babel+core@7.29.7/node_modules/@babel/plugin-transform-regenerator` |  |
-| `@babel/plugin-transform-regexp-modifiers` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-regexp-modifiers@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-regexp-modifiers` |  |
-| `@babel/plugin-transform-reserved-words` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-reserved-words@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-reserved-words` |  |
-| `@babel/plugin-transform-shorthand-properties` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-shorthand-properties@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-shorthand-properties` |  |
-| `@babel/plugin-transform-spread` | 7.29.11 | MIT | `node_modules/.pnpm/@babel+plugin-transform-spread@7.29.11_@babel+core@7.29.7/node_modules/@babel/plugin-transform-spread` |  |
-| `@babel/plugin-transform-sticky-regex` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-sticky-regex@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-sticky-regex` |  |
-| `@babel/plugin-transform-template-literals` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-template-literals@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-template-literals` |  |
-| `@babel/plugin-transform-typeof-symbol` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-typeof-symbol@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-typeof-symbol` |  |
-| `@babel/plugin-transform-typescript` | 7.29.9 | MIT | `node_modules/.pnpm/@babel+plugin-transform-typescript@7.29.9_@babel+core@7.29.7/node_modules/@babel/plugin-transform-typescript` |  |
-| `@babel/plugin-transform-unicode-escapes` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-unicode-escapes@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-unicode-escapes` |  |
-| `@babel/plugin-transform-unicode-property-regex` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-unicode-property-regex@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-unicode-property-regex` |  |
-| `@babel/plugin-transform-unicode-regex` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-unicode-regex@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-unicode-regex` |  |
-| `@babel/plugin-transform-unicode-sets-regex` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-unicode-sets-regex@7.29.7_@babel+core@7.29.7/node_modules/@babel/plugin-transform-unicode-sets-regex` |  |
-| `@babel/preset-env` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+preset-env@7.29.7_@babel+core@7.29.7/node_modules/@babel/preset-env` |  |
-| `@babel/preset-modules` | 0.1.6-no-external-plugins | MIT | `node_modules/.pnpm/@babel+preset-modules@0.1.6-no-external-plugins_@babel+core@7.29.7/node_modules/@babel/preset-modules` |  |
-| `@babel/preset-react` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+preset-react@7.29.7_@babel+core@7.29.7/node_modules/@babel/preset-react` |  |
-| `@babel/preset-typescript` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+preset-typescript@7.29.7_@babel+core@7.29.7/node_modules/@babel/preset-typescript` |  |
+| `@babel/plugin-bugfix-firefox-class-in-computed-class-key` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-bugfix-firefox-class-in-computed-class-key@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-bugfix-firefox-class-in-computed-class-key` |  |
+| `@babel/plugin-bugfix-safari-class-field-initializer-scope` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-bugfix-safari-class-field-initializer-scope@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-bugfix-safari-class-field-initializer-scope` |  |
+| `@babel/plugin-bugfix-safari-id-destructuring-collision-in-function-expression` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-bugfix-safari-id-destructuring-collision-in-function-expression@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-bugfix-safari-id-destructuring-collision-in-function-expression` |  |
+| `@babel/plugin-bugfix-safari-rest-destructuring-rhs-array` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-bugfix-safari-rest-destructuring-rhs-array@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-bugfix-safari-rest-destructuring-rhs-array` |  |
+| `@babel/plugin-bugfix-v8-spread-parameters-in-optional-chaining` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-bugfix-v8-spread-parameters-in-optional-chaining@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-bugfix-v8-spread-parameters-in-optional-chaining` |  |
+| `@babel/plugin-bugfix-v8-static-class-fields-redefine-readonly` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-bugfix-v8-static-class-fields-redefine-readonly@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-bugfix-v8-static-class-fields-redefine-readonly` |  |
+| `@babel/plugin-proposal-private-property-in-object` | 7.21.0-placeholder-for-preset-env.2 | MIT | `node_modules/.pnpm/@babel+plugin-proposal-private-property-in-object@7.21.0-placeholder-for-preset-env.2_@babel+core@7.29.17/node_modules/@babel/plugin-proposal-private-property-in-object` |  |
+| `@babel/plugin-syntax-import-assertions` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-syntax-import-assertions@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-syntax-import-assertions` |  |
+| `@babel/plugin-syntax-import-attributes` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-syntax-import-attributes@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-syntax-import-attributes` |  |
+| `@babel/plugin-syntax-jsx` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-syntax-jsx@7.29.7_@babel+core@7.29.17/node_modules/@babel/plugin-syntax-jsx` |  |
+| `@babel/plugin-syntax-typescript` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-syntax-typescript@7.29.7_@babel+core@7.29.17/node_modules/@babel/plugin-syntax-typescript` |  |
+| `@babel/plugin-syntax-unicode-sets-regex` | 7.18.6 | MIT | `node_modules/.pnpm/@babel+plugin-syntax-unicode-sets-regex@7.18.6_@babel+core@7.29.17/node_modules/@babel/plugin-syntax-unicode-sets-regex` |  |
+| `@babel/plugin-transform-arrow-functions` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-arrow-functions@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-arrow-functions` |  |
+| `@babel/plugin-transform-async-generator-functions` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-async-generator-functions@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-async-generator-functions` |  |
+| `@babel/plugin-transform-async-to-generator` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-async-to-generator@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-async-to-generator` |  |
+| `@babel/plugin-transform-block-scoped-functions` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-block-scoped-functions@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-block-scoped-functions` |  |
+| `@babel/plugin-transform-block-scoping` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-block-scoping@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-block-scoping` |  |
+| `@babel/plugin-transform-class-properties` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-class-properties@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-class-properties` |  |
+| `@babel/plugin-transform-class-static-block` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-class-static-block@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-class-static-block` |  |
+| `@babel/plugin-transform-classes` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-classes@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-classes` |  |
+| `@babel/plugin-transform-computed-properties` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-computed-properties@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-computed-properties` |  |
+| `@babel/plugin-transform-destructuring` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-destructuring@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-destructuring` |  |
+| `@babel/plugin-transform-dotall-regex` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-dotall-regex@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-dotall-regex` |  |
+| `@babel/plugin-transform-duplicate-keys` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-duplicate-keys@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-duplicate-keys` |  |
+| `@babel/plugin-transform-duplicate-named-capturing-groups-regex` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-duplicate-named-capturing-groups-regex@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-duplicate-named-capturing-groups-regex` |  |
+| `@babel/plugin-transform-dynamic-import` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-dynamic-import@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-dynamic-import` |  |
+| `@babel/plugin-transform-explicit-resource-management` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-explicit-resource-management@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-explicit-resource-management` |  |
+| `@babel/plugin-transform-exponentiation-operator` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-exponentiation-operator@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-exponentiation-operator` |  |
+| `@babel/plugin-transform-export-namespace-from` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-export-namespace-from@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-export-namespace-from` |  |
+| `@babel/plugin-transform-for-of` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-for-of@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-for-of` |  |
+| `@babel/plugin-transform-function-name` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-function-name@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-function-name` |  |
+| `@babel/plugin-transform-json-strings` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-json-strings@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-json-strings` |  |
+| `@babel/plugin-transform-literals` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-literals@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-literals` |  |
+| `@babel/plugin-transform-logical-assignment-operators` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-logical-assignment-operators@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-logical-assignment-operators` |  |
+| `@babel/plugin-transform-member-expression-literals` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-member-expression-literals@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-member-expression-literals` |  |
+| `@babel/plugin-transform-modules-amd` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-modules-amd@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-modules-amd` |  |
+| `@babel/plugin-transform-modules-commonjs` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-modules-commonjs@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-modules-commonjs` |  |
+| `@babel/plugin-transform-modules-commonjs` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-modules-commonjs@7.29.7_@babel+core@7.29.17/node_modules/@babel/plugin-transform-modules-commonjs` |  |
+| `@babel/plugin-transform-modules-systemjs` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-modules-systemjs@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-modules-systemjs` |  |
+| `@babel/plugin-transform-modules-umd` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-modules-umd@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-modules-umd` |  |
+| `@babel/plugin-transform-named-capturing-groups-regex` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-named-capturing-groups-regex@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-named-capturing-groups-regex` |  |
+| `@babel/plugin-transform-new-target` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-new-target@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-new-target` |  |
+| `@babel/plugin-transform-nullish-coalescing-operator` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-nullish-coalescing-operator@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-nullish-coalescing-operator` |  |
+| `@babel/plugin-transform-numeric-separator` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-numeric-separator@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-numeric-separator` |  |
+| `@babel/plugin-transform-object-rest-spread` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-object-rest-spread@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-object-rest-spread` |  |
+| `@babel/plugin-transform-object-super` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-object-super@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-object-super` |  |
+| `@babel/plugin-transform-optional-catch-binding` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-optional-catch-binding@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-optional-catch-binding` |  |
+| `@babel/plugin-transform-optional-chaining` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-optional-chaining@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-optional-chaining` |  |
+| `@babel/plugin-transform-parameters` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-parameters@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-parameters` |  |
+| `@babel/plugin-transform-private-methods` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-private-methods@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-private-methods` |  |
+| `@babel/plugin-transform-private-property-in-object` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-private-property-in-object@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-private-property-in-object` |  |
+| `@babel/plugin-transform-property-literals` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-property-literals@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-property-literals` |  |
+| `@babel/plugin-transform-react-display-name` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-react-display-name@7.29.7_@babel+core@7.29.17/node_modules/@babel/plugin-transform-react-display-name` |  |
+| `@babel/plugin-transform-react-jsx` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-react-jsx@7.29.7_@babel+core@7.29.17/node_modules/@babel/plugin-transform-react-jsx` |  |
+| `@babel/plugin-transform-react-jsx-development` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-react-jsx-development@7.29.7_@babel+core@7.29.17/node_modules/@babel/plugin-transform-react-jsx-development` |  |
+| `@babel/plugin-transform-react-pure-annotations` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+plugin-transform-react-pure-annotations@7.29.7_@babel+core@7.29.17/node_modules/@babel/plugin-transform-react-pure-annotations` |  |
+| `@babel/plugin-transform-regenerator` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-regenerator@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-regenerator` |  |
+| `@babel/plugin-transform-regexp-modifiers` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-regexp-modifiers@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-regexp-modifiers` |  |
+| `@babel/plugin-transform-reserved-words` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-reserved-words@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-reserved-words` |  |
+| `@babel/plugin-transform-shorthand-properties` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-shorthand-properties@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-shorthand-properties` |  |
+| `@babel/plugin-transform-spread` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-spread@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-spread` |  |
+| `@babel/plugin-transform-sticky-regex` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-sticky-regex@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-sticky-regex` |  |
+| `@babel/plugin-transform-template-literals` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-template-literals@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-template-literals` |  |
+| `@babel/plugin-transform-typeof-symbol` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-typeof-symbol@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-typeof-symbol` |  |
+| `@babel/plugin-transform-typescript` | 7.29.9 | MIT | `node_modules/.pnpm/@babel+plugin-transform-typescript@7.29.9_@babel+core@7.29.17/node_modules/@babel/plugin-transform-typescript` |  |
+| `@babel/plugin-transform-unicode-escapes` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-unicode-escapes@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-unicode-escapes` |  |
+| `@babel/plugin-transform-unicode-property-regex` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-unicode-property-regex@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-unicode-property-regex` |  |
+| `@babel/plugin-transform-unicode-regex` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-unicode-regex@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-unicode-regex` |  |
+| `@babel/plugin-transform-unicode-sets-regex` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-transform-unicode-sets-regex@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-transform-unicode-sets-regex` |  |
+| `@babel/preset-env` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+preset-env@7.29.17_@babel+core@7.29.17/node_modules/@babel/preset-env` |  |
+| `@babel/preset-modules` | 0.1.6-no-external-plugins | MIT | `node_modules/.pnpm/@babel+preset-modules@0.1.6-no-external-plugins_@babel+core@7.29.17/node_modules/@babel/preset-modules` |  |
+| `@babel/preset-react` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+preset-react@7.29.7_@babel+core@7.29.17/node_modules/@babel/preset-react` |  |
+| `@babel/preset-typescript` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+preset-typescript@7.29.7_@babel+core@7.29.17/node_modules/@babel/preset-typescript` |  |
 | `@babel/runtime` | 7.29.10 | MIT | `node_modules/.pnpm/@babel+runtime@7.29.10/node_modules/@babel/runtime` |  |
+| `@babel/template` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+template@7.29.17/node_modules/@babel/template` |  |
 | `@babel/template` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+template@7.29.7/node_modules/@babel/template` |  |
 | `@babel/traverse` | 7.29.10 | MIT | `node_modules/.pnpm/@babel+traverse@7.29.10/node_modules/@babel/traverse` |  |
 | `@babel/traverse` | 7.29.12 | MIT | `node_modules/.pnpm/@babel+traverse@7.29.12/node_modules/@babel/traverse` |  |
+| `@babel/traverse` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+traverse@7.29.17/node_modules/@babel/traverse` |  |
 | `@babel/types` | 7.29.11 | MIT | `node_modules/.pnpm/@babel+types@7.29.11/node_modules/@babel/types` |  |
+| `@babel/types` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+types@7.29.17/node_modules/@babel/types` |  |
 | `@babel/types` | 7.29.8 | MIT | `node_modules/.pnpm/@babel+types@7.29.8/node_modules/@babel/types` |  |
 | `@base2/pretty-print-object` | 1.0.1 | BSD-2-Clause | `node_modules/.pnpm/@base2+pretty-print-object@1.0.1/node_modules/@base2/pretty-print-object` |  |
 | `@bcoe/v8-coverage` | 1.0.2 | MIT | `node_modules/.pnpm/@bcoe+v8-coverage@1.0.2/node_modules/@bcoe/v8-coverage` |  |
@@ -541,7 +564,7 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `@commitlint/top-level` | 19.8.1 | MIT | `node_modules/.pnpm/@commitlint+top-level@19.8.1/node_modules/@commitlint/top-level` |  |
 | `@commitlint/types` | 19.8.1 | MIT | `node_modules/.pnpm/@commitlint+types@19.8.1/node_modules/@commitlint/types` |  |
 | `@dual-bundle/import-meta-resolve` | 4.2.1 | MIT | `node_modules/.pnpm/@dual-bundle+import-meta-resolve@4.2.1/node_modules/@dual-bundle/import-meta-resolve` |  |
-| `@elastic/charts` | 73.5.1 | SEE LICENSE IN LICENSE.txt | `node_modules/.pnpm/@elastic+charts@73.5.1_@types+react@18.3.31_moment-timezone@0.5.48_moment@2.31.0_react-_5933a382bd5e13b3fd60f6cc06476fa7/node_modules/@elastic/charts` |  |
+| `@elastic/charts` | 74.0.0 | SEE LICENSE IN LICENSE.txt | `node_modules/.pnpm/@elastic+charts@74.0.0_@types+react@18.3.31_moment-timezone@0.5.48_moment@2.31.0_react-_5fc1c14b05d8fa5b1b2836bf94d72cb0/node_modules/@elastic/charts` |  |
 | `@elastic/datemath` | 5.0.3 | Apache-2.0 | `node_modules/.pnpm/@elastic+datemath@5.0.3_moment@2.31.0/node_modules/@elastic/datemath` |  |
 | `@elastic/distillate` | 0.2.0 | Elastic-2.0 | `node_modules/.pnpm/@elastic+distillate@0.2.0/node_modules/@elastic/distillate` |  |
 | `@elastic/esql-definitions` | 4.31.0 | Elastic-2.0 | `node_modules/.pnpm/@elastic+esql-definitions@4.31.0/node_modules/@elastic/esql-definitions` |  |
@@ -648,28 +671,45 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `@octokit/types` | 17.0.0 | MIT | `node_modules/.pnpm/@octokit+types@17.0.0/node_modules/@octokit/types` |  |
 | `@octokit/types` | 18.0.0 | MIT | `node_modules/.pnpm/@octokit+types@18.0.0/node_modules/@octokit/types` |  |
 | `@oxc-project/types` | 0.153.0 | MIT | `node_modules/.pnpm/@oxc-project+types@0.153.0/node_modules/@oxc-project/types` |  |
+| `@oxc-project/types` | 0.159.0 | MIT | `node_modules/.pnpm/@oxc-project+types@0.159.0/node_modules/@oxc-project/types` |  |
 | `@pkgr/core` | 0.3.6 | MIT | `node_modules/.pnpm/@pkgr+core@0.3.6/node_modules/@pkgr/core` |  |
-| `@playwright/test` | 1.64.0 | Apache-2.0 | `node_modules/.pnpm/@playwright+test@1.64.0/node_modules/@playwright/test` |  |
+| `@playwright/test` | 1.64.1 | Apache-2.0 | `node_modules/.pnpm/@playwright+test@1.64.1/node_modules/@playwright/test` |  |
 | `@pnpm/config.env-replace` | 1.1.0 | MIT | `node_modules/.pnpm/@pnpm+config.env-replace@1.1.0/node_modules/@pnpm/config.env-replace` |  |
 | `@pnpm/network.ca-file` | 1.0.2 | MIT | `node_modules/.pnpm/@pnpm+network.ca-file@1.0.2/node_modules/@pnpm/network.ca-file` |  |
 | `@pnpm/npm-conf` | 3.0.3 | MIT | `node_modules/.pnpm/@pnpm+npm-conf@3.0.3/node_modules/@pnpm/npm-conf` |  |
 | `@popperjs/core` | 2.11.8 | MIT | `node_modules/.pnpm/@popperjs+core@2.11.8/node_modules/@popperjs/core` |  |
 | `@reduxjs/toolkit` | 2.12.0 | MIT | `node_modules/.pnpm/@reduxjs+toolkit@2.12.0_react-redux@9.2.0_@types+react@18.3.31_react@18.3.1_redux@5.0.1__react@18.3.1/node_modules/@reduxjs/toolkit` |  |
 | `@rolldown/binding-android-arm-eabi` | 1.2.13 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-android-arm-eabi` | 1.3.3 | MIT | `declared optional dependency` |  |
 | `@rolldown/binding-android-arm64` | 1.2.13 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-android-arm64` | 1.3.3 | MIT | `declared optional dependency` |  |
 | `@rolldown/binding-darwin-arm64` | 1.2.13 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-darwin-arm64` | 1.3.3 | MIT | `declared optional dependency` |  |
 | `@rolldown/binding-darwin-x64` | 1.2.13 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-darwin-x64` | 1.3.3 | MIT | `declared optional dependency` |  |
 | `@rolldown/binding-freebsd-x64` | 1.2.13 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-freebsd-x64` | 1.3.3 | MIT | `declared optional dependency` |  |
 | `@rolldown/binding-linux-arm-gnueabihf` | 1.2.13 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-linux-arm-gnueabihf` | 1.3.3 | MIT | `declared optional dependency` |  |
 | `@rolldown/binding-linux-arm64-gnu` | 1.2.13 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-linux-arm64-gnu` | 1.3.3 | MIT | `declared optional dependency` |  |
 | `@rolldown/binding-linux-arm64-musl` | 1.2.13 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-linux-arm64-musl` | 1.3.3 | MIT | `declared optional dependency` |  |
 | `@rolldown/binding-linux-ppc64-gnu` | 1.2.13 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-linux-ppc64-gnu` | 1.3.3 | MIT | `declared optional dependency` |  |
 | `@rolldown/binding-linux-s390x-gnu` | 1.2.13 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-linux-s390x-gnu` | 1.3.3 | MIT | `declared optional dependency` |  |
 | `@rolldown/binding-linux-x64-gnu` | 1.2.13 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-linux-x64-gnu` | 1.3.3 | MIT | `declared optional dependency` |  |
 | `@rolldown/binding-linux-x64-musl` | 1.2.13 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-linux-x64-musl` | 1.3.3 | MIT | `declared optional dependency` |  |
 | `@rolldown/binding-openharmony-arm64` | 1.2.13 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-openharmony-arm64` | 1.3.3 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-wasm32-wasi` | 1.3.3 | MIT | `declared optional dependency` |  |
 | `@rolldown/binding-win32-arm64-msvc` | 1.2.13 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-win32-arm64-msvc` | 1.3.3 | MIT | `declared optional dependency` |  |
 | `@rolldown/binding-win32-x64-msvc` | 1.2.13 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-win32-x64-msvc` | 1.3.3 | MIT | `declared optional dependency` |  |
 | `@rolldown/pluginutils` | 1.0.1 | MIT | `node_modules/.pnpm/@rolldown+pluginutils@1.0.1/node_modules/@rolldown/pluginutils` |  |
 | `@sec-ant/readable-stream` | 0.4.1 | MIT | `node_modules/.pnpm/@sec-ant+readable-stream@0.4.1/node_modules/@sec-ant/readable-stream` |  |
 | `@semantic-release/commit-analyzer` | 13.0.1 | MIT | `node_modules/.pnpm/@semantic-release+commit-analyzer@13.0.1_semantic-release@25.0.9_typescript@5.9.3_/node_modules/@semantic-release/commit-analyzer` |  |
@@ -689,7 +729,7 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `@standard-schema/spec` | 1.1.0 | MIT | `node_modules/.pnpm/@standard-schema+spec@1.1.0/node_modules/@standard-schema/spec` |  |
 | `@standard-schema/utils` | 0.3.0 | MIT | `node_modules/.pnpm/@standard-schema+utils@0.3.0/node_modules/@standard-schema/utils` |  |
 | `@testing-library/jest-dom` | 7.0.1 | MIT | `node_modules/.pnpm/@testing-library+jest-dom@7.0.1_@testing-library+dom@10.4.2_vitest@4.1.11/node_modules/@testing-library/jest-dom` |  |
-| `@testing-library/react` | 16.3.2 | MIT | `node_modules/.pnpm/@testing-library+react@16.3.2_@testing-library+dom@10.4.2_@types+react-dom@18.3.7_@type_daff88022cc58198e4af56e91a2a62c5/node_modules/@testing-library/react` |  |
+| `@testing-library/react` | 16.3.3 | MIT | `node_modules/.pnpm/@testing-library+react@16.3.3_@testing-library+dom@10.4.2_@types+react-dom@18.3.7_@type_809c729d1fddca0fdf8901a9c90b17aa/node_modules/@testing-library/react` |  |
 | `@tootallnate/once` | 2.0.1 | MIT | `node_modules/.pnpm/@tootallnate+once@2.0.1/node_modules/@tootallnate/once` |  |
 | `@tufjs/canonical-json` | 2.0.0 | MIT | `node_modules/.pnpm/npm@11.19.1/node_modules/npm/node_modules/@tufjs/canonical-json` |  |
 | `@tufjs/models` | 4.1.0 | MIT | `node_modules/.pnpm/npm@11.19.1/node_modules/npm/node_modules/@tufjs/models` |  |
@@ -772,9 +812,9 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `asynckit` | 0.4.0 | MIT | `node_modules/.pnpm/asynckit@0.4.0/node_modules/asynckit` |  |
 | `attr-accept` | 2.2.5 | MIT | `node_modules/.pnpm/attr-accept@2.2.5/node_modules/attr-accept` |  |
 | `babel-plugin-macros` | 3.1.0 | MIT | `node_modules/.pnpm/babel-plugin-macros@3.1.0/node_modules/babel-plugin-macros` |  |
-| `babel-plugin-polyfill-corejs2` | 0.4.17 | MIT | `node_modules/.pnpm/babel-plugin-polyfill-corejs2@0.4.17_@babel+core@7.29.7/node_modules/babel-plugin-polyfill-corejs2` |  |
-| `babel-plugin-polyfill-corejs3` | 0.14.2 | MIT | `node_modules/.pnpm/babel-plugin-polyfill-corejs3@0.14.2_@babel+core@7.29.7/node_modules/babel-plugin-polyfill-corejs3` |  |
-| `babel-plugin-polyfill-regenerator` | 0.6.8 | MIT | `node_modules/.pnpm/babel-plugin-polyfill-regenerator@0.6.8_@babel+core@7.29.7/node_modules/babel-plugin-polyfill-regenerator` |  |
+| `babel-plugin-polyfill-corejs2` | 0.4.17 | MIT | `node_modules/.pnpm/babel-plugin-polyfill-corejs2@0.4.17_@babel+core@7.29.17/node_modules/babel-plugin-polyfill-corejs2` |  |
+| `babel-plugin-polyfill-corejs3` | 0.14.2 | MIT | `node_modules/.pnpm/babel-plugin-polyfill-corejs3@0.14.2_@babel+core@7.29.17/node_modules/babel-plugin-polyfill-corejs3` |  |
+| `babel-plugin-polyfill-regenerator` | 0.6.8 | MIT | `node_modules/.pnpm/babel-plugin-polyfill-regenerator@0.6.8_@babel+core@7.29.17/node_modules/babel-plugin-polyfill-regenerator` |  |
 | `bail` | 1.0.5 | MIT | `node_modules/.pnpm/bail@1.0.5/node_modules/bail` |  |
 | `balanced-match` | 1.0.2 | MIT | `node_modules/.pnpm/balanced-match@1.0.2/node_modules/balanced-match` |  |
 | `balanced-match` | 4.0.4 | MIT | `node_modules/.pnpm/balanced-match@4.0.4/node_modules/balanced-match` |  |
@@ -868,13 +908,10 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `d3-array` | 1.2.4 | BSD-3-Clause | `node_modules/.pnpm/d3-array@1.2.4/node_modules/d3-array` |  |
 | `d3-array` | 2.12.1 | BSD-3-Clause | `node_modules/.pnpm/d3-array@2.12.1/node_modules/d3-array` |  |
 | `d3-cloud` | 1.2.9 | BSD-3-Clause | `node_modules/.pnpm/d3-cloud@1.2.9/node_modules/d3-cloud` |  |
-| `d3-collection` | 1.0.7 | BSD-3-Clause | `node_modules/.pnpm/d3-collection@1.0.7/node_modules/d3-collection` |  |
 | `d3-color` | 2.0.0 | BSD-3-Clause | `node_modules/.pnpm/d3-color@2.0.0/node_modules/d3-color` |  |
-| `d3-color` | 3.1.1 | ISC | `node_modules/.pnpm/d3-color@3.1.1/node_modules/d3-color` |  |
 | `d3-dispatch` | 1.0.6 | BSD-3-Clause | `node_modules/.pnpm/d3-dispatch@1.0.6/node_modules/d3-dispatch` |  |
 | `d3-format` | 2.0.0 | BSD-3-Clause | `node_modules/.pnpm/d3-format@2.0.0/node_modules/d3-format` |  |
 | `d3-interpolate` | 2.0.1 | BSD-3-Clause | `node_modules/.pnpm/d3-interpolate@2.0.1/node_modules/d3-interpolate` |  |
-| `d3-interpolate` | 3.0.2 | ISC | `node_modules/.pnpm/d3-interpolate@3.0.2/node_modules/d3-interpolate` |  |
 | `d3-path` | 2.0.0 | BSD-3-Clause | `node_modules/.pnpm/d3-path@2.0.0/node_modules/d3-path` |  |
 | `d3-scale` | 3.3.0 | BSD-3-Clause | `node_modules/.pnpm/d3-scale@3.3.0/node_modules/d3-scale` |  |
 | `d3-shape` | 2.1.0 | BSD-3-Clause | `node_modules/.pnpm/d3-shape@2.1.0/node_modules/d3-shape` |  |
@@ -1180,7 +1217,6 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `lru-cache` | 11.5.1 | BlueOak-1.0.0 | `node_modules/.pnpm/npm@11.19.1/node_modules/npm/node_modules/lru-cache` |  |
 | `lru-cache` | 11.5.3 | BlueOak-1.0.0 | `node_modules/.pnpm/lru-cache@11.5.3/node_modules/lru-cache` |  |
 | `lru-cache` | 5.1.1 | ISC | `node_modules/.pnpm/lru-cache@5.1.1/node_modules/lru-cache` |  |
-| `luxon` | 1.28.1 | MIT | `node_modules/.pnpm/luxon@1.28.1/node_modules/luxon` |  |
 | `magic-string` | 0.30.21 | MIT | `node_modules/.pnpm/magic-string@0.30.21/node_modules/magic-string` |  |
 | `magicast` | 0.5.5 | MIT | `node_modules/.pnpm/magicast@0.5.5/node_modules/magicast` |  |
 | `make-asynchronous` | 1.1.0 | MIT | `node_modules/.pnpm/make-asynchronous@1.1.0/node_modules/make-asynchronous` |  |
@@ -1355,8 +1391,8 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `pify` | 3.0.0 | MIT | `node_modules/.pnpm/pify@3.0.0/node_modules/pify` |  |
 | `pify` | 4.0.1 | MIT | `node_modules/.pnpm/pify@4.0.1/node_modules/pify` |  |
 | `pkg-conf` | 2.1.0 | MIT | `node_modules/.pnpm/pkg-conf@2.1.0/node_modules/pkg-conf` |  |
-| `playwright` | 1.64.0 | Apache-2.0 | `node_modules/.pnpm/playwright@1.64.0/node_modules/playwright` |  |
-| `playwright-core` | 1.64.0 | Apache-2.0 | `node_modules/.pnpm/playwright-core@1.64.0/node_modules/playwright-core` |  |
+| `playwright` | 1.64.1 | Apache-2.0 | `node_modules/.pnpm/playwright@1.64.1/node_modules/playwright` |  |
+| `playwright-core` | 1.64.1 | Apache-2.0 | `node_modules/.pnpm/playwright-core@1.64.1/node_modules/playwright-core` |  |
 | `postcss` | 8.5.29 | MIT | `node_modules/.pnpm/postcss@8.5.29/node_modules/postcss` |  |
 | `postcss-selector-parser` | 7.1.4 | MIT | `node_modules/.pnpm/npm@11.19.1/node_modules/npm/node_modules/postcss-selector-parser` |  |
 | `prelude-ls` | 1.2.1 | MIT | `node_modules/.pnpm/prelude-ls@1.2.1/node_modules/prelude-ls` |  |
@@ -1416,9 +1452,11 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `regenerate` | 1.5.0 | MIT | `node_modules/.pnpm/regenerate@1.5.0/node_modules/regenerate` |  |
 | `regenerate-unicode-properties` | 10.3.0 | MIT | `node_modules/.pnpm/regenerate-unicode-properties@10.3.0/node_modules/regenerate-unicode-properties` |  |
 | `regexpu-core` | 6.5.3 | MIT | `node_modules/.pnpm/regexpu-core@6.5.3/node_modules/regexpu-core` |  |
+| `regexpu-core` | 6.5.5 | MIT | `node_modules/.pnpm/regexpu-core@6.5.5/node_modules/regexpu-core` |  |
 | `registry-auth-token` | 5.1.1 | MIT | `node_modules/.pnpm/registry-auth-token@5.1.1/node_modules/registry-auth-token` |  |
 | `regjsgen` | 0.8.0 | MIT | `node_modules/.pnpm/regjsgen@0.8.0/node_modules/regjsgen` |  |
 | `regjsparser` | 0.13.4 | BSD-2-Clause | `node_modules/.pnpm/regjsparser@0.13.4/node_modules/regjsparser` |  |
+| `regjsparser` | 1.0.1 | BSD-2-Clause | `node_modules/.pnpm/regjsparser@1.0.1/node_modules/regjsparser` |  |
 | `rehype-raw` | 5.1.0 | MIT | `node_modules/.pnpm/rehype-raw@5.1.0/node_modules/rehype-raw` |  |
 | `rehype-react` | 6.2.1 | MIT | `node_modules/.pnpm/rehype-react@6.2.1/node_modules/rehype-react` |  |
 | `rehype-stringify` | 8.0.0 | MIT | `node_modules/.pnpm/rehype-stringify@8.0.0/node_modules/rehype-stringify` |  |
@@ -1440,6 +1478,7 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `rfdc` | 1.4.1 | MIT | `node_modules/.pnpm/rfdc@1.4.1/node_modules/rfdc` |  |
 | `rimraf` | 6.1.3 | BlueOak-1.0.0 | `node_modules/.pnpm/rimraf@6.1.3/node_modules/rimraf` |  |
 | `rolldown` | 1.2.13 | MIT | `node_modules/.pnpm/rolldown@1.2.13/node_modules/rolldown` | `@rolldown/binding-android-arm-eabi`, `@rolldown/binding-android-arm64`, `@rolldown/binding-darwin-arm64`, `@rolldown/binding-darwin-x64`, `@rolldown/binding-freebsd-x64`, `@rolldown/binding-linux-arm-gnueabihf`, `@rolldown/binding-linux-arm64-gnu`, `@rolldown/binding-linux-arm64-musl`, `@rolldown/binding-linux-ppc64-gnu`, `@rolldown/binding-linux-s390x-gnu`, `@rolldown/binding-linux-x64-gnu`, `@rolldown/binding-linux-x64-musl`, `@rolldown/binding-openharmony-arm64`, `@rolldown/binding-win32-arm64-msvc`, `@rolldown/binding-win32-x64-msvc` |
+| `rolldown` | 1.3.3 | MIT | `node_modules/.pnpm/rolldown@1.3.3/node_modules/rolldown` | `@rolldown/binding-android-arm-eabi`, `@rolldown/binding-android-arm64`, `@rolldown/binding-darwin-arm64`, `@rolldown/binding-darwin-x64`, `@rolldown/binding-freebsd-x64`, `@rolldown/binding-linux-arm-gnueabihf`, `@rolldown/binding-linux-arm64-gnu`, `@rolldown/binding-linux-arm64-musl`, `@rolldown/binding-linux-ppc64-gnu`, `@rolldown/binding-linux-s390x-gnu`, `@rolldown/binding-linux-x64-gnu`, `@rolldown/binding-linux-x64-musl`, `@rolldown/binding-openharmony-arm64`, `@rolldown/binding-wasm32-wasi`, `@rolldown/binding-win32-arm64-msvc`, `@rolldown/binding-win32-x64-msvc` |
 | `run-parallel` | 1.2.0 | MIT | `node_modules/.pnpm/run-parallel@1.2.0/node_modules/run-parallel` |  |
 | `safe-buffer` | 5.1.2 | MIT | `node_modules/.pnpm/safe-buffer@5.1.2/node_modules/safe-buffer` |  |
 | `safer-buffer` | 2.1.2 | MIT | `node_modules/.pnpm/safer-buffer@2.1.2/node_modules/safer-buffer` |  |

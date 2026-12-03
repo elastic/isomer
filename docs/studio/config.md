@@ -63,7 +63,7 @@ A runtime's frames share one theme type. When two frames' themes differ, give ea
 
 `images: false` keeps the Studio in the browser. Node never loads `@elastic/isomer-image-takumi` or `imageFonts`, `build` writes no PNGs, PNG previews and PDF actions are hidden, and `dev` answers `/png` and `/pdf` with 404. The `snapshot` surface's markup still renders, and `check --png` refuses the config.
 
-Toggling it in `dev` hot-updates in place, keeping the route and the editor's draft. An app that offers PNGs or PDFs should hide those actions when `rasterizePng` or `renderPdf` is absent, and fall back when a surface it is showing leaves `surfaces`, as Decks does.
+Toggling it in `dev` hot-updates in place, keeping the route and the editor's draft. Leaving `images` out keeps images on. Any value other than `true` or `false` stops `dev`, `build` and `check`; a browser hot update with one reports it and turns images off. An app that offers PNGs or PDFs should hide those actions when `rasterizePng` or `renderPdf` is absent, and fall back when a surface it is showing leaves `surfaces`, as Decks does.
 
 ## Featured primitives
 
@@ -76,7 +76,7 @@ export default defineStudioConfig({
 });
 ```
 
-Without `featured`, Home draws six primitives at random each time it loads, so a pack with no opinion still shows its range. `dev`, `build` and `check` reject a `featured` entry the runtime has no primitive for, or one listed twice, and name it. A browser hot update with an invalid entry reports it and skips it.
+Without `featured`, Home draws six primitives at random each time it loads, so a pack with no opinion still shows its range. `dev`, `build` and `check` reject a `featured` entry that is not a string, that the runtime has no primitive for, or that is listed twice, and name it. A browser hot update with an invalid entry reports it, and leaves out an entry that is not a string or that the runtime has no primitive for.
 
 ## Apps
 
@@ -100,7 +100,7 @@ export default defineStudioConfig({
 | ------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `id`          | Yes      | The route segment, matching `/^[a-z][a-z0-9-]*$/` and unique within the config.                                                     |
 | `title`       | Yes      | The nav entry, the header's label while the app is open, and the link on Home.                                                      |
-| `description` | No       | One line under the app's link on Home.                                                                                              |
+| `description` | No       | A non-empty string, shown as one line under the app's link on Home.                                                                 |
 | `icon`        | No       | A `PrimitiveIcon`, held to the same rules as a primitive's icon by `check`. Without one, the nav and Home show the title's initial. |
 | `load`        | Yes      | Imports a module whose default export is the app's page.                                                                            |
 | `pages`       | No       | Nav rows under the app's own row. See [Pages](#pages).                                                                              |

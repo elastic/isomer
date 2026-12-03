@@ -44,9 +44,19 @@ export const publishedFolders = (...packageSets) => [
 ];
 
 /**
+ * Package files that never count. `THIRD_PARTY_LICENSES.md` lists the whole repo's build closure, so any dependency
+ * change rewrites every package's copy. `isomer-bench.config.cjs` and `bench/` drive the benchmarks; a package
+ * neither builds nor packs them.
+ */
+const unshipped = (file) =>
+  file.endsWith('/THIRD_PARTY_LICENSES.md') ||
+  /^packages\/[^/]+\/(?:isomer-bench\.config\.cjs$|bench\/)/.test(
+    posix.normalize(file)
+  );
+
+/**
  * Whether a change to `files` alters a package published from `folders`.
  * `read(file, side)` returns a root file's text `'before'` or `'after'` the change, or `undefined` when absent.
- * `THIRD_PARTY_LICENSES.md` never counts: it lists the whole repo's build closure, so any dependency change rewrites every package's copy.
  */
 export const shipsChange = (files, folders, read) =>
   files.some((file) => {
@@ -58,7 +68,7 @@ export const shipsChange = (files, folders, read) =>
       return slice('before') !== slice('after');
     }
     return (
-      !file.endsWith('/THIRD_PARTY_LICENSES.md') &&
+      !unshipped(file) &&
       (inPublishedFolder(file, folders) || BUILD_INPUTS.includes(file))
     );
   });

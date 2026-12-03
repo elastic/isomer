@@ -155,7 +155,7 @@ The cases, one per example: the node validates alone and inside a composition; `
 
 ## Where the code is
 
-Imports flow one direction: `composition/` → `define/` → `pack/` → `validate/` → `render/`. `author/` and `testing/` may import any stage; stages must not import fronts. `check:module-graph` walks the built output to enforce it.
+Imports flow one direction: `composition/` → `define/` → `pack/` → `validate/` → `render/`. `author/` and `testing/` may import any stage; stages must not import fronts. ESLint enforces it, and that the SDK never imports the runtime. `check:module-graph` walks each entry's built output and fails when it reaches a dependency the entry must not load: `react-dom` from `.`, `./text`, `./markdown`, `./slack`, or `./author`, and React or the GFM packages from `./schema`.
 
 | Stage | Owns |
 | --- | --- |

@@ -31,7 +31,9 @@ describe('docs/index.md', () => {
       )
     );
     const page = readFileSync(
-      fileURLToPath(new URL('../docs/index.md', import.meta.url)),
+      fileURLToPath(
+        new URL('../../../docs/image-takumi/index.md', import.meta.url)
+      ),
       'utf8'
     );
 

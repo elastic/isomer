@@ -8,10 +8,7 @@
 # elastic/catalog-info and to the vault role codex/build@v1 derives from it,
 # so do not rename it.
 #
-# This inlines elastic/docs-actions/.github/workflows/codex-preview.yml@v1
-# rather than calling it, so assemble_package_docs.js can run before the
-# build: the reusable workflow checks out and builds in one step with no
-# hook for a pack-docs assembly pass.
+# This inlines elastic/docs-actions/.github/workflows/codex-preview.yml@v1.
 name: elastic-internal-docs
 
 on:
@@ -43,9 +40,7 @@ jobs:
         id: check-files
         uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
         with:
-          files: |
-            docs/**
-            packages/*/docs/**
+          files: docs/**
           files_ignore: |
             .github/**
             README.md
@@ -64,9 +59,6 @@ jobs:
         uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Assemble package docs
-        if: needs.check.outputs.any_modified == 'true'
-        run: node scripts/assemble_package_docs.js
       - uses: elastic/docs-actions/codex/build@v1
         if: needs.check.outputs.any_modified == 'true'
         id: codex-build

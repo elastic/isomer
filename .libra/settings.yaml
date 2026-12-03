@@ -9,6 +9,5 @@ paths:
     - "pnpm-lock.yaml"
     - "THIRD_PARTY_LICENSES.md"
     - "NOTICE.txt"
-    - ".okf/**/index.md"
 publication:
   publish_min_severity: P3

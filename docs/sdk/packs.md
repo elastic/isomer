@@ -98,7 +98,7 @@ definePrimitivePack({
 
 A runtime composing several packs merges every pack's `authoring` into one options object before building the schema, so no host hand-merges each pack's `describe` itself. The runtime's own `authoring` option is applied last and wins on conflict.
 
-`groups` titles sets of this pack's primitive types for an [index catalog](authoring.md#an-index-then-lookups), in the order they are listed. A group naming a type the pack does not register, or a type in two groups, throws at `definePrimitivePack`; a type in no group is listed under "Uncategorized" (`UNCATEGORIZED_GROUP_TITLE`). That title is reserved, and a title used twice in one pack throws `INVALID_PACK_GROUPS`. Groups belong to the pack, not the primitive, so a primitive reused in another pack brings no heading with it.
+`groups` titles sets of this pack's primitive types for an [index catalog](authoring.md#an-index-then-lookups), in the order they are listed. At `definePrimitivePack`, a group naming a type the pack does not register throws `UNKNOWN_PRIMITIVE_TYPE`, and a type in two groups `DUPLICATE_PRIMITIVE_TYPE`; a type in no group is listed under "Uncategorized" (`UNCATEGORIZED_GROUP_TITLE`). That title is reserved: using it, or a title twice in one pack, throws `INVALID_PACK_GROUPS`. Groups belong to the pack, not the primitive, so a primitive reused in another pack brings no heading with it.
 
 ### Stating what a refinement checks
 

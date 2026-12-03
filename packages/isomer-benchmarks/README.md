@@ -20,6 +20,7 @@ pnpm --filter @elastic/isomer-benchmarks bench load
 pnpm --filter @elastic/isomer-benchmarks bench synthetic
 pnpm --filter @elastic/isomer-benchmarks bench charts
 pnpm --filter @elastic/isomer-benchmarks bench takumi
+pnpm --filter @elastic/isomer-benchmarks bench compare load,charts --against ../other-checkout
 ```
 
-See [the docs](docs/index.md) for what each suite claims, [the results](docs/results.md), and [sizing a host](docs/sizing.md).
+See [the docs](../../docs/benchmarks/index.md) for what each suite claims, [the results](../../docs/benchmarks/results.md), and [sizing a host](../../docs/benchmarks/sizing.md).

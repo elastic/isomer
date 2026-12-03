@@ -13,35 +13,35 @@ The raw tables, each generated from a committed baseline. For what they add up t
 
 What `require` of each public entry costs a fresh Node process, as a CommonJS host loads it, before any call into it. Each row adds to `node`, the harness alone; an entry's row includes the packages it pulls in, so rows overlap and don't add up. Rows past the SDK's own packages come from each pack's config, resolved from that pack's directory; a pack bundled from source excludes what transpiling it would cost. `CJS modules` counts entries in `require.cache`; a CommonJS entry that loads ES modules adds modules it doesn't count.
 
-Median of 5 runs per scenario. Node v22.22.0, darwin arm64, Apple M4 Pro (14 cores), 48 GB, NODE_ENV production, commit `2f4e503c`.
+Median of 5 runs per scenario. Node v22.22.0, darwin arm64, Apple M4 Pro (14 cores), 48 GB, NODE_ENV production, commit `3d1ceb57`.
 
 | Scenario                                    | Load (ms) | CJS modules | Heap held (MB) | RSS after (MB) | Peak RSS (MB) |
 | ------------------------------------------- | --------: | ----------: | -------------: | -------------: | ------------: |
 | `node`                                      |         0 |           0 |            0.0 |             42 |            42 |
-| `@elastic/isomer-sdk`                       |        97 |         152 |            6.9 |             67 |            67 |
-| `@elastic/isomer-sdk/schema`                |        36 |         108 |            3.8 |             56 |            56 |
-| `@elastic/isomer-sdk/html`                  |        46 |         127 |            5.0 |             59 |            59 |
-| `@elastic/isomer-sdk/slack`                 |        89 |         127 |            6.2 |             66 |            66 |
-| `@elastic/isomer-sdk/text`                  |         3 |           3 |            0.1 |             47 |            47 |
-| `@elastic/isomer-sdk/markdown`              |        85 |         110 |            6.0 |             65 |            65 |
-| `@elastic/isomer-sdk/react`                 |        90 |         120 |            6.0 |             66 |            66 |
-| `@elastic/isomer-sdk/author`                |        42 |         129 |            4.2 |             57 |            57 |
-| `@elastic/isomer-runtime`                   |       119 |         219 |            8.5 |             71 |            71 |
-| `@elastic/isomer-agent-tools`               |       103 |         170 |            7.2 |             69 |            69 |
-| `@elastic/isomer-image-takumi`              |        10 |          16 |            0.6 |             50 |            50 |
-| `host:image`                                |       124 |         235 |            8.9 |             72 |            72 |
-| `host:agent`                                |       119 |         225 |            8.6 |             71 |            71 |
-| `@elastic/isomer-primitives-slides`         |       247 |         639 |           15.2 |             94 |            94 |
-| `slides:host`                               |       254 |         669 |           16.5 |             95 |            95 |
-| `@elastic/isomer-primitives-charts`         |       148 |         323 |           11.4 |             76 |            76 |
-| `@elastic/isomer-primitives-charts/schema`  |        56 |         161 |            6.6 |             63 |            63 |
-| `@elastic/isomer-primitives-charts/scene`   |        14 |          49 |            0.9 |             50 |            50 |
-| `@elastic/isomer-primitives-charts/resolve` |         9 |          26 |            0.6 |             49 |            49 |
-| `charts:host`                               |       168 |         371 |           12.8 |             78 |            78 |
-| `@elastic/isomer-charts-elastic`            |       274 |         727 |           17.2 |             97 |            97 |
-| `@elastic/isomer-charts-elastic/engine`     |       282 |         726 |           17.2 |             97 |            97 |
-| `@elastic/isomer-charts-elastic/node`       |       283 |         732 |           17.5 |             98 |            98 |
-| `charts-elastic:host`                       |       378 |         944 |           25.2 |            118 |           118 |
+| `@elastic/isomer-sdk`                       |        45 |         149 |            5.5 |             60 |            60 |
+| `@elastic/isomer-sdk/schema`                |        36 |         108 |            3.7 |             57 |            57 |
+| `@elastic/isomer-sdk/html`                  |        45 |         127 |            5.0 |             59 |            59 |
+| `@elastic/isomer-sdk/slack`                 |        38 |         124 |            4.7 |             58 |            58 |
+| `@elastic/isomer-sdk/text`                  |         2 |           3 |            0.1 |             43 |            43 |
+| `@elastic/isomer-sdk/markdown`              |        31 |         107 |            4.5 |             58 |            58 |
+| `@elastic/isomer-sdk/react`                 |        35 |         117 |            4.6 |             58 |            58 |
+| `@elastic/isomer-sdk/author`                |        34 |         129 |            4.2 |             57 |            57 |
+| `@elastic/isomer-runtime`                   |        57 |         216 |            7.1 |             64 |            64 |
+| `@elastic/isomer-agent-tools`               |        44 |         167 |            5.7 |             60 |            60 |
+| `@elastic/isomer-image-takumi`              |        16 |          19 |            0.7 |             53 |            53 |
+| `host:image`                                |        71 |         235 |            7.6 |             68 |            69 |
+| `host:agent`                                |        58 |         222 |            7.2 |             64 |            64 |
+| `@elastic/isomer-primitives-slides`         |       153 |         636 |           13.6 |             89 |            89 |
+| `slides:host`                               |       164 |         666 |           14.8 |             92 |            92 |
+| `@elastic/isomer-primitives-charts`         |        84 |         320 |            9.9 |             70 |            70 |
+| `@elastic/isomer-primitives-charts/schema`  |        46 |         161 |            6.5 |             62 |            62 |
+| `@elastic/isomer-primitives-charts/scene`   |        11 |          49 |            0.9 |             49 |            50 |
+| `@elastic/isomer-primitives-charts/resolve` |         7 |          26 |            0.6 |             49 |            49 |
+| `charts:host`                               |        96 |         368 |           11.4 |             74 |            74 |
+| `@elastic/isomer-charts-elastic`            |        81 |         109 |            9.1 |             83 |            84 |
+| `@elastic/isomer-charts-elastic/engine`     |        77 |         108 |            9.1 |             83 |            84 |
+| `@elastic/isomer-charts-elastic/node`       |        81 |         113 |            9.4 |             84 |            85 |
+| `charts-elastic:host`                       |       132 |         323 |           15.9 |             93 |            93 |
 
 - `node`: nothing: what the harness itself holds
 - `host:image`: what a server that draws images needs besides a pack: the SDK, the runtime and takumi
@@ -157,24 +157,24 @@ The largest other packages in each entry's Node bundle, in KB:
 
 What drawing charts costs a fresh Node process, as a render service draws them: validate, resolve each chart's Scene, draw it with an engine, and rasterize it with takumi to PNG, with Inter Latin registered once. Rows come from each charts pack's config, drawn with no engine, and each engine's config; an engine row fails unless the engine draws every chart. A `resolve` row calls `resolveChart` once per chart. Every other row renders the `snapshot` surface, which validates again and may resolve a chart more than once, so its `Resolve, or snapshot` column is the whole surface: compare an engine row with the no-engine row over the same charts for what the engine adds. `Loaded RSS` is after loading and registering fonts, before the request's data is built; `Render RSS` is the peak above it. A row renders compositions, and a grid composition holds many charts, so times are per composition: each is a median, and `All compositions` runs from the first render's start to the last one's end. Under a burst, `PNG` includes the wait for one of the libuv thread pool's threads. Each render starts in a new task, as a request does.
 
-Median of 5 runs per scenario. Node v22.22.0, darwin arm64, Apple M4 Pro (14 cores), 48 GB, NODE_ENV production, commit `260fd232`.
+Median of 5 runs per scenario. Node v22.22.0, darwin arm64, Apple M4 Pro (14 cores), 48 GB, NODE_ENV production, commit `3d1ceb57`.
 
 | Scenario                         | Compositions | Charts | Input values, largest | Peak RSS (MB) | Loaded RSS (MB) | Render RSS (MB) | Heap after (MB) | First composition (ms) | All compositions (ms) | Validate (ms) | Resolve, or snapshot (ms) | PNG (ms) | PNG (KB) | PNG width (px), widest | PNG height (px), tallest |
 | -------------------------------- | -----------: | -----: | --------------------: | ------------: | --------------: | --------------: | --------------: | ---------------------: | --------------------: | ------------: | ------------------------: | -------: | -------: | ---------------------: | -----------------------: |
-| `charts:resolve`                 |           54 |     54 |                   400 |            89 |              76 |              12 |            16.4 |                    124 |                    38 |           0.2 |                       0.1 |          |          |                        |                          |
-| `charts:resolve-budget`          |            1 |      1 |                250000 |           249 |              76 |             172 |            21.6 |                    543 |                   426 |          80.7 |                     344.5 |          |          |                        |                          |
-| `charts:baseline`                |           54 |     54 |                   400 |           104 |              85 |              20 |            17.6 |                    146 |                    80 |           0.2 |                       0.5 |      0.5 |        5 |                    960 |                       90 |
-| `charts:budget`                  |            1 |      1 |                250000 |           288 |              84 |             203 |            22.3 |                    653 |                   513 |          74.2 |                     435.1 |      2.2 |        6 |                   1920 |                      104 |
-| `charts-elastic:draw`            |           54 |     54 |                   400 |           182 |             125 |              57 |            37.7 |                    371 |                   316 |           0.2 |                       4.2 |          |          |                        |                          |
-| `charts-elastic:engine`          |           54 |     54 |                   400 |           213 |             131 |              82 |            38.5 |                    384 |                   593 |           0.3 |                       4.4 |      4.7 |       33 |                    960 |                      572 |
-| `charts-elastic:xy-quarter`      |            1 |      1 |                 62500 |           232 |             131 |             102 |            35.4 |                    632 |                   268 |          28.1 |                     183.6 |     54.1 |       71 |                   1920 |                     1108 |
-| `charts-elastic:xy-half`         |            1 |      1 |                124999 |           290 |             131 |             159 |            36.8 |                    776 |                   413 |          45.7 |                     296.0 |     71.1 |       69 |                   1920 |                     1108 |
-| `charts-elastic:budget-draw`     |            1 |      1 |                250000 |           359 |             125 |             234 |            39.0 |                    997 |                   643 |          73.8 |                     568.8 |          |          |                        |                          |
-| `charts-elastic:budget-xy`       |            1 |      1 |                250000 |           362 |             131 |             231 |            39.7 |                   1100 |                   727 |          73.1 |                     560.4 |     91.9 |       62 |                   1920 |                     1108 |
-| `charts-elastic:budget-grid`     |            1 |     40 |                249999 |           350 |             131 |             219 |            41.8 |                   1280 |                   915 |          64.3 |                     652.2 |    198.1 |      196 |                   1920 |                     4528 |
-| `charts-elastic:burst-limited`   |           16 |     16 |                   400 |           258 |             131 |             127 |            37.5 |                    432 |                   328 |           0.4 |                       8.3 |     24.1 |       77 |                   1920 |                     1144 |
-| `charts-elastic:burst-unlimited` |           16 |     16 |                   400 |           335 |             131 |             204 |            37.5 |                    574 |                   284 |           0.4 |                       8.3 |    136.9 |       77 |                   1920 |                     1144 |
-| `charts-elastic:one`             |            1 |      1 |                    58 |           180 |             131 |              50 |            34.2 |                    418 |                    60 |           3.3 |                      40.6 |     15.1 |       27 |                   1920 |                     1108 |
+| `charts:resolve`                 |           54 |     54 |                   400 |            88 |              75 |              13 |            16.2 |                    117 |                    37 |           0.2 |                       0.1 |          |          |                        |                          |
+| `charts:resolve-budget`          |            1 |      1 |                250000 |           253 |              75 |             178 |            21.4 |                    515 |                   409 |          78.3 |                     331.4 |          |          |                        |                          |
+| `charts:baseline`                |           54 |     54 |                   400 |           102 |              84 |              19 |            17.5 |                    208 |                   110 |           0.2 |                       0.6 |      0.6 |        5 |                    960 |                       90 |
+| `charts:budget`                  |            1 |      1 |                250000 |           290 |              84 |             206 |            22.2 |                    677 |                   533 |          76.0 |                     454.3 |      2.2 |        6 |                   1920 |                      104 |
+| `charts-elastic:draw`            |           54 |     54 |                   400 |           163 |             101 |              62 |            29.4 |                    189 |                   267 |           0.2 |                       4.0 |          |          |                        |                          |
+| `charts-elastic:engine`          |           54 |     54 |                   400 |           194 |             105 |              88 |            30.2 |                    197 |                   524 |           0.3 |                       4.2 |      4.7 |       33 |                    960 |                      572 |
+| `charts-elastic:xy-quarter`      |            1 |      1 |                 62500 |           227 |             106 |             121 |            27.3 |                    452 |                   263 |          28.1 |                     179.1 |     54.1 |       71 |                   1920 |                     1108 |
+| `charts-elastic:xy-half`         |            1 |      1 |                124999 |           269 |             106 |             163 |            28.8 |                    594 |                   407 |          43.9 |                     292.9 |     70.4 |       69 |                   1920 |                     1108 |
+| `charts-elastic:budget-draw`     |            1 |      1 |                250000 |           360 |             102 |             259 |            30.9 |                    780 |                   608 |          70.7 |                     535.4 |          |          |                        |                          |
+| `charts-elastic:budget-xy`       |            1 |      1 |                250000 |           387 |             105 |             282 |            31.6 |                    877 |                   688 |          70.9 |                     528.2 |     89.7 |       62 |                   1920 |                     1108 |
+| `charts-elastic:budget-grid`     |            1 |     40 |                249999 |           332 |             105 |             226 |            33.7 |                   1023 |                   843 |          61.0 |                     595.0 |    188.1 |      196 |                   1920 |                     4528 |
+| `charts-elastic:burst-limited`   |           16 |     16 |                   400 |           253 |             105 |             148 |            29.2 |                    233 |                   267 |           0.4 |                       7.1 |     22.4 |       77 |                   1920 |                     1144 |
+| `charts-elastic:burst-unlimited` |           16 |     16 |                   400 |           325 |             105 |             219 |            29.2 |                    347 |                   234 |           0.4 |                       7.0 |    102.0 |       77 |                   1920 |                     1144 |
+| `charts-elastic:one`             |            1 |      1 |                    58 |           165 |             105 |              59 |            26.1 |                    221 |                    48 |           3.1 |                      30.3 |     14.2 |       27 |                   1920 |                     1108 |
 
 - `charts:resolve`: every metric and xy example, light and dark: validate and resolve each Scene
 - `charts:resolve-budget`: one xy line at the pack's whole input budget: validate and resolve its Scene

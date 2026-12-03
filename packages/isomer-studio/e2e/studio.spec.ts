@@ -22,6 +22,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
+import { COMPILED_RESULT } from '../src/model/compile_jsx';
+import { MAX_SOURCE_BYTES } from '../src/model/compose_link';
+
 import type { StaticServer } from './serve_static';
 import { serveStatic } from './serve_static';
 
@@ -38,6 +41,7 @@ const BASE = process.env.STUDIO_BASE ?? '/sub/path/';
 const PREBUILT_SITE = process.env.STUDIO_SITE;
 const EDIT_ROUTE = process.env.STUDIO_EDIT_ROUTE ?? '#/dev/slideHeading/0';
 const APP_ID = process.env.STUDIO_APP_ID ?? 'decks';
+const MAX_DEV_BODY_BYTES = 8 * 1024 * 1024;
 const APP_TITLE = process.env.STUDIO_APP_TITLE ?? 'Decks';
 /** A page the app lists in the nav, as `title` and `path`, and the heading it shows if one is known, when it has one. */
 const APP_PAGE: { title: string; path: string; heading?: string } | undefined =
@@ -1985,6 +1989,42 @@ test.describe('dev server', () => {
     }
   });
 
+  test('compiles any draft a link can carry and rasterizes a composition at the body limit', async ({
+    page,
+  }) => {
+    const element = '<div />';
+    const draft = `${' '.repeat(MAX_SOURCE_BYTES - element.length)}${element}`;
+    const transformed = await page.request.post(`${dev.url}transform`, {
+      data: `${COMPILED_RESULT} =\n${draft}`,
+    });
+    expect(transformed.status(), await transformed.text()).toBe(200);
+
+    const posted = page.waitForRequest(
+      (request) => request.url().endsWith('/png') && request.method() === 'POST'
+    );
+    await page.goto(`${dev.url}${EDIT_ROUTE}`);
+    const composition = (await posted).postData() ?? '';
+    const atLimit = Buffer.alloc(MAX_DEV_BODY_BYTES, ' ');
+    atLimit.write(composition);
+    const png = await page.request.post(`${dev.url}png`, { data: atLimit });
+    expect(png.status(), await png.text()).toBe(200);
+    expect(png.headers()['content-type']).toBe('image/png');
+  });
+
+  test('answers a body over 8 MiB with 413 and the limit', async ({ page }) => {
+    // Two bytes a character: over the limit in bytes, under it in characters.
+    const body = Buffer.from('é'.repeat(MAX_DEV_BODY_BYTES / 2 + 1));
+    for (const route of ['transform', 'png', 'pdf']) {
+      const response = await page.request.post(`${dev.url}${route}`, {
+        data: body,
+      });
+      expect(response.status()).toBe(413);
+      expect(await response.text()).toBe(
+        'The request body is over the dev server’s 8 MiB limit.'
+      );
+    }
+  });
+
   test('opens apps from Home, the nav and page links', async ({ page }) => {
     const problems = watchProblems(page);
     await navigateApp(page, dev.url);
@@ -2175,13 +2215,14 @@ test.describe('dev server reload', () => {
   const writeOptions = async (
     title: string,
     framed: boolean,
-    images = true
+    images = true,
+    featured?: unknown
   ) => {
     // Vite ignores another write to the same file within its 50ms watcher debounce.
     await delay(100);
     writeFileSync(
       join(dir, 'options.ts'),
-      `export const title = ${JSON.stringify(title)};\nexport const framed = ${framed};\nexport const images = ${images};\n`
+      `export const title = ${JSON.stringify(title)};\nexport const framed = ${framed};\nexport const images = ${images};\nexport const featured = ${JSON.stringify(featured)};\n`
     );
   };
 
@@ -2218,7 +2259,7 @@ test.describe('dev server reload', () => {
         "import { createElement } from 'react';",
         "import { createIsomerRuntime } from '@elastic/isomer-runtime';",
         `import { componentsPack } from ${JSON.stringify(join(packageDir, 'src/fixtures/components_pack'))};`,
-        "import { framed, images, title } from './options';",
+        "import { featured, framed, images, title } from './options';",
         '',
         'const card = {',
         '  defaultWidth: 320,',
@@ -2230,6 +2271,7 @@ test.describe('dev server reload', () => {
         'export default {',
         '  title,',
         '  images,',
+        '  featured,',
         "  apps: [{ id: 'counter', title: 'Counter', load: () => import('./counter') }],",
         "  imageFonts: './fonts.ts',",
         '  runtime: createIsomerRuntime({',
@@ -2345,6 +2387,64 @@ test.describe('dev server reload', () => {
     await delay(100);
     writeFonts('[]');
     await expect.poll(postPdf, { timeout: 60_000 }).toBe('200 ');
+  });
+
+  test('features a repeated type once, and none from a value that is not an array, without remounting Home', async ({
+    page,
+  }) => {
+    const home = page.getByRole('region', { name: 'Featured primitives' });
+    const featuredTypes = () =>
+      page
+        .getByTestId('featured-primitive')
+        .evaluateAll((cards) =>
+          cards.map(
+            (card) =>
+              card
+                .querySelector('a[href^="#/docs/"]')
+                ?.getAttribute('href')
+                ?.split('/')[2]
+          )
+        );
+
+    await page.goto(dev.url);
+    await expect(home).toBeVisible();
+    await page.getByTestId('home').evaluate((element) => {
+      element.dataset.mounted = 'featured';
+    });
+
+    await writeOptions('Featured repeat', false, true, [
+      'callout',
+      'statGroup',
+      'callout',
+    ]);
+    await expect(page).toHaveTitle('Featured repeat', { timeout: 60_000 });
+    await expect(
+      page
+        .getByText('featured[2] ("callout") repeats an earlier entry.')
+        .first()
+    ).toBeVisible();
+    expect(await featuredTypes()).toEqual(['callout', 'statGroup']);
+
+    await writeOptions('Featured number', false, true, 7);
+    await expect(page).toHaveTitle('Featured number', { timeout: 60_000 });
+    await expect(
+      page.getByText('featured must be an array of primitive types.').first()
+    ).toBeVisible();
+    await expect(home).toBeVisible();
+    expect(await featuredTypes()).toEqual([]);
+    await expect(page.getByTestId('home')).toHaveAttribute(
+      'data-mounted',
+      'featured'
+    );
+
+    await page
+      .getByTestId('home')
+      .getByRole('link', { name: 'Compose' })
+      .click();
+    const workbench = page.getByRole('region', {
+      name: 'Composition workbench',
+    });
+    await expect(workbench.getByText('Valid', { exact: true })).toBeVisible();
   });
 });
 

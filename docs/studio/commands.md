@@ -45,7 +45,7 @@ Serves the Studio on `127.0.0.1` and prints its URL.
 | `--port <number>` | `5179`  | `0` picks a free port.                   |
 | `--open`          | Off     | Opens the Studio in the default browser. |
 
-The server runs on Vite. When the config or anything it imports changes, the Studio re-renders in place with the new config: the page does not reload, so the route, the editor's text and every panel's state survive. The server re-runs the same modules in Node before the page updates, so PNGs never show a stale pack. A syntax error shows Vite's error overlay, and the Studio picks up again once the file is fixed. The editor compiles JSX on the server, and the PNG preview rasterizes the composition being edited.
+The server runs on Vite. When the config or anything it imports changes, the Studio re-renders in place with the new config: the page does not reload, so the route, the editor's text and every panel's state survive. The server re-runs the same modules in Node before the page updates, so PNGs never show a stale pack. A syntax error shows Vite's error overlay, and the Studio picks up again once the file is fixed. The editor compiles JSX on the server, and the PNG preview rasterizes the composition being edited. Each of these requests, and a deck's PDF, takes a body of up to 8 MiB, and a larger one fails with an error that names the limit. With `images: false` or no snapshot surface, the PNG and PDF requests fail before reading the body, with an error that says why. That covers the source of any draft a link can carry, but not every composition a draft evaluates to, so a short draft whose props expand past 8 MiB compiles yet gets no PNG.
 
 ### Comparing outputs
 
@@ -111,7 +111,7 @@ Validates and renders every example of every primitive, composed through the con
 
 For each primitive and example, `check` runs:
 
-- **`icon`:** the primitive has an icon, from the pack's `icons` or its definition, and it passes `assertPackIconsValid`.
+- **`icon`:** the primitive's icon, from the pack's `icons` or its definition, passes `assertPackIconsValid`. An icon is optional, as in the SDK, so a primitive without one is skipped, not failed.
 - **`props`:** the composed example validates against the runtime. When it throws or the composition is invalid, every surface for that example is skipped.
 - **One check per surface:** the surface renders without throwing. React renders through `react-dom/server` from the config's React. Slack output is also held to `SLACK_LIMITS` through `slackLimitProblems` from `@elastic/isomer-sdk/slack`, and fails on a block wrapped in `unmodeledSlackBlock` whose type Isomer now models. A surface the primitive has no native renderer for is skipped, not failed.
 - **`png`,** with `--png`: the composition rasterizes.

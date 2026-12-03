@@ -77,7 +77,7 @@ defineLookSuite({
       elasticChartsStylesheet(),
       chartsStylesheet(),
     ].join('\n'),
-  // Measured on `@elastic/charts` 73.5.1: the lowest same-Scene score is 1.000
+  // Measured on `@elastic/charts` 74.0.0: the lowest same-Scene score is 1.000
   // for a metric, 0.995 for a gauge, 0.986 for a partition, 0.977 for an xy
   // chart and 0.992 for a heat map but the one below; the highest of the
   // `unlike` pairs is 0.834.

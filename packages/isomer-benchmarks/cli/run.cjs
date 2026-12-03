@@ -11,6 +11,9 @@
 //
 //   node cli/run.cjs <suite> [--config <file>]... [--runs 5] [--scenarios a,b] [--write <file>] [--json]
 //   node cli/run.cjs <suite> --check [--config <file>]... [--runs 3]
+//   node cli/run.cjs compare <suite>[,<suite>] --against <checkout> [--runs 5] [--scenarios a,b] [--write <file>] [--json]
+//   node cli/run.cjs compare <suite>[,<suite>] --config <file>... --against-config <file>... [--runs 5] [--scenarios a,b] [--write <file>] [--json]
+//   node cli/run.cjs parity [--config <file>]...
 //   node cli/run.cjs report [--check]
 //   node cli/run.cjs smoke
 //
@@ -27,7 +30,7 @@ const SUITES = ['load', 'synthetic', 'size', 'charts', 'takumi'];
 const NODE_FLAGS = ['--disallow-code-generation-from-strings', '--expose-gc'];
 /** What a child writes its one JSON record to, apart from anything a package logs. */
 const RECORD_FD = 3;
-const RESULTS_PAGE = join(PACKAGE, 'docs/results.md');
+const RESULTS_PAGE = join(REPO, 'docs/benchmarks/results.md');
 /** The in-repo configs a suite measures when no `--config` is passed. */
 const DEFAULT_CONFIGS = [
   'packages/isomer-primitives-slides/isomer-bench.config.cjs',
@@ -110,7 +113,9 @@ const revision = () =>
 // The child gets only the scenario's spec, never a config, so nothing a
 // config imports is loaded where the suite measures.
 const child = async (suiteName, scenario, spec) => {
-  const record = await suiteOf(suiteName).run(JSON.parse(spec));
+  const record = await (
+    suiteName === 'parity' ? require('./parity.cjs') : suiteOf(suiteName)
+  ).run(JSON.parse(spec));
   // `maxRSS` is in kilobytes.
   const peakRssMb = process.resourceUsage().maxRSS / 1024;
   require('node:fs').writeSync(
@@ -399,6 +404,39 @@ const holdToBounds = ({ summary }, bounds) => {
   }
 };
 
+/** The hashes of what each engine config draws for every charts-pack example; `compare` runs this on both sides. */
+const parity = (args) => {
+  const passed = options(args, '--config');
+  const other = args.find(
+    (arg, at) => arg !== '--config' && args[at - 1] !== '--config'
+  );
+  if (other !== undefined) {
+    throw new Error(`parity takes --config alone, not ${other}`);
+  }
+  const drawn = {};
+  const engines = new Set();
+  for (const { name, dir, charts } of loadConfigs(
+    passed.length > 0 ? passed : DEFAULT_CONFIGS.map((path) => join(REPO, path))
+  )) {
+    if (charts?.engine !== undefined) {
+      if (engines.has(name)) {
+        throw new Error(
+          `parity: two engine configs are named ${name}; give each its own name`
+        );
+      }
+      engines.add(name);
+      const record = spawnChild('parity', {
+        name: `${name}:parity`,
+        spec: { base: dir, engine: resolve(dir, charts.engine) },
+      });
+      for (const [example, each] of Object.entries(record.drawn)) {
+        drawn[`${name}:${example}`] = each;
+      }
+    }
+  }
+  process.stdout.write(`${JSON.stringify({ drawn }, null, 2)}\n`);
+};
+
 /** One run of each suite's first and last scenario: does every suite still run? */
 const smoke = async () => {
   for (const suiteName of SUITES) {
@@ -477,7 +515,7 @@ const report = async (args) => {
   if (args.includes('--check')) {
     if (readFileSync(RESULTS_PAGE, 'utf8') !== page) {
       process.stderr.write(
-        'docs/results.md differs from baselines/; run `pnpm --filter @elastic/isomer-benchmarks bench report`, then `pnpm docs:assemble`.\n'
+        'docs/benchmarks/results.md differs from baselines/; run `pnpm --filter @elastic/isomer-benchmarks bench report`.\n'
       );
       process.exitCode = 1;
     }
@@ -495,9 +533,21 @@ const main = async () => {
     await report(args.slice(1));
   } else if (args[0] === 'smoke') {
     await smoke();
+  } else if (args[0] === 'compare') {
+    require('./compare.cjs').compare(args.slice(1), {
+      REPO,
+      fromStart,
+      helpers,
+      option,
+      options,
+      runsOption,
+      suiteOf,
+    });
+  } else if (args[0] === 'parity') {
+    parity(args.slice(1));
   } else if (args[0] === undefined) {
     throw new Error(
-      `Name a suite (${SUITES.join(', ')}), \`report\` or \`smoke\`.`
+      `Name a suite (${SUITES.join(', ')}), \`compare\`, \`parity\`, \`report\` or \`smoke\`.`
     );
   } else {
     await runSuite(args[0], args.slice(1));
