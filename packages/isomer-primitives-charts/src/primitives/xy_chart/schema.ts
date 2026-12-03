@@ -28,7 +28,6 @@ import {
   portableFormatSchema,
 } from '../../schema';
 
-// The per-series statistics the Lens API format's legend accepts.
 const XY_LEGEND_STATISTICS = [
   'min',
   'max',
@@ -183,7 +182,7 @@ const referenceLineSchema = z.strictObject({
     .enum(['auto', 'left', 'right'])
     .optional()
     .describe(
-      'Which side of the line its text sits on. Absent means `auto`, where the renderer chooses.'
+      'Which end of a `y` or `y2` line its text and icon sit at, as a vertical chart draws it: `left` at the plot’s left edge, `right` at its right. Absent means `auto`: away from the line’s axis when the chart draws one y axis, beside it when it draws both. An `x` line’s text sits at its top end. A `horizontal` chart turns each placement with its axes.'
     ),
 });
 
@@ -206,14 +205,19 @@ const annotationSchema = z.discriminatedUnion('kind', [
       .describe(
         'Names the event in its tooltip. Absent means the tooltip shows the time alone.'
       ),
-    text: z.string().optional().describe('Text drawn beside the marker.'),
+    text: z
+      .string()
+      .optional()
+      .describe(
+        'Text drawn beside the marker, never in the tooltip. Absent means none.'
+      ),
     color: colorValueSchema
       .optional()
       .describe('Absent means the chart’s subdued text color.'),
     icon: glyphSchema
       .optional()
       .describe(
-        'A glyph for the marker. Absent means the renderer’s default marker.'
+        'The glyph its marker draws at the top of the plot. Absent means `triangle`.'
       ),
     line: z
       .strictObject({
@@ -222,12 +226,14 @@ const annotationSchema = z.discriminatedUnion('kind', [
       })
       .optional()
       .describe(
-        'The line drawn at the event: `width` in pixels and its `dash`. Absent means the renderer’s default line.'
+        'The line drawn at the event: `width` in pixels and its `dash`. Absent means 1 pixel, `solid`.'
       ),
     hidden: z
       .boolean()
       .optional()
-      .describe('True leaves the event out. Absent means false.'),
+      .describe(
+        'Host state, not drawing: true leaves the event out of the chart, so no renderer draws, lists or describes it. Absent means false.'
+      ),
   }),
   z.strictObject({
     kind: z.literal('range'),
@@ -246,12 +252,14 @@ const annotationSchema = z.discriminatedUnion('kind', [
       .enum(['inside', 'outside'])
       .optional()
       .describe(
-        '`inside` shades between `from` and `to`; `outside` shades the rest of the plot. Absent means `inside`.'
+        '`inside` shades the plot between `from` and `to`; `outside` leaves the plot clear and draws the range as a strip beside the x axis, outside the plot, at least 8 pixels deep. Absent means `inside`.'
       ),
     hidden: z
       .boolean()
       .optional()
-      .describe('True leaves the range out. Absent means false.'),
+      .describe(
+        'Host state, not drawing: true leaves the range out of the chart, so no renderer draws, lists or describes it. Absent means false.'
+      ),
   }),
 ]);
 
@@ -283,7 +291,7 @@ const axisShape = {
     .enum(['horizontal', 'vertical', 'angled'])
     .optional()
     .describe(
-      'How tick labels turn: `angled` is 45 degrees and `vertical` 90. Absent means `horizontal`. A time x axis on a vertical chart is always `horizontal`.'
+      'How tick labels turn, counterclockwise from level so they read upward: `angled` is 45 degrees and `vertical` 90. Absent means `horizontal`. A time x axis on a vertical chart is always `horizontal`.'
     ),
 };
 
@@ -446,13 +454,13 @@ const xyChartObjectSchema = z.object({
         .enum(['auto', 's', 'm', 'l', 'xl'])
         .optional()
         .describe(
-          'The room the legend takes: `s` 80, `m` 130, `l` 180 and `xl` 230 pixels; `auto` fits its items. Absent means `auto`.'
+          'The legend’s width at the `left` or `right`, or its height at the `top` or `bottom`: `s` 80, `m` 130, `l` 180 and `xl` 230 pixels, at most 70% of the chart’s; `auto` fits its items. Absent means `auto`.'
         ),
       statistics: z
         .array(z.enum(XY_LEGEND_STATISTICS))
         .optional()
         .describe(
-          'Values computed per series and shown beside it, in this order. Absent means none.'
+          'Values computed for each series and shown beside it, in this order, on a `temporal` or `linear` x axis; an `ordinal` one shows none. `first_value` and `last_value` are the series’ values at the chart’s first and last x position, missing where it has none there; `current_and_last_value` is `last_value`, or the value at the cursor while a reader hovers. `first_non_null_value` and `last_non_null_value` are its first and last values that are neither missing nor 0; `difference` is the last of those minus the first, and `difference_percentage` that difference over the last, printed as a percentage with one fraction digit. `min`, `max`, `avg`, `median`, `range` (max minus min), `total`, `count`, `distinct_count`, and `variance` and `standard_deviation` (with n − 1 degrees of freedom) skip missing values; `total` of none is 0. All but `difference_percentage` print in the y column’s format. Absent means none.'
         ),
       seriesHeader: z
         .string()
@@ -467,7 +475,7 @@ const xyChartObjectSchema = z.object({
         .enum(['linear', 'smooth', 'stepped'])
         .optional()
         .describe(
-          'How lines and areas join their points: straight, curved or in steps. Absent means `linear`.'
+          'How lines and areas join their points: `linear` with straight lines; `smooth` with a monotone cubic curve along x, which passes through every point and never overshoots one; `stepped` with steps that hold each value until the next point. Absent means `linear`.'
         ),
       fitting: z
         .strictObject({
@@ -488,7 +496,7 @@ const xyChartObjectSchema = z.object({
             .boolean()
             .optional()
             .describe(
-              'Draws fitted stretches at full strength, as measured ones draw. Absent means false: the renderer draws fitted stretches apart from measured ones.'
+              'Draws fitted stretches as measured ones draw: a solid line, and an area filled at `areaOpacity`, or 0.5 when that is 0. Absent means false: a fitted stretch draws its line dashed, 5 pixels on and 5 off, and its area at 0.15 opacity.'
             ),
           extend: z
             .enum(['none', 'zero', 'nearest'])
@@ -519,7 +527,7 @@ const xyChartObjectSchema = z.object({
         .enum(['solid', 'gradient'])
         .optional()
         .describe(
-          '`gradient` fades an area’s fill toward its baseline. Absent means `gradient`.'
+          '`solid` fills an area at `areaOpacity`. `gradient` fades it along an in-out sine from `areaOpacity` × 4⁄3 at the top of the area to `areaOpacity` ÷ 6 at its bottom, or ÷ 3 in a stacked layer with `splitBy`, never past opaque. Absent means `gradient`.'
         ),
       barMinimumHeight: z
         .number()
@@ -536,12 +544,12 @@ const xyChartObjectSchema = z.object({
         .strictObject({ from: dateOrNumberSchema, to: dateOrNumberSchema })
         .optional()
         .describe(
-          'The queried time range. Buckets that cross either edge draw as partial.'
+          'The queried time range. The plot beyond each edge is shaded in EUI’s `darkShade` at 20% opacity in the light scheme, or `lightShade` at 60% in the dark, and a bucket that crosses either edge is partial: its tooltip notes the bucket may hold partial data.'
         ),
       currentTime: dateOrNumberSchema
         .optional()
         .describe(
-          'Where to draw the current time marker. Absent means no marker.'
+          'Where to draw the current time marker: a 2-pixel line across the plot at this time, in EUI’s `danger` color at 70% opacity, with no tooltip. Absent means no marker.'
         ),
     })
     .optional()

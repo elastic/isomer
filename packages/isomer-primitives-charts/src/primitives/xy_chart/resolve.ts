@@ -41,7 +41,7 @@ import type {
   XySeries,
 } from './scene';
 import type { XyChartNode } from './schema';
-import { legendStatistics } from './statistics';
+import { legendStatistics, type XExtent } from './statistics';
 
 type DataLayer = Extract<XyChartNode['layers'][number], { kind: 'data' }>;
 type XScale = 'ordinal' | 'time' | 'linear';
@@ -107,6 +107,8 @@ const DEFAULTS = {
   areaOpacity: 0.3,
   areaFill: 'gradient',
   barMinimumHeight: 1,
+  annotationIcon: 'triangle',
+  annotationLine: { width: 1, dash: 'solid' },
 } as const;
 
 const rowsOf = (layer: DataLayer, total: number): number[] => {
@@ -559,7 +561,8 @@ const toSeries = (
 
 const toLegendItem = (
   { node, resolution, hidden, offers }: XyContext,
-  { draft, description, series }: ResolvedSeries
+  { draft, description, series }: ResolvedSeries,
+  extent: XExtent | undefined
 ): SceneLegendItem => {
   const { marks, source } = series;
   return {
@@ -570,10 +573,10 @@ const toLegendItem = (
     hidden: hidden.has(series.key),
     statistics: legendStatistics(
       node.legend?.statistics ?? [],
-      marks.map(({ y }) => y),
+      marks,
+      extent,
       resolution,
-      draft.yColumn,
-      marks.map(({ source }) => source.rows[0]!)
+      draft.yColumn
     ),
     source,
     description,
@@ -807,8 +810,8 @@ const annotationsOf = ({
                 ...(event.label === undefined ? {} : { label: event.label }),
                 ...(event.text === undefined ? {} : { text: event.text }),
                 color,
-                ...(event.icon ? { icon: event.icon } : {}),
-                ...(event.line ? { line: { ...event.line } } : {}),
+                icon: event.icon ?? DEFAULTS.annotationIcon,
+                line: { ...(event.line ?? DEFAULTS.annotationLine) },
                 tooltip: {
                   header: when(at),
                   entries: event.label
@@ -933,7 +936,16 @@ export const resolveXy = (
   const referenceLinesByLayer = referenceLinesOf(context);
   const referenceLines = referenceLinesByLayer.flat();
   const xAxis = xAxisOf(context, series, numericXs);
-  const legendItems = resolved.map((entry) => toLegendItem(context, entry));
+  const extent: XExtent | undefined =
+    context.x.scale === 'ordinal' || numericXs.length === 0
+      ? undefined
+      : {
+          first: numericXs.reduce((low, at) => Math.min(low, at)),
+          last: numericXs.reduce((high, at) => Math.max(high, at)),
+        };
+  const legendItems = resolved.map((entry) =>
+    toLegendItem(context, entry, extent)
+  );
   const annotationsByLayer = annotationsOf(context);
   const sentence = summarize(context, resolved);
 

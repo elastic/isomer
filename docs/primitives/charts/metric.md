@@ -21,22 +21,51 @@ Lens's metric materializes into it; its legacy metric materializes into [`legacy
 
 Values and defaults, where a field is absent:
 
-| Field                                                | Values                       | Absent means |
-| ---------------------------------------------------- | ---------------------------- | ------------ |
-| `value.bandsRange`                                   | `absolute`, `percentage`     | `absolute`   |
-| `value.applyColorTo`                                 | `value`, `background`        | `background` |
-| `secondary.showLabel`                                | boolean                      | `false`      |
-| `secondary.labelPlacement`                           | `before`, `after`, `tooltip` | `before`     |
-| `secondary.compare.baseline`                         | number                       | 0            |
-| `secondary.compare.showIcon`, `showValue`            | boolean                      | `true`       |
-| `background.orientation` (bar)                       | `horizontal`, `vertical`     | `horizontal` |
-| `breakdown.maxColumns`                               | 1 or more                    | 3            |
-| `layout.density`                                     | `compact`, `default`         | `default`    |
-| `layout.icon.alignment`                              | `left`, `right`              | `right`      |
-| `layout.valuePosition`                               | `top`, `middle`, `bottom`    | `bottom`     |
-| `layout.labelsAlignment`                             | `left`, `center`, `right`    | `left`       |
-| `layout.valueAlignment`, `layout.secondaryAlignment` | `left`, `center`, `right`    | `right`      |
-| `layout.valueSizing`                                 | `auto`, `fill`               | `auto`       |
+| Field                                                | Values                                                                                          | Absent means |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------ |
+| `value.bandsRange`                                   | `absolute`, `percentage`                                                                        | `absolute`   |
+| `value.applyColorTo`                                 | `value`, `background`                                                                           | `background` |
+| `secondary.showLabel`                                | boolean                                                                                         | `false`      |
+| `secondary.labelPlacement`                           | `before`, `after`, `tooltip`                                                                    | `before`     |
+| `secondary.compare.baseline`                         | number                                                                                          | 0            |
+| `secondary.compare.showIcon`, `showValue`            | boolean; the glyph is `↑` for an increase, `↓` for a decrease, `=` for none                     | `true`       |
+| `background.orientation` (bar)                       | `horizontal`, `vertical`                                                                        | `horizontal` |
+| `breakdown.maxColumns`                               | 1 or more                                                                                       | 3            |
+| `layout.density`                                     | `compact`, `default`                                                                            | `default`    |
+| `layout.icon.alignment`                              | `left`, `right`                                                                                 | `right`      |
+| `layout.valuePosition`                               | `top`, `middle`, `bottom`                                                                       | `bottom`     |
+| `layout.labelsAlignment`                             | `left`, `center`, `right`                                                                       | `left`       |
+| `layout.valueAlignment`, `layout.secondaryAlignment` | `left`, `center`, `right`                                                                       | `right`      |
+| `layout.valueSizing`                                 | `auto` (by the tile's height, shrunk to fit its width), `fill` (grown to the room the tile has) | `auto`       |
+
+## Tile sizes
+
+A tile's padding and type sizes step up with its height, and `layout.density` sets the steps. Where `layout.valueSizing` is `auto`, the value takes the size for the tile's height and shrinks to fit its width; `fill` grows it to the room the tile has.
+
+`default`:
+
+| Tile height     | Padding | Value type |
+| --------------- | ------- | ---------- |
+| under 160 px    | 16 px   | 36 px      |
+| 160 to 216 px   | 16 px   | 45 px      |
+| 216 to 300 px   | 24 px   | 64 px      |
+| 300 to 400 px   | 24 px   | 84 px      |
+| 400 to 500 px   | 32 px   | 120 px     |
+| 500 to 600 px   | 40 px   | 156 px     |
+| 600 px and over | 48 px   | 156 px     |
+
+`compact`:
+
+| Tile height     | Padding | Value type |
+| --------------- | ------- | ---------- |
+| under 200 px    | 8 px    | 36 px      |
+| 200 to 300 px   | 8 px    | 42 px      |
+| 300 to 400 px   | 8 px    | 56 px      |
+| 400 to 500 px   | 8 px    | 72 px      |
+| 500 to 600 px   | 8 px    | 104 px     |
+| 600 px and over | 8 px    | 170 px     |
+
+`compact` also sets smaller titles, and leaves 5 px between title and subtitle where `default` leaves 8. These are Elastic Charts' metric steps, which Kibana draws.
 
 ## Example
 
