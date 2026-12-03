@@ -13,6 +13,12 @@ export {
   type RuntimeAuthoringOptions,
   type SurfaceSupport,
 } from './authoring';
+export {
+  type CoreIsomerRuntime,
+  type CoreIsomerRuntimeOptions,
+  type CoreRuntimeSurfaces,
+  createCoreIsomerRuntime,
+} from './core_runtime';
 export { type RuntimeRendererOverrides } from './overrides';
 export {
   type CreateIsomerRuntime,

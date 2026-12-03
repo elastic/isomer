@@ -13,6 +13,10 @@ import { describe, expect, it } from 'vitest';
 
 const IMPORT_SPEC = /(?:from|import)\s+['"]([^'"]+)['"]/g;
 
+// Type-only statements are erased from the build, so they load nothing.
+const runtimeSource = (file: string): string =>
+  readFileSync(file, 'utf8').replace(/(?:import|export)\s+type\s[^;]*;/g, '');
+
 const resolveRelative = (
   fromFile: string,
   spec: string
@@ -38,8 +42,7 @@ const walkRelativeImports = (entry: string): Set<string> => {
       continue;
     }
     seen.add(file);
-    const source = readFileSync(file, 'utf8');
-    for (const match of source.matchAll(IMPORT_SPEC)) {
+    for (const match of runtimeSource(file).matchAll(IMPORT_SPEC)) {
       const spec = match[1];
       if (spec === undefined) {
         continue;
@@ -56,7 +59,7 @@ const walkRelativeImports = (entry: string): Set<string> => {
 const importsOf = (files: Iterable<string>): string[] => {
   const specs: string[] = [];
   for (const file of files) {
-    for (const match of readFileSync(file, 'utf8').matchAll(IMPORT_SPEC)) {
+    for (const match of runtimeSource(file).matchAll(IMPORT_SPEC)) {
       if (match[1] !== undefined) {
         specs.push(match[1]);
       }
@@ -83,6 +86,10 @@ describe('react surface entry', () => {
       "from '@elastic/isomer-sdk/react'"
     );
     expect(specs).not.toContain('react-dom/server');
-    expect(specs.some((spec) => spec.includes('/html'))).toBe(false);
+    expect(
+      specs.filter(
+        (spec) => spec.endsWith('/envelope') || spec.endsWith('isomer-sdk/html')
+      )
+    ).toEqual([]);
   });
 });

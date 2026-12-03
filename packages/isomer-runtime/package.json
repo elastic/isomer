@@ -25,6 +25,14 @@
       "require": "./lib/cjs/index.js",
       "default": "./lib/cjs/index.js"
     },
+    "./core": {
+      "types": "./lib/cjs/core.d.ts",
+      "module": "./lib/esm/core.js",
+      "node": "./lib/cjs/core.js",
+      "import": "./lib/esm/core.js",
+      "require": "./lib/cjs/core.js",
+      "default": "./lib/cjs/core.js"
+    },
     "./testing": {
       "types": "./lib/cjs/testing/index.d.ts",
       "module": "./lib/esm/testing/index.js",
@@ -36,6 +44,9 @@
   },
   "typesVersions": {
     "*": {
+      "core": [
+        "./lib/cjs/core.d.ts"
+      ],
       "testing": [
         "./lib/cjs/testing/index.d.ts"
       ]

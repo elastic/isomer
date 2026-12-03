@@ -6,91 +6,41 @@
  */
 
 import {
-  type AnyPrimitiveDefinition,
-  type AnyPrimitivePack,
   bindFrame,
   type BoundFrame,
-  type CheckedValidationResult,
-  composePacks,
-  type Composition,
-  createCompositionParser,
-  createCompositionValidator,
-  createPrimitiveDispatcher,
-  describeCapabilities,
-  type EnhancementDefinition,
   type Frame,
-  getCompositionSchemaForDefinitions,
-  type InputBudget,
   IsomerError,
-  MAX_INPUT_CHARACTERS,
-  MAX_INPUT_DEPTH,
-  MAX_INPUT_VALUES,
-  type ParsedComposition,
-  type PrimitiveNode,
-  type PrimitivePack,
   type PrimitiveRenderContext,
-  type PrimitiveStyleCollector,
 } from '@elastic/isomer-sdk';
-import type { ZodObject } from 'zod';
 
-import type { RuntimePackTypes } from '../pack_types';
-import {
-  createViewRegistry,
-  type RegisteredView,
-  type ViewRegistry,
-} from '../registry';
 import {
   createHtmlSurface,
-  createMarkdownSurface,
-  createReactSurface,
-  createSlackSurface,
   createSnapshotSurface,
-  createTextSurface,
-  type HTMLStyleAdapter,
   type HtmlSurface,
-  type MarkdownSurface,
-  type ReactRenderDefaults,
-  type ReactSurface,
-  type SlackSurface,
   type SnapshotSurface,
-  type TextSurface,
 } from '../surfaces';
 
 import {
-  createRuntimeAuthoringContextFactory,
-  type HostCapabilities,
-  type RuntimeAuthoringContext,
-  type RuntimeAuthoringOptions,
-} from './authoring';
-import {
-  applyRendererOverrides,
-  type RuntimeRendererOverrides,
-} from './overrides';
-import { resolveStyleAdapter } from './style_adapter';
+  assembleCoreRuntime,
+  type CoreIsomerRuntime,
+  type CoreIsomerRuntimeOptions,
+  type CoreRuntimeSurfaces,
+  resolveRuntimeStyling,
+} from './core_runtime';
 
 /** The frames a runtime can draw with, keyed by the name a render asks for. */
 export type FrameMap<TTheme> = Readonly<Record<string, Frame<TTheme>>>;
 
 /**
- * Options for {@link createIsomerRuntime}.
- *
- * `THostContext` is what the host passes to `viewRegistry.request` and a view's
- * `build` receives. `TRenderContext` is what a pack's `react` renderers
- * receive. `TTheme` is the palette every pack and frame agree on.
+ * Options for {@link createIsomerRuntime}: the {@link CoreIsomerRuntimeOptions}
+ * and the frames the `snapshot` surface draws. `TTheme` is the palette every
+ * pack and frame agree on.
  */
 export interface IsomerRuntimeOptions<
   THostContext = unknown,
   TRenderContext = PrimitiveRenderContext,
   TTheme = never,
-> {
-  /**
-   * Primitive packs this runtime dispatches, validates, and renders.
-   *
-   * Purely additive: a pack is a vocabulary, so composing two of them composes
-   * their node types and nothing else. What a composition is framed as comes
-   * from {@link IsomerRuntimeOptions.frames} instead.
-   */
-  packs: readonly PrimitivePack<TTheme>[];
+> extends CoreIsomerRuntimeOptions<THostContext, TRenderContext, TTheme> {
   /**
    * The documents the `snapshot` surface can draw, keyed by the name a render asks
    * for. Omit it and `surfaces.snapshot` is `undefined`. `TTheme` is inferred from
@@ -99,52 +49,6 @@ export interface IsomerRuntimeOptions<
   frames?: FrameMap<TTheme>;
   /** Frame used when a render names none; defaults to the sole entry. */
   defaultFrame?: string;
-  /**
-   * Formats the host ships beyond the runtime's own, reported by
-   * `getCapabilities`: a rasterizer's, e.g. a takumi backend's `formats`.
-   */
-  formats?: readonly string[];
-  /** Views to pre-register on the runtime's view registry. */
-  views?: readonly RegisteredView<THostContext, unknown, PrimitiveNode>[];
-  /** Per-primitive-type renderer replacements. */
-  rendererOverrides?: RuntimeRendererOverrides;
-  /**
-   * The HTML surface's CSS and class-name strategy.
-   *
-   * Defaults to one Distillate adapter over every pack's `distillery`, or else
-   * the one pack `styleAdapter`. Passing this replaces them, such as a no-op
-   * when a CSS-bearing pack should emit no CSS.
-   *
-   * Required when a pack `styleAdapter` sits beside another pack's adapter or
-   * distillery, and when any pack declares `collectStyles` and no pack
-   * `styleAdapter` serves it: the Distillate adapter never runs the hook.
-   */
-  styleAdapter?: HTMLStyleAdapter<
-    PrimitiveNode,
-    PrimitiveStyleCollector,
-    TRenderContext
-  >;
-  /**
-   * Defaults for every `react` render, which a render's own options override:
-   * `{ wrapper: true }` wraps each render in the `.isomer` root a styled pack's
-   * stylesheet is scoped to, without passing `wrapper` on every call.
-   */
-  react?: ReactRenderDefaults;
-  /**
-   * Fallback `aria-label` for the `html` wrapper, and the `react` one when
-   * `wrapper` is set, when the composition has neither `meta.ariaLabel` nor a
-   * `title`. Defaults to `'View'`.
-   */
-  defaultAriaLabel?: string;
-  /** Options for the authoring schema and declarations `getAuthoringContext` returns. */
-  authoring?: RuntimeAuthoringOptions;
-  /**
-   * Limits `checkInputBudget` applies in `parse`, `validate`, view input, and
-   * every surface but `react`, which does not validate. Each limit set here
-   * replaces the packs' budget: per limit, the largest any pack declares, and
-   * never less than the SDK's default.
-   */
-  inputBudget?: InputBudget;
 }
 
 /**
@@ -157,61 +61,24 @@ export interface IsomerRuntimeOptions<
 export interface RuntimeSurfaces<
   TRenderContext = PrimitiveRenderContext,
   TSnapshot extends SnapshotSurface | undefined = SnapshotSurface | undefined,
-> {
-  react: ReactSurface<TRenderContext>;
+> extends CoreRuntimeSurfaces<TRenderContext> {
   html: HtmlSurface;
-  text: TextSurface;
-  markdown: MarkdownSurface;
-  slack: SlackSurface;
   /** A fixed-size render inside a frame, or `undefined` when the host supplied no frame. */
   snapshot: TSnapshot;
 }
 
 /**
- * What {@link createIsomerRuntime} returns: the composed packs, one validator
- * and parser over their inventory, a view registry, one render surface per
- * format, and the authoring material an agent is handed.
+ * What {@link createIsomerRuntime} returns: a {@link CoreIsomerRuntime} whose
+ * surfaces add `html` and, with `frames`, `snapshot`.
  */
 export interface IsomerRuntime<
   THostContext = unknown,
   TRenderContext = PrimitiveRenderContext,
   TTheme = never,
   TSnapshot extends SnapshotSurface | undefined = SnapshotSurface | undefined,
-> {
-  /**
-   * The packs this runtime was built from, with renderer overrides applied.
-   * `TTheme` defaults to `never` so a bare `IsomerRuntime` annotation accepts
-   * a runtime built around any palette.
-   */
-  readonly packs: readonly PrimitivePack<TTheme>[];
-  /** Every pack's definitions, flattened — the dispatcher's inventory. */
-  readonly primitives: readonly AnyPrimitiveDefinition[];
-  /** Every pack's enhancements, flattened — what `enhancements` render options resolve against. */
-  readonly enhancements: readonly EnhancementDefinition[];
-  /** Product-owned views, requested by id; the `views` option pre-registers. */
-  readonly viewRegistry: ViewRegistry<THostContext, PrimitiveNode>;
+> extends CoreIsomerRuntime<THostContext, TRenderContext, TTheme> {
   /** One render surface per output format; `snapshot` is `undefined` without `frames`. */
   readonly surfaces: RuntimeSurfaces<TRenderContext, TSnapshot>;
-  /** Builds fresh authoring material (schema, declarations, catalog, views) for this runtime. */
-  getAuthoringContext(): RuntimeAuthoringContext;
-  /** Reports the primitive types, surfaces, and formats this runtime supports. */
-  getCapabilities(): HostCapabilities;
-  /**
-   * Validates a composition against this runtime's primitives: the input
-   * budget, the schema, then the semantic passes. `composition` on the result
-   * is the plain copy it checked, which every validating surface renders.
-   */
-  validate(composition: Composition): CheckedValidationResult;
-  /**
-   * Parses an unknown value as a `Composition`: the input budget and the
-   * schema, not the semantic passes `validate` runs.
-   */
-  parse(value: unknown): ParsedComposition;
-  /**
-   * This runtime's `Composition` schema — the same instance `validate`/`parse`
-   * use internally, memoized per definitions-array identity.
-   */
-  getCompositionSchema(): ZodObject;
 }
 
 /**
@@ -258,55 +125,23 @@ export const createIsomerRuntime: CreateIsomerRuntime = (<
 >(
   options: IsomerRuntimeOptions<THostContext, TRenderContext, TTheme>
 ): IsomerRuntime<THostContext, TRenderContext, TTheme> => {
-  const styleAdapter = resolveStyleAdapter(options.packs, options.styleAdapter);
-  assertRuntimePacks(options.packs, styleAdapter);
+  const styleAdapter = resolveRuntimeStyling(options);
   const frames = bindFrames(options.frames);
   const defaultFrame = resolveDefaultFrame(
     options.frames && frames,
     options.defaultFrame
   );
-  const packs = applyRendererOverrides(
-    options.packs,
-    options.rendererOverrides
-  );
-  const { definitions, enhancements, slackAssetTypes } = composePacks(packs);
-  const dispatcher = createPrimitiveDispatcher<
-    PrimitiveNode,
-    RuntimePackTypes<TRenderContext>
-  >(definitions, {
-    label: 'runtime',
-    isSlackAssetType: (type) => slackAssetTypes.has(type),
-  });
-  // The packs' budget, with each limit the host sets taking its place.
-  const budget = {
-    inputBudget: {
-      ...packsInputBudget(packs),
-      ...Object.fromEntries(
-        Object.entries(options.inputBudget ?? {}).filter(
-          ([, value]) => value !== undefined
-        )
-      ),
-    },
-  };
-  const validate = createCompositionValidator(definitions, budget);
-  const parse = createCompositionParser(definitions, budget);
-  const viewRegistry = createViewRegistry<THostContext, PrimitiveNode>(
+  const {
+    dispatcher,
     validate,
-    budget
-  );
-  options.views?.forEach(viewRegistry.register);
-  const getAuthoringContext = createRuntimeAuthoringContextFactory(
-    definitions,
-    viewRegistry.list,
-    packs,
-    options.authoring
-  );
-  const defaultAriaLabel = options.defaultAriaLabel ?? 'View';
-  const surfaces: RuntimeSurfaces<TRenderContext> = {
-    react: createReactSurface(dispatcher, enhancements, defaultAriaLabel, {
-      styleAdapter,
-      defaults: options.react,
-    }),
+    enhancements,
+    defaultAriaLabel,
+    surfaces,
+    finish,
+  } = assembleCoreRuntime(options, styleAdapter);
+  const { react, ...textSurfaces } = surfaces;
+  return finish({
+    react,
     html: createHtmlSurface(
       dispatcher,
       validate,
@@ -314,9 +149,7 @@ export const createIsomerRuntime: CreateIsomerRuntime = (<
       enhancements,
       defaultAriaLabel
     ),
-    text: createTextSurface(dispatcher, validate),
-    markdown: createMarkdownSurface(dispatcher, validate),
-    slack: createSlackSurface(dispatcher, validate),
+    ...textSurfaces,
     snapshot:
       defaultFrame === undefined
         ? undefined
@@ -339,70 +172,8 @@ export const createIsomerRuntime: CreateIsomerRuntime = (<
             },
             styleAdapter
           ),
-  };
-  const sources = {
-    surfaces: Object.entries(surfaces)
-      .filter(([, surface]) => surface !== undefined)
-      .map(([name]) => name),
-    formats: options.formats ?? [],
-  };
-
-  return {
-    packs,
-    primitives: definitions,
-    enhancements,
-    viewRegistry,
-    surfaces,
-    getAuthoringContext,
-    getCapabilities: () => describeCapabilities(packs, sources),
-    validate,
-    parse,
-    getCompositionSchema: () => getCompositionSchemaForDefinitions(definitions),
-  };
+  });
 }) as CreateIsomerRuntime;
-
-/** Per limit, the largest of the SDK default and every pack's declared budget. */
-const packsInputBudget = (
-  packs: readonly Pick<AnyPrimitivePack, 'inputBudget'>[]
-): Required<InputBudget> => {
-  const largest = (limit: keyof InputBudget, fallback: number) =>
-    Math.max(fallback, ...packs.map((pack) => pack.inputBudget?.[limit] ?? 0));
-  return {
-    depth: largest('depth', MAX_INPUT_DEPTH),
-    values: largest('values', MAX_INPUT_VALUES),
-    characters: largest('characters', MAX_INPUT_CHARACTERS),
-  };
-};
-
-/**
- * The runtime-level rules `composePacks` does not own: a runtime needs at
- * least one pack, and a CSS-bearing pack needs an adapter from somewhere.
- */
-const assertRuntimePacks = (
-  packs: readonly AnyPrimitivePack[],
-  styleAdapter: unknown
-): void => {
-  if (packs.length === 0) {
-    throw new IsomerError(
-      'EMPTY_PACKS',
-      'runtime: at least one primitive pack is required'
-    );
-  }
-  if (styleAdapter !== undefined) {
-    return;
-  }
-  for (const pack of packs) {
-    const collecting = pack.primitives.find(
-      (definition) => definition.collectStyles !== undefined
-    );
-    if (collecting) {
-      throw new IsomerError(
-        'MISSING_STYLE_ADAPTER',
-        `runtime: pack "${pack.id}" primitive "${collecting.type}" declares collectStyles but no styleAdapter was supplied`
-      );
-    }
-  }
-};
 
 const bindFrames = <TTheme>(
   frames: FrameMap<TTheme> | undefined

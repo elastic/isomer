@@ -12,6 +12,8 @@ const runtime = createIsomerRuntime({
 
 Build one per process, at module scope. It is a plain object with no lifecycle and nothing to dispose. `packs` is required.
 
+A host where `react-dom/server` cannot load, such as React Native or an edge worker, builds with `createCoreIsomerRuntime` from `@elastic/isomer-runtime/core`: the same runtime, options, and refusals, without `frames`, `html`, or `snapshot` ([API](api.md#the-core-entry)). `createIsomerRuntime` is that runtime with `html` and `snapshot` added.
+
 ## Options
 
 | Option | Cardinality | Decides |
@@ -99,7 +101,7 @@ Duplicate pack ids, node types, and enhancement ids are the SDK's `composePacks`
 
 The order is load-bearing in three places.
 
-The runtime's own admission runs first, against the packs exactly as the host passed them: at least one pack, and an adapter for any pack that collects styles. Renderer overrides are merged next, and they replace `renderers` only — never `collectStyles` — so the pre-override inventory gives the same CSS-bearing answer as the post-override one.
+The runtime's own admission runs first, against the packs exactly as the host passed them: at least one pack, and an adapter for any pack that collects styles. `frames` and `defaultFrame` are checked next. Renderer overrides are merged next, and they replace `renderers` only — never `collectStyles` — so the pre-override inventory gives the same CSS-bearing answer as the post-override one.
 
 The overridden packs then go through the SDK's `composePacks`, which rejects duplicate node types and enhancement ids and returns the one flattened inventory every consumer shares. The SDK's validator and parser memoize on that array's identity, so the dispatcher, the validator, the parser, the authoring context, and every surface see the same overridden definitions and no consumer recomposes the discriminated union.
 

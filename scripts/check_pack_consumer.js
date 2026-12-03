@@ -322,6 +322,37 @@ try {
     );
   }
 
+  // The packed `./core` must load no React DOM by either module system.
+  const runtimeName = '@elastic/isomer-runtime';
+  if (packages.has(runtimeName)) {
+    const loadsReactDom = (load) =>
+      execFileSync(
+        process.execPath,
+        [
+          '--input-type=module',
+          '--eval',
+          `${failOnWarning} ${requireHere} ${load}; process.stdout.write(String(Object.keys(require.cache).some((file) => /[\\\\/]react-dom[\\\\/]/.test(file))));`,
+        ],
+        {
+          cwd: join(tempDir, 'consumers', runtimeName),
+          env: consumerEnv(),
+          encoding: 'utf-8',
+        }
+      ) === 'true';
+    const core = `${runtimeName}/core`;
+    for (const load of [`require('${core}')`, `await import('${core}')`]) {
+      if (loadsReactDom(load)) {
+        throw new Error(`${load} loads react-dom`);
+      }
+    }
+    if (!loadsReactDom(`require('${runtimeName}')`)) {
+      throw new Error(
+        `require('${runtimeName}') loads no react-dom, so this check proves nothing`
+      );
+    }
+    console.log(`${core}: the packed entry loads no react-dom.`);
+  }
+
   // Unit tests start the PDF worker from TypeScript source; a consumer gets the packed worker.
   const takumiName = '@elastic/isomer-image-takumi';
   if (packages.has(takumiName)) {

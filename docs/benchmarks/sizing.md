@@ -28,6 +28,7 @@ The SDK's root entry loads about 150 modules and bundles to about 185 KB minifie
 | Chart contracts for a materializer | `@elastic/isomer-primitives-charts/schema` | about 160 modules | about 125 KB |
 | Scene resolution alone | `@elastic/isomer-primitives-charts/resolve` | about 30 modules | about 50 KB |
 | The composition validator and parser | `@elastic/isomer-sdk` | about 150 modules | about 185 KB |
+| Every surface but `html` and `snapshot`, with no `react-dom` | `@elastic/isomer-runtime/core` | — | about 215 KB |
 | Every surface, assembled from your packs | `@elastic/isomer-runtime` | about 220 modules | about 340 KB |
 
 Loading takumi costs little on its own (about 19 modules and 15 ms). Its fonts register on the first draw; see [First draw](#first-draw).
@@ -37,7 +38,7 @@ Loading takumi costs little on its own (about 19 modules and 15 ms). Its fonts r
 A host that bundles Isomer, such as a render service or a browser app, ships what each entry pulls in besides its peers ([Bundling each entry](results.md#bundling-each-entry)):
 
 - Most of the SDK root's 185 KB isn't the SDK's own code, which is about 40 KB. The rest is the Markdown parser that renders Markdown content (`micromark`, `mdast-util-to-markdown`, and `character-entities` at 35 KB on its own). `./react` and `./slack` pull the parser in too.
-- `./html` pulls in `acorn`, about 120 KB, which checks embedded scripts. So does the runtime, which bundles every surface: about 340 KB for Node and about 300 KB for the browser.
+- `./html` pulls in `acorn`, about 120 KB, which checks embedded scripts. So does the runtime, which bundles every surface: about 340 KB for Node and about 300 KB for the browser. The runtime's `./core` entry leaves out `html` and `snapshot`, and `acorn` with them: about 215 KB for Node and about 180 KB for the browser.
 - The slides pack bundles to about 545 KB and the charts pack to about 400 KB. Each pack's own code is a little over half of that; the rest is mostly the SDK, the Markdown parser and `@elastic/distillate`.
 - The Elastic Charts engine's entries are about 65 KB each, but `@elastic/charts`, their peer, isn't counted. A host that draws with Elastic Charts ships it anyway.
 - takumi bundles only for Node, to about 46 KB. That excludes its native renderer, a per-platform binary the bundle loads at runtime (see [Installing](#installing)), and the PDF worker with its `takumi-pdf` dependency, which loads separately when a host first draws a PDF.
