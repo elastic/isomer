@@ -16,7 +16,7 @@ export const definePrimitive = definePrimitiveFor<SlidePackTypes>();
 ```
 
 - `theme` — the palette lower bound this pack places on a frame.
-- `context` — the Distillate class-name context the React renderers receive. `SlideReactEnv` is `SurfaceMap<SlidePackTypes>['react']['env']`, the one `env` type every `react` renderer in the pack is written against.
+- `context` — the Distillate class-name context the React renderers receive, a `StyledRenderContext<StyleHandle>` over Distillate's own `StyleHandle`, so `resolveClassName` takes Distillate handles. `SlideReactEnv` is `SurfaceMap<SlidePackTypes>['react']['env']`, the one `env` type every `react` renderer in the pack is written against.
 
 Everything else stays at the SDK default. A new pack declares its own `PackTypes` the same way.
 
