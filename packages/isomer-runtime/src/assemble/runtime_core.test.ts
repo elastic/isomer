@@ -6,9 +6,13 @@
  */
 
 import { renderToStaticMarkup } from 'react-dom/server';
-import { definePrimitivePack } from '@elastic/isomer-sdk';
+import {
+  definePrimitive,
+  definePrimitivePack,
+  type PrimitiveNode,
+} from '@elastic/isomer-sdk';
 import { fromNodeChildren } from '@elastic/isomer-sdk/author';
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { defineView } from '../registry';
@@ -192,6 +196,34 @@ describe('pack versions', () => {
         ],
       }).packVersions
     ).toEqual({ host: 1, inner: 1 });
+  });
+
+  it('visits a node reached both as a child and a fromNodeChildren field once', () => {
+    const visited = vi.fn(() => 'x');
+    const nest = definePrimitive<{ type: 'nest'; inner?: PrimitiveNode }>({
+      ...holderPrimitive,
+      type: 'nest',
+      catalog: { ...holderPrimitive.catalog, type: 'nest' },
+      schema: z.object({
+        type: z.literal('nest'),
+        inner: fromNodeChildren(z.looseObject({ type: z.string() })).optional(),
+      }),
+      children: (node: { inner?: PrimitiveNode }) => {
+        visited();
+        return node.inner ? [{ node: node.inner, path: 'inner' }] : [];
+      },
+    } as never);
+    const runtime = createCoreIsomerRuntime({
+      packs: [definePrimitivePack({ id: 'nest', primitives: [nest] })],
+    });
+    let chain: PrimitiveNode = { type: 'nest' };
+    for (let depth = 0; depth < 25; depth += 1) {
+      chain = { type: 'nest', inner: chain } as PrimitiveNode;
+    }
+    visited.mockClear();
+
+    runtime.stampPackVersions({ type: 'view', body: [chain] });
+    expect(visited.mock.calls.length).toBeLessThanOrEqual(26);
   });
 
   it('stamps a pack named __proto__ as its own entry', () => {

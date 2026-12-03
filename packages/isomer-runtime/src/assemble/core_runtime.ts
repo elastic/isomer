@@ -353,10 +353,12 @@ const createNodeTypeCollector = (
   );
   return (nodes: readonly unknown[]): Set<string> => {
     const found = new Set<string>();
+    const seen = new WeakSet<object>();
     const visit = (node: unknown): void => {
-      if (node === null || typeof node !== 'object') {
+      if (node === null || typeof node !== 'object' || seen.has(node)) {
         return;
       }
+      seen.add(node);
       const { type } = node as { type?: unknown };
       if (typeof type !== 'string') {
         return;
