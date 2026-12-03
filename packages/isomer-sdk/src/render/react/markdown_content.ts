@@ -273,30 +273,39 @@ const listItem = (
   );
 };
 
+// Padded tables stay within one cell per character the parser reads, so a
+// wide header over many short rows cannot multiply the authored cells.
+const MAX_PADDED_CELLS = 16_384;
+
 // Each row has the header's width, as GFM has it: a short row gains empty
-// cells and a long one loses the cells past the header.
+// cells and a long one loses the cells past the header. A table too large to
+// pad keeps each short row's authored cells.
 const tableRows = (cx: Context, table: Table): ReactNode => {
   const [header, ...body] = table.children;
   const width = header?.children.length ?? 0;
+  const pad = width * table.children.length <= MAX_PADDED_CELLS;
   const cells = (row: Table['children'][number], tag: 'th' | 'td'): ReactNode =>
     createElement(
       'tr',
       classed(cx, { type: 'tableRow' }),
-      ...Array.from({ length: width }, (_, index) => {
-        const align = table.align?.[index];
-        return createElement(
-          tag,
-          classed(
-            cx,
-            { type: 'tableCell', header: tag === 'th' },
-            {
-              key: index,
-              ...(align ? { style: { textAlign: align } } : {}),
-            }
-          ),
-          ...inlines(cx, row.children[index]?.children ?? [])
-        );
-      })
+      ...Array.from(
+        { length: pad ? width : Math.min(width, row.children.length) },
+        (_, index) => {
+          const align = table.align?.[index];
+          return createElement(
+            tag,
+            classed(
+              cx,
+              { type: 'tableCell', header: tag === 'th' },
+              {
+                key: index,
+                ...(align ? { style: { textAlign: align } } : {}),
+              }
+            ),
+            ...inlines(cx, row.children[index]?.children ?? [])
+          );
+        }
+      )
     );
   return createElement(
     Fragment,

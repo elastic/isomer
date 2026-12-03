@@ -205,6 +205,14 @@ describe('renderMarkdownContent', () => {
     );
   });
 
+  it('keeps a short row’s authored cells in a table too large to pad', () => {
+    const header = `|${'h|'.repeat(500)}\n|${'-|'.repeat(500)}`;
+    const source = `${header}\n${'| 1 |\n'.repeat(40)}`;
+    const out = html(md.authored(source));
+    expect(out.match(/<td>/g)).toHaveLength(40);
+    expect(out.match(/<th>/g)).toHaveLength(500);
+  });
+
   describe('footnotes', () => {
     // The id prefix comes from `useId`, whose form differs across React versions.
     const notes = (source: string): string => {
