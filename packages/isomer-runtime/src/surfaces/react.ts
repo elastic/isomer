@@ -17,6 +17,7 @@ import {
 } from 'react';
 import {
   type Composition,
+  contextWith,
   createChildNodeWalker,
   type EnhancementDefinition,
   type PrimitiveDispatcher,
@@ -36,6 +37,21 @@ import {
 import type { RuntimePackTypes } from '../pack_types';
 
 export type { ReactContextArg };
+
+/** Defaults every `react` render takes unless its own options set them. */
+export interface ReactRenderDefaults {
+  /** `wrapper` for a render that passes none. */
+  wrapper?: boolean | CompositionWrapperOptions;
+}
+
+/** What {@link createReactSurface} styles renders with, beyond its required arguments. */
+export interface ReactSurfaceStyling<TRenderContext> {
+  /** The runtime's style adapter, whose `createLiveRenderContext` fills a browser render's context. */
+  styleAdapter?:
+    { createLiveRenderContext?(root: Document): TRenderContext } | undefined;
+  /** See {@link ReactRenderDefaults}. */
+  defaults?: ReactRenderDefaults | undefined;
+}
 
 /** Options for {@link ReactSurface.render} and, without `heading`, {@link ReactSurface.renderNode}. */
 export type ReactRenderOptions<TRenderContext = PrimitiveRenderContext> = {
@@ -124,6 +140,57 @@ const ran = new WeakSet<Element>();
 /** Sources already warned about a script with no `wrapper`, so a re-render does not repeat it. */
 const warned = new WeakSet<object>();
 
+// A bundler substitutes `process.env.NODE_ENV` while leaving no `process` global, so read it directly.
+const development = (() => {
+  try {
+    return process.env.NODE_ENV !== 'production';
+  } catch {
+    return false;
+  }
+})();
+
+/** Every key `value` reads, own or inherited, short of `Object.prototype`. */
+const readableKeys = (value: object): PropertyKey[] => {
+  const keys = new Set<PropertyKey>();
+  for (
+    let level: object | null = value;
+    level !== null && level !== Object.prototype;
+    level = Object.getPrototypeOf(level) as object | null
+  ) {
+    Reflect.ownKeys(level).forEach((key) => keys.add(key));
+  }
+  keys.delete('constructor');
+  return [...keys];
+};
+
+/** `host` with each field it lacks read from `live`, or `live` when the render passed no context. */
+const fillContext = <TRenderContext>(
+  host: TRenderContext | undefined,
+  live: TRenderContext | undefined
+): TRenderContext | undefined => {
+  if (host === undefined || live === undefined || typeof live !== 'object') {
+    return host ?? live;
+  }
+  const source = live as object;
+  return readableKeys(source).reduce((context, key) => {
+    if (Object(context) === context && key in (context as object)) {
+      return context;
+    }
+    const value: unknown = Reflect.get(source, key, source);
+    return contextWith(
+      context,
+      key as string | symbol,
+      typeof value === 'function' ? value.bind(source) : value
+    );
+  }, host);
+};
+
+const isStyled = (context: unknown): boolean =>
+  typeof context === 'object' &&
+  context !== null &&
+  typeof (context as { resolveClassName?: unknown }).resolveClassName ===
+    'function';
+
 /** `section` with `js` run against its element once it mounts. The remount key sits on `section`, leaving sibling identity to the host. */
 const ScriptedSection = ({
   section,
@@ -156,6 +223,8 @@ const ScriptedSection = ({
  * @param enhancementDefinitions What `enhancements` ids resolve against.
  * @param defaultAriaLabel The `wrapper` fallback when the composition has
  * neither `meta.ariaLabel` nor a `title`; a `wrapper` object may override it.
+ * @param styling The style adapter whose live context fills a browser
+ * render's `context`, and the defaults a render's own options override.
  */
 export const createReactSurface = <TRenderContext = PrimitiveRenderContext>(
   dispatcher: PrimitiveDispatcher<
@@ -163,9 +232,11 @@ export const createReactSurface = <TRenderContext = PrimitiveRenderContext>(
     RuntimePackTypes<TRenderContext>
   >,
   enhancementDefinitions: readonly EnhancementDefinition[] = [],
-  defaultAriaLabel = 'View'
+  defaultAriaLabel = 'View',
+  { styleAdapter, defaults = {} }: ReactSurfaceStyling<TRenderContext> = {}
 ): ReactSurface<TRenderContext> => {
   const walk = createChildNodeWalker(dispatcher.definitions);
+  let warnedUnwrapped = false;
 
   const renderWith = (
     composition: Composition,
@@ -173,10 +244,27 @@ export const createReactSurface = <TRenderContext = PrimitiveRenderContext>(
     options: ReactRenderNodeOptions<TRenderContext> | undefined,
     source: object = composition
   ): ReactNode => {
-    const { wrapper, enhancements } = options ?? {};
+    const { wrapper = defaults.wrapper, enhancements } = options ?? {};
+    const live =
+      typeof document === 'undefined'
+        ? undefined
+        : styleAdapter?.createLiveRenderContext?.(document);
     // `{}` only ever runs when `context` was optional, which
     // `ReactRenderOptions` allows exactly when `{}` is a complete context.
-    const hostContext = options?.context ?? ({} as TRenderContext);
+    const hostContext =
+      fillContext(options?.context, live) ?? ({} as TRenderContext);
+    if (
+      development &&
+      !wrapper &&
+      !warnedUnwrapped &&
+      styleAdapter !== undefined &&
+      isStyled(hostContext)
+    ) {
+      warnedUnwrapped = true;
+      console.warn(
+        'isomer: a styled pack rendered through `react` without `wrapper`; its styles scoped to `.isomer` do not apply. Pass `wrapper`, or set `react: { wrapper: true }` on the runtime'
+      );
+    }
     const { context, applied } = enhancements
       ? applyEnhancements(
           hostContext,

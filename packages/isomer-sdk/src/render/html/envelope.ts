@@ -215,6 +215,14 @@ export interface HTMLStyleAdapter<
     collector: TCollector,
     options: HTMLRenderOptions
   ): TContext;
+  /**
+   * The render context for live React renders into `root`: resolving a class
+   * name writes its CSS to a `<style>` in `root`, which grows as renders
+   * resolve more. The runtime's `react` surface uses it in the browser for
+   * every field a render's own `context` leaves out. Renders into the same
+   * root should share one stylesheet.
+   */
+  createLiveRenderContext?(root: Document | ShadowRoot): TContext;
   /** The collected CSS as text, with no `<style>` wrapper; the sdk adds one when `css` is `'inline'`. */
   renderStyles(collector: TCollector, options: HTMLRenderOptions): string;
   /**
