@@ -996,6 +996,41 @@ test.describe('static build', () => {
     expect(total).toBeLessThan(0.05);
   });
 
+  test("renders Gallery previews with React, writing their CSS into each preview's shadow root", async ({
+    page,
+  }) => {
+    test.skip(
+      Boolean(process.env.STUDIO_CONFIG),
+      "needs the repository config, whose packs' style adapter has a live context"
+    );
+    await page.goto(`${site.url}#/docs/gallery`);
+    await expect(page.getByText('Rendered with React.')).toBeVisible();
+    const preview = page.locator('[title="React preview"]').first();
+    await expect
+      .poll(() =>
+        preview.evaluate((host) =>
+          [...(host.shadowRoot?.querySelectorAll('style') ?? [])]
+            .map(({ textContent }) => textContent ?? '')
+            .join('')
+        )
+      )
+      .toMatch(/\.[\w-]+\s*\{/);
+    const leaked = await preview.evaluate((host) => {
+      const head = [...document.head.querySelectorAll('style')]
+        .map(({ textContent }) => textContent ?? '')
+        .join('');
+      const classes = new Set(
+        [...(host.shadowRoot?.querySelectorAll('[class]') ?? [])].flatMap(
+          (element) => [...element.classList]
+        )
+      );
+      return [...classes].filter((name) =>
+        new RegExp(`\\.${name}(?![\\w-])`).test(head)
+      );
+    });
+    expect(leaked).toEqual([]);
+  });
+
   test('keeps previews out of the page outline on the Workbench and Reference', async ({
     page,
   }) => {

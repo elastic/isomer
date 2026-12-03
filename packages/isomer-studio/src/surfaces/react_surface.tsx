@@ -15,6 +15,13 @@ import { useStudio } from '../studio_context';
 import { HtmlSurface } from './html_surface';
 import { ShadowRootHost } from './shadow_root';
 
+/** What a React preview with no context to render with shows instead. */
+export const REACT_FALLBACK_LABEL = 'HTML (no React context)';
+
+/** The surface `ReactSurface` draws with this config: `React`, or its `html` fallback. */
+export const useReactPreviewLabel = (): string =>
+  useStudio().createReactContext ? 'React' : REACT_FALLBACK_LABEL;
+
 interface BoundaryState {
   error?: Error | undefined;
 }
@@ -103,10 +110,12 @@ const HtmlContent = ({
     ...(heading === false ? { heading } : {}),
     ...(enhancements ? { enhancements } : {}),
   });
-  return <HtmlSurface {...{ html }} title="React preview" />;
+  return (
+    <HtmlSurface {...{ html }} title={`${REACT_FALLBACK_LABEL} preview`} />
+  );
 };
 
-/** The React surface in a shadow root, styled by the host, or the `html` surface when it supplies no styling. */
+/** The React surface in a shadow root, styled by the config or the runtime's style adapter, or the `html` surface when neither can. */
 export const ReactSurface = ({
   composition,
   heading,
@@ -118,7 +127,7 @@ export const ReactSurface = ({
   return (
     <RenderBoundary resetKey={composition}>
       {createReactContext ? (
-        <ShadowRootHost>
+        <ShadowRootHost title="React preview">
           {(root) => (
             <ReactContent
               {...{

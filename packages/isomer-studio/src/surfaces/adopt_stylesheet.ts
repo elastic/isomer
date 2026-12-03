@@ -69,19 +69,26 @@ export const adoptStylesheet = (root: ShadowRoot, css: string): void => {
   }
 };
 
-/** The config's `createReactContext`, adopting `stylesheet` first; with only a stylesheet, the context is empty. */
-export const reactContextOf = ({
-  createReactContext,
-  stylesheet,
-}: Pick<StudioConfig, 'createReactContext' | 'stylesheet'>):
-  ((root: ShadowRoot) => StyledRenderContext) | undefined => {
+/**
+ * The React preview's context: the config's `createReactContext`, or else the
+ * runtime's live context for the shadow root, with `stylesheet` adopted first.
+ * A stylesheet alone gets an empty context; nothing at all gets `undefined`.
+ */
+export const reactContextOf = (
+  {
+    createReactContext,
+    stylesheet,
+  }: Pick<StudioConfig, 'createReactContext' | 'stylesheet'>,
+  createLiveRenderContext?: (root: ShadowRoot) => StyledRenderContext
+): ((root: ShadowRoot) => StyledRenderContext) | undefined => {
+  const create = createReactContext ?? createLiveRenderContext;
   if (!stylesheet) {
-    return createReactContext;
+    return create;
   }
   let css: string | undefined;
   return (root) => {
     css ??= stylesheet();
     adoptStylesheet(root, css);
-    return createReactContext?.(root) ?? {};
+    return create?.(root) ?? {};
   };
 };

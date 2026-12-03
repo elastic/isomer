@@ -470,8 +470,11 @@ const Studio = ({
   );
   const createReactContext = useMemo(
     () =>
-      reactContextOf({ createReactContext: configReactContext, stylesheet }),
-    [configReactContext, stylesheet]
+      reactContextOf(
+        { createReactContext: configReactContext, stylesheet },
+        runtime.surfaces.react.createLiveRenderContext
+      ),
+    [configReactContext, stylesheet, runtime]
   );
 
   const value = useMemo(

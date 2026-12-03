@@ -87,4 +87,24 @@ describe('reactContextOf', () => {
     expect(reactContextOf({ createReactContext })).toBe(createReactContext);
     expect(reactContextOf({})).toBeUndefined();
   });
+
+  it("falls back to the runtime's live context, which the config's own context overrides", () => {
+    const live = () => ({ resolveClassName: () => 'live' });
+    const own = () => ({ resolveClassName: () => 'own' });
+    const root = shadow();
+
+    expect(reactContextOf({}, live)).toBe(live);
+    expect(
+      reactContextOf(
+        { stylesheet: () => '' },
+        live
+      )?.(root).resolveClassName?.()
+    ).toBe('live');
+    expect(
+      reactContextOf(
+        { createReactContext: own },
+        live
+      )?.(root).resolveClassName?.()
+    ).toBe('own');
+  });
 });

@@ -79,7 +79,7 @@ In the browser, the React surface styles a render through the same adapter the `
 
 A pack's stylesheet is scoped to the `.isomer` root, so a styled render without `wrapper` draws class names whose rules never match. In development, the surface warns once per runtime when a render that resolves class names has no `wrapper`.
 
-For a shadow root, pass a live `context` for it, as [Embedding](embedding.md#rendering-react-into-the-shadow-root) shows.
+For a shadow root, pass `context: runtime.surfaces.react.createLiveRenderContext?.(shadow)`, whose CSS goes to a `<style>` in that root; the method is absent when the runtime's adapter has no live context. [Embedding](embedding.md#rendering-react-into-the-shadow-root) shows the whole recipe.
 
 ## Slack renders a node as a message
 
