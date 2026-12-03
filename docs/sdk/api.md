@@ -111,7 +111,7 @@ The browser-side helpers, exported here rather than from the root entry: `runEnh
 
 Block Kit types: `SlackBlock`, the union every Slack renderer returns, and the pieces a renderer building rich text or a table names: `SlackRichTextBlockElement`, `SlackRichTextSection`, `SlackRichTextInline`, `SlackRichTextText`, `SlackTagColor`, and `SlackTableCell`. Narrow `SlackBlock` by `type` for any other block.
 
-mrkdwn formatters: `escapeMrkdwn`, `bold`, `italic`, `code`, `codeBlock`, `link`, `slackLinkUrl` (the URL `link` would link, or `null`), `clampSlackText`, and `markdownContentToSlackBlocks` for content built with `md`; `link` and `slackLinkUrl` take an optional `baseUrl` last and `markdownContentToSlackBlocks` takes `{ baseUrl }`, which relative links resolve against; wrap GFM a host already has in `md.authored` to translate it.
+mrkdwn formatters: `escapeMrkdwn`, `bold`, `italic`, `code`, `codeBlock`, `link`, `slackLinkUrl` (the URL `link` would link, or `null`), `clampSlackText`, `clampMrkdwn` (`clampSlackText` for `mrkdwn`, never cutting inside a `<…>` link or mention or an entity), `clampEscapedMrkdwn` (plain text escaped and clamped to fit, however much escaping grows it), and `markdownContentToSlackBlocks` for content built with `md`; `link` and `slackLinkUrl` take an optional `baseUrl` last and `markdownContentToSlackBlocks` takes `{ baseUrl }`, which relative links resolve against; wrap GFM a host already has in `md.authored` to translate it.
 
 The root, `./markdown`, and `./slack` load the GFM parser for authored Markdown sanitization.
 
