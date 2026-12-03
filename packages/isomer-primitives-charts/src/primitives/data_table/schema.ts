@@ -21,6 +21,7 @@ import {
   interactionsCoreShape,
   interactionsSchemaFor,
 } from '../../schema';
+import { CHARTS_THEME } from '../../theme';
 
 /** The footer summaries a `dataTable` column can show. */
 export const DATA_TABLE_SUMMARIES = [
@@ -39,6 +40,9 @@ export const DATA_TABLE_RULES = {
   uniqueColumns: 'Each data column is listed in `columns` at most once.',
   numberOnly: 'A `bar` decoration and a `summary` need a `number` column.',
 } as const;
+
+/** How `width` sizes a column, and what is drawn when the columns overflow the table. */
+const DATA_TABLE_WIDTH_RULE = `Width in pixels at the drawn width. Columns without one share what the set widths leave, each at least ${CHARTS_THEME.table.minColumnWidth} pixels. When the columns are wider than the table, each keeps its width and the table is clipped on the right.`;
 
 /** How a `byKey` color names a cell. */
 export const DATA_TABLE_KEY_RULE =
@@ -102,7 +106,7 @@ const tableColumnSchema = z.strictObject({
     .describe(
       'Absent means right for a `number` column and left for any other; a bar is never centered, and is right there instead.'
     ),
-  width: z.number().positive().optional().describe('Width in pixels.'),
+  width: z.number().positive().optional().describe(DATA_TABLE_WIDTH_RULE),
   decoration: decorationSchema.optional(),
   summary: z
     .strictObject({

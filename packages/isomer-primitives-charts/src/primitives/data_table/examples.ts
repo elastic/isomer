@@ -371,6 +371,49 @@ export const examples: PrimitiveExample<DataTableNode>[] = [
     },
   },
   {
+    name: 'Set widths that fill the table',
+    description:
+      'Two set widths and an unsized column. In a box narrower than the set widths plus the least column width, the unsized column keeps that width and the table clips on the right.',
+    node: {
+      type: 'dataTable',
+      title: '[Flights] Most delayed cities',
+      data: {
+        columns: [
+          {
+            id: 'city',
+            label: 'OriginCityName',
+            type: 'string',
+            role: 'dimension',
+          },
+          {
+            id: 'delay',
+            label: 'Average FlightDelayMin',
+            type: 'number',
+            role: 'metric',
+            format: NUMBER,
+          },
+          {
+            id: 'cancelled',
+            label: 'Cancel %',
+            type: 'number',
+            role: 'metric',
+            format: PERCENT,
+          },
+        ],
+        rows: [
+          ['Sydney', 62.4, 0.14],
+          ['Seoul', 58.1, 0.11],
+          ['Mexico City', 55.9, 0.09],
+        ],
+      },
+      columns: [
+        { column: 'city', width: 263 },
+        { column: 'delay', width: 303 },
+        { column: 'cancelled' },
+      ],
+    },
+  },
+  {
     name: 'No rows',
     description: 'A query that matched nothing.',
     node: {
