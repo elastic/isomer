@@ -108,6 +108,35 @@ describe('charts ./scene', () => {
   });
 });
 
+describe('runtime ./core', () => {
+  const forbidden = RULES['@elastic/isomer-runtime']['./core'];
+
+  it('allows React, the SDK and its React entry', async () => {
+    expect(
+      await forbiddenReachable(
+        entryImporting(
+          'react',
+          '@elastic/isomer-sdk',
+          '@elastic/isomer-sdk/react'
+        ),
+        forbidden
+      )
+    ).toEqual([]);
+  });
+
+  it.each(['react-dom/server', '@elastic/isomer-sdk/html'])(
+    'rejects %s, directly or through a relative module',
+    async (specifier) => {
+      expect(
+        await forbiddenReachable(entryImporting(specifier), forbidden)
+      ).toEqual([specifier]);
+      expect(
+        await forbiddenReachable(entryReaching(specifier), forbidden)
+      ).toEqual([specifier]);
+    }
+  );
+});
+
 describe('charts .', () => {
   const forbidden = RULES['@elastic/isomer-primitives-charts']['.'];
 

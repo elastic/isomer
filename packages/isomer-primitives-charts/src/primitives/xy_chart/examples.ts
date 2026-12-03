@@ -478,6 +478,68 @@ export const examples: PrimitiveExample<XyChartNode>[] = [
     },
   },
   {
+    name: 'Annotation markers',
+    description:
+      'Point annotations marked with glyphs, some with text, and a reference line with a glyph and its value.',
+    node: {
+      type: 'xyChart',
+      title: 'Response codes with events',
+      data: {
+        columns: [
+          timeColumn,
+          { ...countColumn, id: 'errors', label: '5xx responses' },
+        ],
+        rows: hours(8).map((time, index) => [
+          time,
+          pick([12, 18, 15, 64, 71, 22, 17, 14], index),
+        ]),
+      },
+      layers: [
+        { kind: 'data', mark: 'bar', x: 'time', y: [{ column: 'errors' }] },
+        {
+          kind: 'referenceLines',
+          lines: [
+            {
+              value: 50,
+              showText: true,
+              icon: 'alert',
+              color: vis('#E7664C'),
+              strokeDash: 'dashed',
+            },
+          ],
+        },
+        {
+          kind: 'annotations',
+          events: [
+            {
+              kind: 'point',
+              at: START + HOUR,
+              label: 'Deploy 1.42',
+              text: 'Deploy',
+            },
+            {
+              kind: 'point',
+              at: START + 3 * HOUR,
+              label: 'Error rate alert',
+              text: 'Alert',
+              icon: 'bell',
+              color: vis('#E7664C'),
+            },
+            {
+              kind: 'point',
+              at: START + 5 * HOUR,
+              label: 'Config change',
+              icon: 'asterisk',
+              color: vis('#61A2FF'),
+              line: { width: 2, dash: 'dashed' },
+            },
+          ],
+        },
+      ],
+      axes: { x: { scale: 'temporal' } },
+    },
+  },
+  {
     name: 'Layers from two tables',
     description:
       'Two source tables appended in layer order; each layer reads its own row range.',
