@@ -11,6 +11,7 @@ import {
   type CheckedValidationResult,
   composePacks,
   type Composition,
+  createChildNodeWalker,
   createCompositionParser,
   createCompositionValidator,
   createPrimitiveDispatcher,
@@ -29,6 +30,7 @@ import {
   type PrimitiveRenderContext,
   type PrimitiveStyleCollector,
 } from '@elastic/isomer-sdk';
+import { readAuthoredSpec } from '@elastic/isomer-sdk/author';
 import type { HTMLStyleAdapter } from '@elastic/isomer-sdk/html';
 import type { ZodObject } from 'zod';
 
@@ -182,6 +184,15 @@ export interface CoreIsomerRuntime<
    * use internally, memoized per definitions-array identity.
    */
   getCompositionSchema(): ZodObject;
+  /**
+   * A shallow copy of `composition` whose `packVersions` names each pack its
+   * body uses, at this runtime's version, or the one already recorded if
+   * higher. Entries for packs the body does not use are kept as recorded.
+   * Validate first: stamping does not check the body.
+   */
+  stampPackVersions<TNode extends PrimitiveNode>(
+    composition: Composition<TNode>
+  ): Composition<TNode>;
 }
 
 type RuntimeStyleAdapter<TRenderContext> = HTMLStyleAdapter<
@@ -250,8 +261,15 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
       ),
     },
   };
-  const validate = createCompositionValidator(definitions, budget);
+  const packVersions = Object.fromEntries(
+    packs.map(({ id, version = 1 }) => [id, version])
+  );
+  const validate = createCompositionValidator(definitions, {
+    ...budget,
+    packVersions,
+  });
   const parse = createCompositionParser(definitions, budget);
+  const typesIn = createNodeTypeCollector(definitions);
   const viewRegistry = createViewRegistry<THostContext, PrimitiveNode>(
     validate,
     budget
@@ -299,6 +317,8 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
         parse,
         getCompositionSchema: () =>
           getCompositionSchemaForDefinitions(definitions),
+        stampPackVersions: (composition) =>
+          stampPackVersions(composition, packs, typesIn),
       };
     },
   };
@@ -318,6 +338,64 @@ export const createCoreIsomerRuntime = <
 ): CoreIsomerRuntime<THostContext, TRenderContext, TTheme> => {
   const core = assembleCoreRuntime(options, resolveRuntimeStyling(options));
   return core.finish(core.surfaces);
+};
+
+/** Each node in `nodes`, its walked children and its `fromNodeChildren` fields included. */
+const createNodeTypeCollector = (
+  definitions: readonly AnyPrimitiveDefinition[]
+) => {
+  const walk = createChildNodeWalker(definitions);
+  const nodeFields = new Map(
+    definitions.map(({ type, schema }) => [
+      type,
+      (readAuthoredSpec(schema).nodes ?? []).map(({ field }) => field),
+    ])
+  );
+  return (nodes: readonly unknown[]): Set<string> => {
+    const found = new Set<string>();
+    const seen = new WeakSet<object>();
+    const visit = (node: unknown): void => {
+      if (node === null || typeof node !== 'object' || seen.has(node)) {
+        return;
+      }
+      seen.add(node);
+      const { type } = node as { type?: unknown };
+      if (typeof type !== 'string') {
+        return;
+      }
+      found.add(type);
+      walk(node).forEach(({ node: child }) => visit(child));
+      for (const field of nodeFields.get(type) ?? []) {
+        const value = (node as Record<string, unknown>)[field];
+        (Array.isArray(value) ? value : [value]).forEach(visit);
+      }
+    };
+    nodes.forEach(visit);
+    return found;
+  };
+};
+
+const stampPackVersions = <TNode extends PrimitiveNode>(
+  composition: Composition<TNode>,
+  packs: readonly Pick<AnyPrimitivePack, 'id' | 'version' | 'types'>[],
+  typesIn: (nodes: readonly unknown[]) => Set<string>
+): Composition<TNode> => {
+  const used = typesIn(composition.body);
+  const recorded = composition.packVersions ?? {};
+  const packVersions = Object.create(null) as Record<string, number>;
+  for (const [id, version] of Object.entries(recorded)) {
+    packVersions[id] = version;
+  }
+  for (const { id, version = 1, types } of packs) {
+    if ([...types].some((type) => used.has(type))) {
+      const prior = Object.hasOwn(recorded, id) ? recorded[id] : undefined;
+      packVersions[id] = Math.max(
+        version,
+        Number.isSafeInteger(prior) ? prior! : 0
+      );
+    }
+  }
+  return { ...composition, packVersions: { ...packVersions } };
 };
 
 /** Per limit, the largest of the SDK default and every pack's declared budget. */

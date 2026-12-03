@@ -312,6 +312,9 @@ const toAuthorComposition = <TNode extends PrimitiveNode>(
   if (props.version !== undefined) {
     spec.version = props.version;
   }
+  if (props.packVersions !== undefined) {
+    spec.packVersions = props.packVersions;
+  }
   if (props.title !== undefined) {
     spec.title = props.title;
   }

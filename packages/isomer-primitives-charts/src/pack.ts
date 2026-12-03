@@ -83,6 +83,7 @@ const definePack = (
 ): PrimitivePack =>
   definePrimitivePack({
     id: 'charts',
+    version: 1,
     slackAssetTypes: [
       'metric',
       'legacyMetric',

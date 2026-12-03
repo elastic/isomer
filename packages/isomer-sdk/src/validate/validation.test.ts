@@ -14,6 +14,7 @@ import {
   unresolvedBodyNodeSchema,
 } from '../define/primitive_module';
 
+import { MAX_PACK_VERSIONS } from './composition_schema';
 import {
   compositionToRender,
   createCompositionParser,
@@ -300,6 +301,54 @@ describe('unknown node keys', () => {
     });
     expect(result.valid).toBe(true);
     expect(result.composition?.body[0]).toEqual({ type: 'loose', extra: 1 });
+  });
+});
+
+describe('packVersions', () => {
+  const versioned = createCompositionValidator(definitions, {
+    packVersions: { kpis: 2 },
+  });
+  const body = [{ type: 'kpi', label: 'a' }];
+  const stamped = (packVersions: unknown) =>
+    versioned({ type: 'view', body, packVersions } as never);
+
+  it('accepts a composition stamped at or below each pack, or not at all', () => {
+    expect(versioned({ type: 'view', body } as never).valid).toBe(true);
+    expect(stamped({ kpis: 1 }).valid).toBe(true);
+    expect(stamped({ kpis: 2, elsewhere: 9 }).valid).toBe(true);
+  });
+
+  it('refuses a version above the one the validator holds', () => {
+    expect(stamped({ kpis: 3 })).toMatchObject({
+      valid: false,
+      errors: [
+        {
+          path: 'packVersions.kpis',
+          message:
+            'requires pack "kpis" version 3, but this host has version 2',
+        },
+      ],
+    });
+  });
+
+  it.each([0, 1.5, '1'])('refuses version %j by schema', (version) => {
+    expect(stamped({ kpis: version }).errors[0]?.path).toBe(
+      'packVersions.kpis'
+    );
+  });
+
+  it('refuses more than MAX_PACK_VERSIONS packs', () => {
+    const names = (count: number) =>
+      Object.fromEntries(
+        Array.from({ length: count }, (_, index) => [`p${index}`, 1])
+      );
+    expect(stamped(names(MAX_PACK_VERSIONS)).valid).toBe(true);
+    expect(stamped(names(MAX_PACK_VERSIONS + 1)).errors).toEqual([
+      {
+        path: 'packVersions',
+        message: `names ${MAX_PACK_VERSIONS + 1} packs, more than ${MAX_PACK_VERSIONS}`,
+      },
+    ]);
   });
 });
 

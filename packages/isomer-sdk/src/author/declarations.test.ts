@@ -230,6 +230,10 @@ describe('buildAuthoringDeclarations', () => {
     expect(declarations).toContain(
       'const Composition: (props: CompositionProps) => null;'
     );
+    expect(declarations).toContain(
+      '    packVersions?: {\n      [key: string]: number;\n    };\n    children?: AuthorChildren;'
+    );
+    expect(schema.properties).not.toHaveProperty('packVersions');
     expect(declarations).toContain('const Note: (props: NoteProps) => null;');
     expect(declarations).toContain(
       'const Badges: ((props: BadgesProps) => null) & {\n    readonly Badge: (props: BadgesBadgeProps) => null;\n  };'

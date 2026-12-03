@@ -42,6 +42,7 @@ Everything `@elastic/isomer-runtime` exports from its entry point and its `./cor
 | `validate(composition)`  | `CheckedValidationResult`                                                 |
 | `parse(value)`           | `ParsedComposition`                                                       |
 | `getCompositionSchema()` | `ZodObject`                                                               |
+| `stampPackVersions(c)`   | `Composition` — `c` with `packVersions` for the packs its body uses       |
 
 ## The core entry
 

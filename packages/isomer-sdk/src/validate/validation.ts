@@ -21,7 +21,10 @@ import {
 } from '../composition/validation_error';
 import type { AnyPrimitiveDefinition } from '../define/primitive_module';
 
-import { getCompositionSchemaForDefinitions } from './composition_schema';
+import {
+  getCompositionSchemaForDefinitions,
+  MAX_PACK_VERSIONS,
+} from './composition_schema';
 import {
   checkInputBudget,
   type InputBudget,
@@ -121,6 +124,11 @@ export const compositionToRender = <TNode extends PrimitiveNode>(
 export interface CompositionValidatorOptions {
   /** Limits checked before the schema runs; see {@link checkInputBudget}. */
   inputBudget?: InputBudget;
+  /**
+   * Each pack's version, by pack id: a composition whose `packVersions`
+   * records a higher one for a pack named here is invalid.
+   */
+  packVersions?: Readonly<Record<string, number>>;
 }
 
 /** The body's nodes, as {@link IssueRoot}s for a node issue formatter. */
@@ -162,11 +170,14 @@ export const createCompositionValidator = <
     const result = schema.safeParse(plain, { reportInput: true });
     if (result.success) {
       const { body } = plain;
-      const idErrors = collectDuplicateNodeIdErrors(body, walk);
+      const errors = [
+        ...collectPackVersionErrors(plain.packVersions, options.packVersions),
+        ...collectDuplicateNodeIdErrors(body, walk),
+      ];
       const warnings = collectEmptySurfaceWarnings(body, walk);
       return {
-        valid: idErrors.length === 0,
-        errors: idErrors,
+        valid: errors.length === 0,
+        errors,
         warnings,
         composition: plain,
       };
@@ -238,6 +249,34 @@ const collectEmptySurfaceWarnings = (
     surface,
     message: `composition renders no nodes on surface "${surface}"`,
   }));
+
+/** An error when `recorded` names too many packs, else one per pack it names above the version `available` holds. */
+const collectPackVersionErrors = (
+  recorded: Readonly<Record<string, number>> | undefined,
+  available: Readonly<Record<string, number>> | undefined
+): ValidationError[] => {
+  const entries = Object.entries(recorded ?? {});
+  if (entries.length > MAX_PACK_VERSIONS) {
+    return [
+      {
+        path: 'packVersions',
+        message: `names ${entries.length} packs, more than ${MAX_PACK_VERSIONS}`,
+      },
+    ];
+  }
+  return entries.flatMap(([id, version]) => {
+    const held =
+      available && Object.hasOwn(available, id) ? available[id] : undefined;
+    return held !== undefined && version > held
+      ? [
+          {
+            path: `packVersions.${id}`,
+            message: `requires pack ${quoteText(id)} version ${version}, but this host has version ${held}`,
+          },
+        ]
+      : [];
+  });
+};
 
 /**
  * Errors for each node whose `id` repeats one already seen, naming the first

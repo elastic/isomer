@@ -571,7 +571,14 @@ export const printNodeJsx = (node: PrimitiveNode, env: PrintJsxEnv): string =>
 export type PrintCompositionRoot = Omit<Composition, 'type' | 'body'>;
 
 /** The order root props print in, which is the order `Composition` declares them. */
-const ROOT_PROPS = ['version', 'title', 'subtitle', 'theme', 'meta'] as const;
+const ROOT_PROPS = [
+  'version',
+  'packVersions',
+  'title',
+  'subtitle',
+  'theme',
+  'meta',
+] as const;
 
 /**
  * Prints a composition body as JSX children of `<Composition>`, with `root`'s
