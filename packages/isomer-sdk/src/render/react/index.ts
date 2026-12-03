@@ -11,4 +11,8 @@ export {
   wrapCompositionContent,
 } from './content';
 export { applyEnhancements } from './enhancements';
-export { renderMarkdownContent } from './markdown_content';
+export {
+  type MarkdownContentElement,
+  type MarkdownContentOptions,
+  renderMarkdownContent,
+} from './markdown_content';

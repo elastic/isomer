@@ -13,11 +13,18 @@ import type { MarkdownContent } from '../../define/markdown_content';
 import { md } from '../markdown/builder';
 import { SAFE_INPUTS } from '../markdown/safe_inputs.fixtures';
 
-import { renderMarkdownContent } from './markdown_content';
+import {
+  type MarkdownContentElement,
+  type MarkdownContentOptions,
+  renderMarkdownContent,
+} from './markdown_content';
 
 // React 19 hoists a preload `link` for each `img`; React 18 does not.
-const html = (content: MarkdownContent): string =>
-  renderToStaticMarkup(renderMarkdownContent(content)).replace(
+const html = (
+  content: MarkdownContent,
+  options?: MarkdownContentOptions
+): string =>
+  renderToStaticMarkup(renderMarkdownContent(content, options)).replace(
     /<link rel="preload" as="image"[^>]*\/>/g,
     ''
   );
@@ -289,6 +296,81 @@ describe('renderMarkdownContent', () => {
     it('prints a reference without a definition as its label', () => {
       expect(notes('Text[^a].')).toBe('<p>Text[^a].</p>');
     });
+  });
+
+  it('puts the class each element resolves to on it', () => {
+    const className = (element: MarkdownContentElement): string =>
+      [
+        element.type,
+        ...('depth' in element ? [element.depth] : []),
+        ...('ordered' in element && element.ordered ? ['o'] : []),
+        ...('header' in element && element.header ? ['h'] : []),
+      ].join('-');
+    expect(
+      html(
+        md.authored(
+          [
+            '## T',
+            '',
+            '**b** *e* ~~d~~ `c` [l](https://a.b) ![i](https://a.b/i.png)',
+            '',
+            '- [ ] one',
+            '  1. nested',
+            '',
+            '> q',
+            '',
+            '```ts',
+            'x',
+            '```',
+            '',
+            '| A |',
+            '| :- |',
+            '| 1 |',
+            '',
+            '---',
+          ].join('\n')
+        ),
+        { className }
+      )
+    ).toBe(
+      '<h2 class="heading-2">T</h2>' +
+        '<p class="paragraph"><strong class="strong">b</strong> <em class="emphasis">e</em> <del class="delete">d</del> <code class="inlineCode">c</code> <a href="https://a.b" class="link">l</a> <img src="https://a.b/i.png" alt="i" class="image"/></p>' +
+        '<ul class="list-1"><li class="listItem"><input type="checkbox" disabled="" class="taskCheckbox"/> one<ol class="list-2-o"><li class="listItem">nested</li></ol></li></ul>' +
+        '<blockquote class="blockquote"><p class="paragraph">q</p></blockquote>' +
+        '<pre class="code"><code class="language-ts">x</code></pre>' +
+        '<table class="table"><thead class="tableHead"><tr class="tableRow"><th style="text-align:left" class="tableCell-h">A</th></tr></thead><tbody class="tableBody"><tr class="tableRow"><td style="text-align:left" class="tableCell">1</td></tr></tbody></table>' +
+        '<hr class="thematicBreak"/>'
+    );
+  });
+
+  it('puts classes on footnote elements', () => {
+    const out = renderToStaticMarkup(
+      renderMarkdownContent(md.authored('Text[^a].\n\n[^a]: Note.'), {
+        className: (element) =>
+          element.type === 'list'
+            ? `list-${element.depth}`
+            : `x-${element.type}`,
+      })
+    );
+    expect(out).toContain('<sup class="x-footnoteReference"><a href="#');
+    expect(out).toContain(
+      '<section class="footnotes x-footnotes" data-footnotes="" aria-label="Footnotes"><ol class="list-1"><li id="'
+    );
+    expect(out).toMatch(
+      /<li id="[^"]*fn-1" class="x-listItem"><p class="x-paragraph">Note\. <a href="#[^"]*fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="x-footnoteBackReference">/
+    );
+  });
+
+  it('adds no class where the resolver returns none', () => {
+    const plain = md.authored('# H\n\n- a\n\n```js\nx\n```');
+    expect(html(plain, { className: () => undefined })).toBe(html(plain));
+    expect(
+      html(plain, {
+        className: ({ type }) => (type === 'list' ? 'l' : ''),
+      })
+    ).toBe(
+      '<h1>H</h1><ul class="l"><li>a</li></ul><pre><code class="language-js">x</code></pre>'
+    );
   });
 
   it('renders nothing for empty content', () => {

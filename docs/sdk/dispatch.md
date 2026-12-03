@@ -66,6 +66,17 @@ Content built with `md` is read from its tree by `markdownContentToSlackBlocks`:
 
 `renderMarkdownContent` from `./react` reads the same tree into React elements, so a pack's `react` renderer needs no Markdown parser of its own: paragraphs, headings, lists (with task boxes and an ordered list's `start`), quotes, code (`language-*` class), tables (with column alignment, and each row at the header's width: a short row gains empty cells and a long one loses those past it), thematic breaks, inline marks, links, images, and footnotes. The elements are unstyled. Links keep the URL policy as `md` applies it, checking each destination as parsed, without decoding it again, as React sets it literally: a blocked link keeps its label on `#`, and a blocked image prints its alt text. A reference link or image keeps its definition's title. A list is loose, with each item's paragraphs as `p`, when it or any item is spread, or an item holds two paragraphs; a loose task item's box leads its first `p`. Unlike Slack, a relative URL links. Footnotes follow GFM, unlike the Markdown and Slack surfaces, which print them as written: a reference is a superscript link numbered by first reference, and the definitions it cites follow the content in a `section.footnotes` list, each closing with a link back to every reference, while a definition nothing cites is left out. Each `md.authored` source is a document of its own, so a label cites the definition in its own source. Their ids come from React's `useId`, so they are unique within one React render; a host that puts separately rendered markup on one page gives each render its own `identifierPrefix`. A reference whose definition is not in the content prints as its `[^label]`.
 
+The elements carry no class until a pack asks for one: `renderMarkdownContent(content, { className })` calls `className` with each element's `MarkdownContentElement` and puts the class it returns on that element, so a pack styles Markdown through its own handles rather than descendant selectors that also reach Markdown nested in other primitives. Each element is named by the Markdown node it renders: `paragraph`, `heading` (with `depth`), `blockquote`, `list` (with `ordered`, and `depth` counting enclosing lists from 1), `listItem`, `taskCheckbox` (with `checked`), `code` (the `pre`; its `code` keeps only `language-*`), `table`, `tableHead`, `tableBody`, `tableRow`, `tableCell` (with `header`), `thematicBreak`, `strong`, `emphasis`, `delete`, `inlineCode`, `link`, `image`, `footnoteReference` (the `sup` around a reference's link), `footnotes` (the `section` after the content, which keeps its `footnotes` class beside the one returned; its `ol` and `li` are a `list` and `listItem`s), and `footnoteBackReference`. An empty or missing class adds none, and without `className` the output is unchanged.
+
+```ts
+renderMarkdownContent(node.body, {
+  className: (element) =>
+    element.type === 'heading'
+      ? `my-pack-h${element.depth}`
+      : `my-pack-${element.type}`,
+});
+```
+
 The collector is opt-in, so default output stays safe for a caller that cannot upload files. `slackBlock` and `slackCollector` default to `SlackBlock` and `SlackAssetCollector` in `DefaultPackTypes`, so a dispatcher built from any pack is already a `SlackEnvelopeDispatcher`; a pack narrows them only when it carries its own block extensions.
 
 ## Next

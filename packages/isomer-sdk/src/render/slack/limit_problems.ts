@@ -230,7 +230,12 @@ const blockProblems = ({ where, block }: LocatedBlock): string[] => {
                   cell,
                   false
                 )
-              : []
+              : cell.type === 'raw_text'
+                ? empty(
+                    `${where} rows[${rowIndex}][${cellIndex}] text`,
+                    cell.text.length
+                  )
+                : []
           ),
         ]),
       ];
