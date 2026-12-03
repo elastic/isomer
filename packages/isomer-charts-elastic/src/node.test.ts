@@ -23,6 +23,7 @@ import {
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import { describe, expect, it, vi } from 'vitest';
 
+import { markupMarkers, sceneMarkers } from './charts/xy/markers.fixtures';
 import { createElasticChartsNodeRenderer } from './node';
 import { debugStateProblems } from './testing';
 
@@ -106,6 +107,19 @@ describe('createElasticChartsNodeRenderer', () => {
     '%s (%s) draws its Scene, as its DebugState reports',
     (_example, _scheme, { scene, markup }) => {
       expect(debugStateProblems(scene, debugStateOf(markup))).toEqual([]);
+    }
+  );
+
+  it.each(
+    charts
+      .filter(({ scene }) => scene.kind === 'xy')
+      .map((drawing) => [drawing.example, drawing.scheme, drawing])
+  )(
+    '%s (%s) draws its line markers',
+    (_example, _scheme, { scene, markup }) => {
+      expect(markupMarkers(markup)).toEqual(
+        scene.kind === 'xy' ? sceneMarkers(scene) : []
+      );
     }
   );
 
