@@ -22,6 +22,7 @@ import { z } from 'zod';
 import { chartsFrame } from '../frame';
 import { createChartsPack } from '../pack';
 import { resolveChart } from '../primitives/resolve_chart';
+import type { ResolveChartOptions } from '../resolve';
 import { SCENE_KINDS } from '../scene/base';
 
 import type { ChartNode, ReactSceneRenderer } from './context';
@@ -341,5 +342,56 @@ describe('scene cache', () => {
       resolveChart
     );
     expect(scene.title).toBe('Changed');
+  });
+
+  describe('opaque `source`', () => {
+    const sourced = () => {
+      const node = structuredClone(
+        examples.find(({ label }) => label.startsWith('xyChart '))!.composition
+          .body[0]
+      ) as ChartNode;
+      node.data.source = { meta: 1 };
+      node.data.columns[0]!.source = { meta: 1 };
+      return node;
+    };
+    const countingResolver = () => {
+      const calls: number[] = [];
+      const resolveScene = (node: ChartNode, options: ResolveChartOptions) => {
+        calls.push(1);
+        return resolveChart(node, options);
+      };
+      return { calls, resolveScene };
+    };
+
+    it('serves a node whose data and column `source` alone changed', () => {
+      const node = sourced();
+      const { calls, resolveScene } = countingResolver();
+      const cache = createSceneCache();
+      cache.resolve(node, { scheme: 'light' }, resolveScene);
+      node.data.source = { meta: 2 };
+      node.data.columns[0]!.source = { meta: 2 };
+      cache.resolve(node, { scheme: 'light' }, resolveScene);
+      expect(calls).toHaveLength(1);
+    });
+
+    it('resolves afresh when a cell changes', () => {
+      const node = sourced();
+      const { calls, resolveScene } = countingResolver();
+      const cache = createSceneCache();
+      cache.resolve(node, { scheme: 'light' }, resolveScene);
+      node.data.rows[0]![1] = 999;
+      cache.resolve(node, { scheme: 'light' }, resolveScene);
+      expect(calls).toHaveLength(2);
+    });
+
+    it('resolves afresh when a node field outside `data` changes', () => {
+      const node = sourced();
+      const { calls, resolveScene } = countingResolver();
+      const cache = createSceneCache();
+      cache.resolve(node, { scheme: 'light' }, resolveScene);
+      node.losses = [{ path: 'title', kind: 'dropped', note: 'Dropped.' }];
+      cache.resolve(node, { scheme: 'light' }, resolveScene);
+      expect(calls).toHaveLength(2);
+    });
   });
 });

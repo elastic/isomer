@@ -163,6 +163,31 @@ const sortRows = (
     .sort((x, y) => rowCompare(keys[x], keys[y]));
 };
 
+// Each column's orders are sorted on first read. `defineProperty` keeps any column id, `__proto__` included, as an own key.
+const lazyOrders = (
+  ids: readonly string[],
+  build: (id: string) => TableOrder
+): Record<string, TableOrder> => {
+  const orders: Record<string, TableOrder> = {};
+  for (const id of ids) {
+    Object.defineProperty(orders, id, {
+      enumerable: true,
+      configurable: true,
+      get: () => {
+        const value = build(id);
+        Object.defineProperty(orders, id, {
+          value,
+          enumerable: true,
+          configurable: true,
+          writable: true,
+        });
+        return value;
+      },
+    });
+  }
+  return orders;
+};
+
 const keyColor = (
   colors: ChartColors | undefined,
   value: ScalarCell,
@@ -453,23 +478,20 @@ export const resolveTable = (
   }));
 
   const sort = node.interactions?.initial?.sort;
-  // `fromEntries` keeps any column id, `__proto__` included, as an own key.
-  const orders: Record<string, TableOrder> = Object.fromEntries(
+  const orders = lazyOrders(
     [
       ...new Set([
         ...settings.map(({ column }) => column),
         ...(sort ? [sort.column] : []),
       ]),
-    ].map((id) => {
+    ],
+    (id) => {
       const keys = sortKeysOf(resolution, id);
-      return [
-        id,
-        {
-          asc: sortRows(keys, 'asc', resolution.locale),
-          desc: sortRows(keys, 'desc', resolution.locale),
-        },
-      ];
-    })
+      return {
+        asc: sortRows(keys, 'asc', resolution.locale),
+        desc: sortRows(keys, 'desc', resolution.locale),
+      };
+    }
   );
   const order = sort
     ? orders[sort.column]![sort.direction]

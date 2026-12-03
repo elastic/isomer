@@ -415,6 +415,45 @@ describe('dataTable sorting', () => {
     expect(shipped.orders['__proto__']).toEqual({ asc: [1, 0], desc: [0, 1] });
   });
 
+  it('sorts a column’s orders on first read, and only that column', () => {
+    const scene = resolve(
+      table(
+        [column('a', 'number'), column('b', 'number')],
+        [
+          [2, 1],
+          [1, 2],
+        ]
+      )
+    );
+    const isLazy = (id: string) =>
+      Object.getOwnPropertyDescriptor(scene.orders, id)?.get !== undefined;
+    expect([isLazy('a'), isLazy('b')]).toEqual([true, true]);
+    expect(scene.orders.a).toEqual({ asc: [1, 0], desc: [0, 1] });
+    expect([isLazy('a'), isLazy('b')]).toEqual([false, true]);
+    expect(Object.keys(scene.orders)).toEqual(['a', 'b']);
+  });
+
+  it('sorts only the starting column for an initial sort', () => {
+    const scene = resolve(
+      table(
+        [column('a', 'number'), column('b', 'number')],
+        [
+          [2, 1],
+          [1, 2],
+        ],
+        {
+          interactions: {
+            initial: { sort: { column: 'a', direction: 'asc' } },
+          },
+        }
+      )
+    );
+    expect(scene.order).toEqual([1, 0]);
+    const lazy = (id: string) =>
+      Object.getOwnPropertyDescriptor(scene.orders, id)?.get !== undefined;
+    expect([lazy('a'), lazy('b')]).toEqual([false, true]);
+  });
+
   it('starts in the persisted sort', () => {
     const scene = resolve(
       table([column('n', 'number')], [[2], [3], [1]], {

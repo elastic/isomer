@@ -320,6 +320,23 @@ describe('xy partial buckets', () => {
     seriesIn(scene).map(({ marks }) =>
       marks.map(({ partial }) => partial ?? false)
     );
+  it('reads no more rows than `data` holds when a layer’s range runs past them', () => {
+    const scene = resolve(
+      xy({
+        layers: [
+          {
+            kind: 'data',
+            mark: 'line',
+            x: 'x',
+            y: [{ column: 'y' }],
+            rows: [1, 5_000_000_000],
+          },
+        ],
+      })
+    );
+    expect(seriesIn(scene)[0]!.marks.map(({ x }) => x)).toEqual([1, 2]);
+  });
+
   // An hourly line at DAY and DAY + HOUR, and daily bars at 0 and DAY, queried to DAY + 12 h.
   const twoLayers = (interval?: number) =>
     resolve(

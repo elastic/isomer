@@ -69,10 +69,21 @@ interface Fingerprinted<T> {
   readonly value: T;
 }
 
+// A `data` table's or a column's `source` is opaque host meta that no Scene reads.
+const isOpaqueSource = (holder: object, key: string): boolean =>
+  key === 'source' &&
+  (('columns' in holder && 'rows' in holder) ||
+    ('id' in holder && 'type' in holder && 'role' in holder));
+
 // `undefined` for content that does not serialize, which is never reused.
 const fingerprintOf = (source: object): string | undefined => {
   try {
-    return JSON.stringify(source);
+    return JSON.stringify(
+      source,
+      function (this: object, key: string, value: unknown): unknown {
+        return isOpaqueSource(this, key) ? undefined : value;
+      }
+    );
   } catch {
     return undefined;
   }
