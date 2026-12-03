@@ -37,7 +37,12 @@ export const RULES = {
     './markdown': ['react-dom', 'react-dom/server'],
     './slack': ['react-dom', 'react-dom/server'],
     './author': ['react-dom', 'react-dom/server'],
+    './react': ['react-dom/server'],
     './schema': ['react', 'react-dom', ...MARKDOWN_PARSERS],
+  },
+  '@elastic/isomer-runtime': {
+    // The SDK is external to the check, so its one entry that loads `react-dom/server` is named too.
+    './core': ['react-dom/server', '@elastic/isomer-sdk/html'],
   },
   '@elastic/isomer-primitives-charts': {
     // `./scene` exports the style helpers chart engines author with; the contracts and resolver load no stylesheet machinery.

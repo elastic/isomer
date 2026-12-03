@@ -271,17 +271,19 @@ describe('metric', () => {
     });
   });
 
-  it('colors each tile by its share of its own maximum', () => {
+  it('colors each bar by its share of its own maximum', () => {
     const scene = resolveChart(
       metricNamed('Breakdown with Other and missing buckets'),
       {
         scheme: 'light',
       }
     );
-    expect(tileOf(scene, 'web-01').background).toBe('#E7664C'); // 82.4%
-    expect(tileOf(scene, 'web-02').background).toBe('#54B399'); // 19.6%
-    expect(tileOf(scene, 'Other').background).toBe('#54B399'); // 31.25%
-    expect(tileOf(scene, '(null)').background).toBe('#54B399');
+    const barOf = (title: string) => tileOf(scene, title).progress?.color;
+    expect(barOf('web-01')).toBe('#E7664C'); // 82.4%
+    expect(barOf('web-02')).toBe('#54B399'); // 19.6%
+    expect(barOf('Other')).toBe('#54B399'); // 31.25%
+    expect(barOf('(null)')).toBe('#54B399');
+    expect(tileOf(scene, 'web-01').background).toBe(scene.chrome.background);
     expect(tileOf(scene, 'web-01').progress?.fraction).toBeCloseTo(0.824);
     expect(scene.layout).toMatchObject({ columns: 2, rows: 2 });
   });

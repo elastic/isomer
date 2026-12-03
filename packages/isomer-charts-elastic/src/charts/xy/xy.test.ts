@@ -39,7 +39,8 @@ import {
 } from '../../shared/render.fixtures';
 
 import { seriesOf } from './events';
-import { sceneTooltip } from './xy';
+import { domMarkers, sceneMarkers } from './markers.fixtures';
+import { sceneTooltip, xyTheme } from './xy';
 
 /**
  * Each drawn label is the category's label, or the value through
@@ -586,5 +587,105 @@ describe('elastic-charts renderer: resolved xyChart examples', () => {
         scene.legend.items.map(({ label, color }) => ({ name: label, color }))
       );
     }
+  });
+});
+
+describe('elastic-charts renderer: line markers', () => {
+  it.each(resolvedCases(xyChartExamples))(
+    '$name draws a marker for each point annotation, and each reference line with a glyph or text',
+    async ({ node, scheme }) => {
+      const scene = resolveChart(node, { scheme, size: SIZE });
+      if (scene.kind !== 'xy' || scene.empty) {
+        return;
+      }
+      expect(domMarkers(await draw(scene))).toEqual(sceneMarkers(scene));
+    }
+  );
+
+  const marked: XyScene = {
+    ...horizontalScene,
+    layers: [
+      ...horizontalScene.layers,
+      {
+        kind: 'annotation',
+        annotation: {
+          kind: 'point',
+          at: horizontalScene.categories[1]!.x as number,
+          text: 'Deploy',
+          color: '#ff0000',
+          ink: '#000000',
+          tooltip: { entries: [] },
+        },
+      },
+      {
+        kind: 'referenceLine',
+        line: {
+          axis: 'y',
+          value: 100,
+          icon: 'bell',
+          color: '#00ff00',
+          strokeWidth: 1,
+          strokeDash: 'solid',
+          textPosition: 'auto',
+        },
+      },
+    ],
+  };
+
+  it('turns markers with a horizontal chart, as Kibana places them', async () => {
+    const container = await draw(marked);
+    const [reference, annotation] = [
+      ...container.querySelectorAll<HTMLElement>('.echAnnotation__marker'),
+    ].sort((a, b) => (a.textContent ?? '').localeCompare(b.textContent ?? ''));
+    // Elastic Charts centers a top marker above its line, and a right one beside it.
+    expect(reference?.style.transform).toBe('translate(-50%, -100%)');
+    expect(annotation?.textContent).toBe('Deploy');
+    expect(annotation?.style.transform).toBe('translate(0%, -50%)');
+    expect(annotation?.querySelector('g')?.getAttribute('transform')).toBe(
+      'rotate(90 8 8)'
+    );
+  });
+
+  it('draws a group’s count on a badge in its colors, 9+ past nine, in one room', async () => {
+    const at = horizontalScene.categories[1]!.x as number;
+    const event = (index: number): XySceneLayer => ({
+      kind: 'annotation',
+      annotation: {
+        kind: 'point',
+        at,
+        text: `Deploy ${index}`,
+        color: '#D33115',
+        ink: '#B4C1D5',
+        tooltip: { entries: [] },
+      },
+    });
+    const grouped: XyScene = {
+      ...horizontalScene,
+      layers: [
+        ...horizontalScene.layers,
+        ...Array.from({ length: 12 }, (_, index) => event(index)),
+      ],
+    };
+    expect(domMarkers(await draw(grouped))).toEqual([
+      {
+        text: '9+',
+        glyph: undefined,
+        badge: { fill: '#D33115', ink: '#B4C1D5' },
+      },
+    ]);
+    expect(xyTheme(grouped).chartMargins).toEqual({ right: 20 });
+  });
+
+  it('leaves a room for a glyph, and two for a glyph with text, where no axis labels the side', () => {
+    const markers = xyChartExamples.find(
+      ({ name }) => name === 'Annotation markers'
+    )!;
+    const scene = resolveChart(markers.node, { scheme: 'light', size: SIZE });
+    if (scene.kind !== 'xy') {
+      throw new Error('expected an xy Scene');
+    }
+    // Annotations with text above the plot; the reference line's glyph and value right of it.
+    expect(xyTheme(scene).chartMargins).toEqual({ top: 40, right: 40 });
+    expect(xyTheme(xyInteractiveScene).chartMargins).toBeUndefined();
   });
 });

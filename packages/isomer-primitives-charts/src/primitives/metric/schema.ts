@@ -58,13 +58,13 @@ const metricCompareSchema = z
       .boolean()
       .optional()
       .describe(
-        'Shows an arrow for the difference’s direction. Absent means true.'
+        'Shows the difference’s direction as a glyph: `↑` for an increase, `↓` for a decrease, `=` for none. Absent means true.'
       ),
     showValue: z
       .boolean()
       .optional()
       .describe(
-        'Shows the secondary text beside the arrow: the difference when `to` is `primary`, else the secondary value. Absent means true.'
+        'Shows the secondary text beside the glyph: the difference when `to` is `primary`, else the secondary value. Absent means true.'
       ),
     colors: z
       .strictObject({
@@ -149,7 +149,9 @@ const metricObjectSchema = z.object({
       applyColorTo: z
         .enum(['value', 'background'])
         .optional()
-        .describe('What the color paints. Absent means `background`.'),
+        .describe(
+          'What the color paints on a tile with no `background`: the tile, or the value text. A bar or trend takes the color instead. Absent means `background`.'
+        ),
     })
     .describe('The headline value of each tile, and its color.'),
   secondary: z
@@ -202,7 +204,7 @@ const metricObjectSchema = z.object({
         .enum(['compact', 'default'])
         .optional()
         .describe(
-          '`compact` tightens each tile’s spacing. Absent means `default`.'
+          'Each tile’s padding and type sizes, which step up with its height. `default` pads 16 to 48 pixels and sets the value in 36- to 156-pixel type; `compact` pads 8 pixels and sets the value in 36- to 170-pixel type, with smaller titles and gaps. Absent means `default`.'
         ),
       icon: z
         .strictObject({
@@ -232,7 +234,7 @@ const metricObjectSchema = z.object({
         .enum(['auto', 'fill'])
         .optional()
         .describe(
-          '`fill` grows the value’s text to the room its tile has; `auto` keeps the renderer’s size for the tile. Absent means `auto`.'
+          '`auto` sets the value’s size by the tile’s height, in the steps `density` gives, and shrinks it to fit the tile’s width; `fill` grows it to the room the tile has. Absent means `auto`.'
         ),
       secondaryAlignment: alignmentSchema
         .optional()

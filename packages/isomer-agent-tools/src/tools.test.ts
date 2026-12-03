@@ -15,6 +15,7 @@ import {
   defineView,
   type IsomerRuntime,
 } from '@elastic/isomer-runtime';
+import { createCoreIsomerRuntime } from '@elastic/isomer-runtime/core';
 import {
   type Composition,
   CompositionValidationError,
@@ -412,6 +413,30 @@ describe('createIsomerTools', () => {
       expect(renderTool(withFormats).description).toContain(
         '`text`, `markdown`, `html`, `slack`, `png`, `pdf`'
       );
+    });
+
+    it('offers no html format for a core runtime, and renders the rest', async () => {
+      const coreTools = createIsomerTools({
+        runtime: createCoreIsomerRuntime({ packs: [slidesPack] }),
+      });
+      const renderTool = coreTools.find(
+        ({ name }) => name === ISOMER_TOOL_NAMES.render
+      )!;
+      expect(
+        renderTool.inputSchema.safeParse({
+          composition: oneSlide,
+          format: 'html',
+        }).success
+      ).toBe(false);
+      expect(renderTool.description).toContain(
+        'one format: `text`, `markdown`, `slack`.'
+      );
+      const result = await call(coreTools, ISOMER_TOOL_NAMES.render, {
+        composition: oneSlide,
+        format: 'markdown',
+      });
+      expect(result.isError).toBeUndefined();
+      expect(textOf(result)).toContain('#');
     });
 
     it('refuses a host format named like a runtime format', () => {

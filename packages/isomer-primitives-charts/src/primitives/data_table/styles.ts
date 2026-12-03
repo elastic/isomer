@@ -38,6 +38,7 @@ export const tableModule = createVarsModule(
       fill: 'transparent',
     }),
     column: vars('column', { width: 'auto' }),
+    grid: vars('grid', { width: '100%', minWidth: '0px' }),
     rule: vars('rule', { color: 'currentColor' }),
     shade: vars('shade', { fill: 'transparent' }),
     ink: vars('ink', { color: 'currentColor' }),
@@ -51,7 +52,10 @@ export const tableModule = createVarsModule(
     badge: vars('badge', { fill: 'transparent' }),
     gutter: vars('gutter', { basis: 'auto' }),
   }),
-  ({ css }, { box, column, rule, shade, ink, cell, bar, badge, gutter }) => ({
+  (
+    { css },
+    { box, column, grid, rule, shade, ink, cell, bar, badge, gutter }
+  ) => ({
     root: css`
       ${box}
       overflow: hidden;
@@ -100,7 +104,9 @@ export const tableModule = createVarsModule(
       font-size: ${CHARTS_THEME.type.body}px;
     `,
     table: css`
-      width: 100%;
+      ${grid}
+      width: ${grid.width};
+      min-width: ${grid.minWidth};
       table-layout: fixed;
       border-collapse: collapse;
     `,

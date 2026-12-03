@@ -24,15 +24,6 @@ export const ELASTIC_UI_NUMERIC_FONT_FAMILY = "'Elastic UI Numeric'";
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const cloneJson = <T>(value: T): T =>
-  Array.isArray(value)
-    ? (value.map(cloneJson) as T)
-    : isRecord(value)
-      ? (Object.fromEntries(
-          Object.entries(value).map(([key, entry]) => [key, cloneJson(entry)])
-        ) as T)
-      : value;
-
 const applyNumericFontFamily = (value: unknown): void => {
   if (Array.isArray(value)) {
     value.forEach(applyNumericFontFamily);
@@ -53,7 +44,7 @@ const applyNumericFontFamily = (value: unknown): void => {
 };
 
 const build = (scheme: ColorScheme): Theme => {
-  const theme = cloneJson(
+  const theme = structuredClone(
     getChartsTheme({ name: KIBANA_THEME_NAME, darkMode: scheme === 'dark' })
   );
   applyNumericFontFamily(theme);

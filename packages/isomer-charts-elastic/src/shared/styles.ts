@@ -17,6 +17,7 @@ import {
 } from '@elastic/isomer-primitives-charts/scene';
 
 import { TAG_CLOUD_LABEL } from '../charts/tag_cloud/label';
+import { LINE_MARKER } from '../charts/xy/line_marker';
 
 import { EMPTY_LINE_HEIGHT, EMPTY_TEXT_SIZE } from './empty';
 
@@ -42,13 +43,22 @@ interface ElasticStyles {
       | 'empty'
       | 'tagCloud'
       | 'tagCloudCloud'
-      | 'tagCloudLabel',
+      | 'tagCloudLabel'
+      | 'lineMarker'
+      | 'lineMarkerColumn'
+      | 'lineMarkerRow'
+      | 'lineMarkerText'
+      | 'lineMarkerTextLevel'
+      | 'lineMarkerTurned'
+      | 'lineMarkerTextTurned'
+      | 'lineMarkerBadge',
       StyleHandle
     >
   >;
   readonly vars: {
     readonly ink: LocalVarGroup<'color'>;
     readonly anchor: LocalVarGroup<'top' | 'left'>;
+    readonly badge: LocalVarGroup<'fill' | 'ink'>;
     readonly empty: LocalVarGroup<keyof typeof BOX_DEFAULTS>;
     readonly tagCloud: LocalVarGroup<keyof typeof BOX_DEFAULTS>;
   };
@@ -60,10 +70,11 @@ export const elasticModule: ElasticStyles = createVarsModule(
   (vars) => ({
     ink: vars('ink', { color: 'currentColor' }),
     anchor: vars('anchor', { top: '0px', left: '0px' }),
+    badge: vars('badge', { fill: 'currentColor', ink: 'currentColor' }),
     empty: vars('empty', BOX_DEFAULTS),
     tagCloud: vars('tagCloud', BOX_DEFAULTS),
   }),
-  ({ css }, { ink, anchor, empty, tagCloud }) => ({
+  ({ css }, { ink, anchor, badge, empty, tagCloud }) => ({
     /** A metric's secondary text without a badge, in the Scene's color. */
     secondary: css`
       ${ink}
@@ -121,6 +132,65 @@ export const elasticModule: ElasticStyles = createVarsModule(
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    `,
+    /** A line marker: its glyph and text, centered on the line. */
+    lineMarker: css`
+      display: flex;
+      align-items: center;
+    `,
+    /** Above or below the plot: glyph and text stacked. */
+    lineMarkerColumn: css`
+      flex-direction: column;
+    `,
+    /** Beside the plot: glyph and text side by side. */
+    lineMarkerRow: css`
+      flex-direction: row;
+    `,
+    /** A line marker's text, in the line's color, on one line. */
+    lineMarkerText: css`
+      ${ink}
+      color: ${ink.color};
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    `,
+    /** Cut at `MarkerBody`'s length, across the line or turned along it. */
+    lineMarkerTextLevel: css`
+      max-width: ${LINE_MARKER.text}px;
+    `,
+    /** Kibana's `xyDecorationRotatedWrapper`: the box side text turns in, `MarkerBody`'s width beside the plot. */
+    lineMarkerTurned: css`
+      display: inline-block;
+      width: ${LINE_MARKER.turnedBox}px;
+      overflow: hidden;
+      line-height: 1.5;
+    `,
+    /** Kibana's `xyDecorationRotatedWrapper__label`: turned to read upward, its box as tall as the text is long. */
+    lineMarkerTextTurned: css`
+      display: inline-block;
+      transform: translate(0, 100%) rotate(-90deg);
+      transform-origin: 0 0;
+      &::after {
+        content: '';
+        float: left;
+        margin-top: 100%;
+      }
+    `,
+    /** Kibana's `NumberIcon`: a group's count on a pill in the group's color. */
+    lineMarkerBadge: css`
+      ${badge}
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: ${LINE_MARKER.badge.size}px;
+      height: ${LINE_MARKER.badge.size}px;
+      border-radius: ${LINE_MARKER.badge.size}px;
+      background: ${badge.fill};
+      color: ${badge.ink};
+      font-size: ${LINE_MARKER.badge.font}px;
+      font-weight: ${LINE_MARKER.badge.weight};
+      letter-spacing: ${LINE_MARKER.badge.letterSpacing}px;
+      line-height: ${LINE_MARKER.badge.size}px;
     `,
   })
 );

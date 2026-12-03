@@ -124,6 +124,21 @@ const primitiveDoc = (
   ];
 };
 
+// The authoring schema leaves the host's stamp out, but a printed composition keeps it.
+const withPackVersions = (schema: JsonSchema): JsonSchema =>
+  isJsonObject(schema.properties)
+    ? {
+        ...schema,
+        properties: {
+          ...schema.properties,
+          packVersions: {
+            type: 'object',
+            additionalProperties: { type: 'integer', minimum: 1 },
+          },
+        },
+      }
+    : schema;
+
 /** An ambient module for the schema from `buildAuthoringJsonSchema` and its primitive definitions. */
 export const buildAuthoringDeclarations = (
   schema: JsonSchema,
@@ -334,8 +349,8 @@ export const buildAuthoringDeclarations = (
       'Composition',
       declareProps(
         'Composition',
-        schema,
-        new Set(['body']),
+        withPackVersions(schema),
+        new Set(['body', 'packVersions']),
         true,
         new Set(['type'])
       ),

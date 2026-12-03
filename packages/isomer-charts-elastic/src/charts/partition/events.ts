@@ -20,18 +20,17 @@ import {
   subjectOf,
 } from '../../shared/events';
 
-const sliceNamed = (
-  nodes: readonly PartitionNode[],
-  key: string
-): PartitionNode | undefined => {
-  for (const node of nodes) {
-    const found = node.key === key ? node : sliceNamed(node.children, key);
-    if (found) {
-      return found;
-    }
-  }
-  return undefined;
-};
+/** Every slice of the Scene, depth first in draw order. */
+export const slicesOf = (
+  nodes: readonly PartitionNode[]
+): readonly PartitionNode[] =>
+  nodes.flatMap((node) => [node, ...slicesOf(node.children)]);
+
+/** The Scene slice an Elastic Charts key names. */
+export const sliceByKey = (
+  scene: PartitionScene
+): ReadonlyMap<string, PartitionNode> =>
+  new Map(slicesOf(scene.nodes).map((node) => [node.key, node]));
 
 /** The handlers this engine passes Elastic Charts for a partition Scene; empty when the chart offers nothing. */
 export const partitionHandlers = (
@@ -41,6 +40,7 @@ export const partitionHandlers = (
   if (!offers(scene, env, 'slice')) {
     return {};
   }
+  const slices = sliceByKey(scene);
   return {
     /** The innermost slice of the first element: the one the reader hit, as Kibana's partition click takes it. */
     onElementClick: ([first]) => {
@@ -49,9 +49,7 @@ export const partitionHandlers = (
         ? layers.at(-1)?.groupByRollup
         : undefined;
       const selection =
-        typeof key === 'string'
-          ? sliceNamed(scene.nodes, key)?.selection
-          : undefined;
+        typeof key === 'string' ? slices.get(key)?.selection : undefined;
       if (selection) {
         raise(env, selectEvent(env.nodeId, selection));
       }

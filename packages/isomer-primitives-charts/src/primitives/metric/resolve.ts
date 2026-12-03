@@ -186,12 +186,14 @@ export const resolveMetric = (
       node.value.subtitle ??
       (breakdownId === undefined ? undefined : valueColumn.label);
     const color = colorOf(row);
+    // A bar or trend takes the color, as Kibana's `MetricWProgress` and `MetricWTrend` do.
+    const overlay = node.background !== undefined;
     const onBackground =
-      (node.value.applyColorTo ?? 'background') === 'background';
+      !overlay && (node.value.applyColorTo ?? 'background') === 'background';
     const background =
       color !== undefined && onBackground ? color : chrome.background;
     const valueColor =
-      color === undefined
+      color === undefined || overlay
         ? chrome.text
         : onBackground
           ? textOn(color, chrome.background)
@@ -261,10 +263,7 @@ export const resolveMetric = (
             ? 0
             : Math.min(1, Math.max(0, value / max)),
         orientation: node.background.orientation ?? 'horizontal',
-        color:
-          color !== undefined && onBackground
-            ? textOn(background, chrome.background)
-            : (color ?? categoricalColor(0)),
+        color: color ?? categoricalColor(0),
         track: chrome.gridLine,
       };
     }
@@ -292,10 +291,7 @@ export const resolveMetric = (
             : widen(only)
         ),
         yDomain: trendDomain(ys, widen),
-        color:
-          color !== undefined && onBackground
-            ? textOn(background, chrome.background)
-            : (color ?? categoricalColor(0)),
+        color: color ?? categoricalColor(0),
       };
     }
 

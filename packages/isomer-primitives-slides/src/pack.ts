@@ -66,6 +66,7 @@ export const slideDeckFrame: Frame<SlideFrameTheme> = {
 
 const packInput = {
   id: 'slides',
+  version: 1,
   primitives: slideDeckPrimitives,
   distillery: slideDistillery,
   authoring: slidesPackAuthoring,

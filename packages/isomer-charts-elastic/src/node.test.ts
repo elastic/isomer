@@ -23,6 +23,7 @@ import {
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import { describe, expect, it, vi } from 'vitest';
 
+import { markupMarkers, sceneMarkers } from './charts/xy/markers.fixtures';
 import { createElasticChartsNodeRenderer } from './node';
 import { debugStateProblems } from './testing';
 
@@ -109,6 +110,19 @@ describe('createElasticChartsNodeRenderer', () => {
     }
   );
 
+  it.each(
+    charts
+      .filter(({ scene }) => scene.kind === 'xy')
+      .map((drawing) => [drawing.example, drawing.scheme, drawing])
+  )(
+    '%s (%s) draws its line markers',
+    (_example, _scheme, { scene, markup }) => {
+      expect(markupMarkers(markup)).toEqual(
+        scene.kind === 'xy' ? sceneMarkers(scene) : []
+      );
+    }
+  );
+
   it.each(charts.map((drawing) => [drawing.example, drawing.scheme, drawing]))(
     '%s (%s) draws at its Scene size',
     (_example, _scheme, { scene: { size }, markup }) => {
@@ -120,6 +134,16 @@ describe('createElasticChartsNodeRenderer', () => {
       ).toEqual([size?.width, size?.height]);
     }
   );
+
+  it('draws the point annotations of one bucket as one line', () => {
+    const dense = charts.filter(({ example }) =>
+      example.includes('Dense annotations per bucket')
+    );
+    expect(dense.length).toBeGreaterThan(0);
+    for (const { markup } of dense) {
+      expect(debugStateOf(markup)?.annotations).toHaveLength(7);
+    }
+  });
 
   const snapshotOf = (body: (typeof xyChartExamples)[number]['node'][]) =>
     createIsomerRuntime({

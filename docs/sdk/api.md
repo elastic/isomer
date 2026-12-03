@@ -60,7 +60,7 @@ Types: `PrimitiveDefinition`, `AnyPrimitiveDefinition`, `PrimitiveExample` (a na
 
 | Export | What it is |
 | --- | --- |
-| `createCompositionValidator` | Trusted-input validator: the input budget, the schema, then semantic passes; returns `{ valid, errors, warnings, composition }`, where `composition` is the checked copy |
+| `createCompositionValidator` | Trusted-input validator: the input budget, the schema, then semantic passes, including the `packVersions` check against its `packVersions` option, at most `MAX_PACK_VERSIONS` packs; returns `{ valid, errors, warnings, composition }`, where `composition` is the checked copy |
 | `createCompositionParser` | Untrusted-input parser: the input budget, then the schema only |
 | `checkInputBudget` | A plain copy of the input to parse in its place (`InputBudgetCheck`), or the refusal for input past `MAX_INPUT_DEPTH`, `MAX_INPUT_VALUES`, or `MAX_INPUT_CHARACTERS` (`INPUT_OVER_BUDGET`) or not plain data (`INPUT_NOT_PLAIN_DATA`); the validator and parser run it first |
 | `isInputRefusal` | Whether a `ValidationError` is a `checkInputBudget` refusal, which no validation mode collects |
@@ -104,6 +104,8 @@ The types of an `isomer-studio.config.ts`, so a pack types its config with only 
 `renderCompositionContent`, `renderMarkdownContent` (content built with `md`, or `md.authored` source, as React elements: the Markdown and Slack surfaces' parse, with links and images under their URL policy; `MarkdownContentOptions` with its `className` puts a pack's class on each element by its `MarkdownContentElement`), `wrapCompositionContent` (the `.isomer[.framed][.fluid]` `section` the `html` surface's wrapper also emits, for a React-only host; `CompositionWrapperOptions` carries `framed`, `fluid`, `theme`, `defaultAriaLabel`), `applyEnhancements` (the enhancement definitions that apply to a body, the first of each id and limited to `requested` ids when given, as the `html` surface resolves them, and a view of the render context carrying their ids as `enhancements`, with `anchors` on when one asks).
 
 The browser-side helpers, exported here rather than from the root entry: `runEnhancementScript` takes a `scripts: 'host'` render's `js` and the `.isomer` section the host inserted, and runs the one against the other; `findNodeElementPairs` lists each `react`-visible node of a body, in pre-order, with its anchored element under a DOM root; `measureDom` returns the `LayoutBox` tree a browser laid an element out as, for `checkLayout`.
+
+`createDistillateStyleAdapter` and `DistilleryCollectors` are exported here as well as from `./html`, so a runtime that styles live React renders without the `html` surface, such as `@elastic/isomer-runtime/core`, loads no `react-dom/server`.
 
 ## `./text`, `./markdown`, `./slack`
 
@@ -159,7 +161,7 @@ The cases, one per example: the node validates alone and inside a composition; `
 
 ## Where the code is
 
-Imports flow one direction: `composition/` → `define/` → `pack/` → `validate/` → `render/`. `studio/` holds the Studio config types and may import any stage before it; `author/` and `testing/` may import any stage; stages must not import fronts. ESLint enforces it, and that the SDK never imports the runtime. `check:module-graph` walks each entry's built output and fails when it reaches a dependency the entry must not load: `react-dom` from `.`, `./text`, `./markdown`, `./slack`, or `./author`, and React or the GFM packages from `./schema`.
+Imports flow one direction: `composition/` → `define/` → `pack/` → `validate/` → `render/`. `studio/` holds the Studio config types and may import any stage before it; `author/` and `testing/` may import any stage; stages must not import fronts. ESLint enforces it, and that the SDK never imports the runtime. `check:module-graph` walks each entry's built output and fails when it reaches a dependency the entry must not load: `react-dom` from `.`, `./text`, `./markdown`, `./slack`, or `./author`, `react-dom/server` from `./react`, and React or the GFM packages from `./schema`.
 
 | Stage | Owns |
 | --- | --- |

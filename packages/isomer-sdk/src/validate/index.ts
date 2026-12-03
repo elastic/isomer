@@ -12,6 +12,7 @@ export {
   buildAuthoringJsonSchema,
 } from './authoring_schema';
 export {
+  MAX_PACK_VERSIONS,
   buildBodyNodeSchemaFromDefinitions,
   buildCompositionSchema,
   buildCompositionSchemaFromDefinitions,

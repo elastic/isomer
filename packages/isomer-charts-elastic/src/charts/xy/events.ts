@@ -57,20 +57,25 @@ export const markOf = (scene: XyScene, datum: unknown): XyMark | undefined =>
     ? seriesOf(scene)[datum.series]?.marks[datum.mark]
     : undefined;
 
-/** The bucket width Elastic Charts draws a stated `interval` at: no wider than the positions' smallest spacing. */
-const bucketOf = (interval: number, categories: XyScene['categories']) => {
-  const xs = categories
+/** The numeric x positions with data, ascending. */
+export const numericXs = ({ categories }: XyScene): number[] =>
+  categories
     .map((category) => category.x)
     .filter((value): value is number => typeof value === 'number')
     .sort((a, b) => a - b);
-  return xs.reduce(
+
+/** The bucket width Elastic Charts draws at: the x axis's `interval`, no wider than the positions' smallest spacing, which is the width without one. */
+export const bucketWidthOf = (scene: XyScene): number | undefined => {
+  const xs = numericXs(scene);
+  const width = xs.reduce(
     (bucket, value, index) =>
       index === 0 ? bucket : Math.min(bucket, value - xs[index - 1]!),
-    interval
+    scene.axes.x.interval ?? Number.POSITIVE_INFINITY
   );
+  return Number.isFinite(width) ? width : undefined;
 };
 
-/** The category whose bucket holds `x`: the position itself, or, on an axis stating an `interval`, the one starting less than a {@link bucketOf bucket} before it. */
+/** The category whose bucket holds `x`: the position itself, or, on an axis stating an `interval`, the one starting less than a {@link bucketWidthOf bucket} before it. */
 export const categoryAt = (
   scene: XyScene,
   x: unknown
@@ -81,7 +86,7 @@ export const categoryAt = (
   if (exact || typeof x !== 'number' || interval === undefined) {
     return exact;
   }
-  const bucket = bucketOf(interval, categories);
+  const bucket = bucketWidthOf(scene) ?? interval;
   return categories.find(
     (category) =>
       typeof category.x === 'number' &&

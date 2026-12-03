@@ -100,6 +100,25 @@ const timeAxisExample = ({
   },
 });
 
+type PointEvent = Extract<
+  Extract<
+    XyChartNode['layers'][number],
+    { kind: 'annotations' }
+  >['events'][number],
+  { kind: 'point' }
+>;
+
+/** One point event `minutes` after `START` per offset, as a query annotation emits one per matching document. */
+const eventsAt = (
+  minutes: readonly number[],
+  event: Omit<PointEvent, 'kind' | 'at'>
+): PointEvent[] =>
+  minutes.map((offset) => ({
+    kind: 'point',
+    at: START + offset * MINUTE,
+    ...event,
+  }));
+
 /** One line over a time axis. The catalog's example. */
 export const xyTimeSeries: XyChartNode = {
   type: 'xyChart',
@@ -421,6 +440,103 @@ export const examples: PrimitiveExample<XyChartNode>[] = [
         x: { scale: 'temporal' },
         y: { domain: { kind: 'custom', min: 0, max: 1 } },
       },
+    },
+  },
+  {
+    name: 'Dense annotations per bucket',
+    description:
+      'Query-style annotation layers with one event per matching document, several in some hourly buckets, over hourly bars.',
+    node: {
+      type: 'xyChart',
+      title: 'Delays and cancellations',
+      data: {
+        columns: [timeColumn, { ...countColumn, label: 'Flights' }],
+        rows: hours(12).map((time, index) => [
+          time,
+          pick([42, 38, 51, 47, 55, 61, 58, 49, 44, 40, 52, 46], index),
+        ]),
+      },
+      layers: [
+        { kind: 'data', mark: 'bar', x: 'time', y: [{ column: 'count' }] },
+        {
+          kind: 'annotations',
+          events: eventsAt(
+            [5, 20, 70, 140, 150, 155, 170, 250, 400, 410, 415, 430, 440, 600],
+            { label: 'Flight delayed', icon: 'alert', color: vis('#F6726A') }
+          ),
+        },
+        {
+          kind: 'annotations',
+          events: eventsAt([145, 615], {
+            label: 'Flight cancelled',
+            icon: 'bell',
+            color: vis('#61A2FF'),
+          }),
+        },
+      ],
+      axes: { x: { scale: 'temporal', interval: HOUR } },
+    },
+  },
+  {
+    name: 'Annotation markers',
+    description:
+      'Point annotations marked with glyphs, some with text, and a reference line with a glyph and its value.',
+    node: {
+      type: 'xyChart',
+      title: 'Response codes with events',
+      data: {
+        columns: [
+          timeColumn,
+          { ...countColumn, id: 'errors', label: '5xx responses' },
+        ],
+        rows: hours(8).map((time, index) => [
+          time,
+          pick([12, 18, 15, 64, 71, 22, 17, 14], index),
+        ]),
+      },
+      layers: [
+        { kind: 'data', mark: 'bar', x: 'time', y: [{ column: 'errors' }] },
+        {
+          kind: 'referenceLines',
+          lines: [
+            {
+              value: 50,
+              showText: true,
+              icon: 'alert',
+              color: vis('#E7664C'),
+              strokeDash: 'dashed',
+            },
+          ],
+        },
+        {
+          kind: 'annotations',
+          events: [
+            {
+              kind: 'point',
+              at: START + HOUR,
+              label: 'Deploy 1.42',
+              text: 'Deploy',
+            },
+            {
+              kind: 'point',
+              at: START + 3 * HOUR,
+              label: 'Error rate alert',
+              text: 'Alert',
+              icon: 'bell',
+              color: vis('#E7664C'),
+            },
+            {
+              kind: 'point',
+              at: START + 5 * HOUR,
+              label: 'Config change',
+              icon: 'asterisk',
+              color: vis('#61A2FF'),
+              line: { width: 2, dash: 'dashed' },
+            },
+          ],
+        },
+      ],
+      axes: { x: { scale: 'temporal' } },
     },
   },
   {

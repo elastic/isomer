@@ -72,6 +72,12 @@ export interface PrimitivePackInput {
   /** Stable identifier, used in capability reports and error messages. */
   id: string;
   /**
+   * The pack's schema version, a positive integer; defaults to `1`. Raise it
+   * when a stored composition written against the previous version would no
+   * longer mean the same thing.
+   */
+  version?: number;
+  /**
    * The optional surfaces this pack's primitives implement.
    *
    * Only `slack`, and it stays optional per primitive: the dispatcher converts
@@ -161,6 +167,8 @@ export interface PrimitivePackInput {
 export interface PrimitivePack<TTheme = unknown> {
   /** Unique among the packs a runtime composes, and used in error messages. */
   readonly id: string;
+  /** See {@link PrimitivePackInput.version}. Always set by {@link definePrimitivePack}; absent reads `1`. */
+  readonly version?: number;
   /** See {@link PrimitivePackInput.surfaces}. */
   readonly surfaces: readonly OptionalSurface[];
   /** See {@link PrimitivePackInput.primitives}. */
@@ -233,11 +241,19 @@ export const definePrimitivePack = <TTheme = unknown>(
     }
   }
   assertValidInputBudget(input.id, input.inputBudget);
+  const version = input.version ?? 1;
+  if (!Number.isSafeInteger(version) || version < 1) {
+    throw new IsomerError(
+      'INVALID_PACK_VERSION',
+      `primitive pack "${input.id}": version must be a positive integer, got ${String(input.version)}`
+    );
+  }
   const styleCollector =
     input.styleCollector ?? input.styleAdapter?.styleCollector;
 
   return {
     id: input.id,
+    version,
     surfaces: input.surfaces ?? [],
     primitives: input.primitives,
     types,

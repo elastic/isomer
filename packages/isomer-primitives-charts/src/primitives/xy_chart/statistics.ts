@@ -5,10 +5,10 @@
  * 2.0.
  */
 
-import { DEFAULT_FORMATS } from '../../format';
 import type { Resolution } from '../../resolve';
+import type { PortableFormat } from '../../schema';
 
-import type { SceneLegendItem } from './scene';
+import type { SceneLegendItem, XyMark } from './scene';
 import type { XyChartNode } from './schema';
 
 type Statistic = NonNullable<
@@ -35,6 +35,13 @@ const STATISTIC_NAMES: Record<Statistic, string> = {
   current_and_last_value: 'Current and last value',
 };
 
+/** Elastic Charts prints a difference percentage with one fraction digit. */
+const DIFFERENCE_PERCENT_FORMAT: PortableFormat = {
+  kind: 'percent',
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+};
+
 const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
@@ -44,100 +51,121 @@ const median = (values: number[]) => {
   return (sorted[middle - 1]! + sorted[middle]!) / 2;
 };
 
-const moments = (values: number[]) => {
+const sampleVariance = (values: number[]) => {
+  if (values.length < 2) {
+    return null;
+  }
   const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
-  const variance =
-    values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length;
-  return { mean, deviation: Math.sqrt(variance), variance };
+  return (
+    values.reduce((sum, value) => sum + (value - mean) ** 2, 0) /
+    (values.length - 1)
+  );
 };
+
+/** The chart's first and last x position on a continuous x axis. */
+export interface XExtent {
+  readonly first: number;
+  readonly last: number;
+}
 
 const statistic = (
   name: Statistic,
-  ys: (number | null)[],
+  marks: readonly XyMark[],
+  extent: XExtent,
   resolution: Resolution,
-  yColumn: string,
-  rows: number[]
+  yColumn: string
 ): string => {
-  const present = ys.filter((value): value is number => value !== null);
-  const sum = present.reduce((total, value) => total + value, 0);
-  const { mean, deviation, variance } = moments(present);
-  const first = present[0];
-  const last = present[present.length - 1];
-  // A sum past the largest double reads as missing, as a series with no values does.
+  const present = marks.flatMap(({ y }) => (y === null ? [] : [y]));
+  // Elastic Charts' first and last non-null values also pass over 0.
+  const counted = marks.filter(({ y }) => y !== null && y !== 0);
+  const firstCounted = counted[0];
+  const lastCounted = counted.at(-1);
+  // A value past the largest double reads as missing.
   const finite = (number: number | null | undefined) =>
     typeof number === 'number' && Number.isFinite(number) ? number : null;
   const value = (number: number | null | undefined) =>
     resolution.valueText(yColumn, finite(number));
-  const cellText = (index: number | undefined) =>
-    index === undefined ? value(null) : resolution.text(yColumn, rows[index]!);
-  const presentIndexes = ys.flatMap((y, index) => (y === null ? [] : [index]));
+  const cellText = (mark: XyMark | undefined) =>
+    mark === undefined
+      ? value(null)
+      : resolution.text(yColumn, mark.source.rows[0]!);
+  const at = (x: number) => cellText(marks.find((mark) => mark.x === x));
   switch (name) {
     case 'min':
     case 'max': {
-      const selected = presentIndexes.reduce<number | undefined>(
-        (best, index) =>
-          best === undefined ||
-          (name === 'min' ? ys[index]! < ys[best]! : ys[index]! > ys[best]!)
-            ? index
-            : best,
+      const selected = marks.reduce<XyMark | undefined>(
+        (best, mark) =>
+          mark.y === null
+            ? best
+            : best === undefined ||
+                (name === 'min' ? mark.y < best.y! : mark.y > best.y!)
+              ? mark
+              : best,
         undefined
       );
       return cellText(selected);
     }
     case 'avg':
-      return value(present.length ? mean : null);
+      return value(
+        present.length
+          ? present.reduce((sum, y) => sum + y, 0) / present.length
+          : null
+      );
     case 'median':
       return value(present.length ? median(present) : null);
     case 'range':
       return value(
         present.length
-          ? present.reduce((high, value) => Math.max(high, value), -Infinity) -
-              present.reduce((low, value) => Math.min(low, value), Infinity)
+          ? present.reduce((high, y) => Math.max(high, y)) -
+              present.reduce((low, y) => Math.min(low, y))
           : null
       );
-    case 'last_value':
-      return cellText(ys.length ? ys.length - 1 : undefined);
-    case 'last_non_null_value':
-      return cellText(presentIndexes.at(-1));
     case 'first_value':
-      return cellText(ys.length ? 0 : undefined);
+      return at(extent.first);
+    case 'last_value':
+    case 'current_and_last_value':
+      return at(extent.last);
     case 'first_non_null_value':
-      return cellText(presentIndexes[0]);
+      return cellText(firstCounted);
+    case 'last_non_null_value':
+      return cellText(lastCounted);
     case 'difference':
       return value(
-        first === undefined || last === undefined ? null : last - first
+        firstCounted && lastCounted ? lastCounted.y! - firstCounted.y! : null
       );
     case 'difference_percentage':
       return resolution.formatAs(
-        first === undefined || last === undefined || first === 0
-          ? null
-          : finite((last - first) / first),
-        DEFAULT_FORMATS.percent
+        firstCounted && lastCounted
+          ? finite((lastCounted.y! - firstCounted.y!) / lastCounted.y!)
+          : null,
+        DIFFERENCE_PERCENT_FORMAT
       );
     case 'count':
-      return resolution.formatAs(ys.length, DEFAULT_FORMATS.number);
+      return value(present.length);
     case 'total':
-      return value(present.length ? sum : null);
-    case 'standard_deviation':
-      return value(present.length ? deviation : null);
+      return value(present.reduce((sum, y) => sum + y, 0));
+    case 'standard_deviation': {
+      const variance = sampleVariance(present);
+      return value(variance === null ? null : Math.sqrt(variance));
+    }
     case 'variance':
-      return value(present.length ? variance : null);
+      return value(sampleVariance(present));
     case 'distinct_count':
-      return resolution.formatAs(new Set(present).size, DEFAULT_FORMATS.number);
-    case 'current_and_last_value':
-      return cellText(ys.length ? ys.length - 1 : undefined);
+      return value(new Set(present).size);
   }
 };
 
-/** Each named statistic over a series' `ys`, read from `yColumn` at `rows`, the `ys`' rows. */
+/** Each named statistic over a series' marks; none without a continuous x axis. */
 export const legendStatistics = (
   names: readonly Statistic[],
-  ys: (number | null)[],
+  marks: readonly XyMark[],
+  extent: XExtent | undefined,
   resolution: Resolution,
-  yColumn: string,
-  rows: number[]
+  yColumn: string
 ): SceneLegendItem['statistics'] =>
-  names.map((name) => ({
-    name: STATISTIC_NAMES[name],
-    value: statistic(name, ys, resolution, yColumn, rows),
-  }));
+  extent === undefined
+    ? []
+    : names.map((name) => ({
+        name: STATISTIC_NAMES[name],
+        value: statistic(name, marks, extent, resolution, yColumn),
+      }));

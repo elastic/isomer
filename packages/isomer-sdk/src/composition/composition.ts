@@ -24,6 +24,12 @@ export interface Composition<TNode extends PrimitiveNode = PrimitiveNode> {
    * already means v1 — writing one in would rewrite stored documents.
    */
   version?: 1;
+  /**
+   * The schema version of each pack the body was written against, by pack id,
+   * as a runtime's `stampPackVersions` records it. Absent means every pack's
+   * first version.
+   */
+  packVersions?: Record<string, number>;
   title?: string;
   subtitle?: string;
   /** Light/dark preference, not a resolved value; `auto` resolves light. */

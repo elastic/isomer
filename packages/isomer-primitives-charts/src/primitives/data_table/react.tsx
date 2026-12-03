@@ -24,6 +24,7 @@ import { CHARTS_THEME, px } from '../../theme';
 import type { TableAlignment, TableCell, TableScene } from './scene';
 import {
   chromeRows,
+  columnsWidth,
   firstPage,
   hasFooter,
   tableHeight,
@@ -151,6 +152,7 @@ export const TableView = ({
   );
   const rule = varStyle(vars.rule, { color: chrome.gridLine });
   const subdued = varStyle(vars.ink, { color: chrome.textSubdued });
+  const { min: minWidth, exact } = columnsWidth(scene);
   const header = {
     className: cls(styles, table.ruled, table.shaded),
     style: {
@@ -184,7 +186,13 @@ export const TableView = ({
           {scene.description}
         </div>
       )}
-      <table aria-label={scene.summary} className={cls(styles, table.table)}>
+      <table
+        aria-label={scene.summary}
+        className={cls(styles, table.table)}
+        style={varStyle(vars.grid, {
+          width: exact ? px(minWidth) : undefined,
+          minWidth: px(minWidth),
+        })}>
         <colgroup>
           {scene.columns.map(({ id, width }) => (
             <col

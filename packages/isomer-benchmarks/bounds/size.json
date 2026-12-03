@@ -35,6 +35,10 @@
     "nodeKb": 680,
     "browserKb": 610
   },
+  "@elastic/isomer-runtime/core": {
+    "nodeKb": 430,
+    "browserKb": 360
+  },
   "@elastic/isomer-agent-tools": {
     "nodeKb": 30,
     "browserKb": 30

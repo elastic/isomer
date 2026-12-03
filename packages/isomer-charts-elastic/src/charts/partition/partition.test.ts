@@ -31,7 +31,8 @@ import {
 import { elasticModule } from '../../shared/styles';
 import { sceneSpecs } from '../../specs';
 
-import { partitionValueFormatter, slicesOf } from './partition';
+import { slicesOf } from './events';
+import { partitionValueFormatter } from './partition';
 
 const { handles: elastic, vars } = elasticModule;
 

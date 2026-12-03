@@ -12,6 +12,8 @@ const runtime = createIsomerRuntime({
 
 Build one per process, at module scope. It is a plain object with no lifecycle and nothing to dispose. `packs` is required.
 
+A host where `react-dom/server` cannot load, such as React Native or an edge worker, builds with `createCoreIsomerRuntime` from `@elastic/isomer-runtime/core`: the same runtime, options, and refusals, without `frames`, `html`, or `snapshot` ([API](api.md#the-core-entry)). `createIsomerRuntime` is that runtime with `html` and `snapshot` added.
+
 ## Options
 
 | Option | Cardinality | Decides |
@@ -66,11 +68,12 @@ runtime.surfaces.react.render(composition, { context: { scheme: 'dark' } });
 | `primitives` | Every pack's definitions, flattened — the dispatcher's inventory |
 | `surfaces` | `{ react, html, text, markdown, slack, snapshot }` — `snapshot` is `undefined` without `frames`, and typed present with them |
 | `viewRegistry` | Register, list, get, and request registered views |
-| `validate(composition)` | The input budget, the schema, then the semantic passes, all on one plain copy; returns errors, warnings, and that copy |
+| `validate(composition)` | The input budget, the schema, then the semantic passes, all on one plain copy; returns errors, warnings, and that copy. Refuses a composition whose `packVersions` names one of its packs above that pack's `version` |
 | `parse(value)` | Schema only, for untrusted input; returns a composition or errors |
 | `getAuthoringContext()` | Authoring schema, catalog, and live view summaries for an agent |
 | `getCapabilities()` | The primitive types, surfaces, formats, per-primitive surface support, and enhancements this host supports |
 | `getCompositionSchema()` | The same schema `validate` / `parse` use internally |
+| `stampPackVersions(composition)` | A shallow copy whose [`packVersions`](../sdk/composition.md#pack-versions) names each pack the body uses, nodes in declared children and `fromNodeChildren` fields included, at its `version`, or the version already recorded if that is a higher integer. Entries for packs the body does not use are kept as recorded, so stamping never hides a newer one. It checks nothing, so validate first, and stamp before storing |
 
 ## What it refuses, and when
 
@@ -99,7 +102,7 @@ Duplicate pack ids, node types, and enhancement ids are the SDK's `composePacks`
 
 The order is load-bearing in three places.
 
-The runtime's own admission runs first, against the packs exactly as the host passed them: at least one pack, and an adapter for any pack that collects styles. Renderer overrides are merged next, and they replace `renderers` only — never `collectStyles` — so the pre-override inventory gives the same CSS-bearing answer as the post-override one.
+The runtime's own admission runs first, against the packs exactly as the host passed them: at least one pack, and an adapter for any pack that collects styles. `frames` and `defaultFrame` are checked next. Renderer overrides are merged next, and they replace `renderers` only — never `collectStyles` — so the pre-override inventory gives the same CSS-bearing answer as the post-override one.
 
 The overridden packs then go through the SDK's `composePacks`, which rejects duplicate node types and enhancement ids and returns the one flattened inventory every consumer shares. The SDK's validator and parser memoize on that array's identity, so the dispatcher, the validator, the parser, the authoring context, and every surface see the same overridden definitions and no consumer recomposes the discriminated union.
 

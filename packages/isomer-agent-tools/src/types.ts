@@ -66,7 +66,7 @@ export interface IsomerPrompt<TArgs extends ZodObject = ZodObject> {
 /** The formats `isomer_render` takes from the runtime's own surfaces. */
 export type IsomerToolsRuntimeFormat = 'text' | 'markdown' | 'html' | 'slack';
 
-/** The part of `IsomerRuntime` the tools use. An `IsomerRuntime` satisfies it. */
+/** The part of `IsomerRuntime` the tools use. An `IsomerRuntime` or a `CoreIsomerRuntime` satisfies it. */
 export interface IsomerToolsRuntime<THostContext = unknown> {
   getAuthoringContext(): {
     schema: Record<string, unknown>;
@@ -90,7 +90,8 @@ export interface IsomerToolsRuntime<THostContext = unknown> {
     markdown: {
       render(composition: Composition, options?: { heading?: boolean }): string;
     };
-    html: {
+    /** Absent on a core runtime, which `isomer_render` then does not offer as a format. */
+    html?: {
       render(
         composition: Composition,
         options?: { theme?: RenderTheme; css?: 'inline'; heading?: boolean }

@@ -5,10 +5,12 @@
  * 2.0.
  */
 
+import { Fit } from '@elastic/charts';
 import {
   formatAxisValue,
   xyInteractiveScene,
   type XyScene,
+  type XySeries,
   xyTimeSeriesScene,
 } from '@elastic/isomer-primitives-charts/scene';
 import { describe, expect, it } from 'vitest';
@@ -64,6 +66,7 @@ describe('sceneSpecs', () => {
             kind: 'point',
             at: 0,
             color: '#00ff00',
+            ink: '#000000',
             tooltip: { entries: [] },
           },
         },
@@ -81,6 +84,39 @@ describe('sceneSpecs', () => {
       'annotation-0',
       'series-0-0-Other',
     ]);
+  });
+
+  it('fits a percentage area to zero whatever its fitting, as Kibana does', () => {
+    const fitOf = (
+      mark: XySeries['mark'],
+      mode: 'stacked' | 'percentage'
+    ): unknown => {
+      const scene: XyScene = {
+        ...xyInteractiveScene,
+        layers: xyInteractiveScene.layers.map((layer) =>
+          layer.kind === 'series'
+            ? {
+                ...layer,
+                series: {
+                  ...layer.series,
+                  mark,
+                  stack: { group: '0:y', mode },
+                  fitting: {
+                    kind: 'carry',
+                    emphasize: false,
+                    extend: 'nearest',
+                  },
+                },
+              }
+            : layer
+        ),
+      };
+      return specProps(scene, firstSeriesId(scene)).fit;
+    };
+    const carried = { type: Fit.Carry, endValue: 'nearest' };
+    expect(fitOf('area', 'percentage')).toBe(Fit.Zero);
+    expect(fitOf('area', 'stacked')).toEqual(carried);
+    expect(fitOf('line', 'percentage')).toEqual(carried);
   });
 
   it('hands Elastic Charts each axis domain as intent, as Kibana does', () => {
@@ -355,6 +391,32 @@ describe('sceneSpecs', () => {
       outside: true,
     });
     expect(specProps(band('inside'), 'annotation-0').outside).toBe(undefined);
+  });
+
+  it('names a point annotation by its label in the tooltip, not its marker text', () => {
+    const point = (label?: string): XyScene => ({
+      ...xyInteractiveScene,
+      layers: [
+        {
+          kind: 'annotation',
+          annotation: {
+            kind: 'point',
+            at: 0,
+            ...(label === undefined ? {} : { label }),
+            text: 'Deploy',
+            color: '#00ff00',
+            ink: '#000000',
+            tooltip: { entries: [] },
+          },
+        },
+      ],
+    });
+    expect(specProps(point('Release 1.2'), 'annotation-0')).toMatchObject({
+      dataValues: [{ dataValue: 0, details: 'Release 1.2' }],
+    });
+    expect(specProps(point(), 'annotation-0').dataValues).toEqual([
+      { dataValue: 0 },
+    ]);
   });
 
   it.each([

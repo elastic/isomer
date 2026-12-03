@@ -19,6 +19,7 @@ This page is the pack **contract**. Composing packs into a runtime is the [runti
 | Field             | Effect                                                                         |
 | ----------------- | ------------------------------------------------------------------------------ |
 | `id`              | Names the pack in capability reports and errors. Unique across composed packs. |
+| `version`         | Optional. The pack's schema version, a positive integer; see below.            |
 | `surfaces`        | The optional surfaces (only `slack`) every primitive here implements.          |
 | `primitives`      | The definitions. At least one, with unique types, or construction throws.      |
 | `enhancements`    | Progressive enhancements this vocabulary supports, by id.                      |
@@ -134,6 +135,10 @@ definePrimitivePack({ id: 'charts', primitives: […], inputBudget: { values: 25
 ```
 
 A runtime takes, per limit, the largest any of its packs declares and never less than the default, so its budget grows with the packs it registers and a pack cannot lower another's. The type is `PackInputBudget`, the same fields as the validator's `InputBudget`. A host's own `inputBudget` replaces the limits it sets. Each declared limit is a positive integer, or `definePrimitivePack` throws `INVALID_INPUT_BUDGET`.
+
+## `version`
+
+A pack's schema version is a positive integer, `1` unless the pack says otherwise; anything else makes `definePrimitivePack` throw `INVALID_PACK_VERSION`, and what comes back always carries it. Raise it when a composition written against the previous version would no longer mean the same thing. A runtime stamps the versions a composition was written against into its [`packVersions`](composition.md#pack-versions) and refuses one stamped with a version above the pack it holds. Nothing migrates a composition from one version to the next yet.
 
 ## The theme a pack requires
 
