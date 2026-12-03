@@ -5,10 +5,12 @@
  * 2.0.
  */
 
+import { Fit } from '@elastic/charts';
 import {
   formatAxisValue,
   xyInteractiveScene,
   type XyScene,
+  type XySeries,
   xyTimeSeriesScene,
 } from '@elastic/isomer-primitives-charts/scene';
 import { describe, expect, it } from 'vitest';
@@ -81,6 +83,39 @@ describe('sceneSpecs', () => {
       'annotation-0',
       'series-0-0-Other',
     ]);
+  });
+
+  it('fits a percentage area to zero whatever its fitting, as Kibana does', () => {
+    const fitOf = (
+      mark: XySeries['mark'],
+      mode: 'stacked' | 'percentage'
+    ): unknown => {
+      const scene: XyScene = {
+        ...xyInteractiveScene,
+        layers: xyInteractiveScene.layers.map((layer) =>
+          layer.kind === 'series'
+            ? {
+                ...layer,
+                series: {
+                  ...layer.series,
+                  mark,
+                  stack: { group: '0:y', mode },
+                  fitting: {
+                    kind: 'carry',
+                    emphasize: false,
+                    extend: 'nearest',
+                  },
+                },
+              }
+            : layer
+        ),
+      };
+      return specProps(scene, firstSeriesId(scene)).fit;
+    };
+    const carried = { type: Fit.Carry, endValue: 'nearest' };
+    expect(fitOf('area', 'percentage')).toBe(Fit.Zero);
+    expect(fitOf('area', 'stacked')).toEqual(carried);
+    expect(fitOf('line', 'percentage')).toEqual(carried);
   });
 
   it('hands Elastic Charts each axis domain as intent, as Kibana does', () => {
