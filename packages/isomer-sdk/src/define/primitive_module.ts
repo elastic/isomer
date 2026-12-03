@@ -116,8 +116,15 @@ export type ReactContextArg<TContext> =
 export interface StyledRenderContext<
   THandle extends StyleHandle = StyleHandle,
 > extends PrimitiveRenderContext {
-  /** Resolves handles to a `className`. Absent means the host supplies no styling. */
-  resolveClassName?: (...handles: THandle[]) => string;
+  /**
+   * Resolves handles to a `className`. Absent means the host supplies no styling.
+   *
+   * Bivariant in its handles, so a context typed by an engine's handle still
+   * fits where the default context is expected, such as a host hook.
+   */
+  resolveClassName?: {
+    bivarianceHack(...handles: THandle[]): string;
+  }['bivarianceHack'];
   /** Resolves a theme token to a CSS variable reference. Absent means inline the literal value. */
   cssVarRef?: (path: ThemeTokenPath) => `var(--${string})`;
 }

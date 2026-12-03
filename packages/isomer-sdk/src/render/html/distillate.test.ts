@@ -7,6 +7,7 @@
 
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
+import type { StyledRenderContext } from '../../define/primitive_module';
 import type { DistilleryHandle, PackDistillery } from '../../pack/distillery';
 import { styleScopeOf } from '../style_scope';
 
@@ -129,6 +130,11 @@ describe('createDistillateStyleAdapter', () => {
       .returns.toHaveProperty('resolveClassName')
       .exclude<undefined>()
       .parameters.toEqualTypeOf<EngineHandle[]>();
+    // A host hook typed by the default context still takes it.
+    expectTypeOf(adapter)
+      .toHaveProperty('createLiveRenderContext')
+      .exclude<undefined>()
+      .returns.toExtend<StyledRenderContext>();
   });
 
   describe('createLiveRenderContext', () => {
