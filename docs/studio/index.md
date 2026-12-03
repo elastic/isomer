@@ -23,7 +23,7 @@ npx @elastic/isomer-studio build --out dist/studio --base /studio/  # a static s
 npx @elastic/isomer-studio check --report studio-report.json        # a headless CI gate
 ```
 
-Each command reads `isomer-studio.config.ts` (or `.tsx` or `.js`) from the current directory unless `--config` names another file, and without one says to run `init`; see [`init`](commands.md#init). Nothing needs installing first: the Studio uses the pack's React, SDK and zod, and brings the runtime. To pin the version and type-check a config, install `@elastic/isomer-studio` and `@elastic/isomer-runtime` as dev dependencies and run `npx isomer-studio`. In this repository, `pnpm studio:dev` runs the Studio from source against the root config.
+Each command reads `isomer-studio.config.ts` (or `.tsx` or `.js`) from the current directory unless `--config` names another file, and without one says to run `init`; see [`init`](commands.md#init). Nothing needs installing first: the Studio uses the pack's React, SDK and zod, and brings the runtime. To pin the version, install `@elastic/isomer-studio` as a dev dependency and run `npx isomer-studio`; a config type-checks either way, with `@elastic/isomer-runtime` installed for its `createIsomerRuntime` import (see [Typing the config](config.md#typing-the-config)). In this repository, `pnpm studio:dev` runs the Studio from source against the root config.
 
 To try what has merged to `main` since the last release, run `npx @elastic/isomer-studio@next`, with any command and flags after it. `next` is a snapshot of every Isomer package, published on each push to `main` that changes one, as a prerelease of the patch after the latest release (`<major>.<minor>.<patch + 1>-main.<UTC commit time>.g<short sha>`) that `latest` and the latest release's caret range never select. The Studio still loads the SDK, and the runtime when the pack has one, from the pack, so a pack on a released SDK keeps it; install the SDK and runtime at `@next` as well to try their unreleased changes.
 
@@ -33,19 +33,19 @@ In the interface, **Reference** teaches how and when to use each primitive, whil
 
 ## A first config
 
-`init` writes one like this, registering each pack the package's entry exports:
+`init` writes one like this, registering each pack the package's entry exports. It types the config with `StudioConfig` from the SDK, which the pack already has, so the pack's type checker passes it without the Studio installed; in a project that installs the Studio, it uses `defineStudioConfig` instead:
 
 ```ts
 // isomer-studio.config.ts
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
-import { defineStudioConfig } from '@elastic/isomer-studio';
+import type { StudioConfig } from '@elastic/isomer-sdk';
 
 import { myPack } from './src/index';
 
-export default defineStudioConfig({
+export default {
   title: 'my-pack',
   runtime: createIsomerRuntime({ packs: [myPack] }),
-});
+} satisfies StudioConfig;
 ```
 
 That is enough for a pack whose primitives render inside a plain `view`. A pack with a frame that needs a particular root, or with styling the React surface must load, adds `previewExample` and `stylesheet`; see [The config](config.md).

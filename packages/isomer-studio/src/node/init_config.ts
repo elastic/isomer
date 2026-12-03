@@ -6,7 +6,7 @@
  */
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 
 import { isRecord } from '../model/is_record';
 
@@ -124,7 +124,25 @@ export const packImports = (namespace: unknown): PackImport[] => {
 };
 
 /** The names the config's own imports take. */
-const HELPERS = ['createIsomerRuntime', 'defineStudioConfig'];
+const HELPERS = ['createIsomerRuntime', 'defineStudioConfig', 'StudioConfig'];
+
+/**
+ * How the config is typed: `defineStudioConfig` from an installed Studio, `satisfies StudioConfig` from the SDK in
+ * TypeScript, or a JSDoc `@type` from the SDK in JavaScript, which type-check without the Studio installed.
+ */
+export type InitConfigTyping = 'define' | 'satisfies' | 'jsdoc';
+
+/** Whether `name` is installed where Node and TypeScript look for it from `projectDir`, apart from the Studio's own resolution. */
+export const isInstalledFrom = (projectDir: string, name: string): boolean => {
+  for (let dir = projectDir; ; dir = dirname(dir)) {
+    if (existsSync(join(dir, 'node_modules', name, 'package.json'))) {
+      return true;
+    }
+    if (dirname(dir) === dir) {
+      return false;
+    }
+  }
+};
 
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 
@@ -133,10 +151,12 @@ export const initConfigSource = ({
   entry,
   imports,
   title,
+  typing = 'define',
 }: {
   entry: string;
   imports: readonly PackImport[];
   title?: string | undefined;
+  typing?: InitConfigTyping | undefined;
 }): string => {
   const taken = new Set(HELPERS);
   const local = (wanted: string): string => {
@@ -175,21 +195,48 @@ export const initConfigSource = ({
     ...(imports.some(({ from }) => from !== 'named') ? [defaultName] : []),
     ...(specifiers.length ? [`{ ${specifiers.join(', ')} }`] : []),
   ];
+  const fields = [
+    ...(title === undefined ? [] : [`  title: ${quote(title)},`]),
+    `  runtime: createIsomerRuntime({ packs: [${packs.join(', ')}] }),`,
+  ];
+  const typed = {
+    define: {
+      imports: ["import { defineStudioConfig } from '@elastic/isomer-studio';"],
+      open: ['export default defineStudioConfig({'],
+      close: '});',
+    },
+    satisfies: {
+      imports: ["import type { StudioConfig } from '@elastic/isomer-sdk';"],
+      open: ['export default {'],
+      close: '} satisfies StudioConfig;',
+    },
+    jsdoc: {
+      imports: [],
+      open: [
+        "/** @type {import('@elastic/isomer-sdk').StudioConfig} */",
+        'export default {',
+      ],
+      close: '};',
+    },
+  }[typing];
   return [
     "import { createIsomerRuntime } from '@elastic/isomer-runtime';",
-    "import { defineStudioConfig } from '@elastic/isomer-studio';",
+    ...typed.imports,
     '',
     `import ${bindings.join(', ')} from ${quote(entry)};`,
     '',
-    'export default defineStudioConfig({',
-    ...(title === undefined ? [] : [`  title: ${quote(title)},`]),
-    `  runtime: createIsomerRuntime({ packs: [${packs.join(', ')}] }),`,
-    '});',
+    ...typed.open,
+    ...fields,
+    typed.close,
     '',
   ].join('\n');
 };
 
-/** Writes a config into `projectDir` naming the packs its entry exports, `.ts` beside a `tsconfig.json` and `.js` otherwise, and returns its path. */
+/**
+ * Writes a config into `projectDir` naming the packs its entry exports, `.ts` beside a `tsconfig.json` and `.js`
+ * otherwise, and returns its path. It is typed with `defineStudioConfig` when the project installs the Studio, and
+ * otherwise from the SDK, so it type-checks while the Studio runs through `npx`.
+ */
 export const writeInitConfig = async (
   projectDir: string,
   { loader }: { loader?: ConfigLoader | undefined } = {}
@@ -214,12 +261,21 @@ export const writeInitConfig = async (
     typed ? 'isomer-studio.config.ts' : 'isomer-studio.config.js'
   );
   const { name } = readManifest(projectDir);
+  // Run through `npx`, the Studio resolves its own import, but the project's type checker cannot.
+  const typing: InitConfigTyping =
+    isInstalledFrom(projectDir, '@elastic/isomer-studio') ||
+    !isInstalledFrom(projectDir, '@elastic/isomer-sdk')
+      ? 'define'
+      : typed
+        ? 'satisfies'
+        : 'jsdoc';
   writeFileSync(
     configPath,
     initConfigSource({
       entry: typed ? specifier.replace(/\.tsx?$/, '') : specifier,
       imports,
       title: typeof name === 'string' ? name : undefined,
+      typing,
     })
   );
   return configPath;

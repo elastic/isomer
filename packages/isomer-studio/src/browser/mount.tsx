@@ -17,6 +17,8 @@ import { withSnapshotFrame } from '../model/snapshot_frame';
 import { IsomerStudio } from '../studio';
 import type { JsxTransform, RasterizePng, RenderPdf } from '../types';
 
+export { studioConfigExport } from '../model/config_export';
+
 /** What the CLI's mode supplies: `dev` asks its server, a static build works in the browser alone. */
 export interface StudioHost {
   transformJsx?: JsxTransform | undefined;

@@ -19,6 +19,11 @@ import type { ScopedImport } from 'tsx/esm/api';
 
 import type { StudioConfig } from '../config';
 import { appProblems } from '../model/app_problems';
+import {
+  isStudioConfig,
+  STUDIO_CONFIG_EXPORT,
+  studioConfigExport,
+} from '../model/config_export';
 import { featuredProblems, runtimePrimitiveTypes } from '../model/featured';
 import { imagesProblem } from '../model/images';
 import { isRecord } from '../model/is_record';
@@ -60,17 +65,6 @@ export const resolveConfigPath = (cwd: string, config?: string): string => {
     );
   }
   return found;
-};
-
-const isStudioConfig = (value: unknown): value is StudioConfig =>
-  isRecord(value) &&
-  isRecord(value.runtime) &&
-  isRecord(value.runtime.surfaces);
-
-/** The default export, unwrapping the extra `default` a CommonJS build adds. */
-const defaultExport = (namespace: unknown): unknown => {
-  const outer = isRecord(namespace) ? namespace.default : undefined;
-  return isRecord(outer) && !isStudioConfig(outer) ? outer.default : outer;
 };
 
 const reactDirectory = (from: string): string | undefined => {
@@ -230,15 +224,15 @@ const registerTsx = async (
   }
 };
 
-/** The Studio config a module namespace default-exports, or an error naming `configPath`. */
+/** The Studio config a module namespace default-exports, or exports as `studioConfig`, or an error naming `configPath`. */
 export const studioConfigFrom = (
   namespace: unknown,
   configPath: string
 ): StudioConfig => {
-  const config = defaultExport(namespace);
+  const config = studioConfigExport(namespace);
   if (!isStudioConfig(config)) {
     throw new Error(
-      `${configPath} must default-export defineStudioConfig({ runtime, ... }).`
+      `${configPath} must default-export, or export as \`${STUDIO_CONFIG_EXPORT}\`, a Studio config: { runtime, ... }.`
     );
   }
   const images = imagesProblem(config);
@@ -325,7 +319,7 @@ export const createStudioImporter = (
   };
 };
 
-/** Imports the config's default export in Node; `tsx` compiles TypeScript and leaves resolution to Node. */
+/** Imports the config's default or `studioConfig` export in Node; `tsx` compiles TypeScript and leaves resolution to Node. */
 export const loadStudioConfig = async (
   configPath: string,
   {

@@ -224,7 +224,10 @@ describe('appEntry', () => {
 
   it('mounts the config with the mode’s host', () => {
     expect(appEntry(configPath, 'build')).toContain(
-      `import config from "${configPath}";`
+      `import * as configModule from "${configPath}";`
+    );
+    expect(appEntry(configPath, 'build')).toContain(
+      'const config = studioConfigExport(configModule);'
     );
     expect(appEntry(configPath, 'build')).toContain(
       'mountStudio(config, staticHost(config));'

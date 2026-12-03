@@ -7,12 +7,12 @@
 
 import type { ReactNode } from 'react';
 import React, { useLayoutEffect, useRef, useState } from 'react';
+import type { PreviewZoom } from '@elastic/isomer-sdk';
 import { css } from '@emotion/react';
 
 import { usePreviewBackground } from './preview_background';
 
-/** `fit` scales content down to its container, never up; a number is a fixed scale. */
-export type PreviewZoom = 'fit' | number;
+export type { PreviewZoom };
 
 export interface ScaledPreviewProps {
   zoom?: PreviewZoom | undefined;

@@ -23,18 +23,18 @@ npx @elastic/isomer-studio init
 npx @elastic/isomer-studio
 ```
 
-`init` writes `isomer-studio.config.ts` (`.js` without a `tsconfig.json`) that registers each pack the package's entry exports. The Studio uses the pack's own React 18, SDK and zod, and brings the runtime when the pack has none, so nothing needs installing first.
+`init` writes `isomer-studio.config.ts` (`.js` without a `tsconfig.json`) that registers each pack the package's entry exports. The Studio uses the pack's own React 18, SDK and zod, and brings the runtime when the pack has none, so nothing needs installing first. The config takes its types from the SDK, so it type-checks without the Studio installed; a repository that bans default exports can `export const studioConfig` instead.
 
 ```ts
 // isomer-studio.config.ts
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
-import { defineStudioConfig } from '@elastic/isomer-studio';
+import type { StudioConfig } from '@elastic/isomer-sdk';
 
 import { myPack } from './src/index';
 
-export default defineStudioConfig({
+export default {
   runtime: createIsomerRuntime({ packs: [myPack] }),
-});
+} satisfies StudioConfig;
 ```
 
 ```sh
@@ -45,7 +45,7 @@ npx @elastic/isomer-studio check --format junit --report report.xml # a headless
 
 To try what has merged to `main` since the last release, run `npx @elastic/isomer-studio@next`, with any command and flags after it. `next` is a snapshot of every Isomer package, published on each push to `main` that changes one, as a prerelease of the patch after the latest release (`<major>.<minor>.<patch + 1>-main.<UTC commit time>.g<short sha>`) that `latest` and the latest release's caret range never select. The Studio still loads the SDK, and the runtime when the pack has one, from the pack, so a pack on a released SDK keeps it; install the SDK and runtime at `@next` as well to try their unreleased changes.
 
-To pin a version and type-check the config, install it: `npm install --save-dev @elastic/isomer-studio @elastic/isomer-runtime`, then run `npx isomer-studio`. In this repository, `pnpm studio:dev` runs it from source against the slides pack.
+To pin a version, install it: `npm install --save-dev @elastic/isomer-studio @elastic/isomer-runtime`, then run `npx isomer-studio`; `init` then types the config with `defineStudioConfig`. In this repository, `pnpm studio:dev` runs it from source against the slides pack.
 
 `check` validates and renders every example on every surface without a browser and exits 1 on any failure. In GitHub Actions, `elastic/isomer/.github/actions/isomer-studio` runs `check` and `build` and uploads the report and the site. Needs React 18 and Node 22.13 or later. Docs: [Isomer Studio](https://elastic.github.io/isomer/studio/). The reference pack's Studio: [elastic.github.io/isomer/studio-app/](https://elastic.github.io/isomer/studio-app/).
 
