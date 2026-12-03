@@ -13,23 +13,27 @@ export interface DistilleryHandle {
 }
 
 /** The part of a Distillate `StylesCollector` the SDK calls. */
-export interface DistilleryCollector {
-  useHandles(handles: readonly DistilleryHandle[]): unknown;
+export interface DistilleryCollector<
+  THandle extends DistilleryHandle = DistilleryHandle,
+> {
+  useHandles(handles: readonly THandle[]): unknown;
 }
 
 /**
  * The part of a Distillate `Distillery` the SDK calls, declared structurally so
  * the SDK takes no dependency on `@elastic/distillate`.
  */
-export interface PackDistillery {
+export interface PackDistillery<
+  THandle extends DistilleryHandle = DistilleryHandle,
+> {
   readonly registry: {
     module(
       name: string
     ): { readonly handleList: readonly object[] } | undefined;
   };
-  artifactCollector(names: 'readable'): DistilleryCollector;
+  artifactCollector(names: 'readable'): DistilleryCollector<THandle>;
   renderStyles(
-    collector: DistilleryCollector,
+    collector: DistilleryCollector<THandle>,
     resolver?: undefined,
     options?: { readonly scheme?: 'light' | 'dark' }
   ): string;

@@ -5,6 +5,7 @@
  * 2.0.
  */
 
+import type { StyleHandle } from '@elastic/distillate';
 import type {
   DefaultPackTypes,
   RenderScope,
@@ -21,7 +22,7 @@ export interface SlideLayout {
 }
 
 /** Render context the pack's Distillate HTML adapter fills; `resolveClassName` is absent when no adapter runs. */
-export interface SlideRenderContext extends StyledRenderContext {
+export interface SlideRenderContext extends StyledRenderContext<StyleHandle> {
   /** Set by every container for its children. Absent means a frame's body with nothing above it. */
   layout?: SlideLayout;
   /** `false` when the frame leaves the mark out, so nothing inside draws it. */

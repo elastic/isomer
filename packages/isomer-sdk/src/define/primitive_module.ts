@@ -108,10 +108,23 @@ export type ReactContextArg<TContext> =
 /**
  * {@link PrimitiveRenderContext} plus the CSS-in-JS hooks an HTML style adapter
  * supplies. A pack that styles differently uses its own `TContext` instead.
+ *
+ * `THandle` is the styling engine's handle, such as Distillate's, so an
+ * adapter implementing `resolveClassName` receives what renderers pass
+ * without a cast.
  */
-export interface StyledRenderContext extends PrimitiveRenderContext {
-  /** Resolves handles to a `className`. Absent means the host supplies no styling. */
-  resolveClassName?: (...handles: StyleHandle[]) => string;
+export interface StyledRenderContext<
+  THandle extends StyleHandle = StyleHandle,
+> extends PrimitiveRenderContext {
+  /**
+   * Resolves handles to a `className`. Absent means the host supplies no styling.
+   *
+   * Bivariant in its handles, so a context typed by an engine's handle still
+   * fits where the default context is expected, such as a host hook.
+   */
+  resolveClassName?: {
+    bivarianceHack(...handles: THandle[]): string;
+  }['bivarianceHack'];
   /** Resolves a theme token to a CSS variable reference. Absent means inline the literal value. */
   cssVarRef?: (path: ThemeTokenPath) => `var(--${string})`;
 }

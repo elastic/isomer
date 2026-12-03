@@ -5,9 +5,9 @@
  * 2.0.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import type { StyleHandle } from '../../define/primitive_module';
+import type { StyledRenderContext } from '../../define/primitive_module';
 import type { DistilleryHandle, PackDistillery } from '../../pack/distillery';
 import { styleScopeOf } from '../style_scope';
 
@@ -38,7 +38,7 @@ const distilleryOf = (moduleName: string) => {
         .map(({ readableName }) => `.${readableName}{${options?.scheme ?? ''}}`)
         .join(''),
   };
-  const handle = (key: string): StyleHandle => {
+  const handle = (key: string): DistilleryHandle => {
     const created = { key, readableName: `${moduleName}-${key}`, moduleName };
     handleList.push(created);
     return created;
@@ -109,6 +109,32 @@ describe('createDistillateStyleAdapter', () => {
     expect(
       styleScopeOf(adapter.createRenderContext(adapter.createCollector({}), {}))
     ).not.toBe(scope);
+  });
+
+  it("types the context by the distilleries' own handle", () => {
+    interface EngineHandle extends DistilleryHandle {
+      readonly declarations: Readonly<Record<string, string>>;
+    }
+    const adapter = createDistillateStyleAdapter([
+      {} as PackDistillery<EngineHandle>,
+    ]);
+
+    expectTypeOf(adapter)
+      .toHaveProperty('createRenderContext')
+      .returns.toHaveProperty('resolveClassName')
+      .exclude<undefined>()
+      .parameters.toEqualTypeOf<EngineHandle[]>();
+    expectTypeOf(adapter)
+      .toHaveProperty('createLiveRenderContext')
+      .exclude<undefined>()
+      .returns.toHaveProperty('resolveClassName')
+      .exclude<undefined>()
+      .parameters.toEqualTypeOf<EngineHandle[]>();
+    // A host hook typed by the default context still takes it.
+    expectTypeOf(adapter)
+      .toHaveProperty('createLiveRenderContext')
+      .exclude<undefined>()
+      .returns.toExtend<StyledRenderContext>();
   });
 
   describe('createLiveRenderContext', () => {

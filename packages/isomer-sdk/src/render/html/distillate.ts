@@ -8,7 +8,6 @@
 import type {
   PrimitiveNode,
   StyledRenderContext,
-  StyleHandle,
 } from '../../define/primitive_module';
 import type {
   DistilleryCollector,
@@ -20,8 +19,10 @@ import { STYLE_SCOPE } from '../style_scope';
 import type { HTMLStyleAdapter } from './envelope';
 
 /** One render's collectors, one per distillery, in the adapter's order. */
-export interface DistilleryCollectors {
-  readonly collectors: readonly DistilleryCollector[];
+export interface DistilleryCollectors<
+  THandle extends DistilleryHandle = DistilleryHandle,
+> {
+  readonly collectors: readonly DistilleryCollector<THandle>[];
 }
 
 /**
@@ -31,14 +32,23 @@ export interface DistilleryCollectors {
  *
  * Readable names only: compact names depend on the complete collected set,
  * which does not exist until the markup naming them is written.
+ *
+ * `THandle` is the distilleries' own handle, which the render context's
+ * `resolveClassName` takes.
  */
-export const createDistillateStyleAdapter = (
-  distilleries: readonly PackDistillery[]
-): HTMLStyleAdapter<PrimitiveNode, DistilleryCollectors> => {
+export const createDistillateStyleAdapter = <
+  THandle extends DistilleryHandle = DistilleryHandle,
+>(
+  distilleries: readonly PackDistillery<THandle>[]
+): HTMLStyleAdapter<
+  PrimitiveNode,
+  DistilleryCollectors<THandle>,
+  StyledRenderContext<THandle>
+> => {
   const engines = [...new Set(distilleries)];
   const owners = new WeakMap<object, number>();
   // A handle no registry owns is recorded by the first distillery.
-  const ownerOf = (handle: DistilleryHandle): number => {
+  const ownerOf = (handle: THandle): number => {
     let owner = owners.get(handle);
     if (owner === undefined) {
       owner = Math.max(
@@ -53,13 +63,11 @@ export const createDistillateStyleAdapter = (
   };
   // Records each handle in the collector of the distillery that owns it.
   const route = (
-    collectors: readonly DistilleryCollector[],
-    handles: readonly StyleHandle[]
+    collectors: readonly DistilleryCollector<THandle>[],
+    handles: readonly THandle[]
   ): string => {
-    // Renderers pass Distillate handles, typed by the SDK as its narrower `StyleHandle`.
-    const routed = handles as unknown as readonly DistilleryHandle[];
     collectors.forEach((target, index) => {
-      const owned = routed.filter((handle) => ownerOf(handle) === index);
+      const owned = handles.filter((handle) => ownerOf(handle) === index);
       if (owned.length > 0) {
         target.useHandles(owned);
       }
@@ -67,7 +75,7 @@ export const createDistillateStyleAdapter = (
     return handles.map(({ readableName }) => readableName).join(' ');
   };
   const stylesOf = (
-    collectors: readonly DistilleryCollector[],
+    collectors: readonly DistilleryCollector<THandle>[],
     scheme?: 'light' | 'dark'
   ): string =>
     engines
@@ -80,8 +88,9 @@ export const createDistillateStyleAdapter = (
       )
       .filter(Boolean)
       .join('\n');
-  const live = new WeakMap<Document | ShadowRoot, StyledRenderContext>();
-  const liveContext = (root: Document | ShadowRoot): StyledRenderContext => {
+  type Context = StyledRenderContext<THandle>;
+  const live = new WeakMap<Document | ShadowRoot, Context>();
+  const liveContext = (root: Document | ShadowRoot): Context => {
     const collectors = engines.map((engine) =>
       engine.artifactCollector('readable')
     );
@@ -98,7 +107,7 @@ export const createDistillateStyleAdapter = (
       element.textContent = stylesOf(collectors);
     };
     return {
-      resolveClassName: (...handles: StyleHandle[]) => {
+      resolveClassName: (...handles) => {
         const className = route(collectors, handles);
         if (!scheduled && handles.some((handle) => !seen.has(handle))) {
           scheduled = true;
@@ -114,8 +123,7 @@ export const createDistillateStyleAdapter = (
       collectors: engines.map((engine) => engine.artifactCollector('readable')),
     }),
     createRenderContext: (collector) => ({
-      resolveClassName: (...handles: StyleHandle[]) =>
-        route(collector.collectors, handles),
+      resolveClassName: (...handles) => route(collector.collectors, handles),
       [STYLE_SCOPE]: collector,
     }),
     renderStyles: ({ collectors }, { scheme }) => stylesOf(collectors, scheme),

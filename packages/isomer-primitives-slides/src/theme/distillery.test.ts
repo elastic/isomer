@@ -5,15 +5,15 @@
  * 2.0.
  */
 
-import type { StyleHandle } from '@elastic/isomer-sdk';
+import type { StyleHandle } from '@elastic/distillate';
 import { createDistillateStyleAdapter } from '@elastic/isomer-sdk/html';
 import { describe, expect, it } from 'vitest';
 
 import { slideDistillery } from './distillery';
 import { deckRootModule, layoutModule } from './modules';
 
-const fill = layoutModule.handles.fill as unknown as StyleHandle;
-const deckRoot = deckRootModule.handles.root as unknown as StyleHandle;
+const fill = layoutModule.handles.fill;
+const deckRoot = deckRootModule.handles.root;
 
 const render = (handle: StyleHandle, scheme?: 'light' | 'dark') => {
   const adapter = createDistillateStyleAdapter([slideDistillery]);
