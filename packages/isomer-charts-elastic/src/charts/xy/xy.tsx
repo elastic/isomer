@@ -533,7 +533,6 @@ const annotationElement = (
   }
   const width = annotation.line?.width ?? 1;
   const dash = dashOf(annotation.line?.dash ?? 'solid', width);
-  const details = annotation.text ?? annotation.label;
   return (
     <LineAnnotation
       key={id}
@@ -544,7 +543,9 @@ const annotationElement = (
       dataValues={[
         {
           dataValue: annotation.at,
-          ...(details === undefined ? {} : { details }),
+          ...(annotation.label === undefined
+            ? {}
+            : { details: annotation.label }),
         },
       ]}
       style={{

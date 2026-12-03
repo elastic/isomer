@@ -357,6 +357,31 @@ describe('sceneSpecs', () => {
     expect(specProps(band('inside'), 'annotation-0').outside).toBe(undefined);
   });
 
+  it('names a point annotation by its label in the tooltip, not its marker text', () => {
+    const point = (label?: string): XyScene => ({
+      ...xyInteractiveScene,
+      layers: [
+        {
+          kind: 'annotation',
+          annotation: {
+            kind: 'point',
+            at: 0,
+            ...(label === undefined ? {} : { label }),
+            text: 'Deploy',
+            color: '#00ff00',
+            tooltip: { entries: [] },
+          },
+        },
+      ],
+    });
+    expect(specProps(point('Release 1.2'), 'annotation-0')).toMatchObject({
+      dataValues: [{ dataValue: 0, details: 'Release 1.2' }],
+    });
+    expect(specProps(point(), 'annotation-0').dataValues).toEqual([
+      { dataValue: 0 },
+    ]);
+  });
+
   it.each([
     ['auto', 'auto'],
     ['visible', 'always'],

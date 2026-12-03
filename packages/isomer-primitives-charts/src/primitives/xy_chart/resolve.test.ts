@@ -909,56 +909,155 @@ describe('legend, points and selections', () => {
         '2',
         '2',
         '4',
-        '200%',
+        '66.7%',
         '3',
         '12',
-        '1.633',
-        '2.667',
+        '2',
+        '4',
         '3',
         '6',
       ]
     );
   });
 
-  it.each([[[]], [[null, null]], [[0, 0]]])(
-    'handles empty, null and zero statistics: %j',
-    (ys) => {
-      const scene = resolve(
-        xy({
-          data: {
-            columns: [{ id: 'y', label: 'Y', type: 'number', role: 'metric' }],
-            rows: ys.map((y) => [y]),
+  it.each([
+    [
+      [null, null],
+      ['(null)', '(null)', '(null)', '(null)', '(null)', '0', '0', '0'],
+    ],
+    [
+      [0, 0],
+      ['0', '(null)', '(null)', '0', '0', '2', '1', '0'],
+    ],
+    [
+      [3, null],
+      ['3', '0', '0.0%', '(null)', '(null)', '1', '1', '3'],
+    ],
+  ])('handles null, zero and single statistics: %j', (ys, expected) => {
+    const scene = resolve(
+      xy({
+        data: {
+          columns: [
+            { id: 'x', label: 'X', type: 'number', role: 'metric' },
+            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
+          ],
+          rows: ys.map((y, index) => [index, y]),
+        },
+        legend: {
+          statistics: [
+            'median',
+            'difference',
+            'difference_percentage',
+            'variance',
+            'standard_deviation',
+            'count',
+            'distinct_count',
+            'total',
+          ],
+        },
+      })
+    );
+    expect(scene.legend.items[0]?.statistics.map(({ value }) => value)).toEqual(
+      expected
+    );
+  });
+
+  it('passes over 0 for the first and last non-null values', () => {
+    const scene = resolve(
+      xy({
+        data: {
+          columns: [
+            { id: 'x', label: 'X', type: 'number', role: 'metric' },
+            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
+          ],
+          rows: [
+            [0, 0],
+            [1, 4],
+            [2, 8],
+            [3, 0],
+          ],
+        },
+        legend: {
+          statistics: [
+            'first_value',
+            'first_non_null_value',
+            'last_non_null_value',
+            'difference',
+            'difference_percentage',
+          ],
+        },
+      })
+    );
+    expect(scene.legend.items[0]?.statistics.map(({ value }) => value)).toEqual(
+      ['0', '4', '8', '4', '50.0%']
+    );
+  });
+
+  it('reads first and last values at the chart’s first and last x position', () => {
+    const scene = resolve(
+      xy({
+        data: {
+          columns: [
+            { id: 'x', label: 'X', type: 'number', role: 'metric' },
+            { id: 's', label: 'S', type: 'string', role: 'dimension' },
+            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
+          ],
+          rows: [
+            [0, 'a', 1],
+            [1, 'a', 2],
+            [2, 'a', 3],
+            [1, 'b', 5],
+            [2, 'b', 6],
+            [3, 'b', 7],
+          ],
+        },
+        layers: [
+          {
+            kind: 'data',
+            mark: 'line',
+            x: 'x',
+            y: [{ column: 'y' }],
+            splitBy: 's',
           },
-          layers: [{ kind: 'data', mark: 'line', y: [{ column: 'y' }] }],
-          legend: {
-            statistics: [
-              'median',
-              'difference',
-              'difference_percentage',
-              'variance',
-              'standard_deviation',
-              'count',
-              'distinct_count',
-              'total',
-            ],
-          },
-        })
-      );
-      const zero = ys.length > 0 && ys.every((y) => y === 0);
-      expect(
-        scene.legend.items[0]?.statistics.map(({ value }) => value)
-      ).toEqual([
-        zero ? '0' : '(null)',
-        zero ? '0' : '(null)',
-        '(null)',
-        zero ? '0' : '(null)',
-        zero ? '0' : '(null)',
-        String(ys.length),
-        zero ? '1' : '0',
-        zero ? '0' : '(null)',
-      ]);
-    }
-  );
+        ],
+        legend: {
+          statistics: [
+            'first_value',
+            'last_value',
+            'current_and_last_value',
+            'last_non_null_value',
+          ],
+        },
+      })
+    );
+    expect(
+      scene.legend.items.map(({ statistics }) =>
+        statistics.map(({ value }) => value)
+      )
+    ).toEqual([
+      ['1', '(null)', '(null)', '3'],
+      ['(null)', '7', '7', '7'],
+    ]);
+  });
+
+  it('shows no statistics on an ordinal x axis', () => {
+    const scene = resolve(
+      xy({
+        data: {
+          columns: [
+            { id: 'x', label: 'X', type: 'string', role: 'dimension' },
+            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
+          ],
+          rows: [
+            ['a', 1],
+            ['b', 2],
+          ],
+        },
+        legend: { statistics: ['avg', 'count'] },
+      })
+    );
+    expect(scene.legend.items[0]?.statistics).toEqual([]);
+  });
 
   it('passes automatic points to the engine', () => {
     const scene = resolve(
@@ -1258,6 +1357,41 @@ describe('an unvalidated annotation time', () => {
         layer.kind === 'annotation' ? [layer.annotation] : []
       )
     ).toEqual([expect.objectContaining({ kind: 'point', at: 1 })]);
+  });
+});
+
+describe('point annotation defaults', () => {
+  it('leaves the icon to the engine and draws a 1 px solid line unless the node states its own', () => {
+    const scene = resolve(
+      xy({
+        layers: [
+          ...xy().layers,
+          {
+            kind: 'annotations',
+            events: [
+              { kind: 'point', at: 1 },
+              {
+                kind: 'point',
+                at: 2,
+                icon: 'flag',
+                line: { width: 3, dash: 'dashed' },
+              },
+              { kind: 'point', at: 3, hidden: true },
+            ],
+          },
+        ],
+      })
+    );
+    expect(
+      scene.layers.flatMap((layer) =>
+        layer.kind === 'annotation' && layer.annotation.kind === 'point'
+          ? [[layer.annotation.icon, layer.annotation.line]]
+          : []
+      )
+    ).toEqual([
+      [undefined, { width: 1, dash: 'solid' }],
+      ['flag', { width: 3, dash: 'dashed' }],
+    ]);
   });
 });
 
