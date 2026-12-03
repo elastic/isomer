@@ -88,6 +88,11 @@ That covers `SlackActionsBlock`, `SlackContainerBlock`, `SlackContextBlock`, `Sl
 | `PrimitiveConformanceExample` | `Parameters<Row['run']>[0]`, the example a case's `run` receives |
 | `PackRegistrationOptions` | `Parameters<typeof assertPackRegistrationComplete>[0]` |
 
+## Requirements
+
+- **`@elastic/charts` 74.** `@elastic/isomer-charts-elastic` peers `^74.0.0` instead of `^73.5.0`, so a host on 73.x upgrades `@elastic/charts` before the engine ([Elastic Charts engine](../charts-elastic/index.md)).
+- **Node 22.13.0 or later** for `@elastic/isomer-image-takumi`, `@elastic/isomer-primitives-charts`, and `@elastic/isomer-charts-elastic`; each declares it in `engines`.
+
 ## What arrived
 
 - **Root.** `FrameSizing` (`Frame.sizing`: `fixed` or `content`), `FrameEstimateViewport`, and `SnapshotHeightOptions` for content-sized snapshot frames ([Frame](frame.md)). `PackInputBudget`, the limits a pack declares in `inputBudget`. `PackDistillery`, `DistilleryCollector`, and `DistilleryHandle` for a pack styled with Distillate. `layoutWidthOf`, `withLayoutWidth`, `contextWith`, and `styleScopeOf` for the width a node is laid out in and the context a container hands a child.
