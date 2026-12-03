@@ -98,13 +98,14 @@ const compareKeys = (a: SortKey, b: SortKey, locale: string): number => {
     : collator(locale).compare(String(a), String(b));
 };
 
-/** Each row's sort keys in column `id`, element by element; `undefined` for a missing cell. */
+/** Each row's sort keys in column `id` from its `cells` and `display` strings, element by element; `undefined` for a missing cell. */
 const sortKeysOf = (
   resolution: Resolution,
-  id: string
+  id: string,
+  cells: readonly Cell[],
+  display: readonly string[] | undefined
 ): (readonly SortKey[] | undefined)[] => {
   const { type } = resolution.column(id);
-  const display = resolution.data.display?.[id];
   const keyOf = (value: ScalarCell): SortKey => {
     if (isInvalid(value)) {
       return undefined;
@@ -119,8 +120,7 @@ const sortKeysOf = (
         return resolution.valueText(id, value);
     }
   };
-  return resolution.data.rows.map((_, row) => {
-    const cell = resolution.cell(id, row);
+  return cells.map((cell, row) => {
     if (isInvalid(cell)) {
       return undefined;
     }
@@ -478,21 +478,27 @@ export const resolveTable = (
   }));
 
   const sort = node.interactions?.initial?.sort;
-  const orders = lazyOrders(
-    [
-      ...new Set([
-        ...settings.map(({ column }) => column),
-        ...(sort ? [sort.column] : []),
-      ]),
-    ],
-    (id) => {
-      const keys = sortKeysOf(resolution, id);
-      return {
-        asc: sortRows(keys, 'asc', resolution.locale),
-        desc: sortRows(keys, 'desc', resolution.locale),
-      };
-    }
+  const sortIds = [
+    ...new Set([
+      ...settings.map(({ column }) => column),
+      ...(sort ? [sort.column] : []),
+    ]),
+  ];
+  // Sorting is deferred, so it reads the cells and display strings as resolved here.
+  const sortInputs = new Map(
+    sortIds.map((id) => [
+      id,
+      { cells: cellsOf(id), display: data.display?.[id]?.slice() },
+    ])
   );
+  const orders = lazyOrders(sortIds, (id) => {
+    const { cells, display } = sortInputs.get(id)!;
+    const keys = sortKeysOf(resolution, id, cells, display);
+    return {
+      asc: sortRows(keys, 'asc', resolution.locale),
+      desc: sortRows(keys, 'desc', resolution.locale),
+    };
+  });
   const order = sort
     ? orders[sort.column]![sort.direction]
     : rows.map((_, index) => index);

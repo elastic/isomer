@@ -454,6 +454,14 @@ describe('dataTable sorting', () => {
     expect([lazy('a'), lazy('b')]).toEqual([false, true]);
   });
 
+  it('sorts the rows the Scene resolved, whatever the node holds when a column is first read', () => {
+    const node = table([column('a', 'number')], [[2], [1]]);
+    const scene = resolve(node);
+    node.data.rows.push([0]);
+    node.data.rows[0]![0] = 9;
+    expect(scene.orders.a).toEqual({ asc: [1, 0], desc: [0, 1] });
+  });
+
   it('starts in the persisted sort', () => {
     const scene = resolve(
       table([column('n', 'number')], [[2], [3], [1]], {
