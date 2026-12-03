@@ -66,7 +66,6 @@ const UNLINKABLE = [
   'https:///path',
   'http://\\host',
   'https://a.b\\@evil.com/path',
-  'https://a.b/p q',
   'http://@/',
   'https://:80',
   'http://user:pw@',
@@ -99,12 +98,10 @@ const UNLINKABLE = [
   'https://a.b/#%4',
   'mailto:a@b.c?subject=%zz',
   'https://de.wikipedia.org/wiki/Bücher',
-  'mailto:a@b.c?subject=hello world',
-  'mailto:a@b.c?subject="x"',
   'mailto:a@b.c?subject=<x>',
+  'https://a b.c/',
   'mailto:a@b.c?subject=\u0085',
   'mailto:a@b.c?subject=ü',
-  'mailto:a@b.c#f g',
   'mailto:a@b:c',
   'mailto:a@b.c%3Fbad',
   'mailto:a@b@c.d',
@@ -151,6 +148,36 @@ describe('slackLinkUrl', () => {
     expect(slackLinkUrl(href)).toBe(href);
     expect(link(href, 'x')).toBe(`<${escapeMrkdwn(href)}|x>`);
     expect(isSlackReachableImageUrl(href)).toBe(/^https:/i.test(href));
+  });
+});
+
+// Each entry links with the characters `URL` would encode percent-encoded.
+const ENCODED = [
+  [
+    "https://k.example.com/d?_a=(esql:'FROM')",
+    'https://k.example.com/d?_a=(esql:%27FROM%27)',
+  ],
+  ['https://a.b/x?q=a b', 'https://a.b/x?q=a%20b'],
+  ['https://a.b/x?q="a"', 'https://a.b/x?q=%22a%22'],
+  ['https://a.b/p q', 'https://a.b/p%20q'],
+  ['https://a.b/"p"', 'https://a.b/%22p%22'],
+  ["https://a.b/it's?q='a'#'f'", "https://a.b/it's?q=%27a%27#'f'"],
+  ["https://a.b/p#f?q='a b'", "https://a.b/p#f?q='a%20b'"],
+  ['https://a.b?q=a b', 'https://a.b?q=a%20b'],
+  ['mailto:a@b.c?subject=hello world', 'mailto:a@b.c?subject=hello%20world'],
+  ['mailto:a@b.c?subject="x"', 'mailto:a@b.c?subject=%22x%22'],
+  ['mailto:a@b.c#f g', 'mailto:a@b.c#f%20g'],
+] as const;
+
+describe('slackLinkUrl with quotes and spaces', () => {
+  it.each(ENCODED)('links %s as %s', (href, encoded) => {
+    expect(slackLinkUrl(href)).toBe(encoded);
+    expect(new URL(encoded).href).toBe(new URL(href).href);
+    expect(link(href, 'x')).toBe(`<${encoded}|x>`);
+  });
+
+  it('keeps a raw image URL unreachable', () => {
+    expect(isSlackReachableImageUrl('https://a.b/p q.png')).toBe(false);
   });
 });
 
