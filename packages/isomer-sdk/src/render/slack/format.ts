@@ -188,19 +188,48 @@ const resolvedOnBase = (url: string, baseUrl: string): string | null => {
   return resolved.origin === new URL(baseUrl).origin ? resolved.href : null;
 };
 
+const QUOTE_OR_SPACE_RE = /[ "]/g;
+const APOSTROPHE_RE = /'/g;
+
+const percentEncoded = (char: string): string =>
+  `%${char.charCodeAt(0).toString(16).toUpperCase()}`;
+
+// `url` with a space or `"` after its authority, and a `'` in its query,
+// percent-encoded as `URL` encodes them, so a link a browser follows as typed
+// still prints as written. The authority is left alone, so a space there
+// still fails.
+const encodedQuotesAndSpaces = (url: string): string => {
+  const [, prefix, rest] = URL_PARTS_RE.exec(url) ?? [];
+  if (prefix === undefined || rest === undefined) {
+    return url;
+  }
+  const encoded = rest.replace(QUOTE_OR_SPACE_RE, percentEncoded);
+  const query = encoded.indexOf('?');
+  const fragment = encoded.indexOf('#');
+  if (query === -1 || (fragment !== -1 && fragment < query)) {
+    return `${prefix}${encoded}`;
+  }
+  const end = fragment === -1 ? encoded.length : fragment;
+  return `${prefix}${encoded.slice(0, query)}${encoded
+    .slice(query, end)
+    .replace(APOSTROPHE_RE, percentEncoded)}${encoded.slice(end)}`;
+};
+
 /**
  * `href` when {@link sanitizeNavigationHref} passes it and it is an `http:` or
  * `https:` URL with a host, or a `mailto:` of well-formed mailboxes; `null`
- * otherwise. Slack has no page to resolve a relative URL against, so one links
- * only when `baseUrl` is given, resolved onto its origin; a fragment, such as
- * `BLOCKED_HREF`, never resolves.
+ * otherwise. A space or `"` after the host, and a `'` in the query, come back
+ * percent-encoded, as a browser would send them. Slack has no page to resolve
+ * a relative URL against, so one links only when `baseUrl` is given, resolved
+ * onto its origin; a fragment, such as `BLOCKED_HREF`, never resolves.
  */
 export const slackLinkUrl = (href: string, baseUrl?: string): string | null => {
   assertSlackBaseUrl(baseUrl);
-  const url = sanitizeNavigationHref(href);
-  if (url === null) {
+  const sanitized = sanitizeNavigationHref(href);
+  if (sanitized === null) {
     return null;
   }
+  const url = encodedQuotesAndSpaces(sanitized);
   if (isAbsoluteHttpUrl(url) || isMailtoUrl(url)) {
     return url;
   }

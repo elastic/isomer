@@ -68,6 +68,10 @@ runtime.surfaces.slack.render(composition, {
 
 Each navigation href is checked by the policy first. One that passes and is relative resolves with `new URL(href, baseUrl)`, and the result links only when it stays on the base's origin and passes the policy and Slack's absolute-URL check again. A fragment, `BLOCKED_HREF` included, never resolves, since it names a place in a document Slack does not show, and protocol-relative forms stay rejected. Images do not resolve: Slack draws none inline, and an asset reaches it as an upload. The base is read as `URL` parses it, so a default port or an uppercase host is fine; one that is not an `http` or `https` URL with a DNS or IPv6 host, or that carries credentials, throws an `IsomerError` with the code `INVALID_BASE_URL`.
 
+## Quotes and spaces on Slack
+
+Slack links an absolute URL only when `URL` prints it as written, so nothing `URL` repairs, such as a backslash or non-ASCII, gets a link. A raw space or `"` after the host, and a raw `'` in the query, are the exception: Slack links them percent-encoded, as `URL` and a browser encode them, so `https://k.example/d?_a=(esql:'FROM')` links as `https://k.example/d?_a=(esql:%27FROM%27)`. A space in the host still prints the label alone, and an image URL is not encoded: `isSlackReachableImageUrl` stays `false` for one holding a raw space. React, HTML, and Markdown keep the URL as authored.
+
 ## Using it in a primitive
 
 ```ts
