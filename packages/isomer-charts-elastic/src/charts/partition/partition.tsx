@@ -42,7 +42,12 @@ import { commonSettings } from '../../shared/settings';
 import { chromeTheme } from '../../shared/theme';
 import { SceneTooltipTable } from '../../shared/tooltip';
 
-import { partitionHandlers, partitionLegendSelect } from './events';
+import {
+  partitionHandlers,
+  partitionLegendSelect,
+  sliceByKey,
+  slicesOf,
+} from './events';
 
 const LAYOUT = {
   pie: PartitionLayout.sunburst,
@@ -58,12 +63,6 @@ export interface PartitionDatum {
   readonly keys: readonly string[];
   readonly value: number;
 }
-
-/** Every slice of the Scene, depth first in draw order. */
-export const slicesOf = (
-  nodes: readonly PartitionNode[]
-): readonly PartitionNode[] =>
-  nodes.flatMap((node) => [node, ...slicesOf(node.children)]);
 
 /** The Scene's leaves, depth first in draw order, each weighing its `value`: the data Elastic Charts sums. */
 export const partitionData = (scene: PartitionScene): PartitionDatum[] => {
@@ -92,12 +91,6 @@ export const engineSums = (scene: PartitionScene): Map<string, number> => {
   }
   return sums;
 };
-
-/** The Scene slice an Elastic Charts key names. */
-export const sliceByKey = (
-  scene: PartitionScene
-): ReadonlyMap<string, PartitionNode> =>
-  new Map(slicesOf(scene.nodes).map((node) => [node.key, node]));
 
 /**
  * Kibana's `rescaleFactor`: a pie, donut or waffle with slices under 2% of the

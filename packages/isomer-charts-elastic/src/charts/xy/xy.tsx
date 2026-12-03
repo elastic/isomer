@@ -200,8 +200,12 @@ const yDomainOf = (axis: SceneAxis, scene: XyScene) => {
   };
 };
 
-const axisElement = (axis: SceneAxis, scene: XyScene): ReactNode => {
-  const padding = axisMarkerPadding(axis, markerRooms(scene));
+const axisElement = (
+  axis: SceneAxis,
+  scene: XyScene,
+  rooms: ReturnType<typeof markerRooms>
+): ReactNode => {
+  const padding = axisMarkerPadding(axis, rooms);
   const shared = {
     id: axis.id,
     position: POSITION[axis.position],
@@ -331,7 +335,8 @@ const fitAreaOpacity = (areaOpacity: number) => areaOpacity || 0.5;
 const seriesElement = (
   series: XySeries,
   index: number,
-  scene: XyScene
+  scene: XyScene,
+  bars: number
 ): ReactNode => {
   const xScale = SCALE[scene.axes.x.scale];
   const yAxis = series.axis === 'y' ? scene.axes.y : scene.axes.y2;
@@ -366,7 +371,6 @@ const seriesElement = (
       : {}),
   };
   if (series.mark === 'bar') {
-    const bars = seriesOf(scene).filter(({ mark }) => mark === 'bar').length;
     return (
       <BarSeries
         key={common.id}
@@ -644,13 +648,17 @@ export const layerZIndex = (scene: XyScene, position: number): number => {
 };
 
 /** The Scene's layers in spec order. Each kind keeps its own index. */
-const layerElements = (scene: XyScene, env: SceneRenderEnv): ReactNode[] => {
+const layerElements = (
+  scene: XyScene,
+  env: SceneRenderEnv,
+  groups: ReturnType<typeof annotationGroups>
+): ReactNode[] => {
   const next = { series: 0, referenceLine: 0, annotation: 0 };
-  const groups = annotationGroups(scene);
+  const bars = seriesOf(scene).filter(({ mark }) => mark === 'bar').length;
   return scene.layers.flatMap((layer, position) => {
     switch (layer.kind) {
       case 'series':
-        return [seriesElement(layer.series, next.series++, scene)];
+        return [seriesElement(layer.series, next.series++, scene, bars)];
       case 'referenceLine':
         return referenceLineElements(
           layer.line,
@@ -681,8 +689,11 @@ const layerElements = (scene: XyScene, env: SceneRenderEnv): ReactNode[] => {
 };
 
 /** The base theme's overrides: the Scene's chrome, legend truncation, room for line markers and, with value labels, their style. */
-export const xyTheme = (scene: XyScene): PartialTheme => {
-  const margins = markerMargins(scene, markerRooms(scene));
+export const xyTheme = (
+  scene: XyScene,
+  rooms = markerRooms(scene)
+): PartialTheme => {
+  const margins = markerMargins(scene, rooms);
   return {
     ...chromeTheme(scene.chrome),
     ...(Object.keys(margins).length === 0 ? {} : { chartMargins: margins }),
@@ -709,12 +720,14 @@ export const xySpecs = (
   const offersLegend = offers(scene, env, 'legend');
   const continuous = SCALE[scene.axes.x.scale] !== ScaleType.Ordinal;
   const xDomain = xDomainOf(scene);
+  const groups = annotationGroups(scene);
+  const rooms = markerRooms(scene, groups);
   return (
     <>
       <Tooltip customTooltip={sceneTooltip(scene)} />
       <Settings
         {...commonSettings(scene, options)}
-        theme={xyTheme(scene)}
+        theme={xyTheme(scene, rooms)}
         rotation={scene.orientation === 'horizontal' ? 90 : 0}
         {...(xDomain === undefined ? {} : { xDomain })}
         allowBrushingLastHistogramBin={continuous}
@@ -727,10 +740,10 @@ export const xySpecs = (
           : {})}
         {...xyHandlers(scene, env)}
       />
-      {axisElement(scene.axes.x, scene)}
-      {scene.axes.y ? axisElement(scene.axes.y, scene) : null}
-      {scene.axes.y2 ? axisElement(scene.axes.y2, scene) : null}
-      {layerElements(scene, env)}
+      {axisElement(scene.axes.x, scene, rooms)}
+      {scene.axes.y ? axisElement(scene.axes.y, scene, rooms) : null}
+      {scene.axes.y2 ? axisElement(scene.axes.y2, scene, rooms) : null}
+      {layerElements(scene, env, groups)}
     </>
   );
 };

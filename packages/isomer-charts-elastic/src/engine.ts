@@ -8,7 +8,7 @@
 // What another Elastic Charts drawing of a Scene builds on, so it draws from
 // the same specs, theme and text as the browser renderer.
 
-export { slicesOf } from './charts/partition/partition';
+export { slicesOf } from './charts/partition/events';
 export { TAG_CLOUD_LABEL } from './charts/tag_cloud/label';
 export { type XyDatum, seriesOf } from './charts/xy/events';
 export { ariaDescriptionOf } from './shared/accessibility';

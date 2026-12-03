@@ -175,9 +175,11 @@ export const markerProps = (
       };
 
 /** Kibana's `getLinesCausedPaddings`: a room on each side with a marker, two where a glyph has text. */
-export const markerRooms = (scene: XyScene): Partial<Record<Side, number>> => {
+export const markerRooms = (
+  scene: XyScene,
+  groups = annotationGroups(scene)
+): Partial<Record<Side, number>> => {
   const rooms: Partial<Record<Side, number>> = {};
-  const groups = annotationGroups(scene);
   for (const [position, layer] of scene.layers.entries()) {
     const group = groups.get(position);
     const marker =
