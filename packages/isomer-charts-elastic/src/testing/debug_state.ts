@@ -20,7 +20,7 @@ import {
   type XyScene,
 } from '@elastic/isomer-primitives-charts/scene';
 
-import { slicesOf } from '../charts/partition/partition';
+import { slicesOf } from '../charts/partition/events';
 import { seriesOf } from '../charts/xy/events';
 
 /** A drawn tick's expected label: its category's label, or the value through `formatAxisValue`. */
