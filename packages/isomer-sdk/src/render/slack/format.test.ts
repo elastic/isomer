@@ -11,6 +11,7 @@ import { isSlackReachableImageUrl } from './assets';
 import { SLACK_LIMITS } from './blocks';
 import {
   bold,
+  clampEscapedMrkdwn,
   clampMrkdwn,
   clampSlackText,
   code,
@@ -65,7 +66,6 @@ const UNLINKABLE = [
   'https:///path',
   'http://\\host',
   'https://a.b\\@evil.com/path',
-  'https://a.b/p q',
   'http://@/',
   'https://:80',
   'http://user:pw@',
@@ -98,12 +98,10 @@ const UNLINKABLE = [
   'https://a.b/#%4',
   'mailto:a@b.c?subject=%zz',
   'https://de.wikipedia.org/wiki/Bücher',
-  'mailto:a@b.c?subject=hello world',
-  'mailto:a@b.c?subject="x"',
   'mailto:a@b.c?subject=<x>',
+  'https://a b.c/',
   'mailto:a@b.c?subject=\u0085',
   'mailto:a@b.c?subject=ü',
-  'mailto:a@b.c#f g',
   'mailto:a@b:c',
   'mailto:a@b.c%3Fbad',
   'mailto:a@b@c.d',
@@ -150,6 +148,36 @@ describe('slackLinkUrl', () => {
     expect(slackLinkUrl(href)).toBe(href);
     expect(link(href, 'x')).toBe(`<${escapeMrkdwn(href)}|x>`);
     expect(isSlackReachableImageUrl(href)).toBe(/^https:/i.test(href));
+  });
+});
+
+// Each entry links with the characters `URL` would encode percent-encoded.
+const ENCODED = [
+  [
+    "https://k.example.com/d?_a=(esql:'FROM')",
+    'https://k.example.com/d?_a=(esql:%27FROM%27)',
+  ],
+  ['https://a.b/x?q=a b', 'https://a.b/x?q=a%20b'],
+  ['https://a.b/x?q="a"', 'https://a.b/x?q=%22a%22'],
+  ['https://a.b/p q', 'https://a.b/p%20q'],
+  ['https://a.b/"p"', 'https://a.b/%22p%22'],
+  ["https://a.b/it's?q='a'#'f'", "https://a.b/it's?q=%27a%27#'f'"],
+  ["https://a.b/p#f?q='a b'", "https://a.b/p#f?q='a%20b'"],
+  ['https://a.b?q=a b', 'https://a.b?q=a%20b'],
+  ['mailto:a@b.c?subject=hello world', 'mailto:a@b.c?subject=hello%20world'],
+  ['mailto:a@b.c?subject="x"', 'mailto:a@b.c?subject=%22x%22'],
+  ['mailto:a@b.c#f g', 'mailto:a@b.c#f%20g'],
+] as const;
+
+describe('slackLinkUrl with quotes and spaces', () => {
+  it.each(ENCODED)('links %s as %s', (href, encoded) => {
+    expect(slackLinkUrl(href)).toBe(encoded);
+    expect(new URL(encoded).href).toBe(new URL(href).href);
+    expect(link(href, 'x')).toBe(`<${encoded}|x>`);
+  });
+
+  it('keeps a raw image URL unreachable', () => {
+    expect(isSlackReachableImageUrl('https://a.b/p q.png')).toBe(false);
   });
 });
 
@@ -295,10 +323,49 @@ describe('clampMrkdwn', () => {
     expect(clampMrkdwn(`${pad(8)}😀😀`, 10)).toBe(`${pad(8)}…`);
   });
 
+  it('never leaves a partial entity or link at a limit of one', () => {
+    expect(clampMrkdwn('&amp;', 1)).toBe('');
+    expect(clampMrkdwn('<@U1> b', 1)).toBe('');
+    expect(clampMrkdwn('ab', 1)).toBe('a');
+  });
+
   it('clamps a long input in time bounded by the limit', () => {
     const started = performance.now();
     clampMrkdwn('a'.repeat(1_000_000), 3_000);
     clampMrkdwn(`<${'a'.repeat(1_000_000)}`, 3_000);
     expect(performance.now() - started).toBeLessThan(200);
+  });
+});
+
+describe('clampEscapedMrkdwn', () => {
+  it('only escapes text that fits', () => {
+    expect(clampEscapedMrkdwn('a & <b>', 17)).toBe('a &amp; &lt;b&gt;');
+  });
+
+  it('cuts plain text at a grapheme boundary with an ellipsis', () => {
+    expect(clampEscapedMrkdwn('hello world', 6)).toBe('hello…');
+    expect(clampEscapedMrkdwn(`aaaaaaaa😀😀`, 10)).toBe('aaaaaaaa…');
+  });
+
+  it('keeps about a fifth of the limit of text that is all ampersands', () => {
+    const output = clampEscapedMrkdwn('&'.repeat(500), 100);
+    expect(output).toBe(`${'&amp;'.repeat(19)}…`);
+    expect(clampEscapedMrkdwn('&'.repeat(10), 5)).toBe('…');
+  });
+
+  it('never ends inside an entity, at any limit', () => {
+    const raw = 'a&<'.repeat(20);
+    const escaped = escapeMrkdwn(raw);
+    for (let max = 1; max <= escaped.length + 1; max += 1) {
+      const output = clampEscapedMrkdwn(raw, max);
+      expect(output.length).toBeLessThanOrEqual(max);
+      const head = output.endsWith('…') ? output.slice(0, -1) : output;
+      expect(escaped.startsWith(head)).toBe(true);
+      expect(head).toMatch(/^(?:a|&amp;|&lt;)*$/);
+      // At most one entity's worth of room, plus the ellipsis, goes unused.
+      if (output !== escaped && max > 1) {
+        expect(output.length).toBeGreaterThan(max - 5);
+      }
+    }
   });
 });

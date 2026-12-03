@@ -133,6 +133,33 @@ describe('markdownContentToSlackBlocks', () => {
   });
 
   it.each([
+    [
+      "[Open](https://k.example.com/d?_a=(esql:'FROM'))",
+      'https://k.example.com/d?_a=(esql:%27FROM%27)',
+    ],
+    [
+      '[Open](<https://k.example.com/x?q=a b>)',
+      'https://k.example.com/x?q=a%20b',
+    ],
+    [
+      '[Open](<https://k.example.com/a "b">)',
+      'https://k.example.com/a%20%22b%22',
+    ],
+  ])('links authored %s with its quotes and spaces encoded', (source, url) => {
+    expect(markdownContentToSlackBlocks(md.authored(source))).toEqual([
+      {
+        type: 'rich_text',
+        elements: [
+          {
+            type: 'rich_text_section',
+            elements: [{ type: 'link', url, text: 'Open' }],
+          },
+        ],
+      },
+    ]);
+  });
+
+  it.each([
     'javascript:alert(1)',
     '#',
     '/path',

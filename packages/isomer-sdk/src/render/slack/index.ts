@@ -26,6 +26,8 @@ export {
 
 export {
   bold,
+  clampEscapedMrkdwn,
+  clampMrkdwn,
   clampSlackText,
   code,
   codeBlock,
