@@ -14,8 +14,8 @@ export const LINE_MARKER = {
   room: ROOM,
   /** EUI's `m` icon. */
   glyph: 16,
-  /** `MarkerBody`'s width for text across the line. */
+  /** `MarkerBody`'s length for text, across the line or turned along it. */
   text: ROOM * 3,
-  /** `MarkerBody`'s width for text along a side marker, which it turns to read upward. */
-  sideText: ROOM,
+  /** `MarkerBody`'s width for the box it turns side text in, to read upward. */
+  turnedBox: ROOM,
 } as const;

@@ -63,8 +63,9 @@ export const markupMarkers = (markup: string): DrawnMarker[] =>
           ([, fill]) => fill!
         );
         return {
+          // Glyphs hold no text, so the marker's text is its text nodes.
           text: unescapeMarkup(
-            marker.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '')
+            [...marker.matchAll(/>([^<]*)</g)].map(([, run]) => run).join('')
           ),
           glyph: fills[0],
         };

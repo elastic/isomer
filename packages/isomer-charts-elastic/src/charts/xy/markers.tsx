@@ -117,18 +117,27 @@ const LineMarkerElement = ({
         rotate={glyph === 'default' ? TOWARD_PLOT[side] : 0}
       />
     );
-  const drawnText =
+  const label =
     text === undefined ? null : (
       <span
         key="text"
         className={cls(
           env,
           handles.lineMarkerText,
-          level ? handles.lineMarkerTextLevel : handles.lineMarkerTextTurned
+          handles.lineMarkerTextLevel,
+          level ? undefined : handles.lineMarkerTextTurned
         )}
         style={varStyle(vars.ink, { color })}>
         {text}
       </span>
+    );
+  const drawnText =
+    label === null || level ? (
+      label
+    ) : (
+      <div key="text" className={cls(env, handles.lineMarkerTurned)}>
+        {label}
+      </div>
     );
   // The glyph sits next to the plot, the text beyond it.
   const glyphFirst = side === 'bottom' || side === 'right';

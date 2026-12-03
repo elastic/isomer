@@ -49,6 +49,7 @@ interface ElasticStyles {
       | 'lineMarkerRow'
       | 'lineMarkerText'
       | 'lineMarkerTextLevel'
+      | 'lineMarkerTurned'
       | 'lineMarkerTextTurned',
       StyleHandle
     >
@@ -150,14 +151,27 @@ export const elasticModule: ElasticStyles = createVarsModule(
       overflow: hidden;
       text-overflow: ellipsis;
     `,
-    /** Across the line, cut at `MarkerBody`'s width. */
+    /** Cut at `MarkerBody`'s length, across the line or turned along it. */
     lineMarkerTextLevel: css`
       max-width: ${LINE_MARKER.text}px;
     `,
-    /** Beside the plot, cut at `MarkerBody`'s width and turned to read upward, as Kibana turns it. */
+    /** Kibana's `xyDecorationRotatedWrapper`: the box side text turns in, `MarkerBody`'s width beside the plot. */
+    lineMarkerTurned: css`
+      display: inline-block;
+      width: ${LINE_MARKER.turnedBox}px;
+      overflow: hidden;
+      line-height: 1.5;
+    `,
+    /** Kibana's `xyDecorationRotatedWrapper__label`: turned to read upward, its box as tall as the text is long. */
     lineMarkerTextTurned: css`
-      max-width: ${LINE_MARKER.sideText}px;
-      transform: rotate(-90deg);
+      display: inline-block;
+      transform: translate(0, 100%) rotate(-90deg);
+      transform-origin: 0 0;
+      &::after {
+        content: '';
+        float: left;
+        margin-top: 100%;
+      }
     `,
   })
 );
