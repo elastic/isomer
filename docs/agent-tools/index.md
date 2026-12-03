@@ -71,7 +71,7 @@ Tests hold the slides pack's `tools/list`, guide, and each one-type describe und
 
 ## Host formats
 
-The runtime renders `text`, `markdown`, `html`, and `slack` itself. Anything else, such as a PNG, an SVG, or a PDF, is a format the host renders from the runtime's `snapshot` surface, so the tools take each as a renderer rather than a flag. A rasterizer that writes several formats registers one entry per format:
+The runtime renders `text`, `markdown`, `html`, and `slack` itself; a runtime without `html`, such as `createCoreIsomerRuntime`'s, is not offered `html`. Anything else, such as a PNG, an SVG, or a PDF, is a format the host renders from the runtime's `snapshot` surface, so the tools take each as a renderer rather than a flag. A rasterizer that writes several formats registers one entry per format:
 
 ```ts
 const takumi = createTakumiImageBackend({ fonts });

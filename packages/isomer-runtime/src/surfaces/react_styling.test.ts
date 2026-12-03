@@ -21,7 +21,7 @@ import { md } from '@elastic/isomer-sdk/markdown';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { createIsomerRuntime } from '../assemble';
+import { createCoreIsomerRuntime, createIsomerRuntime } from '../assemble';
 
 interface BoxNode extends PrimitiveNode {
   type: 'box';
@@ -195,29 +195,37 @@ describe('react surface styling', () => {
     expect(warn.mock.calls[0]?.[0]).toContain('without `wrapper`');
   });
 
-  it("hands out the adapter's live context for a shadow root, whose CSS stays in that root", async () => {
-    const runtime = createIsomerRuntime<unknown, StyledRenderContext>({
-      packs: [styledPack],
-    });
-    const shadow = document.createElement('div').attachShadow({ mode: 'open' });
-    const context = runtime.surfaces.react.createLiveRenderContext?.(shadow);
+  it.each([
+    ['createIsomerRuntime', createIsomerRuntime],
+    ['createCoreIsomerRuntime', createCoreIsomerRuntime],
+  ] as const)(
+    "%s hands out the adapter's live context for a shadow root, whose CSS stays in that root",
+    async (_, create) => {
+      const runtime = create<unknown, StyledRenderContext>({
+        packs: [styledPack],
+      });
+      const shadow = document
+        .createElement('div')
+        .attachShadow({ mode: 'open' });
+      const context = runtime.surfaces.react.createLiveRenderContext?.(shadow);
 
-    expect(
-      renderToStaticMarkup(
-        runtime.surfaces.react.renderNode(box, {
-          context: context ?? {},
-          wrapper: true,
-        })
-      )
-    ).toContain('class="box-root"');
-    await Promise.resolve();
-    expect(
-      [...shadow.querySelectorAll('style')].map(
-        ({ textContent }) => textContent
-      )
-    ).toEqual(['.box-root{color:red}']);
-    expect(styleText()).toEqual([]);
-  });
+      expect(
+        renderToStaticMarkup(
+          runtime.surfaces.react.renderNode(box, {
+            context: context ?? {},
+            wrapper: true,
+          })
+        )
+      ).toContain('class="box-root"');
+      await Promise.resolve();
+      expect(
+        [...shadow.querySelectorAll('style')].map(
+          ({ textContent }) => textContent
+        )
+      ).toEqual(['.box-root{color:red}']);
+      expect(styleText()).toEqual([]);
+    }
+  );
 
   it('does not warn for a runtime with no style adapter', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);

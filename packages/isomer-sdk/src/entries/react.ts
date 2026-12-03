@@ -7,6 +7,10 @@
 
 export { runEnhancementScript } from '../pack/enhancements';
 export { findNodeElementPairs } from '../render/anchors';
+export {
+  type DistilleryCollectors,
+  createDistillateStyleAdapter,
+} from '../render/html/distillate';
 export { measureDom } from '../render/measure_dom';
 export {
   type CompositionWrapperOptions,

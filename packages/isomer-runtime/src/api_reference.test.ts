@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 const EXPORT_BLOCK = /export\s+(?:type\s+)?\{([^}]*)\}/g;
 
-/** Every name `src/index.ts` re-exports, as the consumer sees it. */
+/** Every name an entry re-exports, as the consumer sees it. */
 const exportedNames = (source: string): string[] =>
   [...source.matchAll(EXPORT_BLOCK)].flatMap(([, body = '']) =>
     body
@@ -23,12 +23,9 @@ const exportedNames = (source: string): string[] =>
   );
 
 describe('docs/api.md', () => {
-  it('names every export of the package entry point', () => {
+  it.each(['./index.ts', './core.ts'])('names every export of %s', (entry) => {
     const names = exportedNames(
-      readFileSync(
-        fileURLToPath(new URL('./index.ts', import.meta.url)),
-        'utf8'
-      )
+      readFileSync(fileURLToPath(new URL(entry, import.meta.url)), 'utf8')
     );
     const page = readFileSync(
       fileURLToPath(new URL('../../../docs/runtime/api.md', import.meta.url)),
