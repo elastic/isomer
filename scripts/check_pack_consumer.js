@@ -345,10 +345,15 @@ try {
         throw new Error(`${load} loads react-dom`);
       }
     }
-    if (!loadsReactDom(`require('${runtimeName}')`)) {
-      throw new Error(
-        `require('${runtimeName}') loads no react-dom, so this check proves nothing`
-      );
+    for (const load of [
+      `require('${runtimeName}')`,
+      `await import('${runtimeName}')`,
+    ]) {
+      if (!loadsReactDom(load)) {
+        throw new Error(
+          `${load} loads no react-dom, so this check proves nothing`
+        );
+      }
     }
     console.log(`${core}: the packed entry loads no react-dom.`);
   }
