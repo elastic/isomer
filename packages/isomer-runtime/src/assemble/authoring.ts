@@ -41,22 +41,25 @@ export interface RuntimeAuthoringOptions
  * Both halves come from one call deliberately. An agent choosing between
  * "route to a registered view" and "compose from primitives" needs to see both
  * options at once.
+ *
+ * Every member but `views` is built once and shared by every call: copy before
+ * changing it.
  */
 export interface RuntimeAuthoringContext {
   /** Authoring JSON Schema for a `Composition` built from this runtime's primitives. */
-  schema: JsonSchema;
+  readonly schema: Readonly<JsonSchema>;
   /** The `body` of {@link RuntimeAuthoringContext.schema} on its own, for an editor that validates body nodes. */
-  bodySchema: JsonSchema;
+  readonly bodySchema: Readonly<JsonSchema>;
   /**
    * `.d.ts` source for the registered primitives, as an ambient module: a `<Type>Node`
    * per primitive with its catalog text as JSDoc, and the `BodyNode` union. See
    * {@link RuntimeAuthoringOptions.jsx} for the JSX components.
    */
-  declarations: string;
+  readonly declarations: string;
   /** Catalog entries describing each available primitive, including one `example`. */
-  primitives: PrimitiveCatalogEntry[];
+  readonly primitives: readonly PrimitiveCatalogEntry[];
   /** Every pack's primitive groups, in pack order, for an index catalog. */
-  groups: PrimitiveGroup[];
+  readonly groups: readonly PrimitiveGroup[];
   /**
    * Registered views an agent can request by id, with their input schemas.
    *

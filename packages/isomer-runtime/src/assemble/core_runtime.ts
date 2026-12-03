@@ -164,7 +164,7 @@ export interface CoreIsomerRuntime<
   readonly viewRegistry: ViewRegistry<THostContext, PrimitiveNode>;
   /** One render surface per output format. */
   readonly surfaces: CoreRuntimeSurfaces<TRenderContext>;
-  /** Builds fresh authoring material (schema, declarations, catalog, views) for this runtime. */
+  /** Authoring material (schema, declarations, catalog, views) for this runtime; all but `views` is shared across calls. */
   getAuthoringContext(): RuntimeAuthoringContext;
   /** Reports the primitive types, surfaces, and formats this runtime supports. */
   getCapabilities(): HostCapabilities;
