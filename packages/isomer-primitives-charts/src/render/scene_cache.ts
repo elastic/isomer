@@ -69,10 +69,38 @@ interface Fingerprinted<T> {
   readonly value: T;
 }
 
+const isColumn = (value: unknown): boolean =>
+  typeof value === 'object' &&
+  value !== null &&
+  'id' in value &&
+  typeof value.id === 'string' &&
+  'type' in value &&
+  typeof value.type === 'string' &&
+  'role' in value &&
+  typeof value.role === 'string';
+
+// Stricter than key names: `display` and `colors.byKey` are records keyed by free text, whose values are never columns.
+const isData = (holder: object): boolean =>
+  'columns' in holder &&
+  Array.isArray(holder.columns) &&
+  holder.columns.length > 0 &&
+  holder.columns.every(isColumn) &&
+  'rows' in holder &&
+  Array.isArray(holder.rows);
+
+// A `data` table's or a column's `source` is opaque host meta that no Scene reads.
+const isOpaqueSource = (holder: object, key: string): boolean =>
+  key === 'source' && (isData(holder) || isColumn(holder));
+
 // `undefined` for content that does not serialize, which is never reused.
 const fingerprintOf = (source: object): string | undefined => {
   try {
-    return JSON.stringify(source);
+    return JSON.stringify(
+      source,
+      function (this: object, key: string, value: unknown): unknown {
+        return isOpaqueSource(this, key) ? undefined : value;
+      }
+    );
   } catch {
     return undefined;
   }

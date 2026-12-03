@@ -113,7 +113,7 @@ const DEFAULTS = {
 const rowsOf = (layer: DataLayer, total: number): number[] => {
   const [start, end] = layer.rows ?? [0, total];
   return Array.from(
-    { length: Math.max(0, end - start) },
+    { length: Math.max(0, Math.min(end, total) - start) },
     (_, index) => start + index
   );
 };
