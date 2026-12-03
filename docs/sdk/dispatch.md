@@ -66,6 +66,17 @@ Content built with `md` is read from its tree by `markdownContentToSlackBlocks`:
 
 `renderMarkdownContent` from `./react` reads the same tree into React elements, so a pack's `react` renderer needs no Markdown parser of its own: paragraphs, headings, lists (with task boxes and an ordered list's `start`), quotes, code (`language-*` class), tables (with column alignment), thematic breaks, inline marks, links, and images. The elements are unstyled. Links keep the URL policy as `md` applies it, checking each destination as parsed, without decoding it again, as React sets it literally: a blocked link keeps its label on `#`, and a blocked image prints its alt text. A reference link or image keeps its definition's title. A list is loose, with each item's paragraphs as `p`, when it or any item is spread, or an item holds two paragraphs; a loose task item's box leads its first `p`. Unlike Slack, a relative URL links. A footnote prints as a paragraph led by its `[^label]`.
 
+The elements carry no class until a pack asks for one: `renderMarkdownContent(content, { className })` calls `className` with each element's `MarkdownContentElement` and puts the class it returns on that element, so a pack styles Markdown through its own handles rather than descendant selectors that also reach Markdown nested in other primitives. Each element is named by the Markdown node it renders: `paragraph`, `heading` (with `depth`), `blockquote`, `list` (with `ordered`, and `depth` counting enclosing lists from 1), `listItem`, `taskCheckbox` (with `checked`), `code` (the `pre`; its `code` keeps only `language-*`), `table`, `tableHead`, `tableBody`, `tableRow`, `tableCell` (with `header`), `thematicBreak`, `strong`, `emphasis`, `delete`, `inlineCode`, `link`, and `image`. An empty or missing class adds none, and without `className` the output is unchanged.
+
+```ts
+renderMarkdownContent(node.body, {
+  className: (element) =>
+    element.type === 'heading'
+      ? `my-pack-h${element.depth}`
+      : `my-pack-${element.type}`,
+});
+```
+
 The collector is opt-in, so default output stays safe for a caller that cannot upload files. `slackBlock` and `slackCollector` default to `SlackBlock` and `SlackAssetCollector` in `DefaultPackTypes`, so a dispatcher built from any pack is already a `SlackEnvelopeDispatcher`; a pack narrows them only when it carries its own block extensions.
 
 ## Next
