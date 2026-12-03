@@ -409,6 +409,8 @@ const seriesElement = (
     <AreaSeries
       key={common.id}
       {...line}
+      // Lens draws a percentage area's missing values as zero, whatever its fitting.
+      {...(series.stack?.mode === 'percentage' ? { fit: Fit.Zero } : {})}
       areaSeriesStyle={{
         point,
         area: {
