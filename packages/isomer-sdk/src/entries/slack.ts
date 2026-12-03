@@ -21,6 +21,8 @@ export {
   type SlackTagColor,
   SLACK_LIMITS,
   bold,
+  clampEscapedMrkdwn,
+  clampMrkdwn,
   clampSlackText,
   code,
   codeBlock,

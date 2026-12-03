@@ -11,6 +11,7 @@ import { isSlackReachableImageUrl } from './assets';
 import { SLACK_LIMITS } from './blocks';
 import {
   bold,
+  clampEscapedMrkdwn,
   clampMrkdwn,
   clampSlackText,
   code,
@@ -295,10 +296,49 @@ describe('clampMrkdwn', () => {
     expect(clampMrkdwn(`${pad(8)}😀😀`, 10)).toBe(`${pad(8)}…`);
   });
 
+  it('never leaves a partial entity or link at a limit of one', () => {
+    expect(clampMrkdwn('&amp;', 1)).toBe('');
+    expect(clampMrkdwn('<@U1> b', 1)).toBe('');
+    expect(clampMrkdwn('ab', 1)).toBe('a');
+  });
+
   it('clamps a long input in time bounded by the limit', () => {
     const started = performance.now();
     clampMrkdwn('a'.repeat(1_000_000), 3_000);
     clampMrkdwn(`<${'a'.repeat(1_000_000)}`, 3_000);
     expect(performance.now() - started).toBeLessThan(200);
+  });
+});
+
+describe('clampEscapedMrkdwn', () => {
+  it('only escapes text that fits', () => {
+    expect(clampEscapedMrkdwn('a & <b>', 17)).toBe('a &amp; &lt;b&gt;');
+  });
+
+  it('cuts plain text at a grapheme boundary with an ellipsis', () => {
+    expect(clampEscapedMrkdwn('hello world', 6)).toBe('hello…');
+    expect(clampEscapedMrkdwn(`aaaaaaaa😀😀`, 10)).toBe('aaaaaaaa…');
+  });
+
+  it('keeps about a fifth of the limit of text that is all ampersands', () => {
+    const output = clampEscapedMrkdwn('&'.repeat(500), 100);
+    expect(output).toBe(`${'&amp;'.repeat(19)}…`);
+    expect(clampEscapedMrkdwn('&'.repeat(10), 5)).toBe('…');
+  });
+
+  it('never ends inside an entity, at any limit', () => {
+    const raw = 'a&<'.repeat(20);
+    const escaped = escapeMrkdwn(raw);
+    for (let max = 1; max <= escaped.length + 1; max += 1) {
+      const output = clampEscapedMrkdwn(raw, max);
+      expect(output.length).toBeLessThanOrEqual(max);
+      const head = output.endsWith('…') ? output.slice(0, -1) : output;
+      expect(escaped.startsWith(head)).toBe(true);
+      expect(head).toMatch(/^(?:a|&amp;|&lt;)*$/);
+      // At most one entity's worth of room, plus the ellipsis, goes unused.
+      if (output !== escaped && max > 1) {
+        expect(output.length).toBeGreaterThan(max - 5);
+      }
+    }
   });
 });

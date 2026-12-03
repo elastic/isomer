@@ -272,12 +272,12 @@ const tokenEnd = (
  */
 export const clampMrkdwn = (value: string, max: number): string => {
   const clamped = clampSlackText(value, max);
-  if (clamped === value || max <= 1) {
+  if (clamped === value) {
     return clamped;
   }
   // Entity first: a link holds no `<` of its own, so stepping back to its
   // start cannot land inside an entity, while the reverse could.
-  let cut = clamped.length - 1;
+  let cut = max <= 1 ? clamped.length : clamped.length - 1;
   const entity = value.lastIndexOf('&', cut - 1);
   if (entity !== -1 && (tokenEnd(value, ENTITY_TOKEN_RE, entity) ?? 0) > cut) {
     cut = entity;
@@ -286,8 +286,17 @@ export const clampMrkdwn = (value: string, max: number): string => {
   if (link !== -1 && (tokenEnd(value, LINK_TOKEN_RE, link) ?? 0) > cut) {
     cut = link;
   }
-  return `${value.slice(0, cut).trimEnd()}…`;
+  return max <= 1 ? value.slice(0, cut) : `${value.slice(0, cut).trimEnd()}…`;
 };
+
+/**
+ * `raw` text escaped with {@link escapeMrkdwn} and clamped with
+ * {@link clampMrkdwn}: at most `max` UTF-16 code units, cut at a grapheme
+ * boundary with an ellipsis, never through an entity, and keeping as much text
+ * as fits however much escaping grows it.
+ */
+export const clampEscapedMrkdwn = (raw: string, max: number): string =>
+  clampMrkdwn(escapeMrkdwn(raw), max);
 
 /**
  * `value` cut to `max` UTF-16 code units, never through a surrogate pair. For
