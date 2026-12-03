@@ -209,7 +209,7 @@ export const resolveRuntimeStyling = <TRenderContext, TTheme>(
   >
 ): RuntimeStyleAdapter<TRenderContext> | undefined => {
   const styleAdapter = resolveStyleAdapter(options.packs, options.styleAdapter);
-  assertRuntimePacks(options.packs, styleAdapter);
+  assertPacks(options.packs);
   return styleAdapter;
 };
 
@@ -411,32 +411,11 @@ const packsInputBudget = (
   };
 };
 
-/**
- * The runtime-level rules `composePacks` does not own: a runtime needs at
- * least one pack, and a CSS-bearing pack needs an adapter from somewhere.
- */
-const assertRuntimePacks = (
-  packs: readonly AnyPrimitivePack[],
-  styleAdapter: unknown
-): void => {
+const assertPacks = (packs: readonly AnyPrimitivePack[]): void => {
   if (packs.length === 0) {
     throw new IsomerError(
       'EMPTY_PACKS',
       'runtime: at least one primitive pack is required'
     );
-  }
-  if (styleAdapter !== undefined) {
-    return;
-  }
-  for (const pack of packs) {
-    const collecting = pack.primitives.find(
-      (definition) => definition.collectStyles !== undefined
-    );
-    if (collecting) {
-      throw new IsomerError(
-        'MISSING_STYLE_ADAPTER',
-        `runtime: pack "${pack.id}" primitive "${collecting.type}" declares collectStyles but no styleAdapter was supplied`
-      );
-    }
   }
 };

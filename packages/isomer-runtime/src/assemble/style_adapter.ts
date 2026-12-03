@@ -59,13 +59,26 @@ export const resolveStyleAdapter = <TRenderContext>(
     );
   }
   if (distilleries.length > 0) {
-    assertNoCollectingPacks(packs);
+    const collecting = firstCollecting(packs);
+    if (collecting !== undefined) {
+      throw new IsomerError(
+        'INCOMPATIBLE_STYLE_COLLECTOR',
+        `runtime: ${collecting} declares collectStyles, which the Distillate style adapter never runs; supply a styleAdapter that does`
+      );
+    }
     return createDistillateStyleAdapter(
       distilleries
     ) as unknown as ResolvedAdapter<TRenderContext>;
   }
   const owner = packs.find(({ styleAdapter }) => styleAdapter !== undefined);
   if (owner?.styleAdapter === undefined) {
+    const collecting = firstCollecting(packs);
+    if (collecting !== undefined) {
+      throw new IsomerError(
+        'MISSING_STYLE_ADAPTER',
+        `runtime: ${collecting} declares collectStyles but no styleAdapter was supplied`
+      );
+    }
     return undefined;
   }
   assertCollectorsMatch(packs, {
@@ -75,19 +88,20 @@ export const resolveStyleAdapter = <TRenderContext>(
   return owner.styleAdapter as ResolvedAdapter<TRenderContext>;
 };
 
-/** Throws for a pack that declares `collectStyles`, which the Distillate adapter never runs. */
-const assertNoCollectingPacks = (packs: readonly AnyPrimitivePack[]): void => {
+const collectingPrimitive = (pack: AnyPrimitivePack) =>
+  pack.primitives.find((definition) => definition.collectStyles !== undefined);
+
+/** Names the first primitive that declares `collectStyles`, as `pack "…" primitive "…"`. */
+const firstCollecting = (
+  packs: readonly AnyPrimitivePack[]
+): string | undefined => {
   for (const pack of packs) {
-    const collecting = pack.primitives.find(
-      (definition) => definition.collectStyles !== undefined
-    );
+    const collecting = collectingPrimitive(pack);
     if (collecting !== undefined) {
-      throw new IsomerError(
-        'INCOMPATIBLE_STYLE_COLLECTOR',
-        `runtime: pack "${pack.id}" primitive "${collecting.type}" declares collectStyles, which the Distillate style adapter never runs; supply a styleAdapter that does`
-      );
+      return `pack "${pack.id}" primitive "${collecting.type}"`;
     }
   }
+  return undefined;
 };
 
 interface CollectorSource {
@@ -117,9 +131,7 @@ const assertCollectorsMatch = (
     if (pack.styleCollector === undefined || pack.styleCollector === tag) {
       continue;
     }
-    const collecting = pack.primitives.find(
-      (definition) => definition.collectStyles !== undefined
-    );
+    const collecting = collectingPrimitive(pack);
     if (collecting !== undefined) {
       throw new IsomerError(
         'INCOMPATIBLE_STYLE_COLLECTOR',
