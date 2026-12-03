@@ -537,7 +537,9 @@ describe('ReactSurface', () => {
     expect(
       screen.queryByText('The React renderer threw')
     ).not.toBeInTheDocument();
-    expect(screen.getByTitle('React preview')).toBeInTheDocument();
+    expect(
+      screen.getByTitle('HTML (no React context) preview')
+    ).toBeInTheDocument();
   });
 
   it('passes heading and enhancements to the React surface and hands onCommit the shadow root after each commit', () => {
@@ -872,7 +874,9 @@ describe('SurfaceBoard', () => {
     expect(
       screen.getByRole('region', { name: 'Web preview' })
     ).toBeInTheDocument();
-    expect(screen.getByText('HTML / React / Snapshot')).toBeInTheDocument();
+    expect(
+      screen.getByText('HTML / Snapshot (no React context)')
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('region', { name: 'PNG preview' })
     ).toBeInTheDocument();
@@ -896,6 +900,32 @@ describe('SurfaceBoard', () => {
     expect(screen.getByTitle('HTML preview')).toBeInTheDocument();
     expect(screen.queryByTitle('Snapshot preview')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Compare pixels' })).toBeNull();
+  });
+
+  it('names React among the Web panel surfaces only when React has a context, and labels a lone React card by what it draws', () => {
+    const props = {
+      composition: composition('first'),
+      validation: noWarnings,
+      view: 'render' as const,
+      zoom: 'fit' as const,
+      headingLevel: 2 as const,
+    };
+    const { unmount } = render(
+      <SurfaceBoard {...props} surfaces={['react', 'html', 'snapshot']} />,
+      {
+        wrapper: withStudio({
+          ...studio(),
+          createReactContext: () => ({}),
+        }),
+      }
+    );
+    expect(screen.getByText('HTML / React / Snapshot')).toBeInTheDocument();
+    unmount();
+
+    render(<SurfaceBoard {...props} surfaces={['react', 'markdown']} />, {
+      wrapper: withStudio(studio()),
+    });
+    expect(screen.getByText('HTML (no React context)')).toBeInTheDocument();
   });
 
   it('centers every render in its card and insets the visual ones', () => {

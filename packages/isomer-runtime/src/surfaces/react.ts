@@ -48,7 +48,10 @@ export interface ReactRenderDefaults {
 export interface ReactSurfaceStyling<TRenderContext> {
   /** The runtime's style adapter, whose `createLiveRenderContext` fills a browser render's context. */
   styleAdapter?:
-    { createLiveRenderContext?(root: Document): TRenderContext } | undefined;
+    | {
+        createLiveRenderContext?(root: Document | ShadowRoot): TRenderContext;
+      }
+    | undefined;
   /** See {@link ReactRenderDefaults}. */
   defaults?: ReactRenderDefaults | undefined;
 }
@@ -117,6 +120,14 @@ export interface ReactSurface<TRenderContext = PrimitiveRenderContext> {
       ReactRenderNodeOptions<TRenderContext>
     >
   ): ReactNode;
+  /**
+   * The runtime style adapter's live context for `root`: resolving a class
+   * name writes its CSS to one `<style>` in `root`. Pass it as `context` to
+   * style a render into a shadow root. Absent when the adapter has none.
+   */
+  readonly createLiveRenderContext?: (
+    root: Document | ShadowRoot
+  ) => TRenderContext;
 }
 
 const useIsomorphicLayoutEffect =
@@ -304,5 +315,11 @@ export const createReactSurface = <TRenderContext = PrimitiveRenderContext>(
       renderWith(composition, options?.heading ?? true, options),
     renderNode: (node, ...[options]) =>
       renderWith({ type: 'view', body: [node] }, false, options, node),
+    ...(styleAdapter?.createLiveRenderContext
+      ? {
+          createLiveRenderContext: (root: Document | ShadowRoot) =>
+            styleAdapter.createLiveRenderContext!(root),
+        }
+      : {}),
   };
 };

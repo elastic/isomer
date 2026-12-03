@@ -48,32 +48,28 @@ Both halves matter and they are not the same mechanism. The shadow boundary stop
 
 ## Rendering React into the shadow root
 
-A React host can skip the HTML string and render the React surface into the shadow root itself, so the tree stays live. The CSS then comes from the Distillate distillery the pack's styles were authored with, rather than from the `html` surface: `liveCollection` records the styles that one render resolves, and `createDomSink` keeps a `<style>` in the shadow root current as it grows. Pass enhancement ids as `enhancements`, as on the `html` surface.
+A React host can skip the HTML string and render the React surface into the shadow root itself, so the tree stays live. The CSS then comes from the runtime's style adapter rather than from the `html` surface: `createLiveRenderContext(shadow)` returns a context whose resolved styles go to one `<style>` in the shadow root, kept current as renders resolve more. It is present when the adapter has one, as the adapter built from packs' `distillery` fields does. Pass enhancement ids as `enhancements`, as on the `html` surface.
 
 ```tsx
-import { createDomSink } from '@elastic/distillate';
 import type { Composition } from '@elastic/isomer-sdk';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { createPortal } from 'react-dom';
 
 const Slide = ({ composition, shadow }: { composition: Composition; shadow: ShadowRoot }) => {
-  const [live] = useState(() =>
-    distillery.liveCollection({ sink: createDomSink({ document, parent: shadow }) })
-  );
   const tree = useMemo(
     () =>
       runtime.surfaces.react.render(composition, {
-        context: { resolveClassName: live.resolveClassName },
+        context: runtime.surfaces.react.createLiveRenderContext?.(shadow) ?? {},
         wrapper: true,
         enhancements: pack.enhancements.map(({ id }) => id),
       }),
-    [composition, live]
+    [composition, shadow]
   );
   return createPortal(tree, shadow);
 };
 ```
 
-Each applied enhancement's `script` runs against the wrapper section once it mounts, so there is no `runEnhancementScript` call to make. A new composition object mounts a fresh section, so keep the object stable across re-renders. An enhancement the host drives itself, such as one that reveals a node's parts step by step, declares `anchors: true` and no `script`: after the render commits, `findNodeElementPairs(section, composition.body, createChildNodeWalker(runtime.primitives))` pairs each node occurrence with its element. Pass `render: { scheme }` to `liveCollection` for a fixed color scheme, and restate `:host { all: initial; display: block; }` as above.
+Each applied enhancement's `script` runs against the wrapper section once it mounts, so there is no `runEnhancementScript` call to make. A new composition object mounts a fresh section, so keep the object stable across re-renders. An enhancement the host drives itself, such as one that reveals a node's parts step by step, declares `anchors: true` and no `script`: after the render commits, `findNodeElementPairs(section, composition.body, createChildNodeWalker(runtime.primitives))` pairs each node occurrence with its element. The live context fixes no color scheme; for a fixed one, build the context from the pack's distillery instead, `{ resolveClassName: distillery.liveCollection({ render: { scheme }, sink: createDomSink({ document, parent: shadow }) }).resolveClassName }`, with `createDomSink` from `@elastic/distillate`. Restate `:host { all: initial; display: block; }` as above.
 
 ## When not to bother
 

@@ -24,6 +24,7 @@ import { useStudio } from '../studio_context';
 import { applicableEnhancements } from './applicable_enhancements';
 import { EnhancementSelect } from './enhancement_select';
 import { usePreviewBackground } from './preview_background';
+import { REACT_FALLBACK_LABEL } from './react_surface';
 import type { PreviewZoom } from './scaled_preview';
 import { SURFACE_ICONS } from './surface_logos';
 import type { SurfaceView } from './surface_preview';
@@ -284,8 +285,12 @@ export const SurfaceBoard = ({
                 title={outputLabel(activeSurface)}
                 note={
                   activeSurface === 'html'
-                    ? 'HTML / React / Snapshot'
-                    : undefined
+                    ? createReactContext
+                      ? 'HTML / React / Snapshot'
+                      : 'HTML / Snapshot (no React context)'
+                    : activeSurface === 'react' && !createReactContext
+                      ? REACT_FALLBACK_LABEL
+                      : undefined
                 }
                 {...{ composition, validation, view, enhancements, errorHref }}
                 zoom={surfaces.length === 1 ? zoom : 'fit'}

@@ -24,7 +24,7 @@ import { css } from '@emotion/react';
 import { formatRoute } from '../chrome/route';
 import type { PrimitiveDoc } from '../model/describe_runtime';
 import { useStudio } from '../studio_context';
-import { ReactSurface } from '../surfaces/react_surface';
+import { ReactSurface, useReactPreviewLabel } from '../surfaces/react_surface';
 import { ScaledPreview } from '../surfaces/scaled_preview';
 
 import {
@@ -154,6 +154,7 @@ export const GalleryView = ({ group }: { group?: string | undefined }) => {
     docs: { primitives, groups },
     compose,
   } = useStudio();
+  const previewLabel = useReactPreviewLabel();
 
   const compositions = useMemo(
     () =>
@@ -204,9 +205,14 @@ export const GalleryView = ({ group }: { group?: string | undefined }) => {
           gap: ${euiTheme.size.l};
           min-width: 0;
         `}>
-        <EuiTitle size="l">
-          <h1>Gallery</h1>
-        </EuiTitle>
+        <div>
+          <EuiTitle size="l">
+            <h1>Gallery</h1>
+          </EuiTitle>
+          <EuiText size="s" color="subdued">
+            <p>Rendered with {previewLabel}.</p>
+          </EuiText>
+        </div>
         {groups.map(({ title, types }) => (
           <section
             key={title}

@@ -5,10 +5,18 @@
  * 2.0.
  */
 
-import React from 'react';
+import React, { createElement } from 'react';
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
-import type { StyledRenderContext } from '@elastic/isomer-sdk';
+import {
+  definePrimitive,
+  definePrimitivePack,
+  type PackDistillery,
+  type PrimitiveNode,
+  type StyledRenderContext,
+} from '@elastic/isomer-sdk';
+import { md } from '@elastic/isomer-sdk/markdown';
 import { act, render, screen, within } from '@testing-library/react';
+import { z } from 'zod';
 
 import { componentsPack } from '../fixtures/components_pack';
 import { describeRuntime } from '../model/describe_runtime';
@@ -19,6 +27,71 @@ import { GALLERY_COLUMNS } from './gallery_view';
 
 const runtime = createIsomerRuntime<unknown, StyledRenderContext>({
   packs: [componentsPack],
+});
+
+const handle = { key: 'root', readableName: 'box-root', moduleName: 'box' };
+
+/** A stand-in Distillery that renders one rule per handle a collector saw. */
+const distillery: PackDistillery = {
+  registry: {
+    module: (name) => (name === 'box' ? { handleList: [handle] } : undefined),
+  },
+  artifactCollector: () => {
+    const used = new Set<string>();
+    return Object.assign(
+      {
+        useHandles: (handles: readonly { readableName: string }[]) =>
+          handles.forEach(({ readableName }) => used.add(readableName)),
+      },
+      { used }
+    );
+  },
+  renderStyles: (collector) =>
+    [...(collector as unknown as { used: Set<string> }).used]
+      .map((name) => `.${name}{color:red}`)
+      .join(''),
+};
+
+interface BoxNode extends PrimitiveNode {
+  type: 'box';
+  text: string;
+}
+
+const styledRuntime = createIsomerRuntime<unknown, StyledRenderContext>({
+  packs: [
+    definePrimitivePack({
+      id: 'test.styled',
+      distillery,
+      primitives: [
+        definePrimitive<BoxNode>({
+          type: 'box',
+          catalog: {
+            type: 'box',
+            purpose: 'A styled box.',
+            useWhen: ['A test needs a styled node.'],
+            avoidWhen: ['Always, outside tests.'],
+            example: { type: 'box', text: 'Box' },
+          },
+          examples: [{ type: 'box', text: 'Box' }],
+          schema: z.object({ type: z.literal('box'), text: z.string() }),
+          renderers: {
+            react: (node, { context }) =>
+              createElement(
+                'p',
+                {
+                  className: (
+                    context as StyledRenderContext
+                  ).resolveClassName?.(handle),
+                },
+                node.text
+              ),
+            text: (node) => node.text,
+            markdown: (node) => md.paragraph(node.text),
+          },
+        }),
+      ],
+    }),
+  ],
 });
 
 const exampleCount = runtime.primitives.reduce(
@@ -75,7 +148,8 @@ const previewObservers = () =>
     ({ observe }) => !observe.mock.calls.some(([{ id }]) => id)
   );
 
-const previews = () => screen.queryAllByTitle('React preview');
+const previews = () =>
+  screen.queryAllByTitle('HTML (no React context) preview');
 
 describe('GalleryView', () => {
   beforeEach(() => {
@@ -171,5 +245,27 @@ describe('GalleryView', () => {
       'aria-current',
       'location'
     );
+  });
+
+  it("renders with React, styled into each preview's shadow root, when the packs' style adapter can", async () => {
+    render(<IsomerStudio runtime={styledRuntime} />);
+
+    expect(screen.getByText('Rendered with React.')).toBeInTheDocument();
+    const [preview] = screen.getAllByTitle('React preview');
+    await act(() => Promise.resolve());
+    const root = preview!.shadowRoot!;
+    expect(root.querySelector('p.box-root')).not.toBeNull();
+    expect(
+      [...root.querySelectorAll('style')].map(({ textContent }) => textContent)
+    ).toContain('.box-root{color:red}');
+    expect(document.head.textContent).not.toContain('.box-root');
+  });
+
+  it('says when previews fall back to HTML', () => {
+    render(<IsomerStudio {...{ runtime }} />);
+
+    expect(
+      screen.getByText('Rendered with HTML (no React context).')
+    ).toBeInTheDocument();
   });
 });
