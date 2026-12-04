@@ -283,13 +283,12 @@ export const renderIndexHtml = ({
 }): string => {
   const template = readFileSync(join(APP_DIR, 'index.html'), 'utf8');
   return template
-    .replace('<base href="./" />', `<base href="${escapeHtml(base)}" />`)
+    .replace('<base href="./" />', () => `<base href="${escapeHtml(base)}" />`)
     .replace(
       '<title>Isomer Studio</title>',
-      `<title>${escapeHtml(title)}</title>`
+      () => `<title>${escapeHtml(title)}</title>`
     )
-    .replace(
-      SLACK_STYLESHEET,
+    .replace(SLACK_STYLESHEET, () =>
       [
         SLACK_STYLESHEET,
         ...stylesheets.map(
@@ -299,6 +298,6 @@ export const renderIndexHtml = ({
     )
     .replace(
       '<script type="module" src="assets/app.js"></script>',
-      `<script type="module" src="${escapeHtml(entry)}"></script>`
+      () => `<script type="module" src="${escapeHtml(entry)}"></script>`
     );
 };
