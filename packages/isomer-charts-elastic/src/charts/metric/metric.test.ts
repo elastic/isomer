@@ -282,4 +282,29 @@ describe('metricDatum', () => {
       icon: '↑',
     });
   });
+
+  it('hands tiles that share a trend one array of points', () => {
+    const [tile] = metricSingleValueScene.tiles;
+    const trend = {
+      points: [
+        { x: 0, y: 1 },
+        { x: 1, y: null },
+        { x: 2, y: 3 },
+      ],
+      xDomain: [0, 2] as [number, number],
+      yDomain: [1, 3] as [number, number],
+      color: '#ff0000',
+    };
+    const [first, second] = [
+      { ...tile!, trend },
+      { ...tile!, trend: { ...trend, color: '#0000ff' } },
+    ]
+      .map((shared) => metricDatum(shared))
+      .map((datum) => ('trend' in datum ? datum.trend : undefined));
+    expect(first).toEqual([
+      { x: 0, y: 1 },
+      { x: 2, y: 3 },
+    ]);
+    expect(second).toBe(first);
+  });
 });

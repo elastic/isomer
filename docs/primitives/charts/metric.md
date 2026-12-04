@@ -148,7 +148,7 @@ Rules:
 - Without a `breakdown`, `data` holds at most one row.
 - A `bands` color needs `colors.bands`.
 - A `bandsRange` needs `colors.bands`.
-- A trend `breakdown` needs a `breakdown` on the metric.
+- A trend has a `breakdown` exactly when the metric has one, as Lens links the two.
 - Emphasis rows are indexes into `data.rows`.
 
 A metric with no rows has no tile and says "No results found"; a row whose value is missing still draws its tile.

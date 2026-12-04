@@ -38,7 +38,8 @@ export const METRIC_RULES = {
   oneRow: 'Without a `breakdown`, `data` holds at most one row.',
   bands: 'A `bands` color needs `colors.bands`.',
   bandsRange: BANDS_RANGE_RULE,
-  trendBreakdown: 'A trend `breakdown` needs a `breakdown` on the metric.',
+  trendBreakdown:
+    'A trend has a `breakdown` exactly when the metric has one, as Lens links the two.',
 } as const;
 
 const alignmentSchema = z.enum(['left', 'center', 'right']);
@@ -307,7 +308,7 @@ const checkTrend = (
     type: METRIC_RULES.columnType,
     noun: 'trend column',
   });
-  if (breakdown !== undefined && !node.breakdown) {
+  if ((breakdown !== undefined) !== (node.breakdown !== undefined)) {
     context.addIssue({
       code: 'custom',
       path: ['background', 'breakdown'],

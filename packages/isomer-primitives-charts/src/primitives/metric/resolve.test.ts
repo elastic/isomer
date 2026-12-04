@@ -474,6 +474,42 @@ describe('metric bounds and identity', () => {
       resolveChart(node, { scheme: 'light' }).tiles[0]?.trend?.points
     ).toHaveLength(2);
   });
+
+  it('resolves a trend that tiles of one breakdown value share once', () => {
+    const node: MetricNode = {
+      ...buckets(),
+      data: {
+        columns: buckets().data.columns,
+        rows: [
+          ['a', 10],
+          ['a', 20],
+        ],
+      },
+      background: {
+        kind: 'trend',
+        breakdown: 'b',
+        x: 't',
+        y: 'v',
+        data: {
+          columns: [
+            { id: 'b', label: 'Bucket', type: 'string', role: 'dimension' },
+            { id: 't', label: 'Time', type: 'date', role: 'dimension' },
+            { id: 'v', label: 'Value', type: 'number', role: 'metric' },
+          ],
+          rows: [
+            ['a', 0, 1],
+            ['a', 1000, 2],
+          ],
+        },
+      },
+    };
+    const [first, second] = resolveChart(node, { scheme: 'light' }).tiles.map(
+      ({ trend }) => trend!
+    );
+    expect(second!.points).toBe(first!.points);
+    expect(second!.xDomain).toBe(first!.xDomain);
+    expect(second!.yDomain).toBe(first!.yDomain);
+  });
 });
 
 describe('a metric with nothing to draw', () => {

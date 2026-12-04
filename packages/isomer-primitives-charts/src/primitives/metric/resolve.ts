@@ -176,6 +176,35 @@ export const resolveMetric = (
     }
   }
 
+  // Tiles that share a trend share its arrays.
+  const shapes = new Map<
+    string,
+    Omit<NonNullable<MetricTile['trend']>, 'color'>
+  >();
+  const trendOf = (key: string) => {
+    let shape = shapes.get(key);
+    if (shape === undefined) {
+      const points = trends.get(key) ?? [];
+      const xs = points.map(({ x }) => x);
+      const ys = points.flatMap(({ y }) => (y === null ? [] : [y]));
+      shape = {
+        points,
+        // A single time widens by half a day either side, within the `Date` range.
+        xDomain: trendDomain(xs, (only) =>
+          trendScale === 'temporal'
+            ? [
+                Math.max(-MAX_EPOCH, only - HALF_DAY),
+                Math.min(MAX_EPOCH, only + HALF_DAY),
+              ]
+            : widen(only)
+        ),
+        yDomain: trendDomain(ys, widen),
+      };
+      shapes.set(key, shape);
+    }
+    return shape;
+  };
+
   const tiles = data.rows.map((_, row): MetricTile => {
     const text = resolution.text(valueId, row);
     const title =
@@ -276,23 +305,7 @@ export const resolveMetric = (
           : breakdownId === undefined
             ? cellKey(null)
             : resolution.identity(breakdownId, row);
-      const points = trends.get(key) ?? [];
-      const xs = points.map(({ x }) => x);
-      const ys = points.flatMap(({ y }) => (y === null ? [] : [y]));
-      trend = {
-        points,
-        // A single time widens by half a day either side, within the `Date` range.
-        xDomain: trendDomain(xs, (only) =>
-          trendScale === 'temporal'
-            ? [
-                Math.max(-MAX_EPOCH, only - HALF_DAY),
-                Math.min(MAX_EPOCH, only + HALF_DAY),
-              ]
-            : widen(only)
-        ),
-        yDomain: trendDomain(ys, widen),
-        color: color ?? categoricalColor(0),
-      };
+      trend = { ...trendOf(key), color: color ?? categoricalColor(0) };
     }
 
     const description = describe([
