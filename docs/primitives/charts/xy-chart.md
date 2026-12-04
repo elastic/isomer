@@ -71,18 +71,18 @@ A reference line's `textPosition` places its text and icon at one end of a `y` o
 
 `legend.statistics` lists values computed for each series and shown beside its legend item, in the order the node names them. They show only on a `temporal` or `linear` x axis; on an `ordinal` one the legend shows none. Each prints in the y column's format, and a cell's own `display` text where the value is one cell, except `difference_percentage`, a percentage with one fraction digit. A value that is missing, or past the largest double, prints as missing.
 
-| Statistic                                     | Value                                                                                                                       |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `first_value`, `last_value`                   | The series' value at the chart's first or last x position, across every series; missing where the series has no value there |
-| `current_and_last_value`                      | `last_value`; while a reader hovers, an interactive renderer may show the value at the cursor instead                       |
-| `first_non_null_value`, `last_non_null_value` | The series' first or last value that is neither missing nor 0                                                               |
-| `difference`                                  | `last_non_null_value` minus `first_non_null_value`                                                                          |
-| `difference_percentage`                       | `difference` over `last_non_null_value`                                                                                     |
-| `min`, `max`, `avg`, `median`                 | Over the series' values that are not missing                                                                                |
-| `range`                                       | `max` minus `min`                                                                                                           |
-| `total`                                       | The sum of the values that are not missing; 0 when there are none                                                           |
-| `count`, `distinct_count`                     | How many values, and how many different values, are not missing                                                             |
-| `variance`, `standard_deviation`              | The sample variance, with n − 1 degrees of freedom, and its square root; missing with fewer than two values                 |
+| Statistic                                     | Value                                                                                                                                                                             |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `first_value`, `last_value`                   | The series' value at the chart's first or last x position, across every series: its first row at the first, its last row at the last; missing where the series has no value there |
+| `current_and_last_value`                      | `last_value`; while a reader hovers, an interactive renderer may show the value at the cursor instead                                                                             |
+| `first_non_null_value`, `last_non_null_value` | The series' first or last value that is neither missing nor 0                                                                                                                     |
+| `difference`                                  | `last_non_null_value` minus `first_non_null_value`                                                                                                                                |
+| `difference_percentage`                       | `difference` over `last_non_null_value`                                                                                                                                           |
+| `min`, `max`, `avg`, `median`                 | Over the series' values that are not missing                                                                                                                                      |
+| `range`                                       | `max` minus `min`                                                                                                                                                                 |
+| `total`                                       | The sum of the values that are not missing; 0 when there are none                                                                                                                 |
+| `count`, `distinct_count`                     | How many values, and how many different values, are not missing                                                                                                                   |
+| `variance`, `standard_deviation`              | The sample variance, with n − 1 degrees of freedom, and its square root; missing with fewer than two values                                                                       |
 
 These are Kibana's legend statistics, as Elastic Charts computes them. On a `percentage` stack Kibana computes them over each value's share of its stack; Isomer computes them over the values.
 
