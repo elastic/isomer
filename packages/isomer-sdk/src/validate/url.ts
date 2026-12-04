@@ -56,7 +56,7 @@ const decisionForm = (value: string): string =>
 // means the value is malformed or a parser-confusion attempt (an unterminated
 // `<dest` would otherwise read as a relative path). Reject rather than strip.
 const HAS_ANGLE_BRACKET_RE = /[<>]/;
-const HAS_SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
+export const HAS_SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
 const NAVIGATION_SCHEME_RE = /^(?:https?|mailto):/i;
 const ASSET_SCHEME_RE = /^(?:https?:|data:image\/)/i;
 // `//host` — and the `\` variants browsers fold into `/` — resolve against the
