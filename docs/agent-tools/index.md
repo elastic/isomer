@@ -47,7 +47,7 @@ The two view tools are offered only when the runtime lists a view when the tools
 
 The `composition` input is a loose object: the node union is recursive and too large for a tool schema, so its description sends the model to the guide and the primitive lookup first, and `isomer_validate` enforces shape.
 
-The tools check a composition once with the SDK's `checkComposition` from `@elastic/isomer-sdk/author`, passing the `frame`, and print what it returns: each of `errors` is a `formatValidationError` string, `<path> (in <type>) <message>`, naming the primitive the model should look up to repair it, and a frame rule's error has an empty path. A host that wants the structured `ValidationError` values calls `checkComposition` itself.
+The tools check a composition once with the SDK's `checkComposition` from `@elastic/isomer-sdk/author`, passing the `frame`, and print what it returns: each of `errors` is a `formatValidationError` string, `<path> (in <type>) <message>`, naming the primitive the model should look up to repair it, and a frame rule's error has an empty path. They print through `formatValidationErrors`, so at most the first `MAX_REPORTED_ERRORS` (20) appear, followed by one `…and N more errors` line, and a composition of thousands of unknown nodes answers in kilobytes. A host that wants the structured `ValidationError` values calls `checkComposition` itself.
 
 The guide indexes the catalog rather than inlining it, so it stays small as packs grow. JSON Schema is printed compact, without indentation. A host that wants the whole schema reads the `isomer://composition-schema` resource, which is large (about 59 KB for the slides pack), so its description sends a model to the index and `isomer_describe_primitives` instead.
 

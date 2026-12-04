@@ -9,7 +9,7 @@ import {
   type CheckedValidationResult,
   checkInputBudget,
   type Composition,
-  formatValidationError,
+  formatValidationErrors,
   formatZodIssues,
   type InputBudget,
   ISOMER_ERROR_CODES,
@@ -41,7 +41,7 @@ export class RegisteredViewInputError extends Error {
   constructor(viewId: string, errors: ValidationError[]) {
     super(
       `Invalid input for view "${viewId}":\n  ${
-        errors.map(formatValidationError).join('\n  ') || '(no detail)'
+        formatValidationErrors(errors).join('\n  ') || '(no detail)'
       }`
     );
     this.name = 'RegisteredViewInputError';
