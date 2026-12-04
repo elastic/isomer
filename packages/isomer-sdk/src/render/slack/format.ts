@@ -17,7 +17,7 @@
 // See https://api.slack.com/reference/surfaces/formatting
 
 import { IsomerError } from '../../composition/error';
-import { sanitizeNavigationHref } from '../../validate/url';
+import { HAS_SCHEME_RE, sanitizeNavigationHref } from '../../validate/url';
 
 import { SLACK_LIMITS } from './blocks';
 
@@ -169,8 +169,6 @@ export const assertSlackBaseUrl = (baseUrl: string | undefined): void => {
     );
   }
 };
-
-const HAS_SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
 
 // A relative path resolved onto the base's origin, or `null` when it would
 // leave that origin. A fragment, `BLOCKED_HREF` included, names a place in a

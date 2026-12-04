@@ -56,9 +56,8 @@ const parseAttributes = (body: string): Record<string, string> => {
   return attributes;
 };
 
-// `\<` is an escaped `<`. Where a backslash is literal (code, HTML), the tag
-// is literal too, so skipping it there changes nothing.
-const isEscaped = (source: string, index: number): boolean => {
+/** Whether an odd run of backslashes precedes `source[index]`. */
+export const isEscaped = (source: string, index: number): boolean => {
   let backslashes = 0;
   while (source[index - backslashes - 1] === '\\') {
     backslashes += 1;
@@ -83,6 +82,8 @@ export const findHostTags = (
   }
   const tags: HostTag[] = [];
   for (const match of source.matchAll(tagPattern([...canonical.keys()]))) {
+    // `\<` is an escaped `<`. Where a backslash is literal (code, HTML), the
+    // tag is literal too, so skipping it there changes nothing.
     if (isEscaped(source, match.index)) {
       continue;
     }
