@@ -171,7 +171,8 @@ export interface CoreIsomerRuntime<
   /**
    * Validates a composition against this runtime's primitives: the input
    * budget, the schema, then the semantic passes. `composition` on the result
-   * is the plain copy it checked, which every validating surface renders.
+   * is the plain copy it checked, which every validating surface renders, and
+   * is undefined when the budget or the schema refused the input.
    */
   validate(composition: Composition): CheckedValidationResult;
   /**

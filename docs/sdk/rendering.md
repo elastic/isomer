@@ -33,7 +33,7 @@ interface HTMLRenderResult {
 }
 ```
 
-`html` is the wrapper element plus content; `body` is the content alone; `css` is what the adapter emitted; `js` is the enhancement script as a function body over `root` (see [Enhancements](#enhancements)); `measurement` is the byte length of the markup, the stylesheet, the enhancement script as delivered, and their total, for a host that budgets payload size. Validation runs inside, per the caller's `onValidationError` mode, and the findings come back on the result as `validationErrors` (`{ path, message, nodeType?, code? }` each) rather than being thrown by default; input refused by [the budget](composition.md#the-input-budget) throws in either mode.
+`html` is the wrapper element plus content; `body` is the content alone; `css` is what the adapter emitted; `js` is the enhancement script as a function body over `root` (see [Enhancements](#enhancements)); `measurement` is the byte length of the markup, the stylesheet, the enhancement script as delivered, and their total, for a host that budgets payload size. Validation runs inside, per the caller's `onValidationError` mode, and the findings come back on the result as `validationErrors` (`{ path, message, nodeType?, code? }` each) rather than being thrown by default. Only findings on a composition the schema accepts are collected, such as a duplicate id or a newer `packVersions`: input the schema rejects, or that [the budget](composition.md#the-input-budget) refuses, throws `CompositionValidationError` in either mode, since nothing checked is left to draw.
 
 `validate` defaults to `createCompositionValidator(dispatcher.definitions)`; pass one when validation needs options or a wider inventory. The render draws the `composition` its result carries, the copy it checked, and never reads its input again.
 
@@ -71,7 +71,7 @@ The wrapper hook is named for the wrapper rather than the frame. The document a 
 
 ## Light and dark
 
-On `react` and `html` a browser draws the pack's stylesheet, so color that varies by scheme is written once as `light-dark(…)`. It follows the wrapper's `color-scheme` for an explicit `light` or `dark` theme, and the page's under `auto`, including when the page changes scheme after the render. The `snapshot` surface resolves the same stylesheet to the frame's mode, and also hands each renderer the frame's palette for that mode as `env.theme`. Containers recurse with `scope.renderReact(child, context)`: the scope preserves that palette and snapshot visibility, including through deferred React components and fresh child contexts.
+On `react` and `html` a browser draws the pack's stylesheet, so color that varies by scheme is written once as `light-dark(…)`. It follows the wrapper's `color-scheme` for an explicit `light` or `dark` theme, and the page's under `auto` or any other value, including when the page changes scheme after the render. The `snapshot` surface resolves the same stylesheet to the frame's mode, and also hands each renderer the frame's palette for that mode as `env.theme`. Containers recurse with `scope.renderReact(child, context)`: the scope preserves that palette and snapshot visibility, including through deferred React components and fresh child contexts.
 
 A renderer is not told the scheme on `react` or `html`. Under `auto` the page alone knows it, at paint time, so a value decided while rendering would be a guess that goes stale when the page flips. Color that lives outside the stylesheet still follows the scheme, by leaving the browser's copy to CSS:
 

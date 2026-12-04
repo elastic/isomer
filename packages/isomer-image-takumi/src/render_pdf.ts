@@ -49,8 +49,8 @@ export interface RenderPdfResult {
  * Validates, renders, and writes a deck as one PDF in one call, a page per
  * composition.
  *
- * Every composition is rendered, even an invalid one: `validations` is how a
- * caller finds out, rather than a thrown error. What is drawn is the copy
+ * Every composition the schema accepts is rendered, even an invalid one:
+ * `validations` is how a caller finds out, rather than a thrown error. What is drawn is the copy
  * validation checked. Validation runs twice, once here and once inside
  * `renderPages`, which discards its own result. An empty deck throws the
  * runtime's `EMPTY_PAGES`. Under a frame that sizes to content, the backend's

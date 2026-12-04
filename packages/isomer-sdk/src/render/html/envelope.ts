@@ -85,7 +85,7 @@ export interface HTMLRenderOptions {
    * section)` after inserting it.
    */
   scripts?: 'embedded' | 'host';
-  /** Defaults to collecting into {@link HTMLRenderResult.validationErrors}; `'throw'` raises instead. Input the budget refused raises in either mode. */
+  /** Defaults to collecting into {@link HTMLRenderResult.validationErrors}; `'throw'` raises instead. Input the budget or the schema refused raises in either mode. */
   onValidationError?: ValidationErrorMode;
   /** Opt-in by {@link EnhancementDefinition.id}. One whose content gate does not match the body is dropped. */
   enhancements?: readonly string[];

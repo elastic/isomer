@@ -5,6 +5,7 @@
  * 2.0.
  */
 
+import { renderToStaticMarkup } from 'react-dom/server';
 import { type Composition } from '@elastic/isomer-sdk';
 import { describe, expect, it } from 'vitest';
 
@@ -128,42 +129,103 @@ describe('createIsomerRuntime', () => {
     ]);
   });
 
-  it('throws on an invalid composition by default everywhere but html and react', () => {
+  it('throws on a semantically invalid composition by default everywhere but html and react', () => {
     const runtime = drawingRuntime(notePrimitive);
     const invalid: Composition = {
       type: 'view',
-      body: [{ type: 'note', text: '' } as NoteNode],
-    };
-    const thrown = (render: () => unknown): unknown => {
-      try {
-        render();
-      } catch (error) {
-        return error;
-      }
-      return undefined;
-    };
-    const invalidComposition = {
-      name: 'CompositionValidationError',
-      code: 'COMPOSITION_INVALID',
+      body: [
+        { type: 'note', id: 'dup', text: 'first' } as NoteNode,
+        { type: 'note', id: 'dup', text: 'second' } as NoteNode,
+      ],
     };
 
-    expect(thrown(() => runtime.surfaces.text.render(invalid))).toMatchObject(
-      invalidComposition
-    );
-    expect(
-      thrown(() => runtime.surfaces.markdown.render(invalid))
-    ).toMatchObject(invalidComposition);
-    expect(thrown(() => runtime.surfaces.slack.render(invalid))).toMatchObject(
-      invalidComposition
-    );
-    expect(
-      thrown(() => runtime.surfaces.snapshot?.render(invalid))
-    ).toMatchObject(invalidComposition);
-    expect(runtime.surfaces.html.render(invalid).validationErrors).not.toEqual(
-      []
-    );
+    expectInvalid(() => runtime.surfaces.text.render(invalid));
+    expectInvalid(() => runtime.surfaces.markdown.render(invalid));
+    expectInvalid(() => runtime.surfaces.slack.render(invalid));
+    expectInvalid(() => runtime.surfaces.snapshot?.render(invalid));
+    expect(runtime.surfaces.html.render(invalid).validationErrors).toEqual([
+      {
+        path: 'body[1].id',
+        message: 'duplicates id "dup" first used at body[0]',
+        nodeType: 'note',
+      },
+    ]);
     expect(
       runtime.surfaces.text.render(invalid, { onValidationError: 'collect' })
-    ).toBeTypeOf('string');
+    ).toBe('first\n\nsecond');
+  });
+
+  describe('collecting', () => {
+    const runtime = drawingRuntime(notePrimitive);
+    const hostile =
+      'dark;position:fixed;inset:0;background:url(https://evil.example/x)';
+    const schemaInvalid: Record<string, unknown> = {
+      'an unknown theme': { ...view('Hi'), theme: hostile },
+      'an object title': { ...view('Hi'), title: { a: 1 } },
+      'a string body': { type: 'view', body: 'abc' },
+      'an unknown node type': { type: 'view', body: [{ type: 'nope' }] },
+    };
+
+    it.each(Object.entries(schemaInvalid))(
+      'throws on %s on every surface',
+      (_, value) => {
+        const composition = value as Composition;
+        const collect = { onValidationError: 'collect' } as const;
+
+        expectInvalid(() => runtime.surfaces.html.render(composition));
+        expectInvalid(() => runtime.surfaces.text.render(composition, collect));
+        expectInvalid(() =>
+          runtime.surfaces.markdown.render(composition, collect)
+        );
+        expectInvalid(() =>
+          runtime.surfaces.slack.render(composition, collect)
+        );
+        expectInvalid(() =>
+          runtime.surfaces.snapshot?.render(composition, collect)
+        );
+        expect(runtime.validate(composition)).toMatchObject({
+          valid: false,
+          composition: undefined,
+        });
+      }
+    );
+
+    it('sets no theme but light or dark where nothing validates it', () => {
+      const { html } = runtime.surfaces.html.render(view('Hi'), {
+        theme: hostile as 'dark',
+      });
+      const react = renderToStaticMarkup(
+        runtime.surfaces.react.render(
+          { ...view('Hi'), theme: hostile as 'dark' },
+          { wrapper: true }
+        )
+      );
+
+      for (const markup of [html, react]) {
+        expect(markup).not.toContain('data-theme');
+        expect(markup).not.toContain('evil.example');
+      }
+      expect(
+        runtime.surfaces.html.render(view('Hi'), { theme: 'dark' }).html
+      ).toContain('data-theme="dark" style="color-scheme:dark"');
+    });
   });
 });
+
+const thrown = (render: () => unknown): unknown => {
+  try {
+    render();
+  } catch (error) {
+    return error;
+  }
+  return undefined;
+};
+
+const expectInvalid = (render: () => unknown): void => {
+  const error = thrown(render) as { errors?: unknown[] };
+  expect(error).toMatchObject({
+    name: 'CompositionValidationError',
+    code: 'COMPOSITION_INVALID',
+  });
+  expect(error.errors).not.toHaveLength(0);
+};

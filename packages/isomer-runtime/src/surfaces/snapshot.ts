@@ -51,7 +51,7 @@ export interface SnapshotRenderOptions {
   height?: number;
   /** Theme mode; falls back to the composition's own `theme`. `auto` resolves light. */
   theme?: RenderTheme;
-  /** Defaults to `'throw'`: an image is all or nothing. `'collect'` renders anyway. */
+  /** Defaults to `'throw'`: an image is all or nothing. `'collect'` renders past findings the schema does not raise. */
   onValidationError?: ValidationErrorMode;
   /** Renders node anchors, e.g. so `checkLayout` can pair a measured layout with its nodes. */
   anchors?: boolean;

@@ -17,7 +17,7 @@ import { slideDeckFrame, slidesPack } from './pack';
 import { slideDeckPrimitives } from './registry';
 import { stripMarks } from './render/marks';
 
-/** Renders nodes validation rejects, which these tests feed renderers on purpose. */
+/** Renders nodes the semantic passes reject, which these tests feed renderers on purpose. */
 const collect = { onValidationError: 'collect' } as const;
 
 export const runtime = createIsomerRuntime({
@@ -344,21 +344,41 @@ const wordPaths = (value: unknown, path: Path = [], key = ''): Path[] => {
   return [];
 };
 
-const appendAt = (
+const updateAt = (
   value: unknown,
   [head, ...rest]: Path,
-  tail: string
+  update: (text: string) => string
 ): unknown => {
   if (head === undefined) {
-    return `${value as string}${tail}`;
+    return update(value as string);
   }
   if (Array.isArray(value)) {
     return (value as unknown[]).map((entry, index) =>
-      index === head ? appendAt(entry, rest, tail) : entry
+      index === head ? updateAt(entry, rest, update) : entry
     );
   }
   const record = value as Record<string, unknown>;
-  return { ...record, [head]: appendAt(record[head], rest, tail) };
+  return { ...record, [head]: updateAt(record[head], rest, update) };
+};
+
+/** `tail` appended at `path`, or written over the end of the field's last line where appending overflows its width cap. */
+const appendAt = (
+  node: PrimitiveNode,
+  path: Path,
+  tail: string
+): PrimitiveNode => {
+  const appended = updateAt(node, path, (text) => `${text}${tail}`);
+  return (
+    runtime.validate({ type: 'view', body: [appended as PrimitiveNode] }).valid
+      ? appended
+      : updateAt(node, path, (text) => {
+          const kept = Math.max(
+            text.lastIndexOf('\n') + 1,
+            text.length - tail.length
+          );
+          return `${text.slice(0, kept)}${tail}`;
+        })
+  ) as PrimitiveNode;
 };
 
 // No paired marks, so every surface prints it as written.
@@ -367,7 +387,7 @@ const literals = ' &lt; <b> & &amp;lt; a ` b * c ** d';
 export const literalRows = rows.flatMap(({ name, node }) =>
   wordPaths(withoutEmbedded(node)).map((path) => ({
     name: `${name} ${path.join('.')}`,
-    node: appendAt(node, path, literals) as PrimitiveNode,
+    node: appendAt(node, path, literals),
   }))
 );
 
@@ -410,7 +430,7 @@ const mrkdwnRows = rows.flatMap(({ name, node }) =>
     Object.entries(mrkdwnCases).map(([kind, tail]) => ({
       name: `${name} ${path.join('.')}`,
       kind,
-      node: appendAt(node, path, tail) as PrimitiveNode,
+      node: appendAt(node, path, tail),
     }))
   )
 );

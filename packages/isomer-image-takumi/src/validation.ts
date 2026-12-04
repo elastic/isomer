@@ -42,7 +42,7 @@ export const checkedForDrawing = (
     );
   }
   throw Object.assign(
-    new Error(`${caller}: the runtime refused the composition before parsing`),
+    new Error(`${caller}: the runtime refused the composition`),
     {
       name: 'CompositionValidationError',
       code: 'COMPOSITION_INVALID',
