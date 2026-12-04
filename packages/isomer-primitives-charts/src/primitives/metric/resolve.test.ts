@@ -474,6 +474,33 @@ describe('metric bounds and identity', () => {
       resolveChart(node, { scheme: 'light' }).tiles[0]?.trend?.points
     ).toHaveLength(2);
   });
+
+  it('resolves a trend every tile shares once', () => {
+    const node: MetricNode = {
+      ...buckets(),
+      background: {
+        kind: 'trend',
+        x: 't',
+        y: 'v',
+        data: {
+          columns: [
+            { id: 't', label: 'Time', type: 'date', role: 'dimension' },
+            { id: 'v', label: 'Value', type: 'number', role: 'metric' },
+          ],
+          rows: [
+            [0, 1],
+            [1000, 2],
+          ],
+        },
+      },
+    };
+    const [first, second] = resolveChart(node, { scheme: 'light' }).tiles.map(
+      ({ trend }) => trend!
+    );
+    expect(second!.points).toBe(first!.points);
+    expect(second!.xDomain).toBe(first!.xDomain);
+    expect(second!.yDomain).toBe(first!.yDomain);
+  });
 });
 
 describe('a metric with nothing to draw', () => {
