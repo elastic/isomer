@@ -13,13 +13,17 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `@babel/helper-globals` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-globals@7.29.7/node_modules/@babel/helper-globals` |  |
 | `@babel/helper-module-imports` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-module-imports@7.29.7/node_modules/@babel/helper-module-imports` |  |
 | `@babel/helper-string-parser` | 7.29.11 | MIT | `node_modules/.pnpm/@babel+helper-string-parser@7.29.11/node_modules/@babel/helper-string-parser` |  |
+| `@babel/helper-string-parser` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-string-parser@7.29.17/node_modules/@babel/helper-string-parser` |  |
 | `@babel/helper-string-parser` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-string-parser@7.29.7/node_modules/@babel/helper-string-parser` |  |
+| `@babel/helper-validator-identifier` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-validator-identifier@7.29.17/node_modules/@babel/helper-validator-identifier` |  |
 | `@babel/helper-validator-identifier` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-validator-identifier@7.29.7/node_modules/@babel/helper-validator-identifier` |  |
+| `@babel/parser` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+parser@7.29.17/node_modules/@babel/parser` |  |
 | `@babel/parser` | 7.29.9 | MIT | `node_modules/.pnpm/@babel+parser@7.29.9/node_modules/@babel/parser` |  |
 | `@babel/runtime` | 7.29.10 | MIT | `node_modules/.pnpm/@babel+runtime@7.29.10/node_modules/@babel/runtime` |  |
 | `@babel/template` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+template@7.29.7/node_modules/@babel/template` |  |
 | `@babel/traverse` | 7.29.10 | MIT | `node_modules/.pnpm/@babel+traverse@7.29.10/node_modules/@babel/traverse` |  |
 | `@babel/types` | 7.29.11 | MIT | `node_modules/.pnpm/@babel+types@7.29.11/node_modules/@babel/types` |  |
+| `@babel/types` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+types@7.29.17/node_modules/@babel/types` |  |
 | `@babel/types` | 7.29.8 | MIT | `node_modules/.pnpm/@babel+types@7.29.8/node_modules/@babel/types` |  |
 | `@base2/pretty-print-object` | 1.0.1 | BSD-2-Clause | `node_modules/.pnpm/@base2+pretty-print-object@1.0.1/node_modules/@base2/pretty-print-object` |  |
 | `@elastic/datemath` | 5.0.3 | Apache-2.0 | `node_modules/.pnpm/@elastic+datemath@5.0.3_moment@2.31.0/node_modules/@elastic/datemath` |  |
@@ -459,7 +463,6 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `@babel/helpers` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helpers@7.29.17/node_modules/@babel/helpers` |  |
 | `@babel/parser` | 7.29.12 | MIT | `node_modules/.pnpm/@babel+parser@7.29.12/node_modules/@babel/parser` |  |
 | `@babel/parser` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+parser@7.29.17/node_modules/@babel/parser` |  |
-| `@babel/parser` | 7.29.8 | MIT | `node_modules/.pnpm/@babel+parser@7.29.8/node_modules/@babel/parser` |  |
 | `@babel/parser` | 7.29.9 | MIT | `node_modules/.pnpm/@babel+parser@7.29.9/node_modules/@babel/parser` |  |
 | `@babel/plugin-bugfix-firefox-class-in-computed-class-key` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-bugfix-firefox-class-in-computed-class-key@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-bugfix-firefox-class-in-computed-class-key` |  |
 | `@babel/plugin-bugfix-safari-class-field-initializer-scope` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+plugin-bugfix-safari-class-field-initializer-scope@7.29.17_@babel+core@7.29.17/node_modules/@babel/plugin-bugfix-safari-class-field-initializer-scope` |  |
@@ -728,7 +731,7 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `@sindresorhus/merge-streams` | 4.0.0 | MIT | `node_modules/.pnpm/@sindresorhus+merge-streams@4.0.0/node_modules/@sindresorhus/merge-streams` |  |
 | `@standard-schema/spec` | 1.1.0 | MIT | `node_modules/.pnpm/@standard-schema+spec@1.1.0/node_modules/@standard-schema/spec` |  |
 | `@standard-schema/utils` | 0.3.0 | MIT | `node_modules/.pnpm/@standard-schema+utils@0.3.0/node_modules/@standard-schema/utils` |  |
-| `@testing-library/jest-dom` | 7.0.1 | MIT | `node_modules/.pnpm/@testing-library+jest-dom@7.0.1_@testing-library+dom@10.4.2_vitest@4.1.11/node_modules/@testing-library/jest-dom` |  |
+| `@testing-library/jest-dom` | 7.0.1 | MIT | `node_modules/.pnpm/@testing-library+jest-dom@7.0.1_@testing-library+dom@10.4.2_vitest@4.1.12/node_modules/@testing-library/jest-dom` |  |
 | `@testing-library/react` | 16.3.3 | MIT | `node_modules/.pnpm/@testing-library+react@16.3.3_@testing-library+dom@10.4.2_@types+react-dom@18.3.7_@type_809c729d1fddca0fdf8901a9c90b17aa/node_modules/@testing-library/react` |  |
 | `@tootallnate/once` | 2.0.1 | MIT | `node_modules/.pnpm/@tootallnate+once@2.0.1/node_modules/@tootallnate/once` |  |
 | `@tufjs/canonical-json` | 2.0.0 | MIT | `node_modules/.pnpm/npm@11.19.1/node_modules/npm/node_modules/@tufjs/canonical-json` |  |
@@ -771,14 +774,14 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `@typescript-eslint/typescript-estree` | 8.70.0 | MIT | `node_modules/.pnpm/@typescript-eslint+typescript-estree@8.70.0_typescript@5.9.3/node_modules/@typescript-eslint/typescript-estree` |  |
 | `@typescript-eslint/utils` | 8.70.0 | MIT | `node_modules/.pnpm/@typescript-eslint+utils@8.70.0_eslint@9.39.5_jiti@2.6.1__typescript@5.9.3/node_modules/@typescript-eslint/utils` |  |
 | `@typescript-eslint/visitor-keys` | 8.70.0 | MIT | `node_modules/.pnpm/@typescript-eslint+visitor-keys@8.70.0/node_modules/@typescript-eslint/visitor-keys` |  |
-| `@vitest/coverage-v8` | 4.1.11 | MIT | `node_modules/.pnpm/@vitest+coverage-v8@4.1.11_vitest@4.1.11/node_modules/@vitest/coverage-v8` |  |
-| `@vitest/expect` | 4.1.11 | MIT | `node_modules/.pnpm/@vitest+expect@4.1.11/node_modules/@vitest/expect` |  |
-| `@vitest/mocker` | 4.1.11 | MIT | `node_modules/.pnpm/@vitest+mocker@4.1.11_vite@8.3.3_@types+node@22.20.2_esbuild@0.28.2_jiti@2.6.1_tsx@4.23.15_yaml@2.9.1_/node_modules/@vitest/mocker` |  |
-| `@vitest/pretty-format` | 4.1.11 | MIT | `node_modules/.pnpm/@vitest+pretty-format@4.1.11/node_modules/@vitest/pretty-format` |  |
-| `@vitest/runner` | 4.1.11 | MIT | `node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner` |  |
-| `@vitest/snapshot` | 4.1.11 | MIT | `node_modules/.pnpm/@vitest+snapshot@4.1.11/node_modules/@vitest/snapshot` |  |
-| `@vitest/spy` | 4.1.11 | MIT | `node_modules/.pnpm/@vitest+spy@4.1.11/node_modules/@vitest/spy` |  |
-| `@vitest/utils` | 4.1.11 | MIT | `node_modules/.pnpm/@vitest+utils@4.1.11/node_modules/@vitest/utils` |  |
+| `@vitest/coverage-v8` | 4.1.12 | MIT | `node_modules/.pnpm/@vitest+coverage-v8@4.1.12_vitest@4.1.12/node_modules/@vitest/coverage-v8` |  |
+| `@vitest/expect` | 4.1.12 | MIT | `node_modules/.pnpm/@vitest+expect@4.1.12/node_modules/@vitest/expect` |  |
+| `@vitest/mocker` | 4.1.12 | MIT | `node_modules/.pnpm/@vitest+mocker@4.1.12_vite@8.3.3_@types+node@22.20.2_esbuild@0.28.2_jiti@2.6.1_tsx@4.23.15_yaml@2.9.1_/node_modules/@vitest/mocker` |  |
+| `@vitest/pretty-format` | 4.1.12 | MIT | `node_modules/.pnpm/@vitest+pretty-format@4.1.12/node_modules/@vitest/pretty-format` |  |
+| `@vitest/runner` | 4.1.12 | MIT | `node_modules/.pnpm/@vitest+runner@4.1.12/node_modules/@vitest/runner` |  |
+| `@vitest/snapshot` | 4.1.12 | MIT | `node_modules/.pnpm/@vitest+snapshot@4.1.12/node_modules/@vitest/snapshot` |  |
+| `@vitest/spy` | 4.1.12 | MIT | `node_modules/.pnpm/@vitest+spy@4.1.12/node_modules/@vitest/spy` |  |
+| `@vitest/utils` | 4.1.12 | MIT | `node_modules/.pnpm/@vitest+utils@4.1.12/node_modules/@vitest/utils` |  |
 | `abab` | 2.0.6 | BSD-3-Clause | `node_modules/.pnpm/abab@2.0.6/node_modules/abab` |  |
 | `abbrev` | 4.0.0 | ISC | `node_modules/.pnpm/npm@11.19.1/node_modules/npm/node_modules/abbrev` |  |
 | `acorn` | 8.18.0 | MIT | `node_modules/.pnpm/acorn@8.18.0/node_modules/acorn` |  |
@@ -1645,7 +1648,7 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `vfile-location` | 3.2.0 | MIT | `node_modules/.pnpm/vfile-location@3.2.0/node_modules/vfile-location` |  |
 | `vfile-message` | 2.0.4 | MIT | `node_modules/.pnpm/vfile-message@2.0.4/node_modules/vfile-message` |  |
 | `vite` | 8.3.3 | MIT | `node_modules/.pnpm/vite@8.3.3_@types+node@22.20.2_esbuild@0.28.2_jiti@2.6.1_tsx@4.23.15_yaml@2.9.1/node_modules/vite` | `fsevents` |
-| `vitest` | 4.1.11 | MIT | `node_modules/.pnpm/vitest@4.1.11_@types+node@22.20.2_@vitest+coverage-v8@4.1.11_jsdom@20.0.1_vite@8.3.3_@t_879b44e8f034e61eb61ed250d866ad6f/node_modules/vitest` |  |
+| `vitest` | 4.1.12 | MIT | `node_modules/.pnpm/vitest@4.1.12_@types+node@22.20.2_@vitest+coverage-v8@4.1.12_jsdom@20.0.1_vite@8.3.3_@t_a0c76946f43dd18b5c38710c67ca0f30/node_modules/vitest` |  |
 | `w3c-xmlserializer` | 3.0.0 | MIT | `node_modules/.pnpm/w3c-xmlserializer@3.0.0/node_modules/w3c-xmlserializer` |  |
 | `walk-up-path` | 4.0.0 | ISC | `node_modules/.pnpm/npm@11.19.1/node_modules/npm/node_modules/walk-up-path` |  |
 | `web-namespaces` | 1.1.4 | MIT | `node_modules/.pnpm/web-namespaces@1.1.4/node_modules/web-namespaces` |  |
