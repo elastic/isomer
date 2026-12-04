@@ -21,6 +21,7 @@ export {
   type SceneTooltipEntry,
   SCENE_KINDS,
 } from './base';
+export { bucketWidth } from './bucket_width';
 export { brushEvent, selectEvent } from './events';
 export {
   metricSingleValueScene,
