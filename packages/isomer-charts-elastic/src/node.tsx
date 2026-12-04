@@ -40,9 +40,26 @@ const hash = (text: string): string => {
   return (h >>> 0).toString(36);
 };
 
-/** The Scene's content but its `table`, whose rows are formatted on first read and are not drawn. */
-const sceneId = ({ table: _table, ...drawn }: Scene): string =>
-  `ech-${hash(JSON.stringify(drawn))}`;
+/**
+ * The Scene's content but its `table`, whose rows are formatted on first read and are not drawn.
+ * An object met again, such as a trend every tile shares, is written as the order it was first met in.
+ */
+const sceneId = ({ table: _table, ...drawn }: Scene): string => {
+  const met = new Map<object, number>();
+  return `ech-${hash(
+    JSON.stringify(drawn, (_key, value: unknown) => {
+      if (typeof value !== 'object' || value === null) {
+        return value;
+      }
+      const at = met.get(value);
+      if (at !== undefined) {
+        return { $met: at };
+      }
+      met.set(value, met.size);
+      return value;
+    })
+  )}`;
+};
 
 /**
  * `useId`'s value in letters and digits, which Elastic Charts leaves as they

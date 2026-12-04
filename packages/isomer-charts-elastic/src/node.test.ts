@@ -28,13 +28,14 @@ import { createElasticChartsNodeRenderer } from './node';
 import { debugStateProblems } from './testing';
 
 const headless = vi.hoisted(
-  (): { armed: boolean; failing: string | undefined } => ({
+  (): { armed: boolean; failing: string | undefined; stubbed: boolean } => ({
     armed: false,
     failing: undefined,
+    stubbed: false,
   })
 );
 
-// Elastic Charts' own draw, except that once armed it throws on every draw of the first chart it sees.
+// Elastic Charts' own draw, except that once armed it throws on every draw of the first chart it sees, and stubbed it draws nothing.
 vi.mock('@elastic/charts/headless', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('@elastic/charts/headless')>();
@@ -48,6 +49,9 @@ vi.mock('@elastic/charts/headless', async (importOriginal) => {
       }
       if (headless.armed && headless.failing === id) {
         throw new Error('renderChart failed');
+      }
+      if (headless.stubbed) {
+        return `<div id="${id}"></div>`;
       }
       return actual.renderChart(...args);
     },
@@ -257,6 +261,40 @@ describe('createElasticChartsNodeRenderer', () => {
       expect(chart).toMatch(/<path /);
       expect(chart).toMatch(/<text /);
     });
+  });
+
+  it('names a Scene whose tiles share one trend without serializing the trend per tile', () => {
+    const [tile] = metricSingleValueScene.tiles;
+    const points = Array.from({ length: 5000 }, (_, x) => ({ x, y: x }));
+    const trend = {
+      points,
+      xDomain: [0, 4999] as [number, number],
+      yDomain: [0, 4999] as [number, number],
+    };
+    const scene: Scene = {
+      ...metricSingleValueScene,
+      size: { width: 800, height: 600 },
+      tiles: Array.from({ length: 300 }, (_, at) => ({
+        ...tile!,
+        title: `${at}`,
+        trend: { ...trend, color: '#ff0000' },
+      })),
+    };
+    const stringify = vi.spyOn(JSON, 'stringify');
+    headless.stubbed = true;
+    try {
+      renderer.render(scene, { environment: 'node' });
+      const longest = Math.max(
+        0,
+        ...stringify.mock.results.map(({ value }) =>
+          typeof value === 'string' ? value.length : 0
+        )
+      );
+      expect(longest).toBeLessThan(1_000_000);
+    } finally {
+      headless.stubbed = false;
+      stringify.mockRestore();
+    }
   });
 
   it('does not read the Scene’s table, whose rows are formatted on first read', () => {
