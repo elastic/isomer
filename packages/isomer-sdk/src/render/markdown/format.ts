@@ -220,6 +220,10 @@ export const sanitizeAuthoredSource = (
   try {
     for (let pass = 0; pass < MAX_PASSES; pass++) {
       const next = sanitizePass(current);
+      // Escapes can grow source past the budget it started within.
+      if (exceedsParseBudget(next)) {
+        return { markdown: inert(markdown), inert: true };
+      }
       if (next === current) {
         return { markdown: current, inert: false };
       }

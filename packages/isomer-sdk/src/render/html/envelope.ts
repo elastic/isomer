@@ -514,15 +514,14 @@ const RenderedHtmlView = <TNode extends PrimitiveNode>({
   );
 
 // Whitespace inside `pre`, `script`, `style`, and `textarea` is content, so
-// those elements match whole and pass through. Elsewhere only whitespace
-// spanning a line break is collapsed: a single space between inline elements
-// (`<b>a</b> <i>b</i>`) is authored content.
+// those elements match whole and pass through. Elsewhere whitespace spanning
+// a line break collapses to the single space it renders as.
 const MINIFY_RE =
   /<(pre|script|style|textarea)[\s>][\s\S]*?(?:<\/\1\s*>|$)|(?<=>)\s+(?=<)/gi;
 
 const minifyHtml = (value: string): string =>
   value
     .replace(MINIFY_RE, (match, element: string | undefined) =>
-      element || !match.includes('\n') ? match : ''
+      element || !match.includes('\n') ? match : ' '
     )
     .trim();
