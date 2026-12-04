@@ -11,7 +11,7 @@ export interface ValidationResult {
   errors: readonly unknown[];
 }
 
-/** What `runtime.validate` returns: findings, and the copy they describe, `undefined` only for refused input. */
+/** What `runtime.validate` returns: findings, and the copy they describe, `undefined` when the input budget or the schema refused it. */
 export type CheckedValidationResult = ValidationResult & {
   composition: unknown;
 };

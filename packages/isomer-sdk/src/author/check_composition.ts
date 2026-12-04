@@ -18,7 +18,7 @@ export interface CompositionCheckRuntime {
     errors: readonly ValidationError[];
     composition?: Composition | undefined;
   };
-  /** `composition` is the copy the result describes, and `undefined` only when the input budget refused it. */
+  /** `composition` is the copy the result describes, and `undefined` when the input budget or the schema refused it. */
   validate(composition: Composition): {
     valid: boolean;
     errors: readonly ValidationError[];

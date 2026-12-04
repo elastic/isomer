@@ -99,11 +99,11 @@ Each exposes `render` and `renderNode`, plus a `validating` field stating its po
 
 Three results carry a `composition`, each with its own rule:
 
-| Result                    | `composition`                                                                                                    |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `ParsedComposition`       | The parsed document, present only when `valid`                                                                   |
-| `CheckedValidationResult` | The checked copy, present even when `valid` is `false`; `undefined` only when the input budget refused the input |
-| `ViewResponse`            | The checked copy, or the built value, unchecked, when the input budget refused it; always present                |
+| Result                    | `composition`                                                                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `ParsedComposition`       | The parsed document, present only when `valid`                                                                                 |
+| `CheckedValidationResult` | The checked copy, present when only a semantic check failed; `undefined` when the input budget or the schema refused the input |
+| `ViewResponse`            | The checked copy, or the built value, unchecked, when the input budget or the schema refused it; always present                |
 
 ## View registry
 
