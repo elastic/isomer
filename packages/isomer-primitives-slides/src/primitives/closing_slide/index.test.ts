@@ -5,6 +5,7 @@
  * 2.0.
  */
 
+import { renderToStaticMarkup } from 'react-dom/server';
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import type { Composition, PrimitiveNode } from '@elastic/isomer-sdk';
 import { serializeMarkdown } from '@elastic/isomer-sdk/markdown';
@@ -182,17 +183,18 @@ describe('closingSlide', () => {
     );
   });
 
-  it('sets a link whose href is unsafe as plain text', () => {
-    expect(
-      runtime.surfaces.markdown.renderNode(unsafe, {
-        onValidationError: 'collect',
-      })
-    ).toMatchInlineSnapshot(`
+  it('drops an unsafe href', () => {
+    expect(() => runtime.surfaces.html.render(compose(unsafe))).toThrow(
+      expect.objectContaining({ name: 'CompositionValidationError' })
+    );
+    expect(markdown(unsafe)).toMatchInlineSnapshot(`
       "# Thank you
 
-      **CHAT** · chat"
+      **CHAT** · [chat](#)"
     `);
-    const { html } = runtime.surfaces.html.render(compose(unsafe));
+    const html = renderToStaticMarkup(
+      runtime.surfaces.react.render(compose(unsafe))
+    );
     expect(html).not.toContain('javascript:');
     expect(html).not.toContain('<a ');
   });

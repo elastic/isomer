@@ -337,10 +337,12 @@ describe('renderHTMLWithDispatcher', () => {
       type: 'view',
       body: [{ type: 'raw', html: 1 }],
     } as unknown as Composition<RawNode>;
-    const { validationErrors } = renderHTMLWithDispatcher(broken, {
-      dispatcher,
-    });
-    expect(validationErrors.map(({ path }) => path)).toEqual(['body[0].html']);
+    expect(() => renderHTMLWithDispatcher(broken, { dispatcher })).toThrow(
+      expect.objectContaining({
+        name: 'CompositionValidationError',
+        errors: [expect.objectContaining({ path: 'body[0].html' })],
+      })
+    );
   });
 
   it('draws the composition validate returns, never its input', () => {

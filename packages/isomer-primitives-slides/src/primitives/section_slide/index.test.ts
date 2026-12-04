@@ -5,6 +5,7 @@
  * 2.0.
  */
 
+import { renderToStaticMarkup } from 'react-dom/server';
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import type { Composition, PrimitiveNode } from '@elastic/isomer-sdk';
 import { serializeMarkdown } from '@elastic/isomer-sdk/markdown';
@@ -42,7 +43,7 @@ const markdown = (node: Parameters<typeof markdownContent>[0]): string =>
 const unsafe = {
   ...linkedExample,
   slides: [
-    linkedExample.slides[0],
+    linkedExample.slides[0]!,
     {
       text: linkedExample.slides[1]?.text ?? 'A certificate expired',
       href: 'javascript:alert(1)',
@@ -163,17 +164,18 @@ describe('sectionSlide', () => {
   });
 
   it('sets a line whose href is unsafe as plain text', () => {
-    expect(
-      runtime.surfaces.markdown.renderNode(unsafe, {
-        onValidationError: 'collect',
-      })
-    ).toMatchInlineSnapshot(`
+    expect(() => runtime.surfaces.html.render(compose(unsafe))).toThrow(
+      expect.objectContaining({ name: 'CompositionValidationError' })
+    );
+    expect(markdown(unsafe)).toMatchInlineSnapshot(`
       "# 04 · The incident
 
       1. [Checkout failed for 41 minutes](#slide-12)
       2. A certificate expired on **one** gateway"
     `);
-    const { html } = runtime.surfaces.html.render(compose(unsafe));
+    const html = renderToStaticMarkup(
+      runtime.surfaces.react.render(compose(unsafe))
+    );
     expect(html).not.toContain('javascript:');
     expect(html.match(/<a /g)).toHaveLength(1);
   });

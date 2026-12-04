@@ -62,7 +62,7 @@ const { png, validation } = await renderPng(runtime, composition, takumi, {
 });
 ```
 
-The composition is rendered even when invalid — `validation` is how a caller finds out, rather than a thrown error — unless it was refused before parsing, which throws an error identified as the SDK's `CompositionValidationError` by `name`, `code`, and `errors`. What is drawn is the `composition` the validation result carries, the copy it checked, so `validation` describes the image; a runtime whose `validate` returns no such copy is refused with an error rather than drawing the input. `runtime` and `composition` are declared structurally, the same way `ImageInput` is.
+The composition is rendered even when invalid — `validation` is how a caller finds out, rather than a thrown error — unless it was refused before parsing or by the schema, which throws an error identified as the SDK's `CompositionValidationError` by `name`, `code`, and `errors`. What is drawn is the `composition` the validation result carries, the copy it checked, so `validation` describes the image; a runtime whose `validate` returns no such copy is refused with an error rather than drawing the input. `runtime` and `composition` are declared structurally, the same way `ImageInput` is.
 
 ## Rendering a PDF
 
@@ -82,7 +82,7 @@ Two differences from `png` matter. A glyph no registered font covers rejects the
 
 Takumi's PDF engine is WebAssembly, and its layout, font shaping, and PDF writing run synchronously, so on the calling thread a PDF holds that thread's event loop for the whole render. The backend therefore always runs it in a `worker_threads` Worker, started on the first `pdf` or `fitPages`, with the fonts registered there once. The worker holds the process open only while a call is in flight, a lazy font `data()` or image `data()` is read on the calling thread and its bytes posted, and if the worker dies the next call starts another. `close()` stops it and rejects every call in flight, including one still loading a font or image, without waiting on the loader, with an error whose `name` is `'IsomerError'` and `code` is `PDF_ENGINE_CLOSED` (`'PDF_ENGINE_CLOSED'`), exported so a caller can tell a deliberate close from a failed render; a later call starts a fresh one. `png`, `svg`, and `measure` need neither: `@takumi-rs/core` is native and renders on the libuv thread pool. [Sizing a host](../benchmarks/sizing.md#first-draw) gives what the worker, a PNG and repeated draws cost.
 
-`renderPdf(runtime, deck, backend, options?)` is `renderPng`'s counterpart: it validates every composition, calls `renderPages` on the copies validation checked with `onValidationError: 'collect'`, and returns `{ pdf, pageCount, width, height, validations }`, one validation per composition. As with `renderPng`, input refused before parsing throws. An empty deck throws the runtime's `EMPTY_PAGES` before the backend sees it; `pdf` itself throws on an empty `pages` list.
+`renderPdf(runtime, deck, backend, options?)` is `renderPng`'s counterpart: it validates every composition, calls `renderPages` on the copies validation checked with `onValidationError: 'collect'`, and returns `{ pdf, pageCount, width, height, validations }`, one validation per composition. As with `renderPng`, input refused before parsing or by the schema throws. An empty deck throws the runtime's `EMPTY_PAGES` before the backend sees it; `pdf` itself throws on an empty `pages` list.
 
 ## Fonts
 

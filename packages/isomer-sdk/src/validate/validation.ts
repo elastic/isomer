@@ -78,7 +78,7 @@ export type CheckedComposition<TNode extends PrimitiveNode = PrimitiveNode> =
 export interface CheckedValidationResult<
   TNode extends PrimitiveNode = PrimitiveNode,
 > extends ValidationResult {
-  /** Undefined only when {@link checkInputBudget} refused the input. */
+  /** Undefined when {@link checkInputBudget} or the schema refused the input. */
   composition: CheckedComposition<TNode> | undefined;
 }
 
@@ -94,7 +94,7 @@ export type ValidationErrorMode = 'collect' | 'throw';
 
 export { CompositionValidationError };
 
-/** Raises {@link CompositionValidationError} when `mode` is `throw` and `result` is invalid, or in any mode when {@link checkInputBudget} refused the input, which nothing can render. */
+/** Raises {@link CompositionValidationError} when `mode` is `throw` and `result` is invalid, or in any mode when {@link checkInputBudget} refused the input. A schema failure throws from {@link compositionToRender}, since it leaves no copy to draw. */
 export const enforceValidationMode = (
   result: ValidationResult,
   mode?: ValidationErrorMode
@@ -107,7 +107,7 @@ export const enforceValidationMode = (
   }
 };
 
-/** The composition `result` checked, which is what a render draws. Throws {@link CompositionValidationError} when `mode` is `'throw'` and `result` is invalid, or in any mode when {@link checkInputBudget} refused the input. */
+/** The composition `result` checked, which is what a render draws. Throws {@link CompositionValidationError} when `mode` is `'throw'` and `result` is invalid, or in any mode when {@link checkInputBudget} or the schema refused the input. */
 export const compositionToRender = <TNode extends PrimitiveNode>(
   result: CheckedValidationResult<TNode>,
   mode?: ValidationErrorMode
@@ -140,7 +140,7 @@ const bodyRoots = (value: unknown): IssueRoot[] => {
 };
 
 /**
- * Builds the trusted-input validator: {@link checkInputBudget}, then the schema and the semantic passes on its copy, which the result carries.
+ * Builds the trusted-input validator: {@link checkInputBudget}, then the schema and the semantic passes on its copy, which the result carries once the schema accepts it.
  *
  * `definitions` is memoized on array identity, so a caller that rebuilds the
  * array per call (`createCompositionValidator(packs.flatMap(…))`) resolves a
@@ -186,7 +186,7 @@ export const createCompositionValidator = <
       valid: false,
       errors: formatIssues(bodyRoots(plain), result.error.issues),
       warnings: [],
-      composition: plain,
+      composition: undefined,
     };
   };
 };

@@ -22,7 +22,7 @@ import { checkNode } from './check_node';
 
 /** {@link MarkdownEnvelopeOptions} plus the surface's validation posture. */
 export interface MarkdownRenderOptions extends MarkdownEnvelopeOptions {
-  /** Defaults to `'throw'`: a string has nowhere to carry findings. `'collect'` renders anyway. */
+  /** Defaults to `'throw'`: a string has nowhere to carry findings. `'collect'` renders past findings the schema does not raise. */
   onValidationError?: ValidationErrorMode;
 }
 

@@ -22,7 +22,7 @@ import { checkNode } from './check_node';
 
 /** {@link TextEnvelopeOptions} plus the surface's validation posture. */
 export interface TextRenderOptions extends TextEnvelopeOptions {
-  /** Defaults to `'throw'`: a string has nowhere to carry findings. `'collect'` renders anyway. */
+  /** Defaults to `'throw'`: a string has nowhere to carry findings. `'collect'` renders past findings the schema does not raise. */
   onValidationError?: ValidationErrorMode;
 }
 

@@ -111,7 +111,7 @@ describe('createIsomerRuntime', () => {
     ]);
   });
 
-  it('keeps collecting height warnings when a container cannot be walked', () => {
+  it('refuses a container it cannot walk, even when collecting', () => {
     // `children` reads `items` with no guard.
     const boxPrimitive = definePrimitive<{
       type: 'box';
@@ -144,26 +144,12 @@ describe('createIsomerRuntime', () => {
     const runtime = drawingRuntime(boxPrimitive, boldPrimitive);
     const box = { type: 'box' as const };
     const bold = { type: 'bold' as const, text: 'short' };
-    const rendered = runtime.surfaces.snapshot.render(
-      {
-        type: 'view',
-        body: [box, bold],
-      },
-      { onValidationError: 'collect' }
-    );
-
-    expect(rendered.warnings).toEqual([
-      {
-        path: 'body[0]',
-        message:
-          'body[0] type "box" declares no snapshotHeight metric and will be measured as 0, sizing the frame short',
-      },
-      {
-        path: 'body[1]',
-        message:
-          'body[1] type "bold" declares no snapshotHeight metric and will be measured as 0, sizing the frame short',
-      },
-    ]);
+    expect(() =>
+      runtime.surfaces.snapshot.render(
+        { type: 'view', body: [box, bold] },
+        { onValidationError: 'collect' }
+      )
+    ).toThrow(expect.objectContaining({ name: 'CompositionValidationError' }));
   });
 
   it('prefixes height warnings per page, and skips a node that declares a height', () => {

@@ -118,7 +118,7 @@ export interface RegisteredViewSummary {
 export interface ViewResponse<TNode extends PrimitiveNode = PrimitiveNode> {
   /** Summary of the requested view. */
   view: RegisteredViewSummary;
-  /** The copy of the built composition that `validation` checked, or the built value when the input budget refused it. */
+  /** The copy of the built composition that `validation` checked, or the built value when the input budget or the schema refused it. */
   composition: Composition<TNode>;
   /** Result of validating `composition`. */
   validation: ValidationResult;

@@ -58,14 +58,7 @@ export const collectSnapshotHeightWarnings = (
         message: `${full} type ${quoteType(type)} declares no snapshotHeight metric and will be measured as 0, sizing the frame short`,
       });
     }
-    // Schema-invalid input can throw from `children`. Collect mode still renders.
-    let children: ReturnType<typeof walk>;
-    try {
-      children = walk(node);
-    } catch {
-      return;
-    }
-    children.forEach(({ node: child, path: field }) => {
+    walk(node).forEach(({ node: child, path: field }) => {
       visit(child, `${path}.${field}`);
     });
   };
