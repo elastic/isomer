@@ -133,6 +133,24 @@ describe('xy series and categories', () => {
   });
 });
 
+describe('stack groups', () => {
+  it('stacks every stacked series on an axis in one group', () => {
+    const bars = (axis?: 'y2') => ({
+      kind: 'data' as const,
+      mark: 'bar' as const,
+      stack: 'stacked' as const,
+      x: 'x',
+      y: [{ column: 'y', ...(axis ? { axis } : {}) }],
+    });
+    const scene = resolve(xy({ layers: [bars(), bars(), bars('y2')] }));
+    expect(seriesIn(scene).map(({ stack }) => stack?.group)).toEqual([
+      'y',
+      'y',
+      'y2',
+    ]);
+  });
+});
+
 describe('hidden series', () => {
   it.each(['stacked', 'percentage'] as const)(
     'marks a %s series hidden and leaves its stacking to the engine',
