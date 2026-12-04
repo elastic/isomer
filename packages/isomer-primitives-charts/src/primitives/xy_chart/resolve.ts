@@ -516,10 +516,7 @@ const toSeries = (
     color,
     ...(draft.layer.stack
       ? {
-          stack: {
-            group: `${draft.layerIndex}:${draft.axis}`,
-            mode: draft.layer.stack,
-          },
+          stack: { group: draft.axis, mode: draft.layer.stack },
         }
       : {}),
     interpolation: node.style?.interpolation ?? 'linear',
@@ -860,12 +857,14 @@ const summarize = (
         })
   );
   // The summary names a y entry with a visible series, or with none at all.
-  const shown = yEntries.filter(({ layerIndex, yIndex }) => {
-    const own = resolved.filter(
-      ({ draft }) => draft.layerIndex === layerIndex && draft.yIndex === yIndex
-    );
-    return own.length === 0 || own.some(({ draft }) => !hidden.has(draft.key));
-  });
+  const visible = new Map<string, boolean>();
+  for (const { draft } of resolved) {
+    const entry = `${draft.layerIndex}:${draft.yIndex}`;
+    visible.set(entry, visible.get(entry) || !hidden.has(draft.key));
+  }
+  const shown = yEntries.filter(
+    ({ layerIndex, yIndex }) => visible.get(`${layerIndex}:${yIndex}`) ?? true
+  );
   const named = shown.length ? shown : yEntries;
   const yLabels = [
     ...new Set(named.map(({ column }) => resolution.column(column).label)),

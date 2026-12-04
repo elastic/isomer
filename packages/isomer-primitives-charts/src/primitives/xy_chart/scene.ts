@@ -100,7 +100,8 @@ export interface XySeries {
   readonly color: SceneColor;
   /** Series in one stack group stack on each other; the engine stacks them. */
   readonly stack?: {
-    readonly group: string;
+    /** The series' axis: every stacked series on an axis stacks together, in one mode. */
+    readonly group: 'y' | 'y2';
     readonly mode: 'stacked' | 'percentage';
   };
   readonly interpolation: 'linear' | 'smooth' | 'stepped';

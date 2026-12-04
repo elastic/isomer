@@ -51,7 +51,7 @@ Values and defaults, where a field is absent:
 | Point annotation `icon`, `line`            | a [glyph](core.md#glyphs); `{ width, dash }`                                                                           | Kibana's default marker, an outlined triangle pointing at the plot; 1 px, `solid`                                                                                                          |
 | Annotation `hidden`                        | boolean                                                                                                                | `false`                                                                                                                                                                                    |
 
-A `data` layer is `{ kind: 'data', mark: 'line' | 'area' | 'bar', stack?, x?, y: [{ column, axis?, color? }], splitBy?, rows? }`. Every data layer uses the same `x` column; when it is absent, every row draws at one x position. When layers come from different source tables, the tables are appended to `data` in layer order, each layer names its `[start, end)` row range, and each table's x field maps to the one x column, in one date encoding when it is a `date` column.
+A `data` layer is `{ kind: 'data', mark: 'line' | 'area' | 'bar', stack?, x?, y: [{ column, axis?, color? }], splitBy?, rows? }`. Every data layer uses the same `x` column; when it is absent, every row draws at one x position. Every stacked series on an axis, bars and areas alike, stacks with the others in one stack, as Elastic Charts stacks Lens's series by axis, so stacked layers on one axis share one `stack` mode; Lens's automatic axis assignment formats a `percentage` layer's values as percentages and so usually gives it an axis of its own, and a materializer states the axis Lens drew. When layers come from different source tables, the tables are appended to `data` in layer order, each layer names its `[start, end)` row range, and each table's x field maps to the one x column, in one date encoding when it is a `date` column.
 
 `axes.x.interval` is the bucket width in x units, milliseconds on a time axis, which a materializer reads from the aggregation that built the x column, as Kibana's `calculateMinInterval` does. A bucket is partial when it crosses an edge of `style.partialBuckets`, and an engine sizes bars by the interval, as Elastic Charts' `minInterval` does. The resolver has one rule for a bucket's width over a set of x values: the stated interval, unless it is wider than the smallest spacing between those x values, which is used then, as it is when the node states none. It applies the rule to each layer's x values for partial buckets, and to every drawn x value for the [time axis](#time-axis), so a chart whose layers share their x values has one bucket width, and one that mixes hourly and daily layers measures each layer's buckets by its own spacing and draws the axis by the smallest spacing among all their x values. A layer with a single x value and no stated interval has no bucket width, and its mark is partial only outside the range. Without a stated interval, the engine infers its own. It is a fixed width, so calendar months and years, and days across a daylight-saving change, are approximate, as `minInterval` is. It is ignored on an ordinal axis.
 
@@ -203,6 +203,11 @@ Rules:
 - A `y` column is a `number` column.
 - A layer's `rows` is a `[start, end)` range within `data.rows`, with `start` at most `end`.
 - Only `bar` and `area` layers stack.
+- Stacked layers with series on one axis share one `stack` mode: every stacked series on an axis stacks together, as Lens stacks them.
+- A layer lists each `y` column once.
+- Each `legend.statistics` entry appears once.
+- At most 100 layers, as Kibana allows.
+- The data layers draw no more values than `data` holds cells: summed over data layers, `y` entries times the rows each reads is at most `data.columns` times `data.rows`.
 - At least one layer is a `data` layer.
 - Every data layer uses the same x column; absent means every row draws at one x position.
 - An annotation range's `from` is not after its `to`.
