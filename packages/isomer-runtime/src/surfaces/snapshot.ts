@@ -37,6 +37,7 @@ import { checkNode } from './check_node';
 import {
   collectSnapshotHeightWarnings,
   type SnapshotHeightWarning,
+  unmeasuredTypes,
 } from './snapshot_height';
 
 export type { SnapshotHeightWarning };
@@ -204,6 +205,9 @@ export const createSnapshotSurface = <TRenderContext = unknown>(
     nodeWidth: number | undefined;
   }
 
+  const walk = createChildNodeWalker(dispatcher.definitions);
+  const unmeasured = unmeasuredTypes(dispatcher.definitions);
+
   /** A composition and how to draw it once a render context exists. */
   interface StyledPage {
     composition: Composition;
@@ -278,7 +282,8 @@ export const createSnapshotSurface = <TRenderContext = unknown>(
       warnings:
         consulted && frame.sizing === 'fixed'
           ? collectSnapshotHeightWarnings(
-              dispatcher.definitions,
+              unmeasured,
+              walk,
               composition.body,
               prefix
             )
@@ -370,7 +375,7 @@ export const createSnapshotSurface = <TRenderContext = unknown>(
         requested,
       compositions: pages.map(({ composition }) => composition),
       scope: {
-        walk: createChildNodeWalker(dispatcher.definitions),
+        walk,
         definitions: [],
       },
       render: (collecting) =>
