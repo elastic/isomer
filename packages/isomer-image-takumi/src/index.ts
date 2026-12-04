@@ -18,6 +18,7 @@ export {
   type TakumiPdfMetadata,
   type TakumiPdfOptions,
   type TakumiRenderOptions,
+  RASTER_OVER_BUDGET,
   TAKUMI_FORMATS,
   createTakumiImageBackend,
 } from './backend';

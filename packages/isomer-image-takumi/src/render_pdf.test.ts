@@ -199,4 +199,44 @@ describe('renderPdf', () => {
       /MediaBox\s*\[\s*0\s+0\s+48(?:\.0+)?\s+69(?:\.0+)?\s*\]/
     );
   });
+
+  it('reads each lazy image once under a content-sized frame', async () => {
+    const src = 'https://example.invalid/logo.png';
+    const runtime: PdfRuntime = {
+      validate: (composition) => ({ valid: true, errors: [], composition }),
+      surfaces: {
+        snapshot: {
+          renderPages: (compositions) => ({
+            pages: compositions.map(() => ({
+              html: `<img src="${src}" width="16" height="16"/>`,
+            })),
+            css: '',
+            width: 64,
+            height: 400,
+            heightMode: 'content',
+          }),
+        },
+      },
+    };
+    let reads = 0;
+    const backend = createTakumiImageBackend();
+
+    await renderPdf(runtime, [{}, {}, {}], backend, {
+      images: [
+        {
+          src,
+          data: () => {
+            reads += 1;
+            return Buffer.from(
+              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+              'base64'
+            );
+          },
+        },
+      ],
+    });
+    await backend.close();
+
+    expect(reads).toBe(1);
+  });
 });

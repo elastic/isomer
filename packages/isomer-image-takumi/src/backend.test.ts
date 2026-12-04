@@ -27,7 +27,7 @@ import {
   type TakumiPdfOptions,
   type TakumiRenderOptions,
 } from './backend';
-import { PDF_ENGINE_CLOSED } from './index';
+import { PDF_ENGINE_CLOSED, RASTER_OVER_BUDGET } from './index';
 
 const require = createRequire(import.meta.url);
 const execFileAsync = promisify(execFile);
@@ -335,6 +335,44 @@ describe('createTakumiImageBackend', () => {
         await expect(
           createTakumiImageBackend().png(input(css), { scale })
         ).rejects.toThrow(RangeError);
+      }
+    );
+  });
+
+  describe('maxPixels', () => {
+    const backend = createTakumiImageBackend({ maxPixels: 64 * 32 });
+
+    it('draws a raster at the budget', async () => {
+      const png = await backend.png(input('.box { background: #ff0000; }'));
+
+      expect(png.readUInt32BE(16)).toBe(64);
+      expect(png.readUInt32BE(20)).toBe(32);
+    });
+
+    it.each<[string, ImageInput, TakumiRenderOptions?]>([
+      ['a fixed height', { ...input(''), height: 33 }],
+      ['a scale', input(''), { scale: 1.1 }],
+      [
+        'a content height',
+        {
+          ...input(''),
+          html: '<div style="height:33px"></div>',
+          heightMode: 'content',
+        },
+      ],
+    ])('rejects a raster over it from %s', async (_, image, options) => {
+      await expect(backend.png(image, options)).rejects.toMatchObject({
+        name: 'IsomerError',
+        code: RASTER_OVER_BUDGET,
+      });
+    });
+
+    it.each([0, Number.NaN, Number.POSITIVE_INFINITY])(
+      'rejects %s',
+      (maxPixels) => {
+        expect(() => createTakumiImageBackend({ maxPixels })).toThrow(
+          RangeError
+        );
       }
     );
   });
@@ -965,6 +1003,39 @@ describe('createTakumiImageBackend', () => {
 
         expect(lazy.equals(eager)).toBe(true);
       });
+
+      it.each(['pdf', 'fitPages'] as const)(
+        'reads each lazy image once for a content-height %s',
+        async (method) => {
+          const src = 'https://example.invalid/logo.png';
+          let reads = 0;
+          const backend = createTakumiImageBackend();
+          await backend[method](
+            {
+              ...pages(['']),
+              pages: [1, 2, 3].map(() => ({
+                html: `<img src="${src}" width="16" height="16"/>`,
+              })),
+              heightMode: 'content',
+            },
+            {
+              ...stable,
+              images: [
+                {
+                  src,
+                  data: () => {
+                    reads += 1;
+                    return PIXEL;
+                  },
+                },
+              ],
+            }
+          );
+          await backend.close();
+
+          expect(reads).toBe(1);
+        }
+      );
 
       it('restarts after a font the worker cannot register', async () => {
         let reads = 0;

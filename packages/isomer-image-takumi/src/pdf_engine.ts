@@ -66,31 +66,53 @@ const toPostedFont = async (font: FontLoader): Promise<PostedFont> =>
     ? { font: { ...font, data: await font.data() }, lazy: true }
     : { font, lazy: false };
 
+// Typed here: the CommonJS pass cannot resolve takumi's `ImageLoader`.
+type ImageSource = { src: string; data: unknown };
+
+const sourcesOf = (images: ImagesInput): readonly ImageSource[] =>
+  Array.isArray(images) ? images : (images.sources ?? []);
+
+/** `sources` in the shape `images` came in. */
+const withSources = (images: ImagesInput, sources: ImageSource[]) =>
+  (Array.isArray(images) ? sources : { ...images, sources }) as ImagesInput;
+
 /** `images` with every lazy `data()` read, so the list can be posted. */
 const toPostedImages = async (
   images: ImagesInput | undefined
-): Promise<ImagesInput | undefined> => {
-  if (images === undefined) {
-    return undefined;
-  }
-  // Typed here: the CommonJS pass cannot resolve takumi's `ImageLoader`.
-  type Source = { src: string; data: unknown };
-  const sources: readonly Source[] = Array.isArray(images)
-    ? images
-    : (images.sources ?? []);
-  const resolved = await Promise.all(
-    sources.map(async (source) => ({
-      ...source,
-      data:
-        typeof source.data === 'function'
-          ? await (source.data as () => unknown)()
-          : source.data,
-    }))
+): Promise<ImagesInput | undefined> =>
+  images &&
+  withSources(
+    images,
+    await Promise.all(
+      sourcesOf(images).map(async (source) => ({
+        ...source,
+        data:
+          typeof source.data === 'function'
+            ? await (source.data as () => unknown)()
+            : source.data,
+      }))
+    )
   );
-  return (
-    Array.isArray(images) ? resolved : { ...images, sources: resolved }
-  ) as ImagesInput;
-};
+
+/** `images` with each lazy `data()` read at most once, for one document's several calls. */
+export const loadImagesOnce = <T extends ImagesInput | undefined>(
+  images: T
+): T =>
+  (images &&
+    withSources(
+      images,
+      sourcesOf(images).map((source) => {
+        const { data } = source;
+        if (typeof data !== 'function') {
+          return source;
+        }
+        let loaded: unknown;
+        return {
+          ...source,
+          data: () => (loaded ??= (data as () => unknown)()),
+        };
+      })
+    )) as T;
 
 /** What the worker starts with. */
 export interface PdfWorkerData {
