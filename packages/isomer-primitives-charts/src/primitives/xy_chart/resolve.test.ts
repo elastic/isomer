@@ -1057,6 +1057,31 @@ describe('legend, points and selections', () => {
     ]);
   });
 
+  it('reads the first row at the first x and the last row at the last x', () => {
+    const scene = resolve(
+      xy({
+        data: {
+          columns: [
+            { id: 'x', label: 'X', type: 'number', role: 'metric' },
+            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
+          ],
+          rows: [
+            [1, 3],
+            [1, 5],
+            [2, 7],
+            [2, 9],
+          ],
+        },
+        legend: {
+          statistics: ['first_value', 'last_value', 'current_and_last_value'],
+        },
+      })
+    );
+    expect(scene.legend.items[0]?.statistics.map(({ value }) => value)).toEqual(
+      ['3', '9', '9']
+    );
+  });
+
   it('shows no statistics on an ordinal x axis', () => {
     const scene = resolve(
       xy({
