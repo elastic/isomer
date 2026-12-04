@@ -466,12 +466,14 @@ export const createTakumiImageBackend = ({
       const source = toTakumiSource(input);
       const content = input.heightMode === 'content';
       const width = toRasterSide(input.width, scale);
-      const height = toRasterSide(
-        content
-          ? await contentHeight(source, input.width, devicePixelRatio)
-          : input.height,
-        scale
-      );
+      const ratio =
+        devicePixelRatio === undefined && scale === 1
+          ? undefined
+          : (devicePixelRatio ?? 1) * scale;
+      // Measured as drawn: a rounded raster width can narrow the layout at a fractional scale.
+      const height = content
+        ? await contentHeight(source, width, ratio)
+        : toRasterSide(input.height, scale);
       if (width * height > maxPixels) {
         throw Object.assign(
           new Error(
@@ -484,8 +486,8 @@ export const createTakumiImageBackend = ({
       if (!content) {
         renderOptions.height = height;
       }
-      if (devicePixelRatio !== undefined || scale !== 1) {
-        renderOptions.devicePixelRatio = (devicePixelRatio ?? 1) * scale;
+      if (ratio !== undefined) {
+        renderOptions.devicePixelRatio = ratio;
       }
       return renderer.render(source, renderOptions);
     },

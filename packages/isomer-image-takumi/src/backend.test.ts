@@ -367,6 +367,29 @@ describe('createTakumiImageBackend', () => {
       });
     });
 
+    it('measures a content height at the rounded raster width', async () => {
+      // 64 × 1.1 rounds to 70, a 63.6px layout, so the two boxes wrap to 22 device rows.
+      const image: ImageInput = {
+        ...input(''),
+        html:
+          '<div style="display:flex;flex-wrap:wrap">' +
+          '<div style="width:32px;height:10px"></div>'.repeat(2) +
+          '</div>',
+        heightMode: 'content',
+      };
+
+      await expect(
+        createTakumiImageBackend({ maxPixels: 70 * 21 }).png(image, {
+          scale: 1.1,
+        })
+      ).rejects.toMatchObject({ code: RASTER_OVER_BUDGET });
+      const png = await createTakumiImageBackend({ maxPixels: 70 * 22 }).png(
+        image,
+        { scale: 1.1 }
+      );
+      expect(png.readUInt32BE(20)).toBe(22);
+    });
+
     it.each([0, Number.NaN, Number.POSITIVE_INFINITY])(
       'rejects %s',
       (maxPixels) => {

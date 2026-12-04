@@ -219,21 +219,21 @@ describe('renderPdf', () => {
       },
     };
     let reads = 0;
+    const loader = {
+      src,
+      bytes: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+        'base64'
+      ),
+      data() {
+        reads += 1;
+        return this.bytes;
+      },
+    };
     const backend = createTakumiImageBackend();
 
     await renderPdf(runtime, [{}, {}, {}], backend, {
-      images: [
-        {
-          src,
-          data: () => {
-            reads += 1;
-            return Buffer.from(
-              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
-              'base64'
-            );
-          },
-        },
-      ],
+      images: [loader],
     });
     await backend.close();
 

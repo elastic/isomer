@@ -109,7 +109,7 @@ export const loadImagesOnce = <T extends ImagesInput | undefined>(
         let loaded: unknown;
         return {
           ...source,
-          data: () => (loaded ??= (data as () => unknown)()),
+          data: () => (loaded ??= (data as () => unknown).call(source)),
         };
       })
     )) as T;
