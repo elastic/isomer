@@ -6,6 +6,7 @@
  */
 
 import type { PdfInput, TakumiPdfBackend, TakumiPdfOptions } from './backend';
+import { loadImagesOnce } from './pdf_engine';
 import type { SnapshotOptions } from './render_png';
 import {
   checkedForDrawing,
@@ -73,10 +74,15 @@ export const renderPdf = async (
       onValidationError: 'collect',
     }
   );
+  const { images } = options;
+  const shared =
+    images === undefined
+      ? options
+      : { ...options, images: loadImagesOnce(images) };
   const rendered = backend.fitPages
-    ? await backend.fitPages(estimated, options)
+    ? await backend.fitPages(estimated, shared)
     : estimated;
-  const pdf = await backend.pdf(rendered, options);
+  const pdf = await backend.pdf(rendered, shared);
   return {
     pdf,
     pageCount: rendered.pages.length,
