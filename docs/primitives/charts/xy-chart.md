@@ -207,7 +207,7 @@ Rules:
 - A layer lists each `y` column once.
 - Each `legend.statistics` entry appears once.
 - At most 100 layers, as Kibana allows.
-- The data layers draw no more values than `data` holds cells: summed over data layers, `y` entries times the rows each reads is at most `data.columns` times `data.rows`.
+- The data layers draw at most twice the values `data` holds: summed over data layers, `y` entries times the rows each reads is at most 2 × `data.columns` × `data.rows`, so one column can draw as bars and a line.
 - At least one layer is a `data` layer.
 - Every data layer uses the same x column; absent means every row draws at one x position.
 - An annotation range's `from` is not after its `to`.

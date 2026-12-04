@@ -67,7 +67,7 @@ export const XY_RULES = {
   uniqueY: 'A layer lists each `y` column once.',
   uniqueStatistics: 'Each `legend.statistics` entry appears once.',
   drawnValues:
-    'The data layers draw no more values than `data` holds cells: summed over data layers, `y` entries times the rows each reads is at most `data.columns` times `data.rows`.',
+    'The data layers draw at most twice the values `data` holds: summed over data layers, `y` entries times the rows each reads is at most 2 × `data.columns` × `data.rows`, so one column can draw as bars and a line.',
   dataLayer: 'At least one layer is a `data` layer.',
   rangeOrder: "An annotation range's `from` is not after its `to`.",
   time: 'A time written as a string is an ISO 8601 date-time with a UTC offset, such as `2026-11-03T00:30:00Z`, as a `date` cell is.',
@@ -729,7 +729,7 @@ const checkDrawnValues = ({ data, layers }: XyChartInput, context: Issues) => {
     const [start, end] = layer.rows ?? [0, rowCount];
     return sum + layer.y.length * Math.max(0, Math.min(end, rowCount) - start);
   }, 0);
-  if (drawn > cells) {
+  if (drawn > 2 * cells) {
     context.addIssue({
       code: 'custom',
       path: ['layers'],

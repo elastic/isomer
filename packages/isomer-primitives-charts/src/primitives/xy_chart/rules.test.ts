@@ -308,17 +308,31 @@ describe('xyChart', () => {
     ]);
   });
 
-  it('rejects layers that draw more values than `data` holds', () => {
+  it('rejects layers that draw more than twice the values `data` holds', () => {
     const layer = { kind: 'data', mark: 'line', x: 't', y: [{ column: 'y' }] };
-    expect(issuesOf('xyChart', xy({ layers: Array(3).fill(layer) }))).toEqual(
+    expect(issuesOf('xyChart', xy({ layers: Array(6).fill(layer) }))).toEqual(
       []
     );
     expectRule(
       'xyChart',
-      xy({ layers: Array(4).fill(layer) }),
-      `${XY_RULES.drawnValues} The layers draw 4 and \`data\` holds 3.`,
+      xy({ layers: Array(7).fill(layer) }),
+      `${XY_RULES.drawnValues} The layers draw 7 and \`data\` holds 3.`,
       'layers'
     );
+  });
+
+  it('accepts bars and a line over a lone column with no x', () => {
+    const layer = { kind: 'data', y: [{ column: 'y' }] };
+    expect(
+      issuesOf('xyChart', {
+        type: 'xyChart',
+        data: { columns: [number('y')], rows: [[1], [2]] },
+        layers: [
+          { ...layer, mark: 'bar' },
+          { ...layer, mark: 'line' },
+        ],
+      })
+    ).toEqual([]);
   });
 
   describe('stack modes', () => {
