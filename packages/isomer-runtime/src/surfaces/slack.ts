@@ -23,7 +23,7 @@ import { checkNode } from './check_node';
 
 /** {@link SlackEnvelopeOptions} plus the surface's validation posture. */
 export interface SlackRenderOptions extends SlackEnvelopeOptions {
-  /** Defaults to `'throw'`: a payload about to be posted carries no findings. `'collect'` renders anyway. */
+  /** Defaults to `'throw'`: a payload about to be posted carries no findings. `'collect'` renders past findings the schema does not raise. */
   onValidationError?: ValidationErrorMode;
 }
 

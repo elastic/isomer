@@ -14,7 +14,7 @@ import {
 
 import type { IsomerRuntime } from '../assemble';
 
-/** Renders nodes validation rejects, so a failing example surfaces as an assertion rather than a throw. */
+/** Renders nodes the semantic passes reject, so such an example surfaces as an assertion rather than a throw. */
 const collect = { onValidationError: 'collect' } as const;
 
 const utf8Bytes = (text: string): number =>

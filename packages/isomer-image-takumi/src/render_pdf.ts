@@ -6,6 +6,7 @@
  */
 
 import type { PdfInput, TakumiPdfBackend, TakumiPdfOptions } from './backend';
+import { loadImagesOnce } from './pdf_engine';
 import type { SnapshotOptions } from './render_png';
 import {
   checkedForDrawing,
@@ -49,8 +50,8 @@ export interface RenderPdfResult {
  * Validates, renders, and writes a deck as one PDF in one call, a page per
  * composition.
  *
- * Every composition is rendered, even an invalid one: `validations` is how a
- * caller finds out, rather than a thrown error. What is drawn is the copy
+ * Every composition the schema accepts is rendered, even an invalid one:
+ * `validations` is how a caller finds out, rather than a thrown error. What is drawn is the copy
  * validation checked. Validation runs twice, once here and once inside
  * `renderPages`, which discards its own result. An empty deck throws the
  * runtime's `EMPTY_PAGES`. Under a frame that sizes to content, the backend's
@@ -73,10 +74,15 @@ export const renderPdf = async (
       onValidationError: 'collect',
     }
   );
+  const { images } = options;
+  const shared =
+    images === undefined
+      ? options
+      : { ...options, images: loadImagesOnce(images) };
   const rendered = backend.fitPages
-    ? await backend.fitPages(estimated, options)
+    ? await backend.fitPages(estimated, shared)
     : estimated;
-  const pdf = await backend.pdf(rendered, options);
+  const pdf = await backend.pdf(rendered, shared);
   return {
     pdf,
     pageCount: rendered.pages.length,

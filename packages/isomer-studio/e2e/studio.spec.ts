@@ -2374,7 +2374,11 @@ test.describe('dev server reload', () => {
   }) => {
     const postPdf = async () => {
       const response = await page.request.post(`${dev.url}pdf`, {
-        data: { compositions: [{ type: 'view', body: [], theme: 'light' }] },
+        data: {
+          compositions: [
+            { type: 'view', body: [{ type: 'divider' }], theme: 'light' },
+          ],
+        },
       });
       return `${response.status()} ${response.ok() ? '' : await response.text()}`;
     };

@@ -83,6 +83,7 @@ export {
   type SceneTooltipEntry,
   SCENE_KINDS,
   brushEvent,
+  bucketWidth,
   formatAxisValue,
   metricSingleValueScene,
   selectEvent,

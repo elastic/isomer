@@ -133,6 +133,24 @@ describe('xy series and categories', () => {
   });
 });
 
+describe('stack groups', () => {
+  it('stacks every stacked series on an axis in one group', () => {
+    const bars = (axis?: 'y2') => ({
+      kind: 'data' as const,
+      mark: 'bar' as const,
+      stack: 'stacked' as const,
+      x: 'x',
+      y: [{ column: 'y', ...(axis ? { axis } : {}) }],
+    });
+    const scene = resolve(xy({ layers: [bars(), bars(), bars('y2')] }));
+    expect(seriesIn(scene).map(({ stack }) => stack?.group)).toEqual([
+      'y',
+      'y',
+      'y2',
+    ]);
+  });
+});
+
 describe('hidden series', () => {
   it.each(['stacked', 'percentage'] as const)(
     'marks a %s series hidden and leaves its stacking to the engine',
@@ -1055,6 +1073,31 @@ describe('legend, points and selections', () => {
       ['1', '(null)', '(null)', '3'],
       ['(null)', '7', '7', '7'],
     ]);
+  });
+
+  it('reads the first row at the first x and the last row at the last x', () => {
+    const scene = resolve(
+      xy({
+        data: {
+          columns: [
+            { id: 'x', label: 'X', type: 'number', role: 'metric' },
+            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
+          ],
+          rows: [
+            [1, 3],
+            [1, 5],
+            [2, 7],
+            [2, 9],
+          ],
+        },
+        legend: {
+          statistics: ['first_value', 'last_value', 'current_and_last_value'],
+        },
+      })
+    );
+    expect(scene.legend.items[0]?.statistics.map(({ value }) => value)).toEqual(
+      ['3', '9', '9']
+    );
   });
 
   it('shows no statistics on an ordinal x axis', () => {

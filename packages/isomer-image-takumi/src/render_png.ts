@@ -71,10 +71,10 @@ export interface RenderPngResult {
 /**
  * Validates, renders, and rasterizes a composition in one call.
  *
- * The composition is rendered even when invalid: `validation` is how a caller
- * finds out, rather than a thrown error. What is drawn is the copy validation
- * checked, and input refused before parsing, which has none, throws
- * `CompositionValidationError`. Validation runs twice, once here and once inside `render`, which
+ * A composition the schema accepts is rendered even when invalid: `validation`
+ * is how a caller finds out, rather than a thrown error. What is drawn is the
+ * copy validation checked, and input the budget or the schema refused, which
+ * has none, throws `CompositionValidationError`. Validation runs twice, once here and once inside `render`, which
  * discards its own result. Under a frame that sizes to content, the backend's
  * `fit` measures first and the PNG is drawn at the height it reports.
  */

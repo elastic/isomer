@@ -100,7 +100,7 @@ describe('sceneSpecs', () => {
                 series: {
                   ...layer.series,
                   mark,
-                  stack: { group: '0:y', mode },
+                  stack: { group: 'y', mode },
                   fitting: {
                     kind: 'carry',
                     emphasize: false,

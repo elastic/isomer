@@ -20,10 +20,11 @@ import {
   titled,
   toNumber,
 } from '../../resolve';
-import type {
-  SceneColor,
-  SceneInteractions,
-  SceneSelection,
+import {
+  bucketWidth,
+  type SceneColor,
+  type SceneInteractions,
+  type SceneSelection,
 } from '../../scene';
 import type { Cell, ChartColumn, PortableFormat } from '../../schema';
 import { categoricalColor, keyColor, resolveColor, textOn } from '../../theme';
@@ -47,31 +48,6 @@ type DataLayer = Extract<XyChartNode['layers'][number], { kind: 'data' }>;
 type XScale = 'ordinal' | 'time' | 'linear';
 type YAxisId = 'y' | 'y2';
 
-/**
- * The bucket width over ascending distinct x values, as Elastic Charts'
- * `minInterval` is: the stated interval, unless it is wider than their
- * smallest spacing, which is used then, as it is when none is stated.
- */
-const bucketWidthOf = (
-  xs: readonly number[],
-  stated: number | undefined
-): number | undefined => {
-  const spacing = xs.reduce<number | undefined>((smallest, x, at) => {
-    if (at === 0) {
-      return smallest;
-    }
-    const gap = x - xs[at - 1]!;
-    return gap > 0 && (smallest === undefined || gap < smallest)
-      ? gap
-      : smallest;
-  }, undefined);
-  return stated === undefined ||
-    stated < 0 ||
-    (spacing !== undefined && stated > spacing)
-    ? spacing
-    : stated;
-};
-
 // Elastic Charts' coarsest time raster, of which an axis draws at most 50 (`MAX_TIME_TICK_COUNT`).
 const DECADE = 10 * 365.25 * 86_400_000;
 // Elastic Charts lets a bucket run this much wider than a raster's interval, so calendar decades fit.
@@ -88,7 +64,7 @@ const rastersFit = (
   domain: NonNullable<NonNullable<XyChartNode['axes']>['x']>['domain'],
   fillsBuckets: boolean
 ): boolean => {
-  const bucket = bucketWidthOf(xs, stated);
+  const bucket = bucketWidth(xs, stated);
   if (
     xs.length === 0 ||
     bucket === undefined ||
@@ -390,7 +366,7 @@ const partialBucketOf = (
       const xs = new Set(rowsOf(layer, resolution.data.rows.length).map(x.of));
       return [
         index,
-        bucketWidthOf(
+        bucketWidth(
           numericXs.filter((at) => xs.has(at)),
           x.interval
         ),
@@ -516,10 +492,7 @@ const toSeries = (
     color,
     ...(draft.layer.stack
       ? {
-          stack: {
-            group: `${draft.layerIndex}:${draft.axis}`,
-            mode: draft.layer.stack,
-          },
+          stack: { group: draft.axis, mode: draft.layer.stack },
         }
       : {}),
     interpolation: node.style?.interpolation ?? 'linear',
@@ -860,12 +833,14 @@ const summarize = (
         })
   );
   // The summary names a y entry with a visible series, or with none at all.
-  const shown = yEntries.filter(({ layerIndex, yIndex }) => {
-    const own = resolved.filter(
-      ({ draft }) => draft.layerIndex === layerIndex && draft.yIndex === yIndex
-    );
-    return own.length === 0 || own.some(({ draft }) => !hidden.has(draft.key));
-  });
+  const visible = new Map<string, boolean>();
+  for (const { draft } of resolved) {
+    const entry = `${draft.layerIndex}:${draft.yIndex}`;
+    visible.set(entry, visible.get(entry) || !hidden.has(draft.key));
+  }
+  const shown = yEntries.filter(
+    ({ layerIndex, yIndex }) => visible.get(`${layerIndex}:${yIndex}`) ?? true
+  );
   const named = shown.length ? shown : yEntries;
   const yLabels = [
     ...new Set(named.map(({ column }) => resolution.column(column).label)),

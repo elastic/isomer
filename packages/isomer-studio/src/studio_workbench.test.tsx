@@ -81,10 +81,8 @@ describe('IsomerStudio', () => {
         value: JSON.stringify({ type: 'callout', tone: 'bogus', body: 'Hi.' }),
       },
     });
-    await waitFor(() =>
-      expect(screen.getByText(/^Invalid/)).toBeInTheDocument()
-    );
-    expect(screen.getByText(/must be one of/)).toBeInTheDocument();
+    expect(await screen.findByText('Invalid · 1 error')).toBeInTheDocument();
+    expect(screen.getAllByText(/must be one of/)).not.toHaveLength(0);
   });
 
   it('carries an edit still being parsed into the format switched to', async () => {
@@ -148,7 +146,7 @@ describe('IsomerStudio', () => {
       },
     });
     expect(await screen.findByText('Invalid · 1 error')).toBeInTheDocument();
-    expect(screen.getByText(/must be one of/)).toBeInTheDocument();
+    expect(screen.getAllByText(/must be one of/)).not.toHaveLength(0);
   });
 
   it('keeps a draft that does not parse when the format is switched', async () => {

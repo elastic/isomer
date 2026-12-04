@@ -96,7 +96,7 @@ describe('the checked composition', () => {
     }
   });
 
-  it('throws on an invalid node by default and renders it with collect', () => {
+  it('throws on a node the schema rejects, even when collecting', () => {
     const { text } = drawingRuntime(notePrimitive).surfaces;
     const invalid = { type: 'note' } as unknown as NoteNode;
     expect(() => text.renderNode(invalid)).toThrow(
@@ -104,7 +104,7 @@ describe('the checked composition', () => {
     );
     expect(() =>
       text.renderNode(invalid, { onValidationError: 'collect' })
-    ).not.toThrow();
+    ).toThrow(expect.objectContaining({ name: 'CompositionValidationError' }));
   });
 
   it('returns the copy from validate and from a view request', async () => {

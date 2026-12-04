@@ -51,7 +51,7 @@ Values and defaults, where a field is absent:
 | Point annotation `icon`, `line`            | a [glyph](core.md#glyphs); `{ width, dash }`                                                                           | Kibana's default marker, an outlined triangle pointing at the plot; 1 px, `solid`                                                                                                          |
 | Annotation `hidden`                        | boolean                                                                                                                | `false`                                                                                                                                                                                    |
 
-A `data` layer is `{ kind: 'data', mark: 'line' | 'area' | 'bar', stack?, x?, y: [{ column, axis?, color? }], splitBy?, rows? }`. Every data layer uses the same `x` column; when it is absent, every row draws at one x position. When layers come from different source tables, the tables are appended to `data` in layer order, each layer names its `[start, end)` row range, and each table's x field maps to the one x column, in one date encoding when it is a `date` column.
+A `data` layer is `{ kind: 'data', mark: 'line' | 'area' | 'bar', stack?, x?, y: [{ column, axis?, color? }], splitBy?, rows? }`. Every data layer uses the same `x` column; when it is absent, every row draws at one x position. Every stacked series on an axis, bars and areas alike, stacks with the others in one stack, as Elastic Charts stacks Lens's series by axis, so stacked layers on one axis share one `stack` mode; Lens's automatic axis assignment formats a `percentage` layer's values as percentages and so usually gives it an axis of its own, and a materializer states the axis Lens drew. When layers come from different source tables, the tables are appended to `data` in layer order, each layer names its `[start, end)` row range, and each table's x field maps to the one x column, in one date encoding when it is a `date` column.
 
 `axes.x.interval` is the bucket width in x units, milliseconds on a time axis, which a materializer reads from the aggregation that built the x column, as Kibana's `calculateMinInterval` does. A bucket is partial when it crosses an edge of `style.partialBuckets`, and an engine sizes bars by the interval, as Elastic Charts' `minInterval` does. The resolver has one rule for a bucket's width over a set of x values: the stated interval, unless it is wider than the smallest spacing between those x values, which is used then, as it is when the node states none. It applies the rule to each layer's x values for partial buckets, and to every drawn x value for the [time axis](#time-axis), so a chart whose layers share their x values has one bucket width, and one that mixes hourly and daily layers measures each layer's buckets by its own spacing and draws the axis by the smallest spacing among all their x values. A layer with a single x value and no stated interval has no bucket width, and its mark is partial only outside the range. Without a stated interval, the engine infers its own. It is a fixed width, so calendar months and years, and days across a daylight-saving change, are approximate, as `minInterval` is. It is ignored on an ordinal axis.
 
@@ -71,18 +71,18 @@ A reference line's `textPosition` places its text and icon at one end of a `y` o
 
 `legend.statistics` lists values computed for each series and shown beside its legend item, in the order the node names them. They show only on a `temporal` or `linear` x axis; on an `ordinal` one the legend shows none. Each prints in the y column's format, and a cell's own `display` text where the value is one cell, except `difference_percentage`, a percentage with one fraction digit. A value that is missing, or past the largest double, prints as missing.
 
-| Statistic                                     | Value                                                                                                                       |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `first_value`, `last_value`                   | The series' value at the chart's first or last x position, across every series; missing where the series has no value there |
-| `current_and_last_value`                      | `last_value`; while a reader hovers, an interactive renderer may show the value at the cursor instead                       |
-| `first_non_null_value`, `last_non_null_value` | The series' first or last value that is neither missing nor 0                                                               |
-| `difference`                                  | `last_non_null_value` minus `first_non_null_value`                                                                          |
-| `difference_percentage`                       | `difference` over `last_non_null_value`                                                                                     |
-| `min`, `max`, `avg`, `median`                 | Over the series' values that are not missing                                                                                |
-| `range`                                       | `max` minus `min`                                                                                                           |
-| `total`                                       | The sum of the values that are not missing; 0 when there are none                                                           |
-| `count`, `distinct_count`                     | How many values, and how many different values, are not missing                                                             |
-| `variance`, `standard_deviation`              | The sample variance, with n − 1 degrees of freedom, and its square root; missing with fewer than two values                 |
+| Statistic                                     | Value                                                                                                                                                                             |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `first_value`, `last_value`                   | The series' value at the chart's first or last x position, across every series: its first row at the first, its last row at the last; missing where the series has no value there |
+| `current_and_last_value`                      | `last_value`; while a reader hovers, an interactive renderer may show the value at the cursor instead                                                                             |
+| `first_non_null_value`, `last_non_null_value` | The series' first or last value that is neither missing nor 0                                                                                                                     |
+| `difference`                                  | `last_non_null_value` minus `first_non_null_value`                                                                                                                                |
+| `difference_percentage`                       | `difference` over `last_non_null_value`                                                                                                                                           |
+| `min`, `max`, `avg`, `median`                 | Over the series' values that are not missing                                                                                                                                      |
+| `range`                                       | `max` minus `min`                                                                                                                                                                 |
+| `total`                                       | The sum of the values that are not missing; 0 when there are none                                                                                                                 |
+| `count`, `distinct_count`                     | How many values, and how many different values, are not missing                                                                                                                   |
+| `variance`, `standard_deviation`              | The sample variance, with n − 1 degrees of freedom, and its square root; missing with fewer than two values                                                                       |
 
 These are Kibana's legend statistics, as Elastic Charts computes them. On a `percentage` stack Kibana computes them over each value's share of its stack; Isomer computes them over the values.
 
@@ -203,6 +203,11 @@ Rules:
 - A `y` column is a `number` column.
 - A layer's `rows` is a `[start, end)` range within `data.rows`, with `start` at most `end`.
 - Only `bar` and `area` layers stack.
+- Stacked layers with series on one axis share one `stack` mode: every stacked series on an axis stacks together, as Lens stacks them.
+- A layer lists each `y` column once.
+- Each `legend.statistics` entry appears once.
+- At most 100 layers, as Kibana allows.
+- The data layers draw at most twice the values `data` holds: summed over data layers, `y` entries times the rows each reads is at most 2 × `data.columns` × `data.rows`, so one column can draw as bars and a line.
 - At least one layer is a `data` layer.
 - Every data layer uses the same x column; absent means every row draws at one x position.
 - An annotation range's `from` is not after its `to`.

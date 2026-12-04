@@ -5,11 +5,12 @@
  * 2.0.
  */
 
-import type {
-  CheckedComposition,
-  CheckedValidationResult,
-  Composition,
-  PrimitiveNode,
+import {
+  type CheckedComposition,
+  type CheckedValidationResult,
+  type Composition,
+  MAX_REPORTED_ERRORS,
+  type PrimitiveNode,
 } from '@elastic/isomer-sdk';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -164,6 +165,19 @@ describe('typed registered view inputs', () => {
         { path: 'service', message: 'is required' },
         expect.objectContaining({ path: 'limit' }),
       ])
+    );
+  });
+
+  it('keeps every finding but caps the ones its message prints', () => {
+    const errors = Array.from({ length: 9_000 }, (_, index) => ({
+      path: `items[${index}]`,
+      message: 'must be a number',
+    }));
+    const error = new RegisteredViewInputError('test.typed', errors);
+    expect(error.errors).toHaveLength(9_000);
+    expect(error.message.split('\n')).toHaveLength(MAX_REPORTED_ERRORS + 2);
+    expect(error.message.split('\n').at(-1)).toBe(
+      `  …and ${9_000 - MAX_REPORTED_ERRORS} more errors; repair these and validate again`
     );
   });
 

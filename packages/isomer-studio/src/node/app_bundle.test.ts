@@ -29,6 +29,7 @@ import {
   projectResolution,
   reactDirectories,
   reactFromConfig,
+  renderIndexHtml,
 } from './app_bundle';
 
 let root: string;
@@ -242,6 +243,32 @@ describe('appEntry', () => {
       `import.meta.hot.accept("${configPath}", (next) => {`
     );
     expect(appEntry(configPath, 'build')).not.toContain('import.meta.hot');
+  });
+});
+
+describe('renderIndexHtml', () => {
+  it('writes config text literally, with no replacement patterns expanded', () => {
+    const html = renderIndexHtml({
+      base: "/a$'b$`c/",
+      title: "Spend in US$$ and <$&> $' tail",
+      entry: 'assets/$&.js',
+      stylesheets: ['$`.css'],
+    });
+
+    expect(html).toContain('<base href="/a$\'b$`c/" />');
+    expect(html).toContain(
+      "<title>Spend in US$$ and &lt;$&amp;&gt; $' tail</title>"
+    );
+    expect(html).toContain('<script type="module" src="assets/$&amp;.js">');
+    expect(html).toContain('<link rel="stylesheet" href="$`.css" />');
+    expect(html.match(/<\/?(?:head|title|body)\b/g)).toEqual([
+      '<head',
+      '<title',
+      '</title',
+      '</head',
+      '<body',
+      '</body',
+    ]);
   });
 });
 

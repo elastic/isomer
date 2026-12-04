@@ -39,6 +39,20 @@ export const formatValidationError = ({
     : `${path} (in ${nameText(nodeType)}) ${message}`;
 };
 
+/** How many findings {@link formatValidationErrors} prints before it summarizes the rest. */
+export const MAX_REPORTED_ERRORS = 20;
+
+/** The first {@link MAX_REPORTED_ERRORS} findings through {@link formatValidationError}, then one line counting the rest. */
+export const formatValidationErrors = (
+  errors: readonly ValidationError[]
+): string[] => {
+  const shown = errors.slice(0, MAX_REPORTED_ERRORS).map(formatValidationError);
+  const more = errors.length - shown.length;
+  return more > 0
+    ? [...shown, `…and ${more} more errors; repair these and validate again`]
+    : shown;
+};
+
 /**
  * Thrown when a `Composition` fails validation, carrying every finding
  * rather than only the first.
@@ -54,7 +68,7 @@ export class CompositionValidationError extends Error {
   constructor(errors: ValidationError[]) {
     super(
       `Invalid Composition:\n  ${
-        errors.map(formatValidationError).join('\n  ') || '(no detail)'
+        formatValidationErrors(errors).join('\n  ') || '(no detail)'
       }`
     );
     this.name = 'CompositionValidationError';

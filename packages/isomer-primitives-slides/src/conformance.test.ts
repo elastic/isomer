@@ -105,9 +105,12 @@ const nestForeignChild = (container: PrimitiveNode): PrimitiveNode => {
     } as unknown as PrimitiveNode;
   }
   if (container.type === 'slideAnnotatedRender') {
+    const { render } = container as unknown as {
+      render: Record<string, unknown>;
+    };
     return {
       ...container,
-      render: conformanceForeignNode,
+      render: { ...render, body: [conformanceForeignNode] },
     } as unknown as PrimitiveNode;
   }
   if (container.type === 'slideStackLayout') {

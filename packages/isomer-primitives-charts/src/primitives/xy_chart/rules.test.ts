@@ -242,6 +242,153 @@ describe('xyChart', () => {
     );
   });
 
+  it.each([undefined, 'y2'])(
+    'rejects a y column a layer lists twice, the second on axis %s',
+    (axis) => {
+      expectRule(
+        'xyChart',
+        xy({
+          layers: [
+            {
+              kind: 'data',
+              mark: 'line',
+              x: 't',
+              y: [{ column: 'y' }, { column: 'y', axis }],
+            },
+          ],
+        }),
+        `${XY_RULES.uniqueY} "y" repeats.`,
+        'layers.0.y.1'
+      );
+    }
+  );
+
+  it('accepts one y column in two layers', () => {
+    const layer = { kind: 'data', x: 't', y: [{ column: 'y' }] };
+    expect(
+      issuesOf(
+        'xyChart',
+        xy({
+          layers: [
+            { ...layer, mark: 'line' },
+            { ...layer, mark: 'bar' },
+          ],
+        })
+      )
+    ).toEqual([]);
+  });
+
+  it('rejects a legend statistic listed twice', () => {
+    expectRule(
+      'xyChart',
+      xy({ legend: { statistics: ['min', 'max', 'min'] } }),
+      `${XY_RULES.uniqueStatistics} "min" repeats.`,
+      'legend.statistics.2'
+    );
+  });
+
+  it('rejects more than 100 layers', () => {
+    const tables = (count: number) =>
+      xy({
+        data: {
+          columns: [date('t'), number('y'), string('s')],
+          rows: Array.from({ length: count }, (_, row) => [row, 1, 'a']),
+        },
+        layers: Array.from({ length: count }, (_, row) => ({
+          kind: 'data',
+          mark: 'line',
+          x: 't',
+          y: [{ column: 'y' }],
+          rows: [row, row + 1],
+        })),
+      });
+    expect(issuesOf('xyChart', tables(100))).toEqual([]);
+    expect(issuesOf('xyChart', tables(101)).map(({ path }) => path)).toEqual([
+      'layers',
+    ]);
+  });
+
+  it('rejects layers that draw more than twice the values `data` holds', () => {
+    const layer = { kind: 'data', mark: 'line', x: 't', y: [{ column: 'y' }] };
+    expect(issuesOf('xyChart', xy({ layers: Array(6).fill(layer) }))).toEqual(
+      []
+    );
+    expectRule(
+      'xyChart',
+      xy({ layers: Array(7).fill(layer) }),
+      `${XY_RULES.drawnValues} The layers draw 7 and \`data\` holds 3.`,
+      'layers'
+    );
+  });
+
+  it('accepts bars and a line over a lone column with no x', () => {
+    const layer = { kind: 'data', y: [{ column: 'y' }] };
+    expect(
+      issuesOf('xyChart', {
+        type: 'xyChart',
+        data: { columns: [number('y')], rows: [[1], [2]] },
+        layers: [
+          { ...layer, mark: 'bar' },
+          { ...layer, mark: 'line' },
+        ],
+      })
+    ).toEqual([]);
+  });
+
+  describe('stack modes', () => {
+    const bars = (stack: string, axis?: string) => ({
+      kind: 'data',
+      mark: 'bar',
+      stack,
+      x: 't',
+      y: [{ column: 'y', axis }],
+    });
+
+    it('rejects two stack modes on one axis', () => {
+      expectRule(
+        'xyChart',
+        xy({ layers: [bars('percentage'), bars('stacked')] }),
+        XY_RULES.stackMode,
+        'layers.1.stack'
+      );
+    });
+
+    it('rejects a second mode on an axis a layer shares through any y entry', () => {
+      expectRule(
+        'xyChart',
+        xy({
+          layers: [
+            bars('stacked', 'y2'),
+            {
+              kind: 'data',
+              mark: 'area',
+              stack: 'percentage',
+              x: 't',
+              y: [{ column: 'y' }, { column: 'y3', axis: 'y2' }],
+            },
+          ],
+          data: {
+            columns: [date('t'), number('y'), number('y3')],
+            rows: [[0, 1, 2]],
+          },
+        }),
+        XY_RULES.stackMode,
+        'layers.1.stack'
+      );
+    });
+
+    it.each([
+      ['one mode on one axis', [bars('stacked'), bars('stacked')]],
+      ['a mode per axis', [bars('percentage'), bars('stacked', 'y2')]],
+      [
+        'an unstacked layer beside a stack',
+        [bars('percentage'), { ...bars('stacked'), stack: undefined }],
+      ],
+    ])('accepts %s', (_, layers) => {
+      expect(issuesOf('xyChart', xy({ layers }))).toEqual([]);
+    });
+  });
+
   it.each([
     ['past the end', [0, 2]],
     ['reversed', [1, 0]],

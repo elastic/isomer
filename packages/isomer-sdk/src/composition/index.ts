@@ -28,6 +28,8 @@ export {
 } from './structured_value';
 export {
   type ValidationError,
+  MAX_REPORTED_ERRORS,
   CompositionValidationError,
   formatValidationError,
+  formatValidationErrors,
 } from './validation_error';

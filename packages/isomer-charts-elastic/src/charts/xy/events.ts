@@ -7,6 +7,7 @@
 
 import {
   brushEvent,
+  bucketWidth,
   type SceneRenderEnv,
   selectEvent,
   type XyCategory,
@@ -64,16 +65,9 @@ export const numericXs = ({ categories }: XyScene): number[] =>
     .filter((value): value is number => typeof value === 'number')
     .sort((a, b) => a - b);
 
-/** The bucket width Elastic Charts draws at: the x axis's `interval`, no wider than the positions' smallest spacing, which is the width without one. */
-export const bucketWidthOf = (scene: XyScene): number | undefined => {
-  const xs = numericXs(scene);
-  const width = xs.reduce(
-    (bucket, value, index) =>
-      index === 0 ? bucket : Math.min(bucket, value - xs[index - 1]!),
-    scene.axes.x.interval ?? Number.POSITIVE_INFINITY
-  );
-  return Number.isFinite(width) ? width : undefined;
-};
+/** The {@link bucketWidth} Elastic Charts draws the Scene's x positions at. */
+export const bucketWidthOf = (scene: XyScene): number | undefined =>
+  bucketWidth(numericXs(scene), scene.axes.x.interval);
 
 /** The category whose bucket holds `x`: the position itself, or, on an axis stating an `interval`, the one starting less than a {@link bucketWidthOf bucket} before it. */
 export const categoryAt = (

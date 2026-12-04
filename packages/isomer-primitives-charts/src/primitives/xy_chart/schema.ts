@@ -62,6 +62,12 @@ export const XY_RULES = {
     'A `date` column holds one encoding: every non-missing value is epoch milliseconds, or every one is an ISO 8601 date-time.',
   rows: "A layer's `rows` is a `[start, end)` range within `data.rows`, with `start` at most `end`.",
   stack: 'Only `bar` and `area` layers stack.',
+  stackMode:
+    'Stacked layers with series on one axis share one `stack` mode: every stacked series on an axis stacks together, as Lens stacks them.',
+  uniqueY: 'A layer lists each `y` column once.',
+  uniqueStatistics: 'Each `legend.statistics` entry appears once.',
+  drawnValues:
+    'The data layers draw at most twice the values `data` holds: summed over data layers, `y` entries times the rows each reads is at most 2 × `data.columns` × `data.rows`, so one column can draw as bars and a line.',
   dataLayer: 'At least one layer is a `data` layer.',
   rangeOrder: "An annotation range's `from` is not after its `to`.",
   time: 'A time written as a string is an ISO 8601 date-time with a UTC offset, such as `2026-11-03T00:30:00Z`, as a `date` cell is.',
@@ -121,7 +127,7 @@ const dataLayerSchema = z
         })
       )
       .min(1)
-      .describe(XY_RULES.yType),
+      .describe(`${XY_RULES.yType} ${XY_RULES.uniqueY}`),
     splitBy: columnRefSchema
       .optional()
       .describe('One series per distinct value in this column.'),
@@ -400,7 +406,10 @@ const xyChartObjectSchema = z.object({
       ])
     )
     .min(1)
-    .describe('Drawn in order, so later layers are on top.'),
+    .max(100)
+    .describe(
+      'Drawn in order, so later layers are on top. At most 100, as Kibana allows.'
+    ),
   axes: z
     .strictObject({
       x: xAxisSchema.optional(),
@@ -458,9 +467,13 @@ const xyChartObjectSchema = z.object({
         ),
       statistics: z
         .array(z.enum(XY_LEGEND_STATISTICS))
+        .max(XY_LEGEND_STATISTICS.length)
         .optional()
         .describe(
-          'Values computed for each series and shown beside it, in this order, on a `temporal` or `linear` x axis; an `ordinal` one shows none. `first_value` and `last_value` are the series’ values at the chart’s first and last x position, missing where it has none there; `current_and_last_value` is `last_value`, or the value at the cursor while a reader hovers. `first_non_null_value` and `last_non_null_value` are its first and last values that are neither missing nor 0; `difference` is the last of those minus the first, and `difference_percentage` that difference over the last, printed as a percentage with one fraction digit. `min`, `max`, `avg`, `median`, `range` (max minus min), `total`, `count`, `distinct_count`, and `variance` and `standard_deviation` (with n − 1 degrees of freedom) skip missing values; `total` of none is 0. All but `difference_percentage` print in the y column’s format. Absent means none.'
+          [
+            'Values computed for each series and shown beside it, in this order, on a `temporal` or `linear` x axis; an `ordinal` one shows none. `first_value` and `last_value` are the series’ values at the chart’s first and last x position, missing where it has none there; `current_and_last_value` is `last_value`, or the value at the cursor while a reader hovers. `first_non_null_value` and `last_non_null_value` are its first and last values that are neither missing nor 0; `difference` is the last of those minus the first, and `difference_percentage` that difference over the last, printed as a percentage with one fraction digit. `min`, `max`, `avg`, `median`, `range` (max minus min), `total`, `count`, `distinct_count`, and `variance` and `standard_deviation` (with n − 1 degrees of freedom) skip missing values; `total` of none is 0. All but `difference_percentage` print in the y column’s format. Absent means none.',
+            XY_RULES.uniqueStatistics,
+          ].join(' ')
         ),
       seriesHeader: z
         .string()
@@ -648,6 +661,83 @@ const checkDataLayer = (
   }
 };
 
+const checkUniqueY = (
+  { y }: DataLayer,
+  layerIndex: number,
+  context: Issues
+) => {
+  const seen = new Set<string>();
+  y.forEach(({ column }, yIndex) => {
+    if (seen.has(column)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['layers', layerIndex, 'y', yIndex],
+        message: `${XY_RULES.uniqueY} "${column}" repeats.`,
+      });
+    }
+    seen.add(column);
+  });
+};
+
+const checkUniqueStatistics = (
+  legend: XyChartInput['legend'],
+  context: Issues
+) => {
+  const seen = new Set<string>();
+  legend?.statistics?.forEach((statistic, index) => {
+    if (seen.has(statistic)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['legend', 'statistics', index],
+        message: `${XY_RULES.uniqueStatistics} "${statistic}" repeats.`,
+      });
+    }
+    seen.add(statistic);
+  });
+};
+
+const checkStackModes = (layers: readonly XyLayer[], context: Issues) => {
+  const modes = new Map<string, string>();
+  layers.forEach((layer, index) => {
+    if (layer.kind !== 'data' || layer.stack === undefined) {
+      return;
+    }
+    const { stack } = layer;
+    const axes = new Set(layer.y.map(({ axis }) => axis ?? 'y'));
+    if ([...axes].some((axis) => (modes.get(axis) ?? stack) !== stack)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['layers', index, 'stack'],
+        message: XY_RULES.stackMode,
+      });
+    }
+    for (const axis of axes) {
+      if (!modes.has(axis)) {
+        modes.set(axis, stack);
+      }
+    }
+  });
+};
+
+const checkDrawnValues = ({ data, layers }: XyChartInput, context: Issues) => {
+  const rowCount = data.rows.length;
+  const cells = data.columns.length * rowCount;
+  const drawn = layers.reduce((sum, layer) => {
+    if (layer.kind !== 'data') {
+      return sum;
+    }
+    const [start, end] = layer.rows ?? [0, rowCount];
+    return sum + layer.y.length * Math.max(0, Math.min(end, rowCount) - start);
+  }, 0);
+  if (drawn > 2 * cells) {
+    context.addIssue({
+      code: 'custom',
+      path: ['layers'],
+      message: `${XY_RULES.drawnValues} The layers draw ${drawn} and \`data\` holds ${cells}.`,
+    });
+  }
+};
+
 const checkSharedX = (layers: readonly XyLayer[], context: Issues) => {
   const first = layers.find(
     (layer): layer is DataLayer => layer.kind === 'data'
@@ -735,6 +825,9 @@ export const schema = xyChartObjectSchema.describe(XY_DESCRIPTION).check(
   crossSuperRefine<XyChartInput>(
     (node, context) => {
       checkSharedX(node.layers, context);
+      checkStackModes(node.layers, context);
+      checkDrawnValues(node, context);
+      checkUniqueStatistics(node.legend, context);
       checkCustomDomains(node.axes, context);
       const references: ColumnReference[] = [];
       const brushColumns: string[] = [];
@@ -748,6 +841,7 @@ export const schema = xyChartObjectSchema.describe(XY_DESCRIPTION).check(
             brushColumns.push(layer.x);
           }
           references.push(...dataLayerReferences(layer, index));
+          checkUniqueY(layer, index, context);
           checkDataLayer(layer, index, node.data.rows.length, context);
         }
       });
@@ -776,6 +870,10 @@ export const schema = xyChartObjectSchema.describe(XY_DESCRIPTION).check(
       XY_RULES.dateEncoding,
       XY_RULES.rows,
       XY_RULES.stack,
+      XY_RULES.stackMode,
+      XY_RULES.uniqueY,
+      XY_RULES.uniqueStatistics,
+      XY_RULES.drawnValues,
       XY_RULES.dataLayer,
       XY_RULES.rangeOrder,
       XY_RULES.customDomain,

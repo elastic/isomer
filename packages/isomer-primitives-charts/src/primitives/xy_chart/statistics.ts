@@ -89,7 +89,9 @@ const statistic = (
     mark === undefined
       ? value(null)
       : resolution.text(yColumn, mark.source.rows[0]!);
-  const at = (x: number) => cellText(marks.find((mark) => mark.x === x));
+  const first = (x: number) => cellText(marks.find((mark) => mark.x === x));
+  const last = (x: number) =>
+    cellText(marks.filter((mark) => mark.x === x).at(-1));
   switch (name) {
     case 'min':
     case 'max': {
@@ -121,10 +123,10 @@ const statistic = (
           : null
       );
     case 'first_value':
-      return at(extent.first);
+      return first(extent.first);
     case 'last_value':
     case 'current_and_last_value':
-      return at(extent.last);
+      return last(extent.last);
     case 'first_non_null_value':
       return cellText(firstCounted);
     case 'last_non_null_value':

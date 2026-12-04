@@ -7,7 +7,7 @@
 
 import {
   type AnyPrimitiveDefinition,
-  createChildNodeWalker,
+  type ChildNodeWalker,
   isVisibleOnSurface,
 } from '@elastic/isomer-sdk';
 
@@ -25,26 +25,31 @@ const quoteType = (type: string): string =>
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029');
 
+/** Types among `definitions` that declare no `metrics.snapshotHeight`. */
+export const unmeasuredTypes = (
+  definitions: readonly AnyPrimitiveDefinition[]
+): ReadonlySet<string> =>
+  new Set(
+    definitions
+      .filter((definition) => !definition.metrics?.snapshotHeight)
+      .map((definition) => definition.type)
+  );
+
 /**
- * Nodes in `body` that are visible on `snapshot` and declare no `metrics.snapshotHeight`.
+ * Nodes in `body` that are visible on `snapshot` and whose type is in `unmeasured`.
  *
  * `prefix` is prepended to each path (`pages[0]` on a paged render, empty for
  * one composition). A node hidden from `snapshot` is skipped with its children.
  */
 export const collectSnapshotHeightWarnings = (
-  definitions: readonly AnyPrimitiveDefinition[],
+  unmeasured: ReadonlySet<string>,
+  walk: ChildNodeWalker,
   body: readonly unknown[],
   prefix: string
 ): readonly SnapshotHeightWarning[] => {
-  const unmeasured = new Set(
-    definitions
-      .filter((definition) => !definition.metrics?.snapshotHeight)
-      .map((definition) => definition.type)
-  );
   if (unmeasured.size === 0) {
     return [];
   }
-  const walk = createChildNodeWalker(definitions);
   const warnings: SnapshotHeightWarning[] = [];
   const visit = (node: unknown, path: string): void => {
     if (!isVisibleOnSurface(node, 'snapshot')) {
@@ -58,14 +63,7 @@ export const collectSnapshotHeightWarnings = (
         message: `${full} type ${quoteType(type)} declares no snapshotHeight metric and will be measured as 0, sizing the frame short`,
       });
     }
-    // Schema-invalid input can throw from `children`. Collect mode still renders.
-    let children: ReturnType<typeof walk>;
-    try {
-      children = walk(node);
-    } catch {
-      return;
-    }
-    children.forEach(({ node: child, path: field }) => {
+    walk(node).forEach(({ node: child, path: field }) => {
       visit(child, `${path}.${field}`);
     });
   };

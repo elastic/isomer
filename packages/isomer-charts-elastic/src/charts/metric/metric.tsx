@@ -216,6 +216,12 @@ const secondaryOf = (
   return props;
 };
 
+// Tiles that share a trend's points share Elastic Charts' copy of them.
+const trendPoints = new WeakMap<
+  NonNullable<MetricTile['trend']>['points'],
+  { x: number; y: number }[]
+>();
+
 /** The Elastic Charts datum for a tile. Its value prints the Scene's text, whatever Elastic Charts passes. */
 export const metricDatum = (
   tile: MetricTile,
@@ -247,9 +253,13 @@ export const metricDatum = (
       ? { ...base, value: value.text }
       : { ...base, value: numeric, valueFormatter: text };
   if (trend) {
-    const points = trend.points.flatMap(({ x, y }) =>
-      y === null ? [] : [{ x, y }]
-    );
+    let points = trendPoints.get(trend.points);
+    if (points === undefined) {
+      points = trend.points.flatMap(({ x, y }) =>
+        y === null ? [] : [{ x, y }]
+      );
+      trendPoints.set(trend.points, points);
+    }
     return { ...datum, trend: points, trendShape: 'area' };
   }
   return datum;

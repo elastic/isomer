@@ -152,6 +152,24 @@ describe('metric', () => {
     );
   });
 
+  it('rejects a trend without a breakdown on a metric with one', () => {
+    expectRule(
+      'metric',
+      metric({
+        data: { columns: [string('b'), number('v')], rows: [['x', 1]] },
+        breakdown: { column: 'b' },
+        background: {
+          kind: 'trend',
+          data: { columns: [date('t'), number('y')], rows: [] },
+          x: 't',
+          y: 'y',
+        },
+      }),
+      METRIC_RULES.trendBreakdown,
+      'background.breakdown'
+    );
+  });
+
   it('rejects several rows without a breakdown', () => {
     expectRule(
       'metric',

@@ -9,7 +9,7 @@ import {
   type CheckedValidationResult,
   checkInputBudget,
   type Composition,
-  formatValidationError,
+  formatValidationErrors,
   formatZodIssues,
   type InputBudget,
   ISOMER_ERROR_CODES,
@@ -41,7 +41,7 @@ export class RegisteredViewInputError extends Error {
   constructor(viewId: string, errors: ValidationError[]) {
     super(
       `Invalid input for view "${viewId}":\n  ${
-        errors.map(formatValidationError).join('\n  ') || '(no detail)'
+        formatValidationErrors(errors).join('\n  ') || '(no detail)'
       }`
     );
     this.name = 'RegisteredViewInputError';
@@ -118,7 +118,7 @@ export interface RegisteredViewSummary {
 export interface ViewResponse<TNode extends PrimitiveNode = PrimitiveNode> {
   /** Summary of the requested view. */
   view: RegisteredViewSummary;
-  /** The copy of the built composition that `validation` checked, or the built value when the input budget refused it. */
+  /** The copy of the built composition that `validation` checked, or the built value when the input budget or the schema refused it. */
   composition: Composition<TNode>;
   /** Result of validating `composition`. */
   validation: ValidationResult;

@@ -186,6 +186,16 @@ describe('renderMarkdownContent', () => {
     expect(out).toContain('&lt;b&gt;next&lt;/b&gt;');
   });
 
+  it('keeps source that sanitizing grows past the parse budget as literal paragraphs', () => {
+    const lead = 'Use <b>bold</b> and **x**.';
+    const source = `${lead}${' x'.repeat((16_380 - lead.length) / 2)}`;
+    expect(source).toHaveLength(16_380);
+    const out = html(md.authored(source));
+    expect(out).toBe(
+      `<p>${source.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`
+    );
+  });
+
   it('renders no markup from text that must stay text', () => {
     for (const input of SAFE_INPUTS) {
       const out = html(md.paragraph(input));

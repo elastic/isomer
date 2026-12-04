@@ -63,11 +63,12 @@ Types: `PrimitiveDefinition`, `AnyPrimitiveDefinition`, `PrimitiveExample` (a na
 | `createCompositionValidator` | Trusted-input validator: the input budget, the schema, then semantic passes, including the `packVersions` check against its `packVersions` option, at most `MAX_PACK_VERSIONS` packs; returns `{ valid, errors, warnings, composition }`, where `composition` is the checked copy |
 | `createCompositionParser` | Untrusted-input parser: the input budget, then the schema only |
 | `checkInputBudget` | A plain copy of the input to parse in its place (`InputBudgetCheck`), or the refusal for input past `MAX_INPUT_DEPTH`, `MAX_INPUT_VALUES`, or `MAX_INPUT_CHARACTERS` (`INPUT_OVER_BUDGET`) or not plain data (`INPUT_NOT_PLAIN_DATA`); the validator and parser run it first |
-| `isInputRefusal` | Whether a `ValidationError` is a `checkInputBudget` refusal, which no validation mode collects |
+| `isInputRefusal` | Whether a `ValidationError` is a `checkInputBudget` refusal, which, like a schema failure, no validation mode collects |
 | `compositionToRender` | The validator's checked copy, which a validating render draws in place of its input; throws `CompositionValidationError` on `'throw'`, or in any mode on input refused by `checkInputBudget` |
 | `IsomerError` | Construction and authoring failures, identified by `name` and `code`. Codes name the condition, not the throwing module. |
 | `CompositionValidationError` | Invalid composition, identified by `name`, `code` (`COMPOSITION_INVALID`), and `errors` |
 | `formatValidationError` | A `ValidationError` as one `<path> (in <nodeType>) <message>` string |
+| `formatValidationErrors` | The first `MAX_REPORTED_ERRORS` (20) findings through `formatValidationError`, then one `…and N more errors` line counting the rest |
 | `warningsForSurface` | Narrows warnings to one surface |
 | `getCompositionSchemaForDefinitions` | Memoized schema, keyed on array identity |
 | `buildCompositionJsonSchema` | The shape `validate` accepts as JSON Schema draft 2020-12 (`CompositionJsonSchemaOptions`), for a host that checks structure outside TypeScript or digests the schema it validates against; refinements, the input budget and duplicate ids stay the validator's, and a `.pipe` or `.transform` projects one side only |

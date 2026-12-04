@@ -13,6 +13,8 @@ import {
   parse,
 } from 'acorn';
 
+import { isEscaped } from '../markdown/host_tags';
+
 interface ScriptNode extends JavaScriptNode {
   tag: ScriptNode;
   quasi: ScriptNode;
@@ -115,14 +117,6 @@ export const embedJs = (js: string): string => {
   return scoped
     .replace(/<\/(?=script)/gi, '<\\/')
     .replace(/<!--/g, (_match, at: number, source: string) =>
-      escapedBy(source, at) ? 'x3C!--' : '\\x3C!--'
+      isEscaped(source, at) ? 'x3C!--' : '\\x3C!--'
     );
-};
-
-const escapedBy = (source: string, at: number): boolean => {
-  let slashes = 0;
-  while (source[at - slashes - 1] === '\\') {
-    slashes += 1;
-  }
-  return slashes % 2 === 1;
 };

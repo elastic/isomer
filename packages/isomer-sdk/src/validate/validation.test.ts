@@ -409,20 +409,31 @@ describe('the input budget', () => {
     expect(result.composition).not.toBe(input);
     expect(result.composition?.body[0]).not.toBe(input.body[0]);
     expect(compositionToRender(result)).toBe(result.composition);
-    const invalid = validate({
+    const duplicate = {
       type: 'view',
-      body: [{ type: 'kpi' }],
-    } as never);
-    expect(invalid.composition).toEqual({
-      type: 'view',
-      body: [{ type: 'kpi' }],
-    });
+      body: [
+        { type: 'loose', id: 'a' },
+        { type: 'loose', id: 'a' },
+      ],
+    };
+    const invalid = validate(duplicate as never);
+    expect(invalid.valid).toBe(false);
+    expect(invalid.composition).toEqual(duplicate);
     expect(compositionToRender(invalid, 'collect')).toBe(invalid.composition);
-    const refused = validate(deep(100) as never);
-    expect(refused.composition).toBeUndefined();
-    expect(() => compositionToRender(refused, 'collect')).toThrow(
-      expect.objectContaining({ name: 'CompositionValidationError' })
-    );
+    for (const rejected of [
+      { type: 'view', body: [{ type: 'kpi' }] },
+      deep(100),
+    ]) {
+      const result = validate(rejected as never);
+      expect(result.composition).toBeUndefined();
+      expect(() => compositionToRender(result, 'collect')).toThrow(
+        expect.objectContaining({
+          name: 'CompositionValidationError',
+          code: 'COMPOSITION_INVALID',
+          errors: result.errors,
+        })
+      );
+    }
   });
 
   it('takes a host override', () => {

@@ -18,7 +18,7 @@ import type {
 } from 'takumi-pdf';
 
 import { registerFonts } from './fonts';
-import { createPdfEngine, type PdfEngine } from './pdf_engine';
+import { createPdfEngine, loadImagesOnce, type PdfEngine } from './pdf_engine';
 
 /**
  * How the output's height is decided, mirroring the SDK's `FrameSizing`.
@@ -82,6 +82,12 @@ export interface TakumiImageBackendOptions {
   fonts?: readonly FontLoader[];
   /** Byte budget for takumi's resource cache. `0` disables it. */
   cacheMaxBytes?: number;
+  /**
+   * Most raster pixels, width times height after `scale`, one `png` may draw;
+   * a larger one rejects with {@link RASTER_OVER_BUDGET} before it is drawn.
+   * Defaults to takumi's own ceiling, `8192 * 8192`, whose RGBA buffer alone is 256 MiB.
+   */
+  maxPixels?: number;
 }
 
 /** Per-render overrides. Geometry comes from the input, not from here. */
@@ -213,6 +219,12 @@ export interface TakumiMeasuringBackend extends TakumiImageBackend {
 
 /** The formats a {@link TakumiBackend} writes, for `createIsomerRuntime({ formats })`. */
 export const TAKUMI_FORMATS = ['png', 'svg', 'pdf'] as const;
+
+/** The `code` of the `IsomerError` `png` rejects with when its raster is over `maxPixels`. */
+export const RASTER_OVER_BUDGET = 'RASTER_OVER_BUDGET';
+
+/** Takumi rejects a larger canvas itself, with an untyped error. */
+const TAKUMI_MAX_PIXELS = 8192 * 8192;
 
 /** Everything {@link createTakumiImageBackend} returns: raster, measure, and PDF. */
 export interface TakumiBackend
@@ -378,7 +390,13 @@ const once = <T>(create: () => Promise<T>): (() => Promise<T>) => {
 export const createTakumiImageBackend = ({
   fonts = [],
   cacheMaxBytes,
+  maxPixels = TAKUMI_MAX_PIXELS,
 }: TakumiImageBackendOptions = {}): TakumiBackend => {
+  if (!Number.isFinite(maxPixels) || maxPixels <= 0) {
+    throw new RangeError(
+      `createTakumiImageBackend: maxPixels must be a positive finite number, got ${maxPixels}`
+    );
+  }
   const renderer = new Renderer(
     cacheMaxBytes === undefined ? undefined : { cacheMaxBytes }
   );
@@ -388,6 +406,18 @@ export const createTakumiImageBackend = ({
   /** A second engine, whose worker starts on the first PDF, so a raster-only host never loads its wasm. */
   let pdfEngine = createPdfEngine(fonts);
 
+  const contentHeight = async (
+    source: string,
+    width: number,
+    devicePixelRatio: number | undefined
+  ) => {
+    const { height } = await renderer.measure(source, {
+      width,
+      ...(devicePixelRatio === undefined ? {} : { devicePixelRatio }),
+    });
+    return toCanvasHeight(height);
+  };
+
   /**
    * Each page laid out alone by the PDF engine, in the page block `pdf` draws
    * it in but with no height, as a single-page viewport sizes to content, so
@@ -396,7 +426,10 @@ export const createTakumiImageBackend = ({
   const fitPagesOn = async (
     engine: PdfEngine,
     input: PdfInput,
-    { images, lang }: Pick<TakumiPdfOptions, 'images' | 'lang'> = {}
+    {
+      images,
+      lang,
+    }: { images?: ImagesInput | undefined; lang?: string | undefined } = {}
   ): Promise<PdfInput> => {
     if (input.heightMode !== 'content' || input.pages.length === 0) {
       return input;
@@ -430,17 +463,33 @@ export const createTakumiImageBackend = ({
         );
       }
       await ready();
-      const renderOptions: RenderOptions = {
-        width: toRasterSide(input.width, scale),
-        format: 'png',
-      };
-      if (input.heightMode !== 'content') {
-        renderOptions.height = toRasterSide(input.height, scale);
+      const source = toTakumiSource(input);
+      const content = input.heightMode === 'content';
+      const width = toRasterSide(input.width, scale);
+      const ratio =
+        devicePixelRatio === undefined && scale === 1
+          ? undefined
+          : (devicePixelRatio ?? 1) * scale;
+      // Measured as drawn: a rounded raster width can narrow the layout at a fractional scale.
+      const height = content
+        ? await contentHeight(source, width, ratio)
+        : toRasterSide(input.height, scale);
+      if (width * height > maxPixels) {
+        throw Object.assign(
+          new Error(
+            `png: a ${width} × ${height} raster is over maxPixels (${maxPixels})`
+          ),
+          { name: 'IsomerError', code: RASTER_OVER_BUDGET }
+        );
       }
-      if (devicePixelRatio !== undefined || scale !== 1) {
-        renderOptions.devicePixelRatio = (devicePixelRatio ?? 1) * scale;
+      const renderOptions: RenderOptions = { width, format: 'png' };
+      if (!content) {
+        renderOptions.height = height;
       }
-      return renderer.render(toTakumiSource(input), renderOptions);
+      if (ratio !== undefined) {
+        renderOptions.devicePixelRatio = ratio;
+      }
+      return renderer.render(source, renderOptions);
     },
     svg: async (input) => {
       await ready();
@@ -457,31 +506,30 @@ export const createTakumiImageBackend = ({
         return input;
       }
       await ready();
-      const measured = await renderer.measure(toTakumiSource(input), {
-        width: input.width,
-        ...(devicePixelRatio === undefined ? {} : { devicePixelRatio }),
-      });
       return {
         ...input,
-        height: toCanvasHeight(measured.height),
+        height: await contentHeight(
+          toTakumiSource(input),
+          input.width,
+          devicePixelRatio
+        ),
         heightMode: 'fixed',
       };
     },
-    fitPages: (input, options) => fitPagesOn(pdfEngine, input, options),
+    fitPages: (input, options = {}) =>
+      fitPagesOn(pdfEngine, input, {
+        ...options,
+        images: loadImagesOnce(options.images),
+      }),
     pdf: async (input, options = {}) => {
       // Measured and drawn on one engine, so `close` cannot start another.
       const engine = pdfEngine;
+      const images = loadImagesOnce(options.images);
       const { source, width, height } = toPagedSource(
-        await fitPagesOn(engine, input, options)
+        await fitPagesOn(engine, input, { ...options, images })
       );
-      const {
-        metadata,
-        uncoveredText,
-        images,
-        outline,
-        lang,
-        backgroundColor,
-      } = options;
+      const { metadata, uncoveredText, outline, lang, backgroundColor } =
+        options;
       const renderOptions: PdfRenderOptions = {
         ...withDefined({
           metadata,
