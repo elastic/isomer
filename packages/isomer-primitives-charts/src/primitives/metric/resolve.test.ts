@@ -475,21 +475,30 @@ describe('metric bounds and identity', () => {
     ).toHaveLength(2);
   });
 
-  it('resolves a trend every tile shares once', () => {
+  it('resolves a trend that tiles of one breakdown value share once', () => {
     const node: MetricNode = {
       ...buckets(),
+      data: {
+        columns: buckets().data.columns,
+        rows: [
+          ['a', 10],
+          ['a', 20],
+        ],
+      },
       background: {
         kind: 'trend',
+        breakdown: 'b',
         x: 't',
         y: 'v',
         data: {
           columns: [
+            { id: 'b', label: 'Bucket', type: 'string', role: 'dimension' },
             { id: 't', label: 'Time', type: 'date', role: 'dimension' },
             { id: 'v', label: 'Value', type: 'number', role: 'metric' },
           ],
           rows: [
-            [0, 1],
-            [1000, 2],
+            ['a', 0, 1],
+            ['a', 1000, 2],
           ],
         },
       },
