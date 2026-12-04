@@ -8,7 +8,6 @@
 import {
   type Composition,
   formatValidationError,
-  formatValidationErrors,
   isInputRefusal,
   ISOMER_ERROR_CODES,
   IsomerError,
@@ -102,7 +101,7 @@ const viewErrorResult = (error: unknown): IsomerToolResult =>
     ? jsonResult(
         {
           error: error.message.split('\n')[0],
-          errors: formatValidationErrors(error.errors),
+          errors: error.errors.map(formatValidationError),
         },
         true
       )
@@ -219,7 +218,7 @@ export const createIsomerTools = <THostContext = unknown>(
       return Promise.resolve(
         jsonResult({
           valid,
-          errors: formatValidationErrors(errors),
+          errors: errors.map(formatValidationError),
           warnings: warnings.map(formatWarning),
         })
       );
@@ -245,7 +244,7 @@ export const createIsomerTools = <THostContext = unknown>(
           jsonResult(
             {
               valid: false,
-              errors: formatValidationErrors(checked.errors),
+              errors: checked.errors.map(formatValidationError),
             },
             true
           )
@@ -292,7 +291,7 @@ export const createIsomerTools = <THostContext = unknown>(
         return jsonResult({
           ...(refused ? {} : { composition }),
           valid,
-          errors: formatValidationErrors(errors),
+          errors: errors.map(formatValidationError),
           warnings: warnings.map(formatWarning),
         });
       } catch (error) {

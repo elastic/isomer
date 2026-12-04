@@ -23,7 +23,6 @@ import {
   ISOMER_ERROR_CODES,
   MAX_INPUT_CHARACTERS,
   MAX_INPUT_DEPTH,
-  MAX_REPORTED_ERRORS,
 } from '@elastic/isomer-sdk';
 import { checkComposition } from '@elastic/isomer-sdk/author';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
@@ -235,23 +234,6 @@ describe('createIsomerTools', () => {
       expect(valid).toBe(false);
       expect(errors).toEqual([expect.stringContaining('(in slideFrame)')]);
     });
-
-    it.each([ISOMER_TOOL_NAMES.validate, ISOMER_TOOL_NAMES.render])(
-      '%s caps the errors of thousands of unknown nodes',
-      async (name) => {
-        const body = Array.from({ length: 9_000 }, () => ({ type: 'x' }));
-        const result = await call(tools, name, {
-          composition: { type: 'view', body },
-          format: 'text',
-        });
-        const { errors } = jsonOf(result) as { errors: string[] };
-        expect(errors).toHaveLength(MAX_REPORTED_ERRORS + 1);
-        expect(errors.at(-1)).toMatch(
-          /^…and \d{4} more errors; repair these and validate again$/
-        );
-        expect(Buffer.byteLength(textOf(result))).toBeLessThan(40_000);
-      }
-    );
 
     // The view, its body, and the stack hold three of the levels.
     const stackOfDepth = (depth: number) => ({
