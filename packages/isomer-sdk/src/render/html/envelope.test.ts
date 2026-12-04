@@ -8,6 +8,7 @@
 import { Script } from 'node:vm';
 
 import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { type DefaultTreeAdapterMap, parseFragment } from 'parse5';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -24,6 +25,7 @@ import type { CheckedComposition } from '../../validate/validation';
 import { md } from '../markdown/builder';
 import { byteLength } from '../payload';
 import { createPrimitiveDispatcher } from '../primitive_dispatch';
+import { renderMarkdownContent } from '../react/markdown_content';
 
 import {
   collectHTMLStyles,
@@ -395,14 +397,23 @@ describe('renderHTMLWithDispatcher', () => {
     ).toContain('data-theme="light"');
   });
 
-  it('collapses only whitespace that spans a line break, leaving pre content alone', () => {
+  it('collapses whitespace that spans a line break to a space, leaving pre content alone', () => {
     const authored =
       '<p>a</p>\n  <p>b</p><b>a</b> <i>b</i><pre>x\n  <span>y</span></pre>';
     const { html } = render(view(authored));
     expect(html).toContain(
-      '<p>a</p><p>b</p><b>a</b> <i>b</i><pre>x\n  <span>y</span></pre>'
+      '<p>a</p> <p>b</p><b>a</b> <i>b</i><pre>x\n  <span>y</span></pre>'
     );
     expect(render(view(authored), { minify: false }).html).toContain(authored);
+  });
+
+  it('keeps the gap a soft line break leaves between inline marks', () => {
+    const authored = renderToStaticMarkup(
+      renderMarkdownContent(md.authored('**Error**\n_retrying_ now'))
+    );
+    expect(render(view(authored)).html).toContain(
+      '<p><strong>Error</strong> <em>retrying</em> now</p>'
+    );
   });
 
   it('keeps inline style and script text from closing its element', () => {
@@ -530,14 +541,14 @@ describe('renderHTMLWithDispatcher', () => {
   it('protects a raw-text element whose closing tag holds whitespace', () => {
     const authored = '<textarea>a>\n <b</textarea >\n<p>c</p>';
     expect(render(view(authored)).html).toContain(
-      '<textarea>a>\n <b</textarea ><p>c</p>'
+      '<textarea>a>\n <b</textarea > <p>c</p>'
     );
   });
 
   it('leaves whitespace inside script, style, and textarea alone', () => {
     const authored = '<textarea>a\n  b</textarea>\n<p>c</p>';
     expect(render(view(authored)).html).toContain(
-      '<textarea>a\n  b</textarea><p>c</p>'
+      '<textarea>a\n  b</textarea> <p>c</p>'
     );
     const scripted = render(
       view('<p>x</p>'),
@@ -564,7 +575,7 @@ describe('renderHTMLWithDispatcher', () => {
     const started = performance.now();
     const { html } = render(view(`<p>a</p>\n${'<textarea '.repeat(20_000)}`));
     expect(performance.now() - started).toBeLessThan(1_000);
-    expect(html).toContain('<p>a</p><textarea');
+    expect(html).toContain('<p>a</p> <textarea');
   });
 });
 
