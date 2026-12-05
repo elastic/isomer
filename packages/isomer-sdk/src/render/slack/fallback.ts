@@ -7,6 +7,7 @@
 
 import { SLACK_LIMITS, type SlackBlock } from './blocks';
 import { escapeMrkdwn } from './format';
+import { dataTableAsTable } from './rich_text';
 import { isUnmodeledSlackBlock } from './unmodeled';
 
 const FALLBACK = Symbol.for('elastic.isomer.slack_block_fallback');
@@ -63,6 +64,10 @@ const SLACK_BLOCK_RULES: {
     Extract<SlackBlock, { type: K }>
   >;
 } = {
+  data_table: {
+    topLevelOnly: true,
+    standIn: (block) => [dataTableAsTable(block)],
+  },
   data_visualization: {
     topLevelOnly: true,
     perMessage: SLACK_LIMITS.dataVisualizationsPerMessage,

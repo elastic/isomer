@@ -358,6 +358,33 @@ export interface SlackDataVisualizationBlock {
   chart: SlackDataVisualizationChart;
 }
 
+/** A number cell of a {@link SlackDataTableBlock}. Slack sorts a column numerically only when every cell in it is one. */
+export interface SlackRawNumberElement {
+  type: 'raw_number';
+  value: number;
+  text?: string;
+}
+
+/** One {@link SlackDataTableBlock} cell. A header cell cannot be `rich_text`. */
+export type SlackDataTableCell =
+  SlackRawTextElement | SlackRawNumberElement | SlackRichTextBlock;
+
+/**
+ * Native `data_table` block, which Slack pages and sorts. Its first row is the header, and every row has the same length.
+ *
+ * Messages and Home tabs only, never inside a `container`; see `SLACK_LIMITS`.
+ * https://docs.slack.dev/reference/block-kit/blocks/data-table-block/
+ */
+export interface SlackDataTableBlock {
+  type: 'data_table';
+  block_id?: string;
+  caption: string;
+  rows: SlackDataTableCell[][];
+  page_size?: number;
+  /** The column that names each row for screen readers. Defaults to 0. */
+  row_header_column_index?: number;
+}
+
 /** Blocks a {@link SlackContainerBlock} holds. Slack also accepts `file` and `input`, which this subset does not model. */
 export type SlackContainerChildBlock =
   | SlackLayoutBlock
@@ -433,4 +460,7 @@ export interface SlackLayoutBlock {
 
 /** Every block this renderer emits, and what a `slack` renderer returns. */
 export type SlackBlock =
-  SlackContainerChildBlock | SlackContainerBlock | SlackDataVisualizationBlock;
+  | SlackContainerChildBlock
+  | SlackContainerBlock
+  | SlackDataVisualizationBlock
+  | SlackDataTableBlock;

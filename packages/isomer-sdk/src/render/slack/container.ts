@@ -62,16 +62,17 @@ const asChildBlocks = (block: SlackBlock): SlackContainerChildBlock[] => {
   if (standIn) {
     return standIn.flatMap(asChildBlocks);
   }
-  return isContainer(block)
-    ? unwrapContainer(block)
-    : [block as SlackContainerChildBlock];
+  if (isContainer(block)) {
+    return unwrapContainer(block);
+  }
+  return [block as SlackContainerChildBlock];
 };
 
 /**
- * `container` holding `children`, with any nested container unwrapped and any
- * block of a top-level-only type replaced by its stand-in, since Slack rejects both. A
- * container left with no children, or more than `containerChildBlocks`, is
- * unwrapped itself.
+ * `container` holding `children`, with any nested container unwrapped, any
+ * block of a top-level-only type replaced by its stand-in and any `data_table`
+ * made a `table`, since Slack rejects all three. A container left with no
+ * children, or more than `containerChildBlocks`, is unwrapped itself.
  */
 export const containerWithChildren = (
   container: SlackContainerBlock,

@@ -11,6 +11,7 @@ export {
   type SlackBlock,
   type SlackBlockPlacement,
   type SlackContainerOptions,
+  type SlackDataTableCell,
   type SlackDataVisualizationBlock,
   type SlackEnvelopeDispatcher,
   type SlackEnvelopeOptions,

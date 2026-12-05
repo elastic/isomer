@@ -43,6 +43,16 @@ const LAYOUT_CHILD_TYPES: ReadonlySet<string> = new Set([
 export const isLayoutChildType = (type: string): boolean =>
   LAYOUT_CHILD_TYPES.has(type);
 
+const DATA_TABLE_ROW_CLASHES: ReadonlySet<string> = new Set([
+  'carousel',
+  'data_visualization',
+]);
+
+/** Whether Slack rejects a layout row of blocks of `types`: a `data_table` beside a `carousel` or `data_visualization`. */
+export const isClashingLayoutRow = (types: readonly string[]): boolean =>
+  types.includes('data_table') &&
+  types.some((type) => DATA_TABLE_ROW_CLASHES.has(type));
+
 const isLayoutChild = (block: SlackBlock): block is SlackLayoutChildBlock =>
   isLayoutChildType(block.type);
 
@@ -103,7 +113,7 @@ const chunks = <T>(items: readonly T[], size: number): T[][] =>
     items.slice(index * size, (index + 1) * size)
   );
 
-// Undefined unless every item placed as one block Slack accepts in a layout.
+// Undefined unless every item placed as one block Slack accepts in a layout, in a row it accepts.
 const itemsOf = (row: readonly PlacedItem[]): SlackLayoutItem[] | undefined => {
   const items: SlackLayoutItem[] = [];
   for (const { blocks, ...item } of row) {
@@ -113,7 +123,9 @@ const itemsOf = (row: readonly PlacedItem[]): SlackLayoutItem[] | undefined => {
     }
     items.push({ ...item, block });
   }
-  return items;
+  return isClashingLayoutRow(items.map(({ block: { type } }) => type))
+    ? undefined
+    : items;
 };
 
 /**
