@@ -11,6 +11,8 @@
 // resolves them, so a new chart primitive or example is covered with no change
 // here.
 
+import { isDeepStrictEqual } from 'node:util';
+
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import {
   type Composition,
@@ -186,10 +188,18 @@ const tally = (values: readonly string[]): Map<string, number> => {
 /** The chart nodes `reach` resolved or pictured, as {@link canonical} JSON. */
 const reachedBy = (reach: Reach, composition: Composition) => {
   const { scenes, pictured = [] } = reach.render(composition);
-  return [
-    ...scenes.map(({ node }) => canonical(node)),
-    ...chartNodesOf(pictured),
-  ];
+  const resolved = scenes.map(({ node }) => canonical(node));
+  const unmatched = [...resolved];
+  // A chart whose `slack` renderer resolves its Scene and then steps down to its picture is reached once.
+  const pictures = chartNodesOf(pictured).filter((node) => {
+    const index = unmatched.indexOf(node);
+    if (index === -1) {
+      return true;
+    }
+    unmatched.splice(index, 1);
+    return false;
+  });
+  return [...resolved, ...pictures];
 };
 
 /**
@@ -422,23 +432,26 @@ describe('surface parity', () => {
     'Slack without pictures: $type: $name carries each Scene’s sentences, table and link',
     ({ composition }) => {
       const { output, scenes } = recording(() =>
-        runtime.surfaces.slack.render(composition, { heading: false })
+        runtime.surfaces.slack.render(composition, {
+          heading: false,
+        })
       );
       expect(output.assets).toEqual([]);
       const read = readSlack(output.blocks);
       for (const { node, scene } of scenes) {
         expectInOrder(squash(read.text), sentencesOf(scene).map(squash));
-        expectSlackTable(read, node, scene);
+        expectSlackChartOrTable(read, node, scene);
         const { link } = scene.interactions;
         if (link) {
           expect(read.links).toContainEqual(link);
         }
       }
+      expect(read.charts).toEqual([]);
     }
   );
 
   it.each(cases)(
-    'Slack with pictures: $type: $name sends each picture with its text as alt text, and the rest as text',
+    'Slack with pictures: $type: $name draws each chart Slack can, sends each other picture with its text as alt text, and the rest as text',
     ({ composition }) => {
       const { output, scenes } = recording(() =>
         runtime.surfaces.slack.render(composition, {
@@ -471,15 +484,88 @@ describe('surface parity', () => {
       });
       const read = readSlack(output.blocks);
       for (const { node, scene } of scenes) {
-        if (pictured.includes(JSON.stringify(node))) {
+        const index = pictured.indexOf(JSON.stringify(node));
+        if (index !== -1) {
+          pictured.splice(index, 1);
           continue;
         }
         expectInOrder(squash(read.text), sentencesOf(scene).map(squash));
-        expectSlackTable(read, node, scene);
+        expectSlackChartOrTable(read, node, scene);
       }
+      expect(read.charts).toEqual([]);
     }
   );
 });
+
+/** A chart Slack draws, read back as its title, categories and each series' or segment's values. */
+const chartReading = (chart: {
+  type: string;
+  segments?: { label: string; value: number }[];
+  series?: { name: string; data: { label: string; value: number }[] }[];
+  axis_config?: { categories: string[] };
+}) =>
+  chart.type === 'pie'
+    ? { segments: chart.segments }
+    : {
+        categories: chart.axis_config?.categories,
+        series: chart.series?.map(({ name, data }) => ({
+          name,
+          values: chart.axis_config?.categories.map(
+            (category) => data.find(({ label }) => label === category)?.value
+          ),
+        })),
+      };
+
+/** What a Scene shows, read as {@link chartReading} reads a chart: an xy Scene's series its legend shows. */
+const sceneReading = (scene: Scene) => {
+  if (scene.kind === 'partition') {
+    return {
+      segments: scene.nodes.map(({ label, value }) => ({ label, value })),
+    };
+  }
+  if (scene.kind !== 'xy') {
+    return undefined;
+  }
+  const shown = new Set(
+    scene.legend.items.flatMap(({ key, hidden }) => (hidden ? [] : [key]))
+  );
+  return {
+    categories: scene.categories.map(({ label }) => label),
+    series: scene.layers.flatMap((layer) =>
+      layer.kind === 'series' && shown.has(layer.series.key)
+        ? [
+            {
+              name: layer.series.label,
+              values: scene.categories.map(
+                ({ x }) => layer.series.marks.find((mark) => mark.x === x)?.y
+              ),
+            },
+          ]
+        : []
+    ),
+  };
+};
+
+/**
+ * A chart Slack draws itself shows the Scene's categories, series and values, or its slices, under its title, and stands for this Scene alone: a matched chart leaves `read.charts`.
+ * Any other Scene carries its table, as {@link expectSlackTable} states.
+ */
+const expectSlackChartOrTable = (
+  read: ReturnType<typeof readSlack>,
+  node: ChartNode,
+  scene: Scene
+) => {
+  const reading = sceneReading(scene);
+  const index = read.charts.findIndex(
+    ({ title, chart }) =>
+      title === scene.title && isDeepStrictEqual(chartReading(chart), reading)
+  );
+  if (index === -1) {
+    expectSlackTable(read, node, scene);
+    return;
+  }
+  read.charts.splice(index, 1);
+};
 
 const SLACK_TABLE = {
   rows: SLACK_LIMITS.tableRows,
@@ -557,6 +643,10 @@ const readSlack = (blocks: readonly unknown[]) => {
   const texts: string[] = [];
   const tables: string[][][] = [];
   const links: { href: string; label: string }[] = [];
+  const charts: {
+    title: string;
+    chart: Parameters<typeof chartReading>[0];
+  }[] = [];
   const visit = (value: unknown) => {
     if (Array.isArray(value)) {
       value.forEach(visit);
@@ -566,6 +656,10 @@ const readSlack = (blocks: readonly unknown[]) => {
       return;
     }
     const block = value as Record<string, unknown>;
+    if (block.type === 'data_visualization') {
+      charts.push(block as (typeof charts)[number]);
+      return;
+    }
     if (block.type === 'table') {
       tables.push(
         (block.rows as { text: string }[][]).map((row) =>
@@ -590,5 +684,5 @@ const readSlack = (blocks: readonly unknown[]) => {
     Object.values(block).forEach(visit);
   };
   visit(blocks);
-  return { text: texts.join('\n'), tables, links };
+  return { text: texts.join('\n'), tables, links, charts };
 };

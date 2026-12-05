@@ -204,26 +204,31 @@ describe('chartsPack', () => {
         'tagCloud',
       ].includes(type)
     )
-  )('$type: $name draws its summary with no engine registered', ({ node }) => {
-    const composition = view(node);
-    const { summary } = resolveChart(node as ChartNode, { scheme: 'light' });
-    expect(
-      renderToStaticMarkup(
-        createElement(
-          'div',
-          null,
-          runtime.surfaces.react.render(composition, { heading: false })
+  )(
+    '$type: $name draws its summary with no engine registered, and Slack draws it or sends a picture',
+    ({ node }) => {
+      const composition = view(node);
+      const { summary } = resolveChart(node as ChartNode, { scheme: 'light' });
+      expect(
+        renderToStaticMarkup(
+          createElement(
+            'div',
+            null,
+            runtime.surfaces.react.render(composition, { heading: false })
+          )
         )
-      )
-    ).toContain(
-      renderToStaticMarkup(
-        createElement('p', { className: 'chartsScene-summary' }, summary)
-      )
-    );
-    expect(
-      runtime.surfaces.slack.render(composition, { collectAssets: true }).assets
-    ).toHaveLength(1);
-  });
+      ).toContain(
+        renderToStaticMarkup(
+          createElement('p', { className: 'chartsScene-summary' }, summary)
+        )
+      );
+      const { blocks, assets } = runtime.surfaces.slack.render(composition, {
+        collectAssets: true,
+      });
+      const native = blocks.filter(({ type }) => type === 'data_visualization');
+      expect(assets.length + native.length).toBe(1);
+    }
+  );
 });
 
 describe('legacyMetric', () => {

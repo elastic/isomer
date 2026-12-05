@@ -383,21 +383,24 @@ describe('the charts pack', () => {
     ).toBe('Requests: Count of records is 14,074.\n\nCount of records\n14,074');
   });
 
-  it('sends charts to Slack as pictures with their text as alt text', () => {
+  it('draws a chart Slack can draw natively, and sends any other as a picture with its text as alt text', () => {
     const runtime = runtimeFor(pack);
     const { blocks, assets } = runtime.surfaces.slack.render(composition, {
       heading: false,
       collectAssets: true,
     });
-    const text = runtime.surfaces.text.renderNode(xyTimeSeries);
-    expect(assets.map(({ node }) => node.type)).toEqual(['metric', 'xyChart']);
+    const [metric] = composition.body;
+    expect(assets.map(({ node }) => node.type)).toEqual(['metric']);
+    const types = blocks.map((block) => (block as { type: string }).type);
+    expect(types).toContain('data_visualization');
     const images = blocks.filter(
       (block) => (block as { type: string }).type === 'image'
     );
-    expect(images).toHaveLength(2);
-    expect(images[1]).toMatchObject({ alt_text: text });
-    expect(text).toContain(xyTimeSeriesScene.summary);
-    expect(text).toContain('05:00 | 164');
+    expect(images).toEqual([
+      expect.objectContaining({
+        alt_text: runtime.surfaces.text.renderNode(metric!),
+      }),
+    ]);
   });
 
   it('degrades charts to their Markdown on Slack without asset collection', () => {
