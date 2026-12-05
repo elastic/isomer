@@ -8,6 +8,9 @@
 import {
   SLACK_LIMITS,
   type SlackBlock,
+  type SlackDataTableBlock,
+  type SlackDataTableCell,
+  type SlackRawTextElement,
   type SlackRichTextBlockElement,
   type SlackRichTextInline,
   type SlackRichTextSection,
@@ -16,6 +19,7 @@ import {
   type SlackTableCell,
 } from './blocks';
 import { RICH_TEXT_ELEMENT_LIMIT, SLACK_FIELD_LIMITS } from './field_limits';
+import { clampSlackText } from './format';
 
 // The checker reads unvalidated payloads, so a missing array measures as empty.
 const list = <T>(value: readonly T[] | undefined): readonly T[] => value ?? [];
@@ -32,30 +36,46 @@ export const richTextElementText = (
     ? list(element.elements).map(richTextElementText).join('')
     : list(element.elements).map(richTextInlineText).join('');
 
-/** The text Slack counts for a table cell. */
-export const tableCellText = (cell: SlackTableCell): string =>
-  cell.type === 'raw_text'
-    ? cell.text
-    : list(cell.elements).map(richTextElementText).join('');
+type AnyTableCell = SlackTableCell | SlackDataTableCell;
 
-const isEmptyCell = (cell: SlackTableCell): boolean =>
+/** The text Slack counts for a `table` or `data_table` cell. */
+export const tableCellText = (cell: AnyTableCell): string => {
+  switch (cell.type) {
+    case 'raw_text':
+      return cell.text;
+    case 'raw_number':
+      return cell.text ?? String(cell.value);
+    default:
+      return list(cell.elements).map(richTextElementText).join('');
+  }
+};
+
+const isEmptyCell = (cell: AnyTableCell): boolean =>
   cell.type === 'raw_text' && cell.text === '';
 
+const dash = (): SlackRawTextElement => ({ type: 'raw_text', text: '—' });
+
 /** The table with each empty `raw_text` cell, which Slack rejects, showing `—`. */
-export const fillEmptyCells = (table: SlackTableBlock): SlackTableBlock =>
+export const fillEmptyCells = <
+  TTable extends SlackTableBlock | SlackDataTableBlock,
+>(
+  table: TTable
+): TTable =>
   table.rows.some((row) => row.some(isEmptyCell))
     ? {
         ...table,
         rows: table.rows.map((row) =>
-          row.map((cell) =>
-            isEmptyCell(cell) ? { type: 'raw_text', text: '—' } : cell
-          )
+          row.map((cell) => (isEmptyCell(cell) ? dash() : cell))
         ),
       }
     : table;
 
-/** Characters across a table's cells, which Slack budgets per message as `tableCellCharsPerMessage`. */
-export const tableCharCount = ({ rows }: SlackTableBlock): number =>
+/** Characters across a table's cells, which Slack budgets per message. */
+export const tableCharCount = ({
+  rows,
+}: {
+  rows: readonly (readonly AnyTableCell[])[];
+}): number =>
   list(rows).reduce(
     (total, row) =>
       list(row).reduce((sum, cell) => sum + tableCellText(cell).length, total),
@@ -239,3 +259,83 @@ export const fitsTableShape = ({ rows }: SlackTableBlock): boolean =>
   rows.every(
     (row) => row.length > 0 && row.length <= SLACK_LIMITS.tableColumns
   );
+
+/** A `data_table` as a `table`, each number cell as its text. */
+export const dataTableAsTable = ({
+  block_id,
+  rows,
+}: SlackDataTableBlock): SlackTableBlock => ({
+  type: 'table',
+  ...(block_id === undefined ? {} : { block_id }),
+  rows: rows.map((row) =>
+    row.map((cell) =>
+      cell.type === 'raw_number'
+        ? { type: 'raw_text', text: tableCellText(cell) }
+        : cell
+    )
+  ),
+});
+
+// Slack documents no caption limit; this bounds the one built from the header.
+const CAPTION_CHARS = 150;
+
+/**
+ * A filled `table` as a `data_table`: header cells as plain text, short rows padded with `—`, the header as its caption, and the first `dataTablePageSize` rows on a page.
+ * Its column settings are lost, since a `data_table` has none.
+ */
+export const tableAsDataTable = ({
+  block_id,
+  rows: [header = [], ...body],
+}: SlackTableBlock): SlackDataTableBlock => {
+  const width = Math.max(header.length, ...body.map((row) => row.length));
+  const pad = <TCell>(
+    row: readonly TCell[]
+  ): Array<TCell | SlackRawTextElement> => [
+    ...row,
+    ...Array.from({ length: width - row.length }, dash),
+  ];
+  const headings = header.map((cell): SlackRawTextElement => {
+    const text = tableCellText(cell).trim();
+    return text ? { type: 'raw_text', text } : dash();
+  });
+  return {
+    type: 'data_table',
+    ...(block_id === undefined ? {} : { block_id }),
+    caption: clampSlackText(
+      headings.map(({ text }) => text).join(', '),
+      CAPTION_CHARS
+    ),
+    rows: [pad(headings), ...body.map(pad)],
+    page_size: SLACK_LIMITS.dataTablePageSize,
+  };
+};
+
+const isWholeIn = (value: number | undefined, min: number, max: number) =>
+  value === undefined ||
+  (Number.isInteger(value) && value >= min && value <= max);
+
+/** Whether Slack accepts a `data_table`'s shape: a caption, a plain header, and between 2 and `dataTableRows` rows of one length between 1 and `dataTableColumns`. */
+export const fitsDataTableShape = ({
+  caption,
+  rows,
+  page_size,
+  row_header_column_index,
+}: SlackDataTableBlock): boolean => {
+  const width = rows[0]?.length ?? 0;
+  return (
+    caption.length > 0 &&
+    rows.length >= 2 &&
+    rows.length <= SLACK_LIMITS[SLACK_FIELD_LIMITS.dataTable.counts.rows] &&
+    width > 0 &&
+    width <= SLACK_LIMITS.dataTableColumns &&
+    rows.every((row) => row.length === width) &&
+    rows[0]!.every(({ type }) => type !== 'rich_text') &&
+    rows.every((row) =>
+      row.every(
+        (cell) => cell.type !== 'raw_number' || Number.isFinite(cell.value)
+      )
+    ) &&
+    isWholeIn(page_size, 1, SLACK_LIMITS.dataTablePageSize) &&
+    isWholeIn(row_header_column_index, 0, width - 1)
+  );
+};
