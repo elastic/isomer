@@ -8,6 +8,7 @@
 export {
   type ChartPrimitiveConfig,
   chartPrimitiveParts,
+  chartSlackRenderer,
   createChartPrimitiveConfig,
   resolveForText,
 } from './chart_primitive';

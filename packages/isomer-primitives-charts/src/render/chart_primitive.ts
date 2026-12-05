@@ -10,9 +10,10 @@ import {
   type SnapshotHeightOptions,
 } from '@elastic/isomer-sdk';
 import { md } from '@elastic/isomer-sdk/markdown';
+import type { SlackBlock } from '@elastic/isomer-sdk/slack';
 
 import type { Scene } from '../scene';
-import { sceneToMarkdown, sceneToText } from '../text';
+import { chartSceneToSlack, sceneToMarkdown, sceneToText } from '../text';
 import { CHARTS_THEME } from '../theme';
 
 import type { ChartNode, ChartsReactEnv } from './context';
@@ -59,6 +60,16 @@ const chartRenderers = <TNode extends ChartNode>(config: SceneShim) => ({
       () => [md.paragraph(failureText(node))]
     ),
 });
+
+/** A `slack` renderer for a chart Slack can draw itself: the chart where it fits, its Markdown where it does not. */
+export const chartSlackRenderer =
+  <TNode extends ChartNode>(config: SceneShim) =>
+  (node: TNode, { baseUrl }: { baseUrl?: string }): SlackBlock[] | null =>
+    config.guard(
+      node,
+      () => chartSceneToSlack(resolveForText(node, config), baseUrl),
+      () => null
+    );
 
 // An unsafe link is dropped; the chart still draws. A safe link keeps the
 // node, and the dispatcher's repeated calls share one copy, so each pass of a
