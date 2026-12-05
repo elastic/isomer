@@ -17,8 +17,9 @@ import {
 } from './assets';
 import { enforceBlockBudget } from './block_budget';
 import { SLACK_LIMITS, type SlackBlock, type SlackHeaderBlock } from './blocks';
-import { isContainer } from './container';
+import { containerWithChildren, isContainer } from './container';
 import { contextBlock } from './context_block';
+import { capBlocksPerMessage, slackFallbackOf } from './fallback';
 import { fitBlock } from './fit_blocks';
 import { enforceTableLimits } from './fit_tables';
 import {
@@ -59,6 +60,10 @@ export interface SlackEnvelopeOptions extends SlackLinkOptions {
   text?: string;
   /** Whether to collect image upload requests alongside the blocks. */
   collectAssets?: boolean;
+  /**
+   * Whether to keep a block that carries a fallback from `slackWithFallback`, such as a native chart. Defaults to `true`. Pass `false` to replace every such block, at any depth, with its fallback before fitting, so the payload holds no block a host's Slack might refuse: render again with it when Slack refuses a message. With `collectAssets`, `assets` then lists the uploads a picture fallback needs.
+   */
+  nativeBlocks?: boolean;
 }
 
 /** What {@link renderSlackEnvelope} returns: one `chat.postMessage` payload. */
@@ -90,14 +95,13 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
   options: SlackEnvelopeOptions = {}
 ): SlackEnvelopeResult => {
   const blocks: SlackBlock[] = [];
-  // The collector is opt-in: without it, charts keep their markdown/text
-  // degradation and non-reachable images degrade to a link/text section, so
-  // default output is safe for callers that cannot upload files.
+  // Without a collector, no node becomes a picture, so default output is safe
+  // for callers that cannot upload files.
   const collector = options.collectAssets
     ? createSlackAssetCollector()
     : undefined;
 
-  const { heading = true, baseUrl } = options;
+  const { heading = true, baseUrl, nativeBlocks = true } = options;
   assertSlackBaseUrl(baseUrl);
   if (heading && composition.title) {
     blocks.push(headerBlock(composition.title, 1));
@@ -107,14 +111,20 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
   }
   const linkOptions = baseUrl === undefined ? {} : { baseUrl };
   for (const node of composition.body) {
+    const rendered = dispatcher.renderSlack(node, collector, linkOptions);
     blocks.push(
-      ...dispatcher.renderSlack(node, collector, linkOptions).flatMap(fitBlock)
+      ...(nativeBlocks
+        ? rendered
+        : rendered.flatMap(withoutNativeBlocks)
+      ).flatMap(fitBlock)
     );
   }
 
   // Split after the rhythm, so the fragments of one block read as one.
   const rhythm = applySectionRhythm(
-    coalesceFieldSections(enforceTableLimits(blocks))
+    coalesceFieldSections(
+      enforceTableLimits(capBlocksPerMessage(blocks, fitBlock))
+    )
   ).flatMap(splitBlockCounts);
   const budgeted = enforceBlockBudget(rhythm);
   // Only ask the host to upload assets whose placeholder block survived the
@@ -148,6 +158,20 @@ const collectSlackFileRefs = (
   };
   blocks.forEach(visit);
   return refs;
+};
+
+/** `block` with itself, or any block it holds, replaced by the fallback it carries, so no block that carries one is left. */
+const withoutNativeBlocks = (block: SlackBlock): SlackBlock[] => {
+  const fallback = slackFallbackOf(block);
+  if (fallback) {
+    return fallback.flatMap(withoutNativeBlocks);
+  }
+  return isContainer(block)
+    ? containerWithChildren(
+        block,
+        block.child_blocks.flatMap(withoutNativeBlocks)
+      )
+    : [block];
 };
 
 const headerBlock = (

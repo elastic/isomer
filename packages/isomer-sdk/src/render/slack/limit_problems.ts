@@ -14,6 +14,8 @@ import type {
   SlackSectionAccessory,
 } from './blocks';
 import { SLACK_LIMITS } from './blocks';
+import { dataVisualizationProblems } from './data_visualization';
+import { slackBlockRule } from './fallback';
 import {
   fieldLimitProblems,
   overCharLimit,
@@ -167,12 +169,16 @@ const blockProblems = ({ where, block }: LocatedBlock): string[] => {
             )
           : []),
         ...empty(`${where} child_blocks`, children.length),
-        ...children.flatMap(({ type }, childIndex) =>
-          (type as string) === 'container'
+        ...children.flatMap((child, childIndex) =>
+          (child.type as string) === 'container'
             ? [
                 `${where} child_blocks[${childIndex}] is a container; Slack does not accept one inside another.`,
               ]
-            : []
+            : slackBlockRule(child.type)?.topLevelOnly
+              ? [
+                  `${where} child_blocks[${childIndex}] is a ${child.type}; Slack does not accept one inside a container.`,
+                ]
+              : []
         ),
       ];
     }
@@ -211,6 +217,8 @@ const blockProblems = ({ where, block }: LocatedBlock): string[] => {
       return fieldLimitProblems(where, block, video);
     case 'rich_text':
       return richTextBlockProblems(where, block, true);
+    case 'data_visualization':
+      return dataVisualizationProblems(where, block);
     case 'table': {
       const rows = list(block.rows);
       return [
@@ -259,6 +267,24 @@ const tableTextLength = (blocks: readonly SlackBlock[]): number =>
     0
   );
 
+/** Where `block` and its children break a Slack limit of their own, one message per problem. */
+export const slackBlockProblems = (block: SlackBlock): string[] =>
+  located([block]).flatMap(blockProblems);
+
+const perMessageProblems = (blocks: readonly SlackBlock[]): string[] => {
+  const counts = new Map<string, { count: number; max: number | undefined }>();
+  for (const block of blocks) {
+    const seen = counts.get(block.type);
+    counts.set(block.type, {
+      count: (seen?.count ?? 0) + 1,
+      max: seen?.max ?? slackBlockRule(block.type)?.perMessage,
+    });
+  }
+  return [...counts].flatMap(([type, { count, max }]) =>
+    max === undefined ? [] : overCount(`The message ${type} blocks`, count, max)
+  );
+};
+
 const staleWrapperProblems = ({ where, block }: LocatedBlock): string[] => {
   const { type } = block;
   return isUnmodeledSlackBlock(block) && isModeledSlackBlockType(type)
@@ -295,6 +321,7 @@ export const slackLimitProblems = ({
       SLACK_LIMITS.blocksPerMessage
     ),
     ...overCharLimit('The fallback text', text, SLACK_LIMITS.fallbackTextChars),
+    ...perMessageProblems(blocks),
     ...overTableText(tableTextLength(all.map(({ block }) => block))),
     ...all.flatMap(blockProblems),
     ...all.flatMap(staleWrapperProblems),

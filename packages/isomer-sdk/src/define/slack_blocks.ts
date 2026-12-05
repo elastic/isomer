@@ -315,6 +315,49 @@ export interface SlackTableBlock {
   column_settings?: Array<SlackTableColumnSetting | null>;
 }
 
+/** One labelled value of a {@link SlackDataVisualizationBlock}: a pie segment, or a series' point at a category. */
+export interface SlackDataVisualizationDatum {
+  label: string;
+  value: number;
+}
+
+/** One series of a bar, area or line chart: one point per category. */
+export interface SlackDataVisualizationSeries {
+  /** Unique in the chart. */
+  name: string;
+  data: SlackDataVisualizationDatum[];
+}
+
+/** What a {@link SlackDataVisualizationBlock} draws. */
+export type SlackDataVisualizationChart =
+  | {
+      type: 'pie';
+      /** Each `value` greater than 0. */
+      segments: SlackDataVisualizationDatum[];
+    }
+  | {
+      type: 'bar' | 'area' | 'line';
+      series: SlackDataVisualizationSeries[];
+      axis_config: {
+        /** Every point's `label`, in drawing order. */
+        categories: string[];
+        x_label?: string;
+        y_label?: string;
+      };
+    };
+
+/**
+ * Native chart Slack draws itself. Slack rejects one inside a `container`, and more than `SLACK_LIMITS.dataVisualizationsPerMessage` in a message.
+ *
+ * https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+ */
+export interface SlackDataVisualizationBlock {
+  type: 'data_visualization';
+  block_id?: string;
+  title: string;
+  chart: SlackDataVisualizationChart;
+}
+
 /** Blocks a {@link SlackContainerBlock} holds. Slack also accepts `file` and `input`, which this subset does not model. */
 export type SlackContainerChildBlock =
   | SlackHeaderBlock
@@ -355,4 +398,5 @@ export type SlackContainerBlock = SlackContainerFields &
   );
 
 /** Every block this renderer emits, and what a `slack` renderer returns. */
-export type SlackBlock = SlackContainerChildBlock | SlackContainerBlock;
+export type SlackBlock =
+  SlackContainerChildBlock | SlackContainerBlock | SlackDataVisualizationBlock;

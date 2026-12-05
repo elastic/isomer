@@ -8,6 +8,7 @@
 export { type SlackAssetCollector, type SlackAssetRequest } from './assets';
 export {
   type SlackBlock,
+  type SlackDataVisualizationBlock,
   type SlackRichTextBlockElement,
   type SlackRichTextInline,
   type SlackRichTextSection,
@@ -23,6 +24,8 @@ export {
   type SlackEnvelopeResult,
   renderSlackEnvelope,
 } from './envelope';
+
+export { slackWithFallback } from './fallback';
 
 export {
   bold,
@@ -40,8 +43,10 @@ export {
 
 export { slackLimitProblems, unmodeledSlackBlockTypes } from './limit_problems';
 
-export { markdownContentToSlackBlocks } from './markdown_content';
-
+export {
+  markdownContentToEnvelopeBlocks,
+  markdownContentToSlackBlocks,
+} from './markdown_content';
 export {
   isModeledSlackBlockType,
   isUnmodeledSlackBlock,

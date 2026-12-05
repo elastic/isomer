@@ -1,0 +1,154 @@
+/*
+ * Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V. under one
+ * or more contributor license agreements. Licensed under the Elastic License
+ * 2.0; you may not use this file except in compliance with the Elastic License
+ * 2.0.
+ */
+
+import { describe, expect, it } from 'vitest';
+
+import type { SlackAssetCollector } from './assets';
+import type {
+  SlackBlock,
+  SlackImageBlock,
+  SlackSectionBlock,
+  SlackTableBlock,
+} from './blocks';
+import { slackContainer } from './container';
+import { pie } from './data_visualization.fixtures';
+import { renderSlackEnvelope, type SlackEnvelopeOptions } from './envelope';
+import {
+  capBlocksPerMessage,
+  slackFallbackOf,
+  slackWithFallback,
+} from './fallback';
+import { fitBlock } from './fit_blocks';
+import { unmodeledSlackBlock } from './unmodeled';
+
+const carousel = (label: string) =>
+  unmodeledSlackBlock({
+    type: 'carousel',
+    elements: [{ type: 'card', label }],
+  });
+
+describe("slackWithFallback and Isomer's rule for a block's type", () => {
+  it('swaps in the fallback past the count per message', () => {
+    const block = slackWithFallback(pie(), [section('as text')]);
+    expect(capBlocksPerMessage([block, block, block], fitBlock)).toEqual([
+      block,
+      block,
+      section('as text'),
+    ]);
+  });
+
+  it('passes an unmodeled block of a type with no rule through', () => {
+    const block = slackWithFallback(carousel('A'), [section('as text')]);
+    const [container] = slackContainer('Panel', [block]);
+    expect(container).toMatchObject({ child_blocks: [carousel('A')] });
+    expect(capBlocksPerMessage([block, block], fitBlock)).toEqual([
+      block,
+      block,
+    ]);
+  });
+});
+
+const section = (text: string): SlackSectionBlock => ({
+  type: 'section',
+  text: { type: 'mrkdwn', text },
+});
+
+const table = (rows: SlackTableBlock['rows']): SlackTableBlock => ({
+  type: 'table',
+  rows,
+});
+
+describe('slackWithFallback', () => {
+  it('keeps the fallback out of the JSON, and through fitting', () => {
+    const block = slackWithFallback(section('Fits'), [section('as text')]);
+    expect(JSON.parse(JSON.stringify(block))).toEqual(section('Fits'));
+    const [fitted] = fitBlock(block);
+    expect(slackFallbackOf(fitted!)).toEqual([section('as text')]);
+  });
+
+  it('swaps in the fallback of any block type past a limit fitting cannot meet', () => {
+    expect(
+      fitBlock(slackWithFallback(table([]), [section('No rows')]))
+    ).toEqual([section('No rows')]);
+    expect(fitBlock(table([]))).toEqual([table([])]);
+  });
+
+  it('leaves a block of a type with no rule in a container', () => {
+    const block = slackWithFallback(section('Kept'), [section('as text')]);
+    const [container] = slackContainer('Panel', [block]);
+    expect(container).toMatchObject({ child_blocks: [section('Kept')] });
+  });
+});
+
+describe('renderSlackEnvelope with nativeBlocks: false', () => {
+  const picture = (ref: string): SlackImageBlock => ({
+    type: 'image',
+    alt_text: 'alt',
+    slack_file: { ref },
+  });
+  // The one body node renders `blocks`, each built with the collector when there is one.
+  const render = (
+    blocks: (collector?: SlackAssetCollector) => SlackBlock[],
+    options: SlackEnvelopeOptions = {}
+  ) =>
+    renderSlackEnvelope(
+      { type: 'view', body: [{ type: 'n' }] },
+      {
+        renderText: () => 'n',
+        renderMarkdown: () => 'n',
+        renderSlack: (_node, collector) => blocks(collector),
+      },
+      { heading: false, ...options }
+    );
+
+  it('replaces a top-level block that carries a fallback', () => {
+    const chart = () => [slackWithFallback(pie(), [section('as text')])];
+    expect(JSON.parse(JSON.stringify(render(chart).blocks)) as unknown).toEqual(
+      [pie()]
+    );
+    expect(render(chart, { nativeBlocks: false }).blocks).toEqual([
+      section('as text'),
+    ]);
+  });
+
+  it('replaces one nested in a container', () => {
+    const nested = () =>
+      slackContainer('Panel', [
+        slackWithFallback(carousel('A'), [section('as text')]),
+      ]);
+    expect(render(nested).blocks).toMatchObject([
+      { type: 'container', child_blocks: [carousel('A')] },
+    ]);
+    expect(render(nested, { nativeBlocks: false }).blocks).toMatchObject([
+      { type: 'container', child_blocks: [section('as text')] },
+    ]);
+  });
+
+  it('leaves a block with no fallback as it is', () => {
+    const plain = () => [section('Kept'), carousel('A')];
+    expect(render(plain, { nativeBlocks: false }).blocks).toEqual(
+      render(plain).blocks
+    );
+  });
+
+  it("lists a picture fallback's upload in assets only once it is posted", () => {
+    const charted = (collector?: SlackAssetCollector) => [
+      slackWithFallback(pie(), [
+        picture(collector!.allocate({ type: 'n' }, 'alt')),
+      ]),
+    ];
+    expect(render(charted, { collectAssets: true }).assets).toEqual([]);
+    const fallen = render(charted, {
+      collectAssets: true,
+      nativeBlocks: false,
+    });
+    expect(fallen.blocks).toEqual([picture('asset-0')]);
+    expect(fallen.assets).toEqual([
+      expect.objectContaining({ ref: 'asset-0' }),
+    ]);
+  });
+});

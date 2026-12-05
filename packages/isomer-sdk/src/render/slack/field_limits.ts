@@ -12,6 +12,7 @@ import {
   type SlackCheckboxesElement,
   type SlackContainerBlock,
   type SlackContextBlock,
+  type SlackDataVisualizationBlock,
   type SlackHeaderBlock,
   type SlackImageBlock,
   type SlackImageElement,
@@ -116,6 +117,7 @@ export const SLACK_FIELD_LIMITS = {
     counts: { child_blocks: 'containerChildBlocks' },
   },
   table: { counts: { rows: 'tableRows' } },
+  dataVisualization: { chars: { title: clamp('dataVisualizationTitleChars') } },
   button: {
     chars: {
       action_id: actionId,
@@ -172,6 +174,7 @@ export const SLACK_FIELD_LIMITS = {
   video: SlackFieldLimits<SlackVideoBlock>;
   container: SlackFieldLimits<SlackContainerBlock>;
   table: SlackFieldLimits<SlackTableBlock>;
+  dataVisualization: SlackFieldLimits<SlackDataVisualizationBlock>;
   button: SlackFieldLimits<SlackButtonElement>;
   overflow: SlackFieldLimits<SlackOverflowElement>;
   radio_buttons: SlackFieldLimits<SlackRadioButtonsElement>;
