@@ -298,22 +298,27 @@ export const createPrimitiveDispatcher = <
       ) {
         return renderSlackAsset(definition, node, collector);
       }
-      if (!definition.renderers.slack) {
-        // Degrading here rather than in the envelope is what reaches nested
-        // children: a container's `slack` renderer recurses through this
-        // method, and the envelope only ever sees the container's own output.
-        return asSlackPayload<T['slackBlock']>(
+      // Degrading here rather than in the envelope is what reaches nested
+      // children: a container's `slack` renderer recurses through this
+      // method, and the envelope only ever sees the container's own output.
+      const fromMarkdown = () =>
+        asSlackPayload<T['slackBlock']>(
           markdownContentToEnvelopeBlocks(
             renderOn('markdown', node, {}, definition) ?? [],
             options
           )
         );
+      if (!definition.renderers.slack) {
+        return fromMarkdown();
       }
       const extras = {
         ...(collector === undefined ? {} : { collector }),
         ...(options.baseUrl === undefined ? {} : { baseUrl: options.baseUrl }),
       };
       const rendered = renderOn('slack', node, extras, definition);
+      if (rendered === null) {
+        return fromMarkdown();
+      }
       if (rendered === undefined) {
         return [];
       }

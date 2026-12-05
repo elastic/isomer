@@ -209,7 +209,7 @@ export interface SurfaceMap<T extends PackTypes = DefaultPackTypes> {
   };
   /**
    * Returns one payload or several, so a primitive need not wrap a single
-   * payload in an array.
+   * payload in an array, or `null` for the node's `markdown`, converted as for a primitive with no `slack` renderer.
    */
   slack: {
     env: {
@@ -218,7 +218,7 @@ export interface SurfaceMap<T extends PackTypes = DefaultPackTypes> {
       baseUrl?: string;
       scope: RenderScope<T>;
     };
-    output: T['slackBlock'] | readonly T['slackBlock'][];
+    output: T['slackBlock'] | readonly T['slackBlock'][] | null;
   };
 }
 

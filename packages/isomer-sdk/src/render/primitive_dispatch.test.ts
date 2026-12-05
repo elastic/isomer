@@ -181,6 +181,33 @@ describe('createPrimitiveDispatcher', () => {
     ).toEqual([]);
   });
 
+  it('degrades through its markdown when a slack renderer returns null', () => {
+    const decliningNote = definePrimitive<TaggedNote>({
+      type: 'note',
+      catalog: {
+        type: 'note',
+        purpose: '',
+        useWhen: [],
+        avoidWhen: [],
+        example: {},
+      },
+      examples: [],
+      schema: z.object({ type: z.literal('note'), body: z.string() }),
+      renderers: {
+        react: (node) => node.body,
+        text: (node) => node.body,
+        markdown: (node) => md.paragraph(node.body),
+        slack: () => null,
+      },
+    });
+    expect(
+      createPrimitiveDispatcher<TaggedNote>([decliningNote]).renderSlack({
+        type: 'note',
+        body: 'Aside',
+      })
+    ).toEqual(gfmToSlackBlocks('Aside'));
+  });
+
   // The envelope only ever sees a container's own output, so a child that
   // degraded to nothing here could not be recovered downstream.
   it('degrades a child with no slack renderer nested inside a container', () => {
