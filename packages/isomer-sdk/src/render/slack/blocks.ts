@@ -14,6 +14,10 @@ export type {
   SlackContainerBlock,
   SlackContainerChildBlock,
   SlackContextBlock,
+  SlackDataVisualizationBlock,
+  SlackDataVisualizationChart,
+  SlackDataVisualizationDatum,
+  SlackDataVisualizationSeries,
   SlackDividerBlock,
   SlackFileReference,
   SlackHeaderBlock,
@@ -63,6 +67,21 @@ export const SLACK_LIMITS = {
   containerSubtitleChars: 150,
   /** `container.child_blocks`; Slack also requires at least one. */
   containerChildBlocks: 10,
+  /**
+   * `data_visualization` blocks per message.
+   * https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+   */
+  dataVisualizationsPerMessage: 2,
+  /** `data_visualization.title`. */
+  dataVisualizationTitleChars: 50,
+  /** A segment's or point's `label`, a series' `name`, and each category. */
+  dataVisualizationLabelChars: 20,
+  /** `axis_config.x_label` and `y_label`. */
+  dataVisualizationAxisLabelChars: 50,
+  /** Pie `segments`, and bar, area or line `series`. */
+  dataVisualizationSeries: 12,
+  /** Points per series, which is the number of categories. */
+  dataVisualizationPoints: 20,
   /** `section.text`. */
   sectionTextChars: 3000,
   /** One entry of `section.fields`. */

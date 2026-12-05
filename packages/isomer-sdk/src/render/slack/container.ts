@@ -12,6 +12,7 @@ import {
   type SlackContainerChildBlock,
   type SlackHeaderLevel,
 } from './blocks';
+import { dataVisualizationFallback } from './data_visualization';
 import { SLACK_FIELD_LIMITS } from './field_limits';
 import { formatHeaderText } from './format';
 import { isUnmodeledSlackBlock } from './unmodeled';
@@ -54,19 +55,25 @@ export const unwrapContainer = (
   ...child_blocks,
 ];
 
+const asChildBlocks = (block: SlackBlock): SlackContainerChildBlock[] =>
+  block.type === 'data_visualization'
+    ? dataVisualizationFallback(block).flatMap(asChildBlocks)
+    : isContainer(block)
+      ? unwrapContainer(block)
+      : [block];
+
 /**
- * `container` holding `children`, with any nested container unwrapped, since
- * Slack rejects one. A container left with no children, or more than
- * `containerChildBlocks`, is unwrapped itself.
+ * `container` holding `children`, with any nested container unwrapped and any
+ * `data_visualization` replaced by its fallback, since Slack rejects both. A
+ * container left with no children, or more than `containerChildBlocks`, is
+ * unwrapped itself.
  */
 export const containerWithChildren = (
   container: SlackContainerBlock,
   children: readonly SlackBlock[],
   level?: SlackHeaderLevel
 ): SlackBlock[] => {
-  const child_blocks = children.flatMap((child) =>
-    isContainer(child) ? unwrapContainer(child) : [child]
-  );
+  const child_blocks = children.flatMap(asChildBlocks);
   const refitted = { ...container, child_blocks };
   return child_blocks.length === 0 ||
     child_blocks.length >

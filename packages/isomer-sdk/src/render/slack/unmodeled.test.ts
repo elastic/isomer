@@ -112,6 +112,16 @@ describe('the Slack envelope and blocks it does not fit', () => {
     ]);
   });
 
+  it('passes a wrapped data_visualization through, whether or not the host accepts charts', () => {
+    const type: string = 'data_visualization';
+    const chart = unmodeledSlackBlock({
+      type,
+      title: 'Share',
+      chart: { type: 'pie', segments: [{ label: 'a', value: 1 }] },
+    });
+    expect(render([chart])).toEqual([chart]);
+  });
+
   it('counts an unmodeled block as one toward the block budget', () => {
     const fits = Array.from({ length: SLACK_LIMITS.blocksPerMessage }, () =>
       unmodeledSlackBlock(carousel('A'))
