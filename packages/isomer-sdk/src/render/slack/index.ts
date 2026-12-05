@@ -40,6 +40,12 @@ export {
   slackLinkUrl,
 } from './format';
 
+export {
+  type SlackLayoutCell,
+  type SlackLayoutOptions,
+  slackLayout,
+} from './layout';
+
 export { slackLimitProblems, unmodeledSlackBlockTypes } from './limit_problems';
 
 export {

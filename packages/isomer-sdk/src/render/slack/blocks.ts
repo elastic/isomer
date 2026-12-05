@@ -24,6 +24,10 @@ export type {
   SlackHeaderLevel,
   SlackImageBlock,
   SlackImageElement,
+  SlackLayoutBlock,
+  SlackLayoutChildBlock,
+  SlackLayoutItem,
+  SlackLayoutRow,
   SlackMrkdwnTextObject,
   SlackMultiStaticSelectElement,
   SlackOptionGroup,
@@ -59,7 +63,7 @@ export type {
  * cannot silently trip Slack's validation.
  */
 export const SLACK_LIMITS = {
-  /** Top-level blocks; a `container`'s `child_blocks` do not count. */
+  /** Top-level blocks; a `container`'s `child_blocks` do not count, but a `layout` counts with every block nested in it. */
   blocksPerMessage: 50,
   /** `container.title`, which is `plain_text`. */
   containerTitleChars: 150,
@@ -82,6 +86,12 @@ export const SLACK_LIMITS = {
   dataVisualizationSeries: 12,
   /** Points per series, which is the number of categories. */
   dataVisualizationPoints: 20,
+  /** `layout.label`. */
+  layoutLabelChars: 150,
+  /** `layout.rows`; Slack also requires at least one. */
+  layoutRows: 5,
+  /** Items per layout row, so 15 per layout; Slack also requires at least one. */
+  layoutRowItems: 3,
   /** `section.text`. */
   sectionTextChars: 3000,
   /** One entry of `section.fields`. */

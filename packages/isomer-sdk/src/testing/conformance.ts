@@ -30,12 +30,18 @@ import {
 } from '../render/anchors';
 import type { HTMLRenderResult } from '../render/html/envelope';
 import type { SlackBlock } from '../render/slack/blocks';
+import { childBlocksOf } from '../render/slack/layout';
 import {
   isModeledSlackBlockType,
   isUnmodeledSlackBlock,
 } from '../render/slack/unmodeled';
 import { checkInputBudget } from '../validate/input_budget';
 import type { ValidationResult } from '../validate/validation';
+
+const withNestedBlocks = (block: SlackBlock): readonly SlackBlock[] => [
+  block,
+  ...childBlocksOf(block).flatMap(withNestedBlocks),
+];
 
 /**
  * The foreign node {@link PrimitiveConformanceHarness.nestForeignChild}
@@ -378,9 +384,7 @@ export const primitiveConformanceCases: readonly PrimitiveConformanceCase[] = [
     run: (example, harness) => {
       for (const { type } of harness
         .renderSlack(example.node)
-        .flatMap((block): readonly SlackBlock[] =>
-          block.type === 'container' ? [block, ...block.child_blocks] : [block]
-        )
+        .flatMap(withNestedBlocks)
         .filter(isUnmodeledSlackBlock)) {
         assert.ok(
           !isModeledSlackBlockType(type),

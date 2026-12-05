@@ -16,7 +16,7 @@ renderSlackEnvelope(composition, dispatcher, { heading, text, collectAssets, dat
 
 The Slack envelope does the most. It emits a `header` block for the title and a `context` block for the subtitle unless `heading` is `false`, then each node's blocks; fits each block to Slack's text, element-count, and image URL limits; enforces Slack's 50-block message budget; escapes the default fallback `text` as `mrkdwn` and clamps it to 4,000 characters; and returns only the asset requests whose placeholder block survived the budget — uploading files for elided blocks would be orphaned work. `baseUrl` is what relative links resolve against; without it they print their labels ([Relative links on Slack](url-trust.md#relative-links-on-slack)).
 
-`SLACK_LIMITS` publishes the numbers a renderer has to respect: 50 blocks per message, 3,000 characters in a section, 10 fields per section, 10 elements per context block, 25 buttons in an actions block, 150 characters in a header, 75 in an option label or button.
+`SLACK_LIMITS` publishes the numbers a renderer has to respect: 50 blocks per message, 3,000 characters in a section, 10 fields per section, 10 elements per context block, 25 buttons in an actions block, 150 characters in a header, 75 in an option label or button, 5 rows of at most 3 items in a layout.
 
 ## HTML
 
@@ -156,20 +156,31 @@ Findings are advice, not validation errors, and no surface runs the check: an ov
    - In a `rich_text` block, a section, quote, or preformatted element past `sectionTextChars` splits into adjacent elements of its type with nothing added between them, so its text is kept whole. A link or tag within that length stays whole; anything longer splits at grapheme boundaries (a grapheme past the length at code points) into inlines of its own type and style, so a long link becomes adjacent links to the same URL whose labels, or the URL where it has none, run on, and a long tag adjacent tags of its color. A list is left as is, and table cell text is not clamped.
 2. **Table limits.** Slack counts table cell characters across the whole message, not per block, so tables that individually fit can still push the message over. In document order, a table is kept if it has between one and `tableRows` rows, each with between one and `tableColumns` cells, and its cells fit what the tables kept before it left of `tableCellCharsPerMessage`; any other is replaced by one `rich_text` block, and no cell is clamped. In a kept table, a `raw_text` cell with empty text, which Slack rejects, shows `—`, counted toward the budget. Each row prints its columns, to the wider of the header and the row, as `heading: cell`, the heading bold with its own styles, and a blank section parts the rows. A cell keeps its inlines, styles, sections, lists, quotes, and preformatted blocks as separate elements, and a list keeps its items as the cell gave them; a blank heading leaves its cell alone, a heading that is not one section prints its blocks, bold, above the cell. A table whose rows past the header have no cells prints its headings, and one with nothing to print, such as a table with no rows, is dropped. An empty row, or an empty element in a cell, prints nothing. A section ends its line before the next one unless its rendered text already ends in a line terminator. A section, quote, or preformatted element past `sectionTextChars` splits into adjacent elements of its type with nothing added between them. A link or tag within that length stays whole; anything longer splits at grapheme boundaries (a grapheme past the length at code points) into inlines of its own type and style, so a long link becomes adjacent links to the same URL whose labels, or the URL where it has none, run on, and a long tag adjacent tags of its color.
 3. **Section rhythm.** A divider goes in front of every header after the first block and every actions block. A spacer goes between two consecutive content blocks, and between a content block other than a table and such a divider. Consecutive field-only sections are not spaced, since they read as one grid. Then a `context` block past `contextElements`, an `actions` block past `buttonsPerActions`, and a section past `fieldsPerSection` fields split into consecutive blocks of the same type, with nothing between them; only the first keeps the `block_id`, and a section's text and accessory stay on it.
-4. **Block budget.** If the block count still exceeds `blocksPerMessage`, spacers are dropped first, from the end backward, since they cost nothing but rhythm. If that alone is not enough, the remainder is truncated and replaced with a trailing context block noting how many were elided.
+4. **Block budget.** If the block count still exceeds `blocksPerMessage`, spacers are dropped first, from the end backward, since they cost nothing but rhythm. If that is not enough, layouts are unwrapped, from the end backward, into the blocks they hold, which count less at the top level. If that alone is not enough, the remainder is truncated and replaced with a trailing context block noting how many were elided.
 
 `assets` is filtered to the requests whose placeholder block survived step 4 — a block `enforceBlockBudget` elides is never posted, so uploading its file would be wasted, orphaned work.
 
-A block from `unmodeledSlackBlock`, or of a type Isomer does not model, skips steps 1 to 3 and counts as one block in step 4. Slack counts the same way: `blocksPerMessage` limits top-level blocks, and blocks nested inside one, such as a `container`'s `child_blocks`, do not count toward it.
+A block from `unmodeledSlackBlock`, or of a type Isomer does not model, skips steps 1 to 3 and counts as one block in step 4. Slack counts the same way: `blocksPerMessage` limits top-level blocks, and blocks nested inside one, such as a `container`'s `child_blocks`, do not count toward it. A `layout` is the exception: it counts as one block plus every block nested in it, at any depth, and wherever it sits, a container included.
 
 A `container` goes through every step with its children:
 
 - Step 1 cuts its `title` to `containerTitleChars` and its `subtitle` to `containerSubtitleChars`, splits a `rich_text_title` element past `sectionTextChars` as in any `rich_text` block, drops an `icon` whose URL is past `imageUrlChars`, cuts the icon's alt text, and fits each child as a block of its own.
 - Step 2 counts the cells of its tables toward the message in document order, with the tables around it.
 - Step 3 coalesces field sections and splits blocks within its children, never across its edge. It puts no spacer inside a container, nor beside one, since a container sets itself apart.
-- Step 4 counts it as one block, however many children it holds.
+- Step 4 counts it as one block, however many children it holds, plus what any layout among them counts.
 
 A container nested in another is unwrapped into its parent, since Slack rejects one. A container any step leaves with no children, or more than `containerChildBlocks`, is unwrapped too: its title becomes a `header` (or its `rich_text_title` a `rich_text` block), its subtitle a `context` block, followed by its children.
+
+A `layout` goes through every step with its items, each item's block fitted as a block of its own:
+
+- Step 1 cuts its `label` to `layoutLabelChars`. A row past `layoutRowItems` items splits into rows of that many, and a layout past `layoutRows` rows into consecutive layouts; only the first keeps the `block_id` and shows the label. A row with an item that does not fit as one block Slack accepts in a layout is unwrapped in place into its blocks, splitting the layout around it: an item of a type Slack refuses there, such as `markdown` or another `layout`, or one a step turns into several blocks, such as a table that degrades to rich text or a container unwrapped past `containerChildBlocks`. A layout whose first row is unwrapped, and whose label is visible, is led by the label as a `header`.
+- Slack nests a container and a layout in each other at most two levels deep, and neither in itself. A layout in a layout is unwrapped into its blocks, a container in a container as above, a layout inside a container inside a layout into the container's children, and a container inside a layout inside a container into its title and children, so its row is unwrapped too.
+- Steps 2 and 3 work as for a container's children: tables count toward the message, field sections coalesce within an item, and no spacer goes inside a layout or beside one.
+- Step 4 counts it with every block nested in it, and unwraps it before truncating.
+
+Slack's `fallback` field, the blocks a client that cannot draw a layout shows instead, is not modeled. Slack does not say whether those blocks count toward the message's limits, so the envelope could not promise a postable payload with them. A client that cannot draw a layout shows nothing in its place; the notification `text` still carries the whole message.
+
+Slack's rules for which wide blocks (`carousel`, `data_table`, `data_visualization`) share a row are not checked.
 
 ### Native charts on Slack
 
@@ -198,7 +209,7 @@ Slack accepts the block in messages and Home tabs only, so the envelope keeps ch
 
 ### Checking a Slack payload
 
-`slackLimitProblems({ text, blocks })` lists where a payload breaks `SLACK_LIMITS`, one message per problem naming the block path, and is empty when Slack would accept it. It also reports a block wrapped in `unmodeledSlackBlock` whose type Isomer models. It cannot check a block of a type Isomer does not model; `unmodeledSlackBlockTypes(blocks)` names those types, a container's children included. The SDK's envelope tests hold every payload they render to it, and `isomer-studio check` runs it on each example's Slack output.
+`slackLimitProblems({ text, blocks })` lists where a payload breaks `SLACK_LIMITS`, one message per problem naming the block path, and is empty when Slack would accept it. It also reports a block wrapped in `unmodeledSlackBlock` whose type Isomer models. It checks a layout's rows, the types its items hold, and how deep containers and layouts nest, and counts a layout toward the message as step 4 does. It cannot check a block of a type Isomer does not model; `unmodeledSlackBlockTypes(blocks)` names those types, the blocks nested in containers and layouts included. The SDK's envelope tests hold every payload they render to it, and `isomer-studio check` runs it on each example's Slack output.
 
 ## Titled sections on Slack
 
@@ -217,9 +228,30 @@ slack: (node, { collector, scope }) =>
 
 The options are the container's own optional fields, `subtitle`, `icon`, `width`, `is_collapsible`, `default_collapsed`, `has_header_divider`, and `block_id`, plus `fallbackLevel`. The title is collapsed to one line and cut to `containerTitleChars`. When the body renders to no blocks, or to more than `containerChildBlocks`, the section falls back to a `header` at `fallbackLevel` followed by the blocks. A container among the children, such as a nested section's, is unwrapped into this one, since Slack does not accept a container inside another.
 
+## Blocks side by side on Slack
+
+A primitive that lays out its children side by side, such as a grid of panels, renders on Slack through `slackLayout`, which builds Block Kit `layout` blocks from rows of cells:
+
+```ts
+import { slackLayout } from '@elastic/isomer-sdk/slack';
+
+slack: (node, { collector, scope }) =>
+  slackLayout(
+    node.title,
+    node.rows.map((row) =>
+      row.map((panel) => ({
+        title: panel.title,
+        blocks: scope.renderSlack(panel.node, collector),
+      }))
+    )
+  ),
+```
+
+A cell is `blocks`, an optional `width` (`narrow`, `standard` or `wide`, weighed 1, 2 and 3 within the row) and `horizontal_alignment`, and an optional `title`. A titled cell is a `slackContainer` holding its blocks, so it takes one item; an untitled cell must render to one block. A row with a cell that does not fit in one item is unwrapped in place into its blocks, and rows and layouts past Slack's counts split, as the envelope's fitting does ([How Slack output is fitted](#how-slack-output-is-fitted)). The options are the layout's own optional fields, `block_id`, `is_label_visible` and `grid_lines`. The label is required and hidden unless `is_label_visible` is set. Slack stacks the items of a row on mobile.
+
 ## Slack blocks Isomer does not model yet
 
-Slack adds Block Kit blocks faster than Isomer releases. `SlackBlock` covers the blocks Isomer models. A `slack` renderer returns any other block through `unmodeledSlackBlock`, a bridge until Isomer models it:
+Slack adds Block Kit blocks faster than Isomer releases. `SlackBlock` covers the blocks Isomer models, and grows in minor releases as Isomer models more, so an exhaustive `switch` on its `type` needs a `default`. A `slack` renderer returns any other block through `unmodeledSlackBlock`, a bridge until Isomer models it:
 
 ```ts
 import { unmodeledSlackBlock } from '@elastic/isomer-sdk/slack';
