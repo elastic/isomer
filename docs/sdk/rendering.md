@@ -221,7 +221,7 @@ What Isomer does with the block:
 
 When Isomer models the type, the pack hears about it before Slack does:
 
-- A call with a literal `type` stops compiling, and the error says to return the block without `unmodeledSlackBlock`. Unwrapped, it is Isomer's own block type and the envelope fits it.
+- A call with a literal `type` still compiles, marked deprecated, and the deprecation says to return the block without `unmodeledSlackBlock`. Unwrapped, it is Isomer's own block type and the envelope fits it.
 - When `type` is not a literal, or the pack is not type-checked, the conformance case `wraps only Slack blocks Isomer does not model` fails, and `isomer-studio check` reports the block.
 - A wrapped block is never fitted, even one whose type Isomer models, so a stale wrapper costs fitting and nothing else.
 
