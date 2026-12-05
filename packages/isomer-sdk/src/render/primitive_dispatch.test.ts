@@ -12,6 +12,9 @@ import type { ValidationError } from '../composition/validation_error';
 import { definePrimitive } from '../define/primitive_module';
 import { md } from '../render/markdown/builder';
 import { createSlackAssetCollector } from '../render/slack/assets';
+import type { SlackBlock } from '../render/slack/blocks';
+import { pie } from '../render/slack/data_visualization.fixtures';
+import { slackFallbackOf, slackWithFallback } from '../render/slack/fallback';
 import { link } from '../render/slack/format';
 import { gfmToSlackBlocks } from '../render/slack/markdown_content';
 import type {
@@ -616,6 +619,68 @@ describe('slack asset swap', () => {
       collector
     );
     expect(collector.requests).toEqual([]);
+  });
+
+  describe('with a slack renderer', () => {
+    const chart = slackWithFallback(pie(), [{ type: 'divider' }]);
+    const drawing = (slack: () => SlackBlock[] | null) => {
+      let sanitized = 0;
+      const dispatch = createPrimitiveDispatcher<PicNode>(
+        [
+          definePrimitive<PicNode>({
+            type: 'pic',
+            catalog: {
+              type: 'pic',
+              purpose: '',
+              useWhen: [],
+              avoidWhen: [],
+              example: { type: 'pic', src: '/a.png' },
+            },
+            examples: [{ type: 'pic', src: '/a.png' }],
+            schema: z.object({ type: z.literal('pic'), src: z.string() }),
+            sanitize: (node) => {
+              sanitized += 1;
+              return node;
+            },
+            renderers: {
+              react: () => null,
+              text: () => 'alt',
+              markdown: () => [],
+              slack,
+            },
+          }),
+        ],
+        { isSlackAssetType: () => true }
+      );
+      const collector = createSlackAssetCollector();
+      const render = () =>
+        dispatch.renderSlack({ type: 'pic', src: 'x' }, collector);
+      return { render, collector, sanitized: () => sanitized };
+    };
+    const picture = {
+      type: 'image',
+      alt_text: 'alt',
+      slack_file: { ref: 'asset-0' },
+    };
+
+    it('keeps what the renderer returns, with the picture as the fallback of each block that carries one', () => {
+      const text = { type: 'divider' } as const;
+      const { render, collector, sanitized } = drawing(() => [text, chart]);
+      const blocks = render() as SlackBlock[];
+      expect(JSON.parse(JSON.stringify(blocks))).toEqual([text, pie()]);
+      expect(sanitized()).toBe(1);
+      expect(slackFallbackOf(blocks[0]!)).toBeUndefined();
+      expect(slackFallbackOf(blocks[1]!)).toEqual([picture]);
+      expect(collector.requests).toHaveLength(1);
+    });
+
+    it('takes the picture when the renderer returns null', () => {
+      expect(drawing(() => null).render()).toEqual([picture]);
+    });
+
+    it('takes the picture when no block the renderer returns carries a fallback', () => {
+      expect(drawing(() => [{ type: 'divider' }]).render()).toEqual([picture]);
+    });
   });
 
   it('falls back to the type for an empty alt text', () => {

@@ -593,6 +593,12 @@ describe('SLACK_FIELD_LIMITS', () => {
       'tableCellCharsPerMessage',
       'tableColumns',
       'richTextListMaxIndent',
+      'dataVisualizationsPerMessage',
+      // A chart's labels are matched across it, so `data_visualization.ts` checks them rather than cutting them.
+      'dataVisualizationLabelChars',
+      'dataVisualizationAxisLabelChars',
+      'dataVisualizationSeries',
+      'dataVisualizationPoints',
     ];
     expect([...named, ...rest].sort()).toEqual(
       Object.keys(SLACK_LIMITS).sort()

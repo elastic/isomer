@@ -19,6 +19,7 @@ import { enforceBlockBudget } from './block_budget';
 import { SLACK_LIMITS, type SlackBlock, type SlackHeaderBlock } from './blocks';
 import { isContainer } from './container';
 import { contextBlock } from './context_block';
+import { capBlocksPerMessage } from './fallback';
 import { fitBlock } from './fit_blocks';
 import { enforceTableLimits } from './fit_tables';
 import {
@@ -90,9 +91,8 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
   options: SlackEnvelopeOptions = {}
 ): SlackEnvelopeResult => {
   const blocks: SlackBlock[] = [];
-  // The collector is opt-in: without it, charts keep their markdown/text
-  // degradation and non-reachable images degrade to a link/text section, so
-  // default output is safe for callers that cannot upload files.
+  // Without a collector, no node becomes a picture, so default output is safe
+  // for callers that cannot upload files.
   const collector = options.collectAssets
     ? createSlackAssetCollector()
     : undefined;
@@ -114,7 +114,9 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
 
   // Split after the rhythm, so the fragments of one block read as one.
   const rhythm = applySectionRhythm(
-    coalesceFieldSections(enforceTableLimits(blocks))
+    coalesceFieldSections(
+      enforceTableLimits(capBlocksPerMessage(blocks, fitBlock))
+    )
   ).flatMap(splitBlockCounts);
   const budgeted = enforceBlockBudget(rhythm);
   // Only ask the host to upload assets whose placeholder block survived the
