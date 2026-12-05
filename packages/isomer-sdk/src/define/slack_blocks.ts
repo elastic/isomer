@@ -360,6 +360,7 @@ export interface SlackDataVisualizationBlock {
 
 /** Blocks a {@link SlackContainerBlock} holds. Slack also accepts `file` and `input`, which this subset does not model. */
 export type SlackContainerChildBlock =
+  | SlackLayoutBlock
   | SlackHeaderBlock
   | SlackSectionBlock
   | SlackDividerBlock
@@ -375,7 +376,7 @@ interface SlackContainerFields {
   block_id?: string;
   subtitle?: SlackTextObject;
   icon?: SlackImageElement;
-  /** Between 1 and `SLACK_LIMITS.containerChildBlocks`; Slack rejects a nested `container`. */
+  /** Between 1 and `SLACK_LIMITS.containerChildBlocks`; Slack rejects a nested `container`, and a `layout` inside a container inside a layout. */
   child_blocks: SlackContainerChildBlock[];
   width?: 'narrow' | 'standard' | 'wide' | 'full';
   is_collapsible?: boolean;
@@ -396,6 +397,39 @@ export type SlackContainerBlock = SlackContainerFields &
     | { title: SlackPlainTextObject; rich_text_title?: SlackRichTextBlock }
     | { title?: SlackPlainTextObject; rich_text_title: SlackRichTextBlock }
   );
+
+/** Blocks a {@link SlackLayoutItem} holds: any but another layout. */
+export type SlackLayoutChildBlock =
+  Exclude<SlackContainerChildBlock, SlackLayoutBlock> | SlackContainerBlock;
+
+/** One cell of a layout row. */
+export interface SlackLayoutItem {
+  block: SlackLayoutChildBlock;
+  /** Relative weight in its row: `narrow` 1, `standard` 2, `wide` 3. */
+  width?: 'narrow' | 'standard' | 'wide';
+  horizontal_alignment?: 'start' | 'center' | 'end';
+}
+
+/** Between 1 and `SLACK_LIMITS.layoutRowItems` items, left to right. */
+export interface SlackLayoutRow {
+  items: SlackLayoutItem[];
+}
+
+/**
+ * Rows of blocks side by side; they stack on mobile. Slack's `fallback` field is not modeled.
+ *
+ * https://docs.slack.dev/reference/block-kit/blocks/layout-block
+ */
+export interface SlackLayoutBlock {
+  type: 'layout';
+  block_id?: string;
+  /** Shown, bold and with no heading semantics, only when `is_label_visible` is set. */
+  label: string;
+  is_label_visible?: boolean;
+  /** Between 1 and `SLACK_LIMITS.layoutRows`. */
+  rows: SlackLayoutRow[];
+  grid_lines?: 'none' | 'rows' | 'outer';
+}
 
 /** Every block this renderer emits, and what a `slack` renderer returns. */
 export type SlackBlock =

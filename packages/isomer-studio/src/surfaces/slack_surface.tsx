@@ -16,9 +16,16 @@ const LOGO = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><rect width="36" height="36" rx="6" fill="#0B64DD"/><text x="18" y="24" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">I</text></svg>'
 )}`;
 
-/** Both type the same Block Kit JSON, but disagree on which fields of some elements are optional. */
+/**
+ * Both type the same Block Kit JSON, but disagree on which fields of some elements are optional.
+ * `slack-blocks-to-jsx` draws no `layout`, so a top-level one shows its items stacked.
+ */
 const toMessageBlocks = (blocks: readonly SlackBlock[]) =>
-  [...blocks] as unknown as Block[];
+  blocks.flatMap((block): readonly SlackBlock[] =>
+    block.type === 'layout'
+      ? block.rows.flatMap(({ items }) => items.map(({ block: item }) => item))
+      : [block]
+  ) as unknown as Block[];
 
 /**
  * The message as Slack would draw it, via `slack-blocks-to-jsx`.

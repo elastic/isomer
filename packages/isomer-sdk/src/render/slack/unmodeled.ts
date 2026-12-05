@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { SlackBlock, SlackContainerChildBlock } from './blocks';
+import type { SlackBlock, SlackLayoutChildBlock } from './blocks';
 
 const UNMODELED = Symbol.for('elastic.isomer.slack_unmodeled_block');
 
@@ -17,6 +17,7 @@ const MODELED_BLOCK_TYPES: Readonly<Record<SlackBlock['type'], true>> = {
   divider: true,
   header: true,
   image: true,
+  layout: true,
   rich_text: true,
   section: true,
   table: true,
@@ -29,24 +30,26 @@ export const isModeledSlackBlockType = (
 ): type is SlackBlock['type'] =>
   Object.prototype.hasOwnProperty.call(MODELED_BLOCK_TYPES, type);
 
+type UnmodeledBlock = Exclude<SlackLayoutChildBlock, { type: 'container' }>;
+
 interface UnmodeledSlackBlock {
   /** @deprecated Isomer models this block type: return it without `unmodeledSlackBlock`, so the envelope fits it. */
   <const TBlock extends { readonly type: SlackBlock['type'] }>(
     block: TBlock
-  ): SlackContainerChildBlock;
+  ): UnmodeledBlock;
   <const TBlock extends { readonly type: string }>(
     block: TBlock
-  ): SlackContainerChildBlock;
+  ): UnmodeledBlock;
 }
 
 /**
- * A Block Kit block Isomer does not model yet, typed so a `slack` renderer can return it or put it in a container's `child_blocks`.
+ * A Block Kit block Isomer does not model yet, typed so a `slack` renderer can return it, or put it in a container's `child_blocks` or a layout's items.
  *
- * The envelope passes it through unfitted, so Slack rejects the whole message if it breaks a limit, or if Slack does not accept it inside a container. A literal `type` Isomer models is deprecated: return that block unwrapped. Pass the block's interface as `TBlock` to check its fields.
+ * The envelope passes it through unfitted, so Slack rejects the whole message if it breaks a limit, or if Slack does not accept it inside a container. In a layout, a row holding a type Slack refuses there is unwrapped. A literal `type` Isomer models is deprecated: return that block unwrapped. Pass the block's interface as `TBlock` to check its fields.
  */
 export const unmodeledSlackBlock: UnmodeledSlackBlock = (block: {
   readonly type: string;
-}) => ({ ...block, [UNMODELED]: true }) as unknown as SlackContainerChildBlock;
+}) => ({ ...block, [UNMODELED]: true }) as unknown as UnmodeledBlock;
 
 /** Whether `block` came from {@link unmodeledSlackBlock}. The mark is a symbol key, so it never reaches the JSON sent to Slack. */
 export const isUnmodeledSlackBlock = (block: unknown): boolean =>

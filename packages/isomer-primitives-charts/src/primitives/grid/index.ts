@@ -10,7 +10,8 @@ import { type MarkdownContent, md } from '@elastic/isomer-sdk/markdown';
 import {
   markdownContentToSlackBlocks,
   type SlackBlock,
-  slackContainer,
+  slackLayout,
+  type SlackLayoutCell,
 } from '@elastic/isomer-sdk/slack';
 
 import { definePrimitive } from '../define';
@@ -22,6 +23,8 @@ import { blocksOf, gridSnapshotHeight, shown } from './layout';
 import { react } from './react';
 import {
   type GridNode,
+  type GridPanel,
+  type GridReadingEntry,
   gridReadingOrder,
   gridSchemaFor,
   schema,
@@ -81,14 +84,40 @@ const markdown = (
   ]),
 ];
 
-const header = (text: string, level: 2 | 4): SlackBlock => ({
+const header = (text: string, level: 2 | 3): SlackBlock => ({
   type: 'header',
   level,
   text: { type: 'plain_text', text, emoji: true },
 });
 
-// Sections become containers; panel titles are headers inside them, since a
-// container nested in another is unwrapped and would lose its title.
+const SLACK_WIDTHS = ['narrow', 'standard', 'wide'] as const;
+
+// Slack weighs `narrow`, `standard` and `wide` 1:2:3 within a row, so each
+// panel takes the weight nearest its `w` over the row's narrowest.
+const slackWidths = (
+  panels: readonly GridPanel[]
+): (SlackLayoutCell['width'] | undefined)[] => {
+  const narrowest = Math.min(...panels.map(({ w }) => w));
+  const weights = panels.map(({ w }) => Math.min(3, Math.round(w / narrowest)));
+  return weights.every((weight) => weight === weights[0])
+    ? weights.map(() => undefined)
+    : weights.map((weight) => SLACK_WIDTHS[weight - 1]);
+};
+
+// Panels sharing a `y`, in reading order.
+const slackRows = (entries: readonly GridReadingEntry[]): GridPanel[][] =>
+  entries.reduce<GridPanel[][]>((rows, { panel }) => {
+    const row = rows[rows.length - 1];
+    if (row && row[0]!.y === panel.y) {
+      row.push(panel);
+    } else {
+      rows.push([panel]);
+    }
+    return rows;
+  }, []);
+
+// Each section is a header over a layout, and each row of panels sharing a
+// `y` a layout row; a titled panel is a container.
 const slack = (
   node: GridNode,
   renderSlack: (node: PrimitiveNode) => readonly SlackBlock[]
@@ -98,18 +127,31 @@ const slack = (
     ? markdownContentToSlackBlocks(md.paragraph(node.description))
     : []),
   ...blocksOf(node).flatMap((block) => {
-    const panels = shown(block).flatMap(({ panel }) => [
-      ...(panel.title ? [header(panel.title, 4)] : []),
-      ...(panel.description
-        ? markdownContentToSlackBlocks(
-            md.paragraph(md.emphasis(panel.description))
-          )
-        : []),
-      ...renderSlack(panel.node),
-    ]);
-    return block.section
-      ? slackContainer(block.section.title, panels, { fallbackLevel: 3 })
-      : panels;
+    const rows = slackRows(shown(block)).map((panels) => {
+      const widths = slackWidths(panels);
+      return panels.map(
+        ({ title, description, node: child }, index): SlackLayoutCell => {
+          const width = widths[index];
+          return {
+            ...(title ? { title } : {}),
+            ...(width === undefined ? {} : { width }),
+            blocks: [
+              ...(description
+                ? markdownContentToSlackBlocks(
+                    md.paragraph(md.emphasis(description))
+                  )
+                : []),
+              ...renderSlack(child),
+            ],
+          };
+        }
+      );
+    });
+    const label = block.section?.title ?? node.title ?? 'Panels';
+    return [
+      ...(block.section ? [header(block.section.title, 3)] : []),
+      ...slackLayout(label, rows),
+    ];
   }),
 ];
 

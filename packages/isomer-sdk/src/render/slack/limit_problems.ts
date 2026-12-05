@@ -23,6 +23,7 @@ import {
   RICH_TEXT_ELEMENT_LIMIT,
   SLACK_FIELD_LIMITS,
 } from './field_limits';
+import { isLayoutChildType, slackBlockWeight } from './layout';
 import { richTextElementText, tableCharCount } from './rich_text';
 import { isModeledSlackBlockType, isUnmodeledSlackBlock } from './unmodeled';
 
@@ -38,6 +39,8 @@ const {
   header,
   image,
   imageElement,
+  layout,
+  layoutRow,
   option,
   optionGroup,
   section,
@@ -135,25 +138,80 @@ const richTextBlockProblems = (
 interface LocatedBlock {
   where: string;
   block: SlackBlock;
+  /** Containers and layouts around the block. */
+  depth: number;
 }
 
-/** Every block in the message, a container's children after it, each with the path a problem names. */
-const located = (blocks: readonly SlackBlock[]): LocatedBlock[] =>
+const locatedIn = (
+  blocks: readonly SlackBlock[],
+  at: (index: number) => string,
+  depth: number
+): LocatedBlock[] =>
   blocks.flatMap((block, index) => {
-    const where = `blocks[${index}] (${block.type})`;
-    return [
-      { where, block },
-      ...(block.type === 'container'
-        ? list(block.child_blocks).map((child, childIndex) => ({
-            where: `${where} child_blocks[${childIndex}] (${child.type})`,
-            block: child,
-          }))
-        : []),
-    ];
+    const where = `${at(index)} (${block.type})`;
+    return [{ where, block, depth }, ...nestedIn(where, block, depth + 1)];
   });
+
+const nestedIn = (
+  where: string,
+  block: SlackBlock,
+  depth: number
+): LocatedBlock[] => {
+  switch (block.type) {
+    case 'container':
+      return locatedIn(
+        list(block.child_blocks),
+        (index) => `${where} child_blocks[${index}]`,
+        depth
+      );
+    case 'layout':
+      return list(block.rows).flatMap(({ items }, rowIndex) =>
+        locatedIn(
+          list(items).map(({ block: child }) => child),
+          (index) => `${where} rows[${rowIndex}] items[${index}]`,
+          depth
+        )
+      );
+    default:
+      return [];
+  }
+};
+
+/** Every block in the message, each followed by the blocks nested in it, with the path a problem names. */
+const located = (blocks: readonly SlackBlock[]): LocatedBlock[] =>
+  locatedIn(blocks, (index) => `blocks[${index}]`, 0);
+
+const depthProblems = ({ where, block, depth }: LocatedBlock): string[] =>
+  (block.type === 'container' || block.type === 'layout') && depth >= 2
+    ? [
+        `${where} is nested ${depth} levels inside containers and layouts; Slack allows 1.`,
+      ]
+    : [];
 
 const blockProblems = ({ where, block }: LocatedBlock): string[] => {
   switch (block.type) {
+    case 'layout': {
+      const rows = list(block.rows);
+      return [
+        ...fieldLimitProblems(where, block, layout),
+        ...empty(`${where} rows`, rows.length),
+        ...rows.flatMap((row, rowIndex) => {
+          const rowWhere = `${where} rows[${rowIndex}]`;
+          const items = list(row.items);
+          return [
+            ...fieldLimitProblems(rowWhere, row, layoutRow),
+            ...empty(`${rowWhere} items`, items.length),
+            ...items.flatMap(({ block: { type } }, itemIndex) =>
+              isLayoutChildType(type)
+                ? []
+                : [
+                    `${rowWhere} items[${itemIndex}] is a ${type} block; Slack does not accept one in a layout.`,
+                  ]
+            ),
+          ];
+        }),
+      ];
+    }
     case 'container': {
       const children = list(block.child_blocks);
       return [
@@ -294,7 +352,7 @@ const staleWrapperProblems = ({ where, block }: LocatedBlock): string[] => {
     : [];
 };
 
-/** Each block type in `blocks`, a container's children included, that Isomer does not model, once: {@link slackLimitProblems} cannot check those blocks. */
+/** Each block type in `blocks`, nested blocks included, that Isomer does not model, once: {@link slackLimitProblems} cannot check those blocks. */
 export const unmodeledSlackBlockTypes = (
   blocks: readonly SlackBlock[]
 ): string[] => [
@@ -317,13 +375,14 @@ export const slackLimitProblems = ({
   return [
     ...overCount(
       'The message blocks',
-      blocks.length,
+      blocks.reduce((total, block) => total + slackBlockWeight(block), 0),
       SLACK_LIMITS.blocksPerMessage
     ),
     ...overCharLimit('The fallback text', text, SLACK_LIMITS.fallbackTextChars),
     ...perMessageProblems(blocks),
     ...overTableText(tableTextLength(all.map(({ block }) => block))),
     ...all.flatMap(blockProblems),
+    ...all.flatMap(depthProblems),
     ...all.flatMap(staleWrapperProblems),
   ];
 };

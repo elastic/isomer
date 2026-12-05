@@ -17,7 +17,6 @@ import {
 } from './assets';
 import { enforceBlockBudget } from './block_budget';
 import { SLACK_LIMITS, type SlackBlock, type SlackHeaderBlock } from './blocks';
-import { isContainer } from './container';
 import { contextBlock } from './context_block';
 import { capBlocksPerMessage } from './fallback';
 import { fitBlock } from './fit_blocks';
@@ -29,8 +28,10 @@ import {
   formatHeaderText,
   type SlackLinkOptions,
 } from './format';
+import { childBlocksOf } from './layout';
 import { applySectionRhythm, coalesceFieldSections } from './rhythm';
 import { splitBlockCounts } from './split_block_counts';
+import { isUnmodeledSlackBlock } from './unmodeled';
 
 /**
  * Adds Block Kit to {@link MarkdownEnvelopeDispatcher}.
@@ -144,8 +145,8 @@ const collectSlackFileRefs = (
   const visit = (block: SlackBlock): void => {
     if (block.type === 'image' && block.slack_file?.ref !== undefined) {
       refs.add(block.slack_file.ref);
-    } else if (isContainer(block)) {
-      block.child_blocks.forEach(visit);
+    } else if (!isUnmodeledSlackBlock(block)) {
+      childBlocksOf(block).forEach(visit);
     }
   };
   blocks.forEach(visit);

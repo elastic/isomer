@@ -152,15 +152,14 @@ describe('charts Slack draws itself, when the host also uploads pictures', () =>
     ).toEqual(withPictures([panel.node]));
   });
 
-  it('uploads the picture of a chart in a grid section, which is a container', () => {
+  it('uploads the picture of a chart in a titled grid panel, which is a container', () => {
     const { types, assets } = withPictures([
       {
         type: 'grid',
-        panels: [],
-        sections: [{ id: 's', y: 0, title: 'Section', panels: [panel] }],
+        panels: [{ ...panel, title: 'Panel' }],
       } as PrimitiveNode,
     ]);
-    expect(types).toEqual(['container']);
+    expect(types).toEqual(['layout']);
     expect(assets).toEqual(['xyChart']);
   });
 });
