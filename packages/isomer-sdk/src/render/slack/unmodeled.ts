@@ -28,22 +28,24 @@ export const isModeledSlackBlockType = (
 ): type is SlackBlock['type'] =>
   Object.prototype.hasOwnProperty.call(MODELED_BLOCK_TYPES, type);
 
+interface UnmodeledSlackBlock {
+  /** @deprecated Isomer models this block type: return it without `unmodeledSlackBlock`, so the envelope fits it. */
+  <const TBlock extends { readonly type: SlackBlock['type'] }>(
+    block: TBlock
+  ): SlackContainerChildBlock;
+  <const TBlock extends { readonly type: string }>(
+    block: TBlock
+  ): SlackContainerChildBlock;
+}
+
 /**
  * A Block Kit block Isomer does not model yet, typed so a `slack` renderer can return it or put it in a container's `child_blocks`.
  *
- * The envelope passes it through unfitted, so Slack rejects the whole message if it breaks a limit, or if Slack does not accept it inside a container. A literal `type` Isomer models does not compile: return that block unwrapped. Pass the block's interface as `TBlock` to check its fields.
+ * The envelope passes it through unfitted, so Slack rejects the whole message if it breaks a limit, or if Slack does not accept it inside a container. A literal `type` Isomer models is deprecated: return that block unwrapped. Pass the block's interface as `TBlock` to check its fields.
  */
-export const unmodeledSlackBlock = <
-  const TBlock extends { readonly type: string },
->(
-  block: TBlock &
-    (TBlock['type'] extends SlackBlock['type']
-      ? {
-          readonly 'Isomer models this block type: return it without unmodeledSlackBlock': never;
-        }
-      : unknown)
-): SlackContainerChildBlock =>
-  ({ ...block, [UNMODELED]: true }) as unknown as SlackContainerChildBlock;
+export const unmodeledSlackBlock: UnmodeledSlackBlock = (block: {
+  readonly type: string;
+}) => ({ ...block, [UNMODELED]: true }) as unknown as SlackContainerChildBlock;
 
 /** Whether `block` came from {@link unmodeledSlackBlock}. The mark is a symbol key, so it never reaches the JSON sent to Slack. */
 export const isUnmodeledSlackBlock = (block: unknown): boolean =>
