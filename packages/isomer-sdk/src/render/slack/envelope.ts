@@ -19,6 +19,7 @@ import { enforceBlockBudget } from './block_budget';
 import { SLACK_LIMITS, type SlackBlock, type SlackHeaderBlock } from './blocks';
 import { isContainer } from './container';
 import { contextBlock } from './context_block';
+import { capDataVisualizations } from './data_visualization';
 import { fitBlock } from './fit_blocks';
 import { enforceTableLimits } from './fit_tables';
 import {
@@ -47,7 +48,7 @@ export interface SlackEnvelopeDispatcher<
   renderSlack(
     node: TNode,
     collector?: SlackAssetCollector,
-    options?: SlackLinkOptions
+    options?: SlackLinkOptions & { dataVisualizations?: boolean }
   ): readonly SlackBlock[];
 }
 
@@ -59,6 +60,8 @@ export interface SlackEnvelopeOptions extends SlackLinkOptions {
   text?: string;
   /** Whether to collect image upload requests alongside the blocks. */
   collectAssets?: boolean;
+  /** Keeps up to `SLACK_LIMITS.dataVisualizationsPerMessage` native charts, which Slack accepts in messages and Home tabs only. A native chart wins over the `collectAssets` picture, which becomes its fallback. Defaults to `false`: every chart is its fallback. */
+  dataVisualizations?: boolean;
 }
 
 /** What {@link renderSlackEnvelope} returns: one `chat.postMessage` payload. */
@@ -97,7 +100,7 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
     ? createSlackAssetCollector()
     : undefined;
 
-  const { heading = true, baseUrl } = options;
+  const { heading = true, baseUrl, dataVisualizations = false } = options;
   assertSlackBaseUrl(baseUrl);
   if (heading && composition.title) {
     blocks.push(headerBlock(composition.title, 1));
@@ -105,16 +108,27 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
   if (heading && composition.subtitle) {
     blocks.push(contextBlock([escapeMrkdwn(composition.subtitle)]));
   }
-  const linkOptions = baseUrl === undefined ? {} : { baseUrl };
+  const nodeOptions = {
+    ...(baseUrl === undefined ? {} : { baseUrl }),
+    ...(dataVisualizations && { dataVisualizations }),
+  };
   for (const node of composition.body) {
     blocks.push(
-      ...dispatcher.renderSlack(node, collector, linkOptions).flatMap(fitBlock)
+      ...dispatcher.renderSlack(node, collector, nodeOptions).flatMap(fitBlock)
     );
   }
 
   // Split after the rhythm, so the fragments of one block read as one.
   const rhythm = applySectionRhythm(
-    coalesceFieldSections(enforceTableLimits(blocks))
+    coalesceFieldSections(
+      enforceTableLimits(
+        capDataVisualizations(
+          blocks,
+          fitBlock,
+          dataVisualizations ? SLACK_LIMITS.dataVisualizationsPerMessage : 0
+        )
+      )
+    )
   ).flatMap(splitBlockCounts);
   const budgeted = enforceBlockBudget(rhythm);
   // Only ask the host to upload assets whose placeholder block survived the

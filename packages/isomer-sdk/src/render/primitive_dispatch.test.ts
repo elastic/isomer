@@ -12,6 +12,12 @@ import type { ValidationError } from '../composition/validation_error';
 import { definePrimitive } from '../define/primitive_module';
 import { md } from '../render/markdown/builder';
 import { createSlackAssetCollector } from '../render/slack/assets';
+import type {
+  SlackBlock,
+  SlackDataVisualizationBlock,
+} from '../render/slack/blocks';
+import { dataVisualizationFallback } from '../render/slack/data_visualization';
+import { pie } from '../render/slack/data_visualization.fixtures';
 import { link } from '../render/slack/format';
 import { gfmToSlackBlocks } from '../render/slack/markdown_content';
 import type {
@@ -179,6 +185,33 @@ describe('createPrimitiveDispatcher', () => {
         body: 'Hidden',
       })
     ).toEqual([]);
+  });
+
+  it('degrades through its markdown when a slack renderer returns null', () => {
+    const decliningNote = definePrimitive<TaggedNote>({
+      type: 'note',
+      catalog: {
+        type: 'note',
+        purpose: '',
+        useWhen: [],
+        avoidWhen: [],
+        example: {},
+      },
+      examples: [],
+      schema: z.object({ type: z.literal('note'), body: z.string() }),
+      renderers: {
+        react: (node) => node.body,
+        text: (node) => node.body,
+        markdown: (node) => md.paragraph(node.body),
+        slack: () => null,
+      },
+    });
+    expect(
+      createPrimitiveDispatcher<TaggedNote>([decliningNote]).renderSlack({
+        type: 'note',
+        body: 'Aside',
+      })
+    ).toEqual(gfmToSlackBlocks('Aside'));
   });
 
   // The envelope only ever sees a container's own output, so a child that
@@ -589,6 +622,73 @@ describe('slack asset swap', () => {
       collector
     );
     expect(collector.requests).toEqual([]);
+  });
+
+  describe('with dataVisualizations', () => {
+    const chart = pie();
+    const drawing = (slack: () => SlackBlock[] | null) => {
+      let sanitized = 0;
+      const dispatch = createPrimitiveDispatcher<PicNode>(
+        [
+          definePrimitive<PicNode>({
+            type: 'pic',
+            catalog: {
+              type: 'pic',
+              purpose: '',
+              useWhen: [],
+              avoidWhen: [],
+              example: { type: 'pic', src: '/a.png' },
+            },
+            examples: [{ type: 'pic', src: '/a.png' }],
+            schema: z.object({ type: z.literal('pic'), src: z.string() }),
+            sanitize: (node) => {
+              sanitized += 1;
+              return node;
+            },
+            renderers: {
+              react: () => null,
+              text: () => 'alt',
+              markdown: () => [],
+              slack,
+            },
+          }),
+        ],
+        { isSlackAssetType: () => true }
+      );
+      const collector = createSlackAssetCollector();
+      const render = (dataVisualizations: boolean) =>
+        dispatch.renderSlack({ type: 'pic', src: 'x' }, collector, {
+          dataVisualizations,
+        });
+      return { render, collector, sanitized: () => sanitized };
+    };
+    const picture = {
+      type: 'image',
+      alt_text: 'alt',
+      slack_file: { ref: 'asset-0' },
+    };
+
+    it('keeps a native chart from the slack renderer, with the picture as its fallback', () => {
+      const { render, collector, sanitized } = drawing(() => [chart]);
+      const blocks = render(true) as SlackBlock[];
+      expect(JSON.parse(JSON.stringify(blocks))).toEqual([chart]);
+      expect(sanitized()).toBe(1);
+      expect(
+        dataVisualizationFallback(blocks[0] as SlackDataVisualizationBlock)
+      ).toEqual([picture]);
+      expect(collector.requests).toHaveLength(1);
+    });
+
+    it('takes the picture when the slack renderer draws no native chart', () => {
+      expect(drawing(() => null).render(true)).toEqual([picture]);
+      expect(drawing(() => [{ type: 'divider' }]).render(true)).toEqual([
+        picture,
+      ]);
+    });
+
+    it('takes the picture first without it', () => {
+      expect(drawing(() => [chart]).render(false)).toEqual([picture]);
+    });
   });
 
   it('falls back to the type for an empty alt text', () => {

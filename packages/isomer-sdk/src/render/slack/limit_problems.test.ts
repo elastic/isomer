@@ -13,6 +13,7 @@ import type {
   SlackOptionObject,
 } from './blocks';
 import { SLACK_LIMITS } from './blocks';
+import { line, pie } from './data_visualization.fixtures';
 import { slackLimitProblems, unmodeledSlackBlockTypes } from './limit_problems';
 import { unmodeledSlackBlock } from './unmodeled';
 
@@ -254,6 +255,56 @@ describe('slackLimitProblems', () => {
           },
         ],
       },
+    ],
+    dataVisualizationsPerMessage: Array.from(
+      { length: SLACK_LIMITS.dataVisualizationsPerMessage + 1 },
+      () => pie()
+    ),
+    dataVisualizationTitleChars: [
+      pie({ title: over(SLACK_LIMITS.dataVisualizationTitleChars) }),
+    ],
+    dataVisualizationLabelChars: [
+      pie({
+        chart: {
+          type: 'pie',
+          segments: [
+            { label: over(SLACK_LIMITS.dataVisualizationLabelChars), value: 1 },
+          ],
+        },
+      }),
+    ],
+    dataVisualizationAxisLabelChars: [
+      line(['a'], [{ name: 's', values: [1] }], {
+        x_label: over(SLACK_LIMITS.dataVisualizationAxisLabelChars),
+      }),
+    ],
+    dataVisualizationSeries: [
+      pie({
+        chart: {
+          type: 'pie',
+          segments: Array.from(
+            { length: SLACK_LIMITS.dataVisualizationSeries + 1 },
+            (_, index) => ({ label: `s${index}`, value: 1 })
+          ),
+        },
+      }),
+    ],
+    dataVisualizationPoints: [
+      line(
+        Array.from(
+          { length: SLACK_LIMITS.dataVisualizationPoints + 1 },
+          (_, index) => `c${index}`
+        ),
+        [
+          {
+            name: 's',
+            values: Array.from(
+              { length: SLACK_LIMITS.dataVisualizationPoints + 1 },
+              () => 1
+            ),
+          },
+        ]
+      ),
     ],
     tableCellCharsPerMessage: [
       {

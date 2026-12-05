@@ -1,0 +1,134 @@
+/*
+ * Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V. under one
+ * or more contributor license agreements. Licensed under the Elastic License
+ * 2.0; you may not use this file except in compliance with the Elastic License
+ * 2.0.
+ */
+
+import {
+  markdownContentToEnvelopeBlocks,
+  type SlackBlock,
+  slackDataVisualization,
+  type SlackDataVisualizationBlock,
+} from '@elastic/isomer-sdk/slack';
+
+import type { PartitionScene } from '../primitives/partition_chart/scene';
+import type { XyScene, XySeries } from '../primitives/xy_chart/scene';
+import type { Scene } from '../scene';
+
+import { sceneMarkdownParts } from './scene_text';
+
+type SlackChart = SlackDataVisualizationBlock['chart'];
+
+const xyChart = (scene: XyScene): SlackChart | undefined => {
+  const { axes, categories, layers, legend, orientation } = scene;
+  const hidden = new Set(
+    legend.items.flatMap(({ key, hidden }) => (hidden ? [key] : []))
+  );
+  const all = layers.flatMap((layer) =>
+    layer.kind === 'series' ? [layer.series] : []
+  );
+  const series = all.filter(({ key }) => !hidden.has(key));
+  const marks = new Set(series.map(({ mark }) => mark));
+  const [mark] = marks;
+  if (
+    scene.empty ||
+    // Slack draws vertical charts of one mark on one linear axis, with no stacking or helper marks.
+    orientation !== 'vertical' ||
+    all.length !== layers.length ||
+    marks.size !== 1 ||
+    mark === undefined ||
+    series.some(({ axis }) => axis !== 'y') ||
+    series.some(
+      ({ stack }) =>
+        stack?.mode === 'percentage' ||
+        (stack !== undefined && series.length > 1)
+    ) ||
+    (axes.y !== undefined && axes.y.scale !== 'linear')
+  ) {
+    return undefined;
+  }
+  const data = series.map((entry) => valuesAt(entry, scene));
+  if (data.some((values) => values === undefined)) {
+    return undefined;
+  }
+  return {
+    type: mark,
+    series: series.map(({ label }, index) => ({
+      name: label,
+      data: data[index]!,
+    })),
+    axis_config: {
+      categories: categories.map(({ label }) => label),
+      ...(axes.x.title ? { x_label: axes.x.title } : {}),
+      ...(axes.y?.title ? { y_label: axes.y.title } : {}),
+    },
+  };
+};
+
+// One point per category, or none when a category has no value: Slack draws no gaps.
+const valuesAt = (
+  { marks }: XySeries,
+  { categories }: XyScene
+): { label: string; value: number }[] | undefined => {
+  const byX = new Map(marks.map(({ x, y }) => [x, y]));
+  const points = categories.map(({ x, label }) => ({
+    label,
+    value: byX.get(x),
+  }));
+  return points.every(
+    (point): point is { label: string; value: number } =>
+      typeof point.value === 'number'
+  )
+    ? points
+    : undefined;
+};
+
+const pieChart = (scene: PartitionScene): SlackChart | undefined => {
+  const { layers, nodes, shape } = scene;
+  return !scene.empty &&
+    (shape === 'pie' || shape === 'donut') &&
+    layers.length === 1
+    ? {
+        type: 'pie',
+        segments: nodes.map(({ label, value }) => ({ label, value })),
+      }
+    : undefined;
+};
+
+/** The Slack-drawn chart for `scene`, when Slack can draw what it shows. */
+export const sceneToSlackChart = (
+  scene: Scene
+): SlackDataVisualizationBlock | undefined => {
+  if (!scene.title) {
+    return undefined;
+  }
+  const chart =
+    scene.kind === 'xy'
+      ? xyChart(scene)
+      : scene.kind === 'partition'
+        ? pieChart(scene)
+        : undefined;
+  return chart && { type: 'data_visualization', title: scene.title, chart };
+};
+
+/** A chart Scene on Slack: its sentences, then the chart Slack draws, carrying its table as the fallback, then its link; or `null` for its Markdown when Slack cannot draw it. */
+export const chartSceneToSlack = (
+  scene: Scene,
+  baseUrl?: string
+): SlackBlock[] | null => {
+  const chart = sceneToSlackChart(scene);
+  if (!chart) {
+    return null;
+  }
+  const options = baseUrl === undefined ? {} : { baseUrl };
+  const { sentences, table, link } = sceneMarkdownParts(scene);
+  return [
+    ...markdownContentToEnvelopeBlocks(sentences, options),
+    slackDataVisualization(
+      chart,
+      markdownContentToEnvelopeBlocks(table, options)
+    ),
+    ...markdownContentToEnvelopeBlocks(link, options),
+  ];
+};

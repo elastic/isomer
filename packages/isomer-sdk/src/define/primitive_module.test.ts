@@ -42,7 +42,7 @@ describe('PrimitivePack theme bound', () => {
 describe('SurfaceMap slack payload', () => {
   it('defaults the slack payload type to Block Kit', () => {
     expectTypeOf<SurfaceMap['slack']['output']>().toEqualTypeOf<
-      SlackBlock | readonly SlackBlock[]
+      SlackBlock | readonly SlackBlock[] | null
     >();
   });
 
@@ -51,7 +51,7 @@ describe('SurfaceMap slack payload', () => {
       slackBlock: { type: 'divider' };
     }
     expectTypeOf<SurfaceMap<DividerPack>['slack']['output']>().toEqualTypeOf<
-      { type: 'divider' } | readonly { type: 'divider' }[]
+      { type: 'divider' } | readonly { type: 'divider' }[] | null
     >();
   });
 });

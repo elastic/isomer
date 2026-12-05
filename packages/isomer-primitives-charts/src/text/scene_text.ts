@@ -57,15 +57,25 @@ export const sceneToText = (scene: Scene): string => {
   ].join('\n\n');
 };
 
-/** The summary, description, each emphasis note, the table and its footer as a GFM table, and the link. */
-export const sceneToMarkdown = (scene: Scene): MarkdownContent => {
+/** {@link sceneToMarkdown} in its three parts: the sentences, the table and the link. */
+export const sceneMarkdownParts = (
+  scene: Scene
+): Record<'sentences' | 'table' | 'link', MarkdownContent> => {
   const { link } = scene.interactions;
   const [header, ...rows] = tableOf(scene) ?? [];
-  return [
-    md.paragraph(scene.summary),
-    ...described(scene).map((description) => md.paragraph(description)),
-    ...sceneNotes(scene).map((note) => md.paragraph(md.emphasis(note))),
-    ...(header ? [md.table(header, rows)] : []),
-    ...(link ? [md.paragraph(md.link(link.label, link.href))] : []),
-  ];
+  return {
+    sentences: [
+      md.paragraph(scene.summary),
+      ...described(scene).map((description) => md.paragraph(description)),
+      ...sceneNotes(scene).map((note) => md.paragraph(md.emphasis(note))),
+    ],
+    table: header ? [md.table(header, rows)] : [],
+    link: link ? [md.paragraph(md.link(link.label, link.href))] : [],
+  };
+};
+
+/** The summary, description, each emphasis note, the table and its footer as a GFM table, and the link. */
+export const sceneToMarkdown = (scene: Scene): MarkdownContent => {
+  const { sentences, table, link } = sceneMarkdownParts(scene);
+  return [sentences, table, link];
 };

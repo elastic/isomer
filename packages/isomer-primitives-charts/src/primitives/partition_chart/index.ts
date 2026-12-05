@@ -5,7 +5,11 @@
  * 2.0.
  */
 
-import { type ChartPrimitiveConfig, chartPrimitiveParts } from '../../render';
+import {
+  type ChartPrimitiveConfig,
+  chartPrimitiveParts,
+  chartSlackRenderer,
+} from '../../render';
 import { defaultChartPrimitiveConfig } from '../defaults';
 import { definePrimitive } from '../define';
 
@@ -35,15 +39,21 @@ export {
 } from './schema';
 
 /** The `partitionChart` primitive, drawing through `config`. */
-export const definePartitionChartPrimitive = (config: ChartPrimitiveConfig) =>
-  definePrimitive({
+export const definePartitionChartPrimitive = (config: ChartPrimitiveConfig) => {
+  const parts = chartPrimitiveParts<PartitionChartNode>(config);
+  return definePrimitive({
     type: 'partitionChart',
     catalog,
     icon,
     examples,
     schema,
-    ...chartPrimitiveParts<PartitionChartNode>(config),
+    ...parts,
+    renderers: {
+      ...parts.renderers,
+      slack: chartSlackRenderer<PartitionChartNode>(config),
+    },
   });
+};
 
 /** {@link definePartitionChartPrimitive} with the pack's defaults. */
 export const partitionChartPrimitive = definePartitionChartPrimitive(

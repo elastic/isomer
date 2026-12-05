@@ -53,15 +53,18 @@ describe('unmodeledSlackBlock', () => {
     expect(isUnmodeledSlackBlock(null)).toBe(false);
   });
 
-  it('refuses a type Isomer models, and checks fields against a given interface', () => {
-    // @ts-expect-error Isomer models `divider`.
-    unmodeledSlackBlock({ type: 'divider' });
+  it('still takes a literal type Isomer models, as a deprecated call', () => {
+    expect(
+      isUnmodeledSlackBlock(unmodeledSlackBlock({ type: 'divider' }))
+    ).toBe(true);
+  });
+
+  it('checks fields against a given interface', () => {
     unmodeledSlackBlock<SlackCarouselBlock>({
       type: 'carousel',
       // @ts-expect-error `card` elements need a `title`.
       elements: [{ type: 'card' }],
     });
-    expect(isModeledSlackBlockType('divider')).toBe(true);
   });
 
   it('knows which types Isomer models', () => {
@@ -107,6 +110,16 @@ describe('the Slack envelope and blocks it does not fit', () => {
       fields,
       fields,
     ]);
+  });
+
+  it('passes a wrapped data_visualization through, whether or not the host accepts charts', () => {
+    const type: string = 'data_visualization';
+    const chart = unmodeledSlackBlock({
+      type,
+      title: 'Share',
+      chart: { type: 'pie', segments: [{ label: 'a', value: 1 }] },
+    });
+    expect(render([chart])).toEqual([chart]);
   });
 
   it('counts an unmodeled block as one toward the block budget', () => {
