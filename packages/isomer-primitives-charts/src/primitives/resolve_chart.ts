@@ -26,6 +26,7 @@ import type { MetricNode } from './metric/schema';
 import { resolvePartition } from './partition_chart/resolve';
 import type { PartitionScene } from './partition_chart/scene';
 import type { PartitionChartNode } from './partition_chart/schema';
+import type { TableNode } from './table/schema';
 import { resolveTagCloud } from './tag_cloud/resolve';
 import type { TagCloudScene } from './tag_cloud/scene';
 import type { TagCloudNode } from './tag_cloud/schema';
@@ -38,6 +39,7 @@ export type ChartNode =
   | MetricNode
   | XyChartNode
   | DataTableNode
+  | TableNode
   | PartitionChartNode
   | HeatmapNode
   | GaugeNode
@@ -62,6 +64,11 @@ export function resolveChart(
 /** Resolves a `dataTable` node to a {@link TableScene}. */
 export function resolveChart(
   node: DataTableNode,
+  options: ResolveChartOptions
+): TableScene;
+/** Resolves a `table` node to a {@link TableScene}. */
+export function resolveChart(
+  node: TableNode,
   options: ResolveChartOptions
 ): TableScene;
 /** Resolves a `partitionChart` node to a {@link PartitionScene}. */
@@ -104,6 +111,7 @@ export function resolveChart(
     case 'xyChart':
       return resolveXy(node, options);
     case 'dataTable':
+    case 'table':
       return resolveTable(node, options);
     case 'partitionChart':
       return resolvePartition(node, options);

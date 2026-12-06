@@ -25,6 +25,7 @@ const PAGES = {
   'legacy-metric.md': 'LegacyMetricNode',
   'xy-chart.md': 'XyChartNode',
   'data-table.md': 'DataTableNode',
+  'table.md': 'TableNode',
   'partition-chart.md': 'PartitionChartNode',
   'heatmap.md': 'HeatmapNode',
   'gauge.md': 'GaugeNode',

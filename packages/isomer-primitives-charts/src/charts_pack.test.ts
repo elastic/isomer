@@ -85,7 +85,7 @@ describe('chartsPack', () => {
     }))
   );
 
-  it('registers metric, legacyMetric, xyChart, dataTable, partitionChart, heatmap, gauge, tagCloud, grid and unsupported', () => {
+  it('registers metric, legacyMetric, xyChart, dataTable, table, partitionChart, heatmap, gauge, tagCloud, grid and unsupported', () => {
     expect([...chartsPack.types].sort()).toEqual([
       'dataTable',
       'gauge',
@@ -94,6 +94,7 @@ describe('chartsPack', () => {
       'legacyMetric',
       'metric',
       'partitionChart',
+      'table',
       'tagCloud',
       'unsupported',
       'xyChart',
@@ -153,6 +154,7 @@ describe('chartsPack', () => {
     'legacyMetric',
     'xyChart',
     'dataTable',
+    'table',
     'partitionChart',
     'heatmap',
     'gauge',

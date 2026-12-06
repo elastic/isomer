@@ -111,7 +111,7 @@ export const CHARTS_THEME = {
     /** Description, reason and link size, in pixels. */
     body: 12,
   },
-  /** A `dataTable`, laid out as EUI's data grid. */
+  /** A `dataTable` or `table`, laid out as EUI's data grid. */
   table: {
     /** Type size, cell padding and row height per density, in pixels. */
     density: {

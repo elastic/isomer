@@ -29,6 +29,7 @@ import {
   partitionChartPrimitive,
 } from './primitives/partition_chart';
 import { resolveChart } from './primitives/resolve_chart';
+import { defineTablePrimitive, tablePrimitive } from './primitives/table';
 import {
   defineTagCloudPrimitive,
   tagCloudPrimitive,
@@ -106,6 +107,7 @@ const definePack = (
             'heatmap',
             'gauge',
             'tagCloud',
+            'table',
             'dataTable',
           ],
         },
@@ -119,6 +121,7 @@ const definePack = (
 const chartPrimitives = (config: ChartPrimitiveConfig) => [
   defineMetricPrimitive(config),
   defineLegacyMetricPrimitive(config),
+  defineTablePrimitive(config),
   defineDataTablePrimitive(config),
   defineXyChartPrimitive(config),
   definePartitionChartPrimitive(config),
@@ -153,6 +156,7 @@ export const createChartsPack = ({
 export const chartsPack: PrimitivePack = definePack([
   metricPrimitive,
   legacyMetricPrimitive,
+  tablePrimitive,
   dataTablePrimitive,
   xyChartPrimitive,
   partitionChartPrimitive,

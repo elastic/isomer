@@ -16,15 +16,21 @@ import type { TableScene } from '../primitives/data_table/scene';
 
 import { described, sceneNotes } from './scene_text';
 
-/** A table Scene as Slack blocks: its summary, description and notes as paragraphs, then a native `table` block of its strings in starting order, without empty columns and within Slack's caps, then its link. */
+/**
+ * A table Scene as Slack blocks: its summary, description and notes as paragraphs, then a native `table` block of its strings in starting order, without empty columns, then its link.
+ * `capped` cuts the table to Slack's caps; otherwise the envelope turns a table past them into rich text.
+ */
 export const tableSceneToSlack = (
   scene: TableScene,
-  baseUrl?: string
+  baseUrl?: string,
+  capped = true
 ): SlackBlock[] => {
+  const columnCap = capped ? SLACK_LIMITS.tableColumns : Infinity;
+  const rowCap = capped ? SLACK_LIMITS.tableRows : Infinity;
   const shown = scene.columns
     .map((column, index) => ({ column, index }))
     .filter(({ column }) => !column.empty)
-    .slice(0, SLACK_LIMITS.tableColumns);
+    .slice(0, columnCap);
   const paragraphs = [
     ...[scene.summary, ...described(scene)].map((text) => ({ text })),
     ...sceneNotes(scene).map((text) => ({ text, style: { italic: true } })),
@@ -47,7 +53,7 @@ export const tableSceneToSlack = (
   if (shown.length > 0 && scene.rows.length > 0) {
     const footer = shown.some(({ column }) => column.footer !== undefined);
     const body = scene.order
-      .slice(0, SLACK_LIMITS.tableRows - 1 - (footer ? 1 : 0))
+      .slice(0, rowCap - 1 - (footer ? 1 : 0))
       .map((position) =>
         shown.map(({ index }) => scene.rows[position]!.cells[index]!.text)
       );

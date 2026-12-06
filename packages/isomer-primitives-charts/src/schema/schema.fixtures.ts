@@ -40,6 +40,9 @@ import { schema as metricSchema } from '../primitives/metric/schema';
 import { catalog as partitionChartCatalog } from '../primitives/partition_chart/catalog';
 import { examples as partitionChartExamples } from '../primitives/partition_chart/examples';
 import { schema as partitionChartSchema } from '../primitives/partition_chart/schema';
+import { catalog as tableCatalog } from '../primitives/table/catalog';
+import { examples as tableExamples } from '../primitives/table/examples';
+import { schema as tableSchema } from '../primitives/table/schema';
 import { catalog as tagCloudCatalog } from '../primitives/tag_cloud/catalog';
 import { examples as tagCloudExamples } from '../primitives/tag_cloud/examples';
 import { schema as tagCloudSchema } from '../primitives/tag_cloud/schema';
@@ -84,6 +87,13 @@ export const contractDefinitions: readonly AnyPrimitiveDefinition[] = [
     schema: dataTableSchema,
     catalog: dataTableCatalog,
     examples: dataTableExamples,
+    renderers,
+  }),
+  definePrimitive({
+    type: 'table',
+    schema: tableSchema,
+    catalog: tableCatalog,
+    examples: tableExamples,
     renderers,
   }),
   definePrimitive({

@@ -126,7 +126,13 @@ describe('scene cache', () => {
   );
 
   it('draws once per chart in an xyChart, metric and partitionChart snapshot', () => {
-    for (const type of ['xyChart', 'metric', 'partitionChart', 'dataTable']) {
+    for (const type of [
+      'xyChart',
+      'metric',
+      'partitionChart',
+      'dataTable',
+      'table',
+    ]) {
       const { composition } = examples.find(({ label }) =>
         label.startsWith(`${type} `)
       )!;

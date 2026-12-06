@@ -10,6 +10,7 @@ toc:
   - file: legacy-metric.md
   - file: xy-chart.md
   - file: data-table.md
+  - file: table.md
   - file: partition-chart.md
   - file: heatmap.md
   - file: gauge.md

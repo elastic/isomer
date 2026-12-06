@@ -5,26 +5,15 @@
  * 2.0.
  */
 
-import type { SlackBlock } from '@elastic/isomer-sdk/slack';
-
-import {
-  type ChartPrimitiveConfig,
-  chartPrimitiveParts,
-  FAILURE_HEIGHT,
-  failureText,
-  linkLineHeight,
-  resolveForText,
-} from '../../render';
-import { tableSceneToSlack } from '../../text';
+import type { ChartPrimitiveConfig } from '../../render';
 import { defaultChartPrimitiveConfig } from '../defaults';
 import { definePrimitive } from '../define';
 
 import { catalog } from './catalog';
 import { examples } from './examples';
 import { icon } from './icon';
-import type { TableScene } from './scene';
+import { tablePrimitiveParts } from './primitive';
 import { type DataTableNode, schema } from './schema';
-import { tableHeight } from './size';
 
 export { catalog as dataTableCatalog } from './catalog';
 export { examples as dataTableExamples } from './examples';
@@ -47,49 +36,15 @@ export {
 } from './schema';
 
 /** The `dataTable` primitive, drawing through `config`. */
-export const defineDataTablePrimitive = (config: ChartPrimitiveConfig) => {
-  const { sanitize, renderers } = chartPrimitiveParts<DataTableNode>(config);
-  const tableScene = (node: DataTableNode) =>
-    resolveForText(node, config) as TableScene;
-  return definePrimitive({
+export const defineDataTablePrimitive = (config: ChartPrimitiveConfig) =>
+  definePrimitive({
     type: 'dataTable',
     catalog,
     icon,
     examples,
     schema,
-    sanitize,
-    metrics: {
-      snapshotHeight: (node: DataTableNode) =>
-        config.guard(
-          node,
-          () => {
-            const scene = tableScene(node);
-            return tableHeight(scene) + linkLineHeight(scene);
-          },
-          () => FAILURE_HEIGHT
-        ),
-    },
-    renderers: {
-      ...renderers,
-      slack: (node: DataTableNode, { baseUrl }: { baseUrl?: string }) =>
-        config.guard<SlackBlock[]>(
-          node,
-          () => tableSceneToSlack(tableScene(node), baseUrl),
-          () => [
-            {
-              type: 'rich_text',
-              elements: [
-                {
-                  type: 'rich_text_section',
-                  elements: [{ type: 'text', text: failureText(node) }],
-                },
-              ],
-            },
-          ]
-        ),
-    },
+    ...tablePrimitiveParts<DataTableNode>(config, { capSlack: true }),
   });
-};
 
 /** {@link defineDataTablePrimitive} with the pack's defaults. */
 export const dataTablePrimitive = defineDataTablePrimitive(
