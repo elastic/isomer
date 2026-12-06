@@ -39,6 +39,8 @@ describe('contract examples', () => {
         'legacyMetric',
         'xyChart',
         'dataTable',
+        'table',
+        'table',
         'partitionChart',
         'heatmap',
         'gauge',

@@ -22,6 +22,7 @@ import type { MetricNode } from './metric/schema';
 import { examples as partitionChartExamples } from './partition_chart/examples';
 import type { PartitionNode } from './partition_chart/scene';
 import { resolveChart } from './resolve_chart';
+import { examples as tableExamples } from './table/examples';
 import { examples as tagCloudExamples } from './tag_cloud/examples';
 import { chartEventExamples } from './xy_chart/events';
 import {
@@ -64,6 +65,10 @@ const nodes = [
   })),
   ...dataTableExamples.map(({ name, node }) => ({
     name: `dataTable: ${name}`,
+    node,
+  })),
+  ...tableExamples.map(({ name, node }) => ({
+    name: `table: ${name}`,
     node,
   })),
   ...gaugeExamples.map(({ name, node }) => ({

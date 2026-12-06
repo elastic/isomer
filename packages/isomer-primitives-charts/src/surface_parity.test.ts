@@ -426,9 +426,9 @@ describe('surface parity', () => {
       );
       expect(output.assets).toEqual([]);
       const read = readSlack(output.blocks);
-      for (const { scene } of scenes) {
+      for (const { node, scene } of scenes) {
         expectInOrder(squash(read.text), sentencesOf(scene).map(squash));
-        expectSlackTable(read, scene);
+        expectSlackTable(read, node, scene);
         const { link } = scene.interactions;
         if (link) {
           expect(read.links).toContainEqual(link);
@@ -475,7 +475,7 @@ describe('surface parity', () => {
           continue;
         }
         expectInOrder(squash(read.text), sentencesOf(scene).map(squash));
-        expectSlackTable(read, scene);
+        expectSlackTable(read, node, scene);
       }
     }
   );
@@ -487,15 +487,16 @@ const SLACK_TABLE = {
 };
 
 /**
- * A table Scene is a native table in its starting order, cut to Slack's caps.
- * Any other Scene's table, in `data` order, is native when it fits those caps and rich text holding every cell as `heading: cell` when it does not.
+ * A `dataTable` is a native table in its starting order, cut to Slack's caps.
+ * Any other node's table, in `data` order, is native when it fits those caps and rich text holding every cell as `heading: cell` when it does not.
  */
 const expectSlackTable = (
   { text, tables }: ReturnType<typeof readSlack>,
+  { type }: { type: string },
   scene: Scene
 ) => {
   const table =
-    scene.kind === 'table'
+    type === 'dataTable' && scene.kind === 'table'
       ? tableOf(scene, scene.order, SLACK_TABLE)
       : tableOf(scene);
   if (!table) {

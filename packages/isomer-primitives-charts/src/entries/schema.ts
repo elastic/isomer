@@ -74,6 +74,13 @@ export {
   PARTITION_SHAPES,
   schema as partitionChartSchema,
 } from '../primitives/partition_chart/schema';
+export { catalog as tableCatalog } from '../primitives/table/catalog';
+export { examples as tableExamples } from '../primitives/table/examples';
+export {
+  type TableNode,
+  TABLE_RULES,
+  schema as tableSchema,
+} from '../primitives/table/schema';
 export { catalog as tagCloudCatalog } from '../primitives/tag_cloud/catalog';
 export { examples as tagCloudExamples } from '../primitives/tag_cloud/examples';
 export {

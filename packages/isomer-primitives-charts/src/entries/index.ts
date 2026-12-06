@@ -109,6 +109,13 @@ export {
 } from '../primitives/partition_chart';
 export { type ChartNode, resolveChart } from '../primitives/resolve_chart';
 export {
+  type TableNode,
+  TABLE_RULES,
+  tableCatalog,
+  tableExamples,
+  tableSchema,
+} from '../primitives/table';
+export {
   type TagCloudNode,
   type TagCloudScene,
   type TagCloudWord,

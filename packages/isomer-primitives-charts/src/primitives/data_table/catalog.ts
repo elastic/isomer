@@ -14,13 +14,16 @@ export const catalog: PrimitiveCatalogEntry = {
   type: 'dataTable',
   name: 'Data table',
   purpose:
-    'List rows of values to read and compare exactly, with formats, colored cells, bars, sorting, paging and a summary row.',
+    'Explore rows of values a reader sorts, pages and selects, with formats, colored cells, bars and a summary row.',
   useWhen: [
     'The reader needs exact values rather than a shape.',
     'Several measures are wanted side by side for each of many categories.',
+    'Many rows, or rows the reader will sort, page or select cells in.',
+    'Values need colored cells, bars or a summary row.',
     'A Lens data table or a Discover session is shown.',
   ],
   avoidWhen: [
+    'A few rows are shown as they are: use `table`.',
     'The point is a trend or a comparison of sizes: use `xyChart`.',
     'There is one number to report: use `metric`.',
   ],

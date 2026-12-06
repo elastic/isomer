@@ -96,17 +96,52 @@ const decorationSchema = z
     'How the column decorates its cells. Empty cells are never decorated.'
   );
 
-const tableColumnSchema = z.strictObject({
+const alignmentSchema = z.enum(['left', 'center', 'right']);
+
+/** The column fields `table` and `dataTable` share. */
+export const tableColumnShape = {
   column: columnRefSchema.describe(
     `The data column shown here. ${COLUMN_REF_RULE}`
   ),
-  alignment: z
-    .enum(['left', 'center', 'right'])
+  alignment: alignmentSchema
+    .optional()
+    .describe(
+      'Absent means right for a `number` column and left for any other.'
+    ),
+  width: z.number().positive().optional().describe(DATA_TABLE_WIDTH_RULE),
+};
+
+/** Row spacing and type size, shared by `table` and `dataTable`. */
+export const tableDensitySchema = z
+  .enum(['compact', 'default', 'expanded'])
+  .optional()
+  .describe('Row spacing and type size. Absent means `default`.');
+
+/** Adds an issue for each column listed in `columns` more than once. */
+export const checkUniqueColumns = (
+  columns: readonly { column: string }[],
+  context: z.core.$RefinementCtx<unknown>
+): void => {
+  const seen = new Set<string>();
+  columns.forEach(({ column }, index) => {
+    if (seen.has(column)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['columns', index, 'column'],
+        message: `${DATA_TABLE_RULES.uniqueColumns} "${column}" repeats.`,
+      });
+    }
+    seen.add(column);
+  });
+};
+
+const tableColumnSchema = z.strictObject({
+  ...tableColumnShape,
+  alignment: alignmentSchema
     .optional()
     .describe(
       'Absent means right for a `number` column and left for any other; a bar is never centered, and is right there instead.'
     ),
-  width: z.number().positive().optional().describe(DATA_TABLE_WIDTH_RULE),
   decoration: decorationSchema.optional(),
   summary: z
     .strictObject({
@@ -167,10 +202,7 @@ const dataTableObjectSchema = z.object({
     .min(1)
     .optional()
     .describe('Rows per page. Absent means one page of every row.'),
-  density: z
-    .enum(['compact', 'default', 'expanded'])
-    .optional()
-    .describe('Row spacing and type size. Absent means `default`.'),
+  density: tableDensitySchema,
 });
 
 /** A data table: rows of `data`, with column decorations, a footer summary, sorting and paging. */
@@ -202,16 +234,8 @@ export const schema = dataTableObjectSchema
         const types = new Map(
           node.data.columns.map(({ id, type }) => [id, type])
         );
-        const seen = new Set<string>();
+        checkUniqueColumns(columns, context);
         columns.forEach(({ column, decoration, summary }, index) => {
-          if (seen.has(column)) {
-            context.addIssue({
-              code: 'custom',
-              path: ['columns', index, 'column'],
-              message: `${DATA_TABLE_RULES.uniqueColumns} "${column}" repeats.`,
-            });
-          }
-          seen.add(column);
           const type = types.get(column);
           const bar = decoration?.kind === 'bar' ? decoration : undefined;
           if (type !== undefined && type !== 'number') {

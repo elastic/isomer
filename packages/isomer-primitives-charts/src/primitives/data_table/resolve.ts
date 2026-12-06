@@ -46,6 +46,7 @@ import {
   resolveColor,
   TABLE_CHROME,
 } from '../../theme';
+import type { TableNode } from '../table/schema';
 
 import type {
   TableAlignment,
@@ -320,9 +321,9 @@ const list = (labels: readonly string[]) =>
     ? labels.join(' and ')
     : `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
 
-/** The Scene of a `dataTable` node. */
+/** The Scene of a `dataTable` or `table` node. */
 export const resolveTable = (
-  node: DataTableNode,
+  node: DataTableNode | TableNode,
   options: ResolveChartOptions
 ): TableScene => {
   const resolution = createResolution(node.data, options);
@@ -477,7 +478,10 @@ export const resolveTable = (
     ...(emphasis.has(row) ? { emphasis: emphasis.get(row)! } : {}),
   }));
 
-  const sort = node.interactions?.initial?.sort;
+  const { sort, pageSize } =
+    node.type === 'dataTable'
+      ? { sort: node.interactions?.initial?.sort, pageSize: node.pageSize }
+      : {};
   const sortIds = [
     ...new Set([
       ...settings.map(({ column }) => column),
@@ -547,9 +551,9 @@ export const resolveTable = (
       : {}),
     order,
     orders,
-    ...(node.pageSize === undefined
+    ...(pageSize === undefined
       ? {}
-      : { paging: pagingOf(node.pageSize, rows.length) }),
+      : { paging: pagingOf(pageSize, rows.length) }),
     density: node.density ?? 'default',
     emptyText: NO_RESULTS,
     headerBackground: palette.header,

@@ -30,6 +30,7 @@ interactions?: {
 | `legacyMetric` | `tile` |
 | `xyChart` | `datum`, `series`, `category`, `legend` |
 | `dataTable` | `cell` |
+| `table` | None: only a `link` |
 | `partitionChart` | `slice` |
 | `heatmap` | `cell` |
 | `gauge` | None: only a `link` |

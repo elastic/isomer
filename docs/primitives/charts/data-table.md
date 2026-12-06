@@ -5,7 +5,7 @@ description: Rows and columns to read exactly, as Lens's data table and Discover
 
 # `dataTable`
 
-Rows and columns to read exactly, on the [chart core](core.md). Lens data tables and Discover sessions materialize into it. Each row of `data` is one table row.
+Rows and columns to read exactly, on the [chart core](core.md). Lens data tables and Discover sessions materialize into it. Each row of `data` is one table row. For a few rows shown as they are, with nothing to sort, page or decorate, use [`table`](table.md).
 
 | Field | What it is |
 | --- | --- |
