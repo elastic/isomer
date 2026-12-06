@@ -18,6 +18,7 @@ import {
 } from './blocks';
 import { containerWithChildren } from './container';
 import { contextBlock } from './context_block';
+import { fitDataVisualization } from './data_visualization';
 import { fitFields, SLACK_FIELD_LIMITS, withinCharLimit } from './field_limits';
 import { escapeMrkdwn } from './format';
 import { splitRichTextElement } from './rich_text';
@@ -152,9 +153,16 @@ export const fitBlock = (block: SlackBlock): SlackBlock[] => {
   if (isUnmodeledSlackBlock(block)) {
     return [block];
   }
-  return block.type === 'container'
-    ? fitContainer(block)
-    : fitImageUrls(block).map(fitBlockText);
+  switch (block.type) {
+    case 'container':
+      return fitContainer(block);
+    case 'data_visualization':
+      return fitDataVisualization(block).flatMap((fitted) =>
+        fitted.type === 'data_visualization' ? [fitted] : fitBlock(fitted)
+      );
+    default:
+      return fitImageUrls(block).map(fitBlockText);
+  }
 };
 
 const fitContainer = (container: SlackContainerBlock): SlackBlock[] => {

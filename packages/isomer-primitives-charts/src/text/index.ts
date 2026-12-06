@@ -11,4 +11,5 @@ export {
   sceneToMarkdown,
   sceneToText,
 } from './scene_text';
+export { chartSceneToSlack, sceneToSlackChart } from './slack_chart';
 export { tableSceneToSlack } from './slack_table';

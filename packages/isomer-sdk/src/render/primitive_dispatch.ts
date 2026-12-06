@@ -28,9 +28,15 @@ import { createNodeIssueFormatter } from '../validate/node_issues';
 
 import { serializeMarkdown } from './markdown/builder';
 import type { SlackAssetCollector } from './slack/assets';
-import type { SlackBlock, SlackImageBlock } from './slack/blocks';
+import type {
+  SlackBlock,
+  SlackDataVisualizationBlock,
+  SlackImageBlock,
+} from './slack/blocks';
+import { slackDataVisualization } from './slack/data_visualization';
 import type { SlackLinkOptions } from './slack/format';
 import { markdownContentToEnvelopeBlocks } from './slack/markdown_content';
+import { isUnmodeledSlackBlock } from './slack/unmodeled';
 
 /**
  * Renders a node on any surface by looking its `type` up in one flattened
@@ -61,13 +67,20 @@ export interface PrimitiveDispatcher<
    * becomes an `image` block when `collector` can allocate and the node is
    * visible on `snapshot`, which draws the picture, and
    * `options.baseUrl` reaches the renderer's env and every child it renders
-   * through `scope`.
+   * through `scope`. With `options.dataVisualizations`, a native chart from the
+   * node's `slack` renderer comes first, with the picture as its fallback.
    */
   renderSlack(
     node: TNode,
     collector?: T['slackCollector'],
-    options?: SlackLinkOptions
+    options?: SlackDispatchOptions
   ): readonly T['slackBlock'][];
+}
+
+/** Options for {@link PrimitiveDispatcher.renderSlack}. */
+export interface SlackDispatchOptions extends SlackLinkOptions {
+  /** Whether the host accepts native charts. Applies to this node only: the children a container renders through `scope` get pictures. */
+  dataVisualizations?: boolean;
 }
 
 /**
@@ -226,15 +239,28 @@ export const createPrimitiveDispatcher = <
   const renderMarkdownContent = (node: TNode): MarkdownContent =>
     renderOn('markdown', node, {}) ?? [];
 
+  // With `native`, a native chart from the `slack` renderer wins, with the picture as its fallback.
   const renderSlackAsset = (
     definition: AnyPrimitiveDefinition,
     node: TNode,
-    assets: SlackAssetCollector
+    assets: SlackAssetCollector,
+    native?: Omit<SurfaceMap<T>['slack']['env'], 'scope'>
   ): readonly T['slackBlock'][] => {
     const safeNode = sanitizeNode(definition, node);
     if (safeNode === null) {
       return [];
     }
+    const rendered =
+      native && definition.renderers.slack
+        ? renderSanitized('slack', definition, safeNode, native)
+        : undefined;
+    const blocks = asSlackBlocks(
+      rendered === null || rendered === undefined
+        ? []
+        : isReadonlyArray(rendered)
+          ? rendered
+          : [rendered]
+    );
     const altText =
       (isVisibleOnSurface(safeNode, 'text') &&
         renderSanitized('text', definition, safeNode, {})) ||
@@ -245,7 +271,15 @@ export const createPrimitiveDispatcher = <
       alt_text: altText,
       slack_file: { ref },
     } satisfies SlackImageBlock;
-    return asSlackPayload<T['slackBlock']>([block]);
+    return asSlackPayload<T['slackBlock']>(
+      blocks.some(isNativeChart)
+        ? blocks.map((entry) =>
+            isNativeChart(entry)
+              ? slackDataVisualization(entry, [block])
+              : entry
+          )
+        : [block]
+    );
   };
 
   const renderMarkdown = (node: TNode): string =>
@@ -291,29 +325,40 @@ export const createPrimitiveDispatcher = <
         return [];
       }
       const definition = getDefinition(node);
-      if (
+      const assets =
         isSlackAssetCollector(collector) &&
         isSlackAssetType?.(node.type) &&
         isVisibleOnSurface(node, 'snapshot')
-      ) {
-        return renderSlackAsset(definition, node, collector);
+          ? collector
+          : undefined;
+      const extras = {
+        ...(collector === undefined ? {} : { collector }),
+        ...(options.baseUrl === undefined ? {} : { baseUrl: options.baseUrl }),
+      };
+      if (assets) {
+        return renderSlackAsset(
+          definition,
+          node,
+          assets,
+          options.dataVisualizations ? extras : undefined
+        );
       }
-      if (!definition.renderers.slack) {
-        // Degrading here rather than in the envelope is what reaches nested
-        // children: a container's `slack` renderer recurses through this
-        // method, and the envelope only ever sees the container's own output.
-        return asSlackPayload<T['slackBlock']>(
+      // Degrading here rather than in the envelope is what reaches nested
+      // children: a container's `slack` renderer recurses through this
+      // method, and the envelope only ever sees the container's own output.
+      const fromMarkdown = () =>
+        asSlackPayload<T['slackBlock']>(
           markdownContentToEnvelopeBlocks(
             renderOn('markdown', node, {}, definition) ?? [],
             options
           )
         );
+      const rendered = definition.renderers.slack
+        ? renderOn('slack', node, extras, definition)
+        : null;
+      if (rendered === null) {
+        return fromMarkdown();
       }
-      const extras = {
-        ...(collector === undefined ? {} : { collector }),
-        ...(options.baseUrl === undefined ? {} : { baseUrl: options.baseUrl }),
-      };
-      const rendered = renderOn('slack', node, extras, definition);
       if (rendered === undefined) {
         return [];
       }
@@ -347,6 +392,15 @@ const isSlackAssetCollector = (value: unknown): value is SlackAssetCollector =>
   typeof value === 'object' &&
   value !== null &&
   typeof (value as { allocate?: unknown }).allocate === 'function';
+
+const isNativeChart = (
+  block: SlackBlock
+): block is SlackDataVisualizationBlock =>
+  block.type === 'data_visualization' && !isUnmodeledSlackBlock(block);
+
+const asSlackBlocks = <TSlackBlock>(
+  blocks: readonly TSlackBlock[]
+): readonly SlackBlock[] => blocks as unknown as readonly SlackBlock[];
 
 /** Rebinds checked Block Kit to the erased payload parameter. */
 const asSlackPayload = <TSlackBlock>(

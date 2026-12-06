@@ -14,6 +14,7 @@ import type {
   SlackSectionAccessory,
 } from './blocks';
 import { SLACK_LIMITS } from './blocks';
+import { dataVisualizationProblems } from './data_visualization';
 import {
   fieldLimitProblems,
   overCharLimit,
@@ -172,7 +173,11 @@ const blockProblems = ({ where, block }: LocatedBlock): string[] => {
             ? [
                 `${where} child_blocks[${childIndex}] is a container; Slack does not accept one inside another.`,
               ]
-            : []
+            : (type as string) === 'data_visualization'
+              ? [
+                  `${where} child_blocks[${childIndex}] is a data_visualization; Slack does not accept one inside a container.`,
+                ]
+              : []
         ),
       ];
     }
@@ -211,6 +216,8 @@ const blockProblems = ({ where, block }: LocatedBlock): string[] => {
       return fieldLimitProblems(where, block, video);
     case 'rich_text':
       return richTextBlockProblems(where, block, true);
+    case 'data_visualization':
+      return dataVisualizationProblems(where, block);
     case 'table': {
       const rows = list(block.rows);
       return [
@@ -295,6 +302,11 @@ export const slackLimitProblems = ({
       SLACK_LIMITS.blocksPerMessage
     ),
     ...overCharLimit('The fallback text', text, SLACK_LIMITS.fallbackTextChars),
+    ...overCount(
+      'The message data_visualization blocks',
+      blocks.filter(({ type }) => type === 'data_visualization').length,
+      SLACK_LIMITS.dataVisualizationsPerMessage
+    ),
     ...overTableText(tableTextLength(all.map(({ block }) => block))),
     ...all.flatMap(blockProblems),
     ...all.flatMap(staleWrapperProblems),
