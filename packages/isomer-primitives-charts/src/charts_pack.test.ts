@@ -18,6 +18,11 @@ import {
   primitiveExamples,
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
+import {
+  type SlackBlock,
+  slackContainer,
+  slackLimitProblems,
+} from '@elastic/isomer-sdk/slack';
 import { assertPackIconsValid } from '@elastic/isomer-sdk/testing';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -879,32 +884,195 @@ CLOSED`);
     expect(page).not.toContain('<output>light</output>');
   });
 
-  it('sends nested charts to Slack as pictures under panel and section titles', () => {
+  const gridOf = (node: GridNode): GridNode => node;
+  /** Each layout's rows as each item's title or type, with its width. */
+  const slackShape = (blocks: readonly SlackBlock[]) =>
+    blocks.map((block) =>
+      block.type === 'layout'
+        ? block.rows.map(({ items }) =>
+            items.map(({ block: item, width }) => [
+              item.type === 'container' ? item.title?.text : item.type,
+              width,
+            ])
+          )
+        : block.type === 'header'
+          ? `header ${block.text.text}`
+          : block.type
+    );
+
+  it('sends panels side by side to Slack, with nested charts as pictures', () => {
     const { blocks, assets } = runtime.surfaces.slack.render(
       view(gridExamples[0]!.node),
       { heading: false, collectAssets: true }
     );
+    expect(slackLimitProblems({ text: 'T', blocks })).toEqual([]);
     expect(assets.map(({ node }) => node.type)).toEqual(['metric', 'xyChart']);
-    const json = JSON.stringify(blocks);
-    for (const title of [
-      '[Logs] Web Traffic',
-      'Requests',
-      'Requests over time',
-      'Visitors by OS',
-    ]) {
-      expect(json).toContain(`"text":"${title}"`);
-    }
-    expect(json).toContain('Hourly request count.');
-    expect(
-      blocks.filter((block) => (block as { type: string }).type === 'image')
-    ).toHaveLength(2);
-    const sections = JSON.stringify(
-      runtime.surfaces.slack.render(view(sectioned), { heading: false }).blocks
+    // 12 and 36 columns weigh 1:3, Slack's narrow beside wide.
+    expect(slackShape(blocks)).toEqual([
+      'header [Logs] Web Traffic',
+      [
+        [
+          ['Requests', 'narrow'],
+          ['Requests over time', 'wide'],
+        ],
+        [['Visitors by OS', undefined]],
+      ],
+    ]);
+    const [, layout] = blocks;
+    const [requests, overTime] =
+      layout?.type === 'layout' ? layout.rows[0]!.items : [];
+    const childTypes = (block: SlackBlock | undefined) =>
+      block?.type === 'container'
+        ? block.child_blocks.map(({ type }) => type)
+        : [];
+    expect(childTypes(requests?.block)).toEqual(['image']);
+    expect(childTypes(overTime?.block)).toEqual(['rich_text', 'image']);
+    expect(JSON.stringify(overTime)).toContain('Hourly request count.');
+  });
+
+  it('heads each Slack section with its title, a collapsed one alone', () => {
+    const { blocks } = runtime.surfaces.slack.render(view(sectioned), {
+      heading: false,
+    });
+    expect(slackLimitProblems({ text: 'T', blocks })).toEqual([]);
+    // Left and Right share a y and a width, so they take Slack's default.
+    expect(slackShape(blocks)).toEqual([
+      'header Board',
+      [
+        [
+          ['Left', undefined],
+          ['Right', undefined],
+        ],
+        [['Below', undefined]],
+      ],
+      'divider',
+      'header Open',
+      [[['Inside', undefined]]],
+      'divider',
+      'header Closed',
+    ]);
+  });
+
+  it('puts an untitled panel of one block in its item, and unwraps a row whose untitled panel has several', () => {
+    const untitled = (node: PrimitiveNode, x: number) => ({
+      x,
+      y: 0,
+      w: 24,
+      h: 4,
+      node,
+    });
+    const one = runtime.surfaces.slack.render(
+      view(
+        gridOf({
+          type: 'grid',
+          panels: [untitled(note('A'), 0), untitled(note('B'), 24)],
+        })
+      ),
+      { heading: false }
+    ).blocks;
+    expect(slackShape(one)).toEqual([
+      [
+        [
+          ['rich_text', undefined],
+          ['rich_text', undefined],
+        ],
+      ],
+    ]);
+    const several = runtime.surfaces.slack.render(
+      view(
+        gridOf({
+          type: 'grid',
+          panels: [
+            untitled(note('A'), 0),
+            { ...untitled(note('B'), 24), description: 'About B' },
+          ],
+        })
+      ),
+      { heading: false }
+    ).blocks;
+    expect(slackLimitProblems({ text: 'T', blocks: several })).toEqual([]);
+    expect(several.some(({ type }) => type === 'layout')).toBe(false);
+    expect(JSON.stringify(several)).toContain('About B');
+  });
+
+  it('flattens a grid nested in a panel into that panel on Slack', () => {
+    const inner: GridNode = {
+      type: 'grid',
+      panels: [
+        { title: 'One', x: 0, y: 0, w: 24, h: 4, node: note('1') },
+        { title: 'Two', x: 24, y: 0, w: 24, h: 4, node: note('2') },
+      ],
+    };
+    const { blocks } = runtime.surfaces.slack.render(
+      view(
+        gridOf({
+          type: 'grid',
+          panels: [{ title: 'Outer', x: 0, y: 0, w: 48, h: 8, node: inner }],
+        })
+      ),
+      { heading: false }
     );
-    expect(sections).toContain('Open');
-    expect(sections).toContain('Closed');
-    expect(sections).toContain('I reason');
-    expect(sections).not.toContain('H reason');
+    expect(slackLimitProblems({ text: 'T', blocks })).toEqual([]);
+    expect(slackShape(blocks)).toEqual([[[['Outer', undefined]]]]);
+    const json = JSON.stringify(blocks);
+    for (const text of ['One', 'Two', '1 reason', '2 reason']) {
+      expect(json).toContain(text);
+    }
+  });
+
+  it('lists a grid inside another pack’s container in reading order on Slack', () => {
+    interface BoxNode extends PrimitiveNode {
+      type: 'box';
+      item: PrimitiveNode;
+    }
+    const box = definePrimitive<BoxNode>({
+      type: 'box',
+      catalog: {
+        type: 'box',
+        purpose: 'Holds one node in a titled Slack container.',
+        useWhen: [],
+        avoidWhen: [],
+        example: { type: 'box', item: note('X') },
+      },
+      examples: [{ type: 'box', item: note('X') }],
+      schema: z.object({ type: z.literal('box'), item: z.unknown() }),
+      schemaFor: (bodyNode) =>
+        z.object({ type: z.literal('box'), item: bodyNode }),
+      children: ({ item }) => [{ node: item, path: 'item' }],
+      renderers: {
+        react: () => null,
+        text: ({ item }, { scope }) => scope.renderText(item),
+        markdown: ({ item }, { scope }) => scope.renderMarkdownContent(item),
+        slack: ({ item }, { collector, scope }) =>
+          slackContainer('Box', scope.renderSlack(item, collector)),
+      },
+    });
+    const boxing = createIsomerRuntime<unknown, ChartsRenderContext>({
+      packs: [
+        chartsPack,
+        definePrimitivePack({ id: 'box', primitives: [box] }),
+      ],
+    });
+    const { blocks } = boxing.surfaces.slack.render(
+      view({
+        type: 'box',
+        item: gridOf({
+          type: 'grid',
+          panels: [
+            { title: 'Two', x: 24, y: 0, w: 24, h: 4, node: note('2') },
+            { title: 'One', x: 0, y: 0, w: 24, h: 4, node: note('1') },
+          ],
+        }),
+      } as BoxNode),
+      { heading: false }
+    );
+    expect(slackLimitProblems({ text: 'T', blocks })).toEqual([]);
+    const json = JSON.stringify(blocks);
+    const at = ['One', '1 reason', 'Two', '2 reason'].map((text) =>
+      json.indexOf(text)
+    );
+    expect(at.every((index) => index >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
 
   it('keeps a chart hidden from snapshot as its Markdown on Slack', () => {

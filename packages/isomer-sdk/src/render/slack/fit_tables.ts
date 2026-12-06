@@ -7,6 +7,7 @@
 
 import { SLACK_LIMITS, type SlackBlock } from './blocks';
 import { containerWithChildren, isContainer } from './container';
+import { isLayout, layoutWithRows } from './layout';
 import {
   degradeTable,
   fillEmptyCells,
@@ -26,6 +27,9 @@ export const enforceTableLimits = (
   const fit = (block: SlackBlock): SlackBlock[] => {
     if (isContainer(block)) {
       return containerWithChildren(block, block.child_blocks.flatMap(fit));
+    }
+    if (isLayout(block)) {
+      return layoutWithRows(block, fit);
     }
     if (block.type !== 'table' || isUnmodeledSlackBlock(block)) {
       return [block];

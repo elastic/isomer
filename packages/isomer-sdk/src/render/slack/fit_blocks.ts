@@ -16,11 +16,12 @@ import {
   type SlackOptionObject,
   type SlackStaticSelectElement,
 } from './blocks';
-import { containerWithChildren } from './container';
+import { containerWithChildren, unwrapContainer } from './container';
 import { contextBlock } from './context_block';
 import { fitDataVisualization } from './data_visualization';
 import { fitFields, SLACK_FIELD_LIMITS, withinCharLimit } from './field_limits';
 import { escapeMrkdwn } from './format';
+import { layoutWithRows, unwrapLayout } from './layout';
 import { splitRichTextElement } from './rich_text';
 import { isUnmodeledSlackBlock } from './unmodeled';
 
@@ -149,23 +150,43 @@ const fitImageUrls = (block: SlackBlock): SlackBlock[] => {
   }
 };
 
-export const fitBlock = (block: SlackBlock): SlackBlock[] => {
+// Where a block sits: Slack refuses a container in a container, a layout in a
+// layout, and either one two levels below the other.
+type Parent = 'top' | 'container' | 'layout' | 'nested';
+
+const placeBlock = (block: SlackBlock, parent: Parent): SlackBlock[] => {
   if (isUnmodeledSlackBlock(block)) {
     return [block];
   }
   switch (block.type) {
     case 'container':
-      return fitContainer(block);
+      return parent === 'top' || parent === 'layout'
+        ? fitContainer(block, parent === 'top' ? 'container' : 'nested')
+        : unwrapContainer(block).flatMap((child) => placeBlock(child, parent));
+    case 'layout':
+      return parent === 'top' || parent === 'container'
+        ? layoutWithRows(fitFields(block, SLACK_FIELD_LIMITS.layout), (child) =>
+            placeBlock(child, parent === 'top' ? 'layout' : 'nested')
+          )
+        : unwrapLayout(block).flatMap((child) => placeBlock(child, parent));
     case 'data_visualization':
       return fitDataVisualization(block).flatMap((fitted) =>
-        fitted.type === 'data_visualization' ? [fitted] : fitBlock(fitted)
+        fitted.type === 'data_visualization'
+          ? [fitted]
+          : placeBlock(fitted, parent)
       );
     default:
       return fitImageUrls(block).map(fitBlockText);
   }
 };
 
-const fitContainer = (container: SlackContainerBlock): SlackBlock[] => {
+export const fitBlock = (block: SlackBlock): SlackBlock[] =>
+  placeBlock(block, 'top');
+
+const fitContainer = (
+  container: SlackContainerBlock,
+  childParent: Parent
+): SlackBlock[] => {
   const { rich_text_title, icon, child_blocks } = container;
   const fitted: SlackContainerBlock = {
     ...fitFields(container, SLACK_FIELD_LIMITS.container),
@@ -181,7 +202,10 @@ const fitContainer = (container: SlackContainerBlock): SlackBlock[] => {
   } else {
     delete fitted.icon;
   }
-  return containerWithChildren(fitted, child_blocks.flatMap(fitBlock));
+  return containerWithChildren(
+    fitted,
+    child_blocks.flatMap((child) => placeBlock(child, childParent))
+  );
 };
 
 // Pack renderers build their own blocks, and one overlong text makes Slack

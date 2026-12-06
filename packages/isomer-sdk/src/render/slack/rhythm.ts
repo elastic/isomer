@@ -13,6 +13,7 @@ import {
 } from './blocks';
 import { containerWithChildren, isContainer } from './container';
 import { SLACK_FIELD_LIMITS } from './field_limits';
+import { isLayout, layoutWithRows } from './layout';
 import { isUnmodeledSlackBlock } from './unmodeled';
 
 const FIELDS_PER_SECTION =
@@ -42,9 +43,10 @@ const isFieldsOnly = (
   block.text === undefined &&
   block.accessory === undefined;
 
-// A container sets itself apart, so no spacer goes beside it.
+// A container or layout sets itself apart, so no spacer goes beside it.
 const isContent = (block: SlackBlock): boolean =>
   block.type !== 'container' &&
+  block.type !== 'layout' &&
   block.type !== 'header' &&
   block.type !== 'divider' &&
   block.type !== 'actions' &&
@@ -85,7 +87,9 @@ export const coalesceFieldSections = (
             block,
             coalesceFieldSections(block.child_blocks)
           )
-        : [block])
+        : isLayout(block)
+          ? layoutWithRows(block, (child) => coalesceFieldSections([child]))
+          : [block])
     );
     index += 1;
   }
