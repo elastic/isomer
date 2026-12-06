@@ -63,6 +63,8 @@ export interface SlackEnvelopeOptions extends SlackLinkOptions {
   collectAssets?: boolean;
   /** Keeps up to `SLACK_LIMITS.dataVisualizationsPerMessage` native charts, which Slack accepts in messages and Home tabs only. A native chart wins over the `collectAssets` picture, which becomes its fallback. Defaults to `false`: every chart is its fallback. */
   dataVisualizations?: boolean;
+  /** Lets a table past the `table` block's limits become a `data_table`, which Slack accepts in messages and Home tabs only, not modals. Without it, such a table, or a `data_table` a renderer returns, fits as a `table` or prints as rich text. */
+  dataTables?: boolean;
 }
 
 /** What {@link renderSlackEnvelope} returns: one `chat.postMessage` payload. */
@@ -83,7 +85,7 @@ export interface SlackEnvelopeResult {
  * has to own it to reach a child nested inside a container. The result is
  * fitted to Slack's limits — text is clamped, blocks past a count limit and
  * `rich_text` elements past a section's limit split, tables past a table limit
- * or the message's cell budget become rich text, spacers and then whole blocks
+ * or the message's cell budget become a `data_table` with `dataTables`, or rich text, spacers and then whole blocks
  * are dropped — so the output is always postable, except for a block from
  * `unmodeledSlackBlock` or of a type Isomer does not model, which passes
  * through unfitted. `assets` stays empty unless `collectAssets` is set.
@@ -127,7 +129,8 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
           blocks,
           fitBlock,
           dataVisualizations ? SLACK_LIMITS.dataVisualizationsPerMessage : 0
-        )
+        ),
+        options.dataTables
       )
     )
   ).flatMap(splitBlockCounts);

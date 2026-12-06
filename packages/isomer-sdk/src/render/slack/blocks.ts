@@ -14,6 +14,8 @@ export type {
   SlackContainerBlock,
   SlackContainerChildBlock,
   SlackContextBlock,
+  SlackDataTableBlock,
+  SlackDataTableCell,
   SlackDataVisualizationBlock,
   SlackDataVisualizationChart,
   SlackDataVisualizationDatum,
@@ -35,6 +37,7 @@ export type {
   SlackOverflowElement,
   SlackPlainTextObject,
   SlackRadioButtonsElement,
+  SlackRawNumberElement,
   SlackRawTextElement,
   SlackRichTextBlock,
   SlackRichTextBlockElement,
@@ -137,6 +140,17 @@ export const SLACK_LIMITS = {
   tableRows: 100,
   /** Cells per `table` row / columns per table. */
   tableColumns: 20,
+  /**
+   * Characters across every `data_table` cell in one message, the same figure as per table.
+   * https://docs.slack.dev/reference/block-kit/blocks/data-table-block/
+   */
+  dataTableCellCharsPerMessage: 20_000,
+  /** Rows per `data_table` block, the header included; Slack also requires at least 2. */
+  dataTableRows: 201,
+  /** Cells per `data_table` row; every row has the same number. */
+  dataTableColumns: 20,
+  /** `data_table.page_size`; Slack defaults to 5. */
+  dataTablePageSize: 100,
   /** `image`/image-element `image_url` max length. */
   imageUrlChars: 3000,
   /** `image`/image-element `alt_text` max length. */
