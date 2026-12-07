@@ -17,6 +17,7 @@ import {
   useEuiTheme,
 } from '@elastic/eui';
 import type { Composition, ValidationResult } from '@elastic/isomer-sdk';
+import { slackBlockKitBuilderUrl } from '@elastic/isomer-sdk/slack';
 import type { SerializedStyles } from '@emotion/react';
 import { css } from '@emotion/react';
 
@@ -30,7 +31,7 @@ import type { SurfaceOutput } from './render_output';
 import { renderSurfaceOutput } from './render_output';
 import type { PreviewZoom } from './scaled_preview';
 import { ScaledPreview } from './scaled_preview';
-import { blockKitBuilderUrl, SlackSurface } from './slack_surface';
+import { SlackSurface } from './slack_surface';
 import { SnapshotSurface } from './snapshot_surface';
 import { SurfaceFrame } from './surface_frame';
 import { MarkdownSurface, SourceView, TextSurface } from './text_surfaces';
@@ -216,7 +217,7 @@ export const SurfacePreview = ({
                 <EuiText size="s">
                   <EuiSpacer size="xs" />
                   <EuiLink
-                    href={blockKitBuilderUrl(slack.blocks)}
+                    href={slackBlockKitBuilderUrl(slack.blocks)}
                     target="_blank"
                     external>
                     Open in Block Kit Builder
