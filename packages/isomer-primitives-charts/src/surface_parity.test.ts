@@ -32,6 +32,7 @@ import { createChartsPack } from './pack';
 import { type ChartNode, resolveChart } from './primitives/resolve_chart';
 import type { ResolveChartOptions } from './resolve/common';
 import type { Scene } from './scene/types';
+import { fittedValues } from './text/slack_chart';
 
 const resolved: { node: ChartNode; scene: Scene }[] = [];
 const pack = createChartsPack({
@@ -540,7 +541,7 @@ const chartReading = (chart: {
         })),
       };
 
-/** What a Scene shows, read as {@link chartReading} reads a chart: an xy Scene's series its legend shows. */
+/** What a Scene shows, read as {@link chartReading} reads a chart: an xy Scene's series its legend shows, each missing value filled as Kibana fills it. */
 const sceneReading = (scene: Scene) => {
   if (scene.kind === 'partition') {
     return {
@@ -560,8 +561,8 @@ const sceneReading = (scene: Scene) => {
         ? [
             {
               name: layer.series.label,
-              values: scene.categories.map(
-                ({ x }) => layer.series.marks.find((mark) => mark.x === x)?.y
+              values: fittedValues(layer.series, scene.categories).map(
+                ({ y }) => y ?? undefined
               ),
             },
           ]

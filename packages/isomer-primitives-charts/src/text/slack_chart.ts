@@ -15,13 +15,145 @@ import {
 } from '@elastic/isomer-sdk/slack';
 
 import type { PartitionScene } from '../primitives/partition_chart/scene';
-import type { XyScene, XySeries } from '../primitives/xy_chart/scene';
+import type {
+  XyCategory,
+  XyScene,
+  XySeries,
+} from '../primitives/xy_chart/scene';
 import type { Scene } from '../scene';
 
 import { sceneMarkdownParts, sceneToMarkdown } from './scene_text';
 
+/** How a missing value was filled. */
+type Fill = 'zero' | 'line' | 'previous' | 'next' | 'mean' | 'nearest';
+
+/** A series' value at one category, and how it was filled when it was missing. */
+export interface FittedValue {
+  readonly y: number | null;
+  readonly filled?: Fill;
+}
+
+const FILLED: Record<Fill, string> = {
+  zero: 'with zero',
+  line: 'on a straight line between the points either side',
+  previous: 'with the previous value',
+  next: 'with the next value',
+  mean: 'with the mean of the points either side',
+  nearest: 'with the nearest value',
+};
+
+/**
+ * A series' value at each category, a missing one, with no mark or a `null`
+ * `y`, filled as Elastic Charts fills a line or area (its `markGaps`, then
+ * `fitFunction`), and `null` where it draws a gap. A bar is never filled.
+ * Each fill is the branch `fitFunction` takes, in its order.
+ */
+export const fittedValues = (
+  { mark, marks, fitting, stack }: XySeries,
+  categories: readonly XyCategory[]
+): FittedValue[] => {
+  const byX = new Map(marks.map(({ x, y }) => [x, y]));
+  const points = categories.map(({ x }, index) => ({
+    // A category position on an ordinal axis, else the x value.
+    at: typeof x === 'string' ? index : x,
+    y: byX.get(x) ?? null,
+  }));
+  // The engine draws a percentage area's missing values as zero, as Lens does.
+  const kind =
+    mark === 'bar'
+      ? 'none'
+      : stack?.mode === 'percentage'
+        ? 'zero'
+        : fitting.kind;
+  if (kind === 'none') {
+    return points.map(({ y }) => ({ y }));
+  }
+  if (kind === 'zero') {
+    return points.map(({ y }) =>
+      y === null ? { y: 0, filled: 'zero' } : { y }
+    );
+  }
+  type Measured = { at: number; y: number };
+  const fill = (
+    at: number,
+    previous: Measured | undefined,
+    next: Measured | undefined
+  ): FittedValue => {
+    if (previous && kind === 'carry') {
+      return { y: previous.y, filled: 'previous' };
+    }
+    if (next && kind === 'lookahead') {
+      return { y: next.y, filled: 'next' };
+    }
+    if (previous && next) {
+      if (kind === 'average') {
+        return { y: (previous.y + next.y) / 2, filled: 'mean' };
+      }
+      if (kind === 'nearest') {
+        const y =
+          Math.abs(at - previous.at) > Math.abs(at - next.at)
+            ? next.y
+            : previous.y;
+        return { y, filled: 'nearest' };
+      }
+      if (kind === 'linear') {
+        const y =
+          previous.y +
+          ((next.y - previous.y) / (next.at - previous.at)) *
+            (at - previous.at);
+        return { y, filled: 'line' };
+      }
+    } else if (
+      (previous || next) &&
+      (kind === 'nearest' || fitting.extend === 'nearest')
+    ) {
+      return { y: (previous ?? next)!.y, filled: 'nearest' };
+    }
+    return fitting.extend === 'zero' ? { y: 0, filled: 'zero' } : { y: null };
+  };
+  let previous: Measured | undefined;
+  return points.map(({ at, y }, index) => {
+    if (y !== null) {
+      previous = { at, y };
+      return { y };
+    }
+    const next = points
+      .slice(index + 1)
+      .find((point): point is Measured => point.y !== null);
+    return fill(at, previous, next);
+  });
+};
+
+/** How many of `values` were filled, and how, as one sentence; none when no value was. */
+const filledNote = (values: readonly FittedValue[]): string | undefined => {
+  const counts = new Map<Fill, number>();
+  for (const { filled } of values) {
+    if (filled) {
+      counts.set(filled, (counts.get(filled) ?? 0) + 1);
+    }
+  }
+  const ways = (Object.keys(FILLED) as Fill[]).flatMap((fill) => {
+    const count = counts.get(fill);
+    return count ? [{ count, how: FILLED[fill] }] : [];
+  });
+  if (ways.length === 0) {
+    return undefined;
+  }
+  const filled = ways.reduce((sum, { count }) => sum + count, 0);
+  const of = `${filled} of ${values.length} points filled`;
+  return ways.length === 1
+    ? `${of} ${ways[0]!.how}.`
+    : `${of}: ${ways.map(({ count, how }) => `${count} ${how}`).join(', ')}.`;
+};
+
+interface SlackChart {
+  readonly chart: SlackDataVisualizationChart;
+  /** How many values Slack shows were filled in, and how. */
+  readonly note?: string;
+}
+
 // Annotations and reference lines are left out: the chart's sentences state them.
-const xyChart = (scene: XyScene): SlackDataVisualizationChart | undefined => {
+const xyChart = (scene: XyScene): SlackChart | undefined => {
   const { axes, categories, layers, legend, orientation } = scene;
   const hidden = new Set(
     legend.items.flatMap(({ key, hidden }) => (hidden ? [key] : []))
@@ -49,29 +181,40 @@ const xyChart = (scene: XyScene): SlackDataVisualizationChart | undefined => {
     // Slack joins points with straight lines, so a held value would read as a ramp.
     (mark !== 'bar' &&
       series.some(({ interpolation }) => interpolation === 'stepped')) ||
-    !evenlySpaced(scene)
+    !evenlySpaced(scene) ||
+    // Slack would keep one of two values at a category.
+    series.some(
+      ({ marks }) => new Set(marks.map(({ x }) => x)).size !== marks.length
+    )
   ) {
     return undefined;
   }
+  const values: FittedValue[][] = [];
   const data: SlackDataVisualizationDatum[][] = [];
   for (const entry of series) {
-    const values = valuesAt(entry, scene);
-    if (!values) {
+    const fitted = fittedValues(entry, categories);
+    const points = valuesAt(fitted, scene);
+    if (!points) {
       return undefined;
     }
-    data.push(values);
+    values.push(fitted);
+    data.push(points);
   }
+  const note = filledNote(values.flat());
   return {
-    type: mark,
-    series: series.map(({ label }, index) => ({
-      name: label,
-      data: data[index]!,
-    })),
-    axis_config: {
-      categories: categories.map(({ label }) => label),
-      ...(axes.x.title ? { x_label: axes.x.title } : {}),
-      ...(axes.y?.title ? { y_label: axes.y.title } : {}),
+    chart: {
+      type: mark,
+      series: series.map(({ label }, index) => ({
+        name: label,
+        data: data[index]!,
+      })),
+      axis_config: {
+        categories: categories.map(({ label }) => label),
+        ...(axes.x.title ? { x_label: axes.x.title } : {}),
+        ...(axes.y?.title ? { y_label: axes.y.title } : {}),
+      },
     },
+    ...(note ? { note } : {}),
   };
 };
 
@@ -95,79 +238,90 @@ const evenlySpaced = ({ axes, categories }: XyScene): boolean => {
   );
 };
 
-// One point per category, or none when a category has no value or more than one: Slack draws no gaps.
+// One point per category, or none when a category has no value: Slack draws no gaps.
 const valuesAt = (
-  { marks }: XySeries,
+  values: readonly FittedValue[],
   { categories }: XyScene
 ): SlackDataVisualizationDatum[] | undefined => {
-  // A series sparser or denser than the categories cannot have exactly one value at each.
-  if (marks.length !== categories.length) {
-    return undefined;
-  }
-  const byX = new Map(marks.map(({ x, y }) => [x, y]));
-  if (byX.size !== marks.length) {
-    return undefined;
-  }
-  const points = categories.map(({ x, label }) => ({
+  const points = categories.map(({ label }, index) => ({
     label,
-    value: byX.get(x),
+    value: values[index]!.y,
   }));
   return points.every(
-    (point): point is SlackDataVisualizationDatum =>
-      typeof point.value === 'number'
+    (point): point is SlackDataVisualizationDatum => point.value !== null
   )
     ? points
     : undefined;
 };
 
-const pieChart = (
-  scene: PartitionScene
-): SlackDataVisualizationChart | undefined => {
+const pieChart = (scene: PartitionScene): SlackChart | undefined => {
   const { layers, nodes, shape } = scene;
   return !scene.empty &&
     (shape === 'pie' || shape === 'donut') &&
     layers.length === 1
     ? {
-        type: 'pie',
-        segments: nodes.map(({ label, value }) => ({ label, value })),
+        chart: {
+          type: 'pie',
+          segments: nodes.map(({ label, value }) => ({ label, value })),
+        },
       }
     : undefined;
 };
 
-/** The Slack-drawn chart for `scene`, when Slack can draw what it shows. */
-export const sceneToSlackChart = (
+/** The Slack-drawn chart for `scene`, when Slack can draw what it shows, and the note on any values it fills in. */
+const sceneToSlackChart = (
   scene: Scene
-): SlackDataVisualizationBlock | undefined => {
+): { block: SlackDataVisualizationBlock; note?: string } | undefined => {
   if (!scene.title) {
     return undefined;
   }
-  const chart =
+  const drawn =
     scene.kind === 'xy'
       ? xyChart(scene)
       : scene.kind === 'partition'
         ? pieChart(scene)
         : undefined;
-  return chart && { type: 'data_visualization', title: scene.title, chart };
+  return (
+    drawn && {
+      block: {
+        type: 'data_visualization',
+        title: scene.title,
+        chart: drawn.chart,
+      },
+      ...(drawn.note ? { note: drawn.note } : {}),
+    }
+  );
 };
 
 /**
  * A chart Scene on Slack: its sentences, then the chart Slack draws, carrying
- * its table as the fallback, then its link; or its Markdown as Block Kit when
- * Slack cannot draw it.
+ * its table as the fallback, and a line counting any values it fills in, then
+ * its link; or its Markdown as Block Kit when Slack cannot draw it.
  */
 export const chartSceneToSlack = (
   scene: Scene,
   baseUrl?: string
 ): SlackBlock[] => {
   const options = baseUrl === undefined ? {} : { baseUrl };
-  const chart = sceneToSlackChart(scene);
-  if (!chart) {
+  const drawn = sceneToSlackChart(scene);
+  if (!drawn) {
     return markdownContentToEnvelopeBlocks(sceneToMarkdown(scene), options);
   }
   const { sentences, table, link } = sceneMarkdownParts(scene);
   return [
     ...markdownContentToEnvelopeBlocks(sentences, options),
-    slackWithFallback(chart, markdownContentToEnvelopeBlocks(table, options)),
+    slackWithFallback(
+      drawn.block,
+      markdownContentToEnvelopeBlocks(table, options)
+    ),
+    ...(drawn.note
+      ? [
+          {
+            type: 'context' as const,
+            elements: [{ type: 'plain_text' as const, text: drawn.note }],
+          },
+        ]
+      : []),
     ...markdownContentToEnvelopeBlocks(link, options),
   ];
 };
