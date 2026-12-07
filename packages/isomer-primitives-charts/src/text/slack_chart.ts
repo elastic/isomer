@@ -53,9 +53,13 @@ const xyChart = (scene: XyScene): SlackDataVisualizationChart | undefined => {
   ) {
     return undefined;
   }
-  const data = series.map((entry) => valuesAt(entry, scene));
-  if (data.some((values) => values === undefined)) {
-    return undefined;
+  const data: SlackDataVisualizationDatum[][] = [];
+  for (const entry of series) {
+    const values = valuesAt(entry, scene);
+    if (!values) {
+      return undefined;
+    }
+    data.push(values);
   }
   return {
     type: mark,
@@ -96,6 +100,10 @@ const valuesAt = (
   { marks }: XySeries,
   { categories }: XyScene
 ): SlackDataVisualizationDatum[] | undefined => {
+  // A series sparser or denser than the categories cannot have exactly one value at each.
+  if (marks.length !== categories.length) {
+    return undefined;
+  }
   const byX = new Map(marks.map(({ x, y }) => [x, y]));
   if (byX.size !== marks.length) {
     return undefined;

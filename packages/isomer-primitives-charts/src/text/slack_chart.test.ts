@@ -231,6 +231,72 @@ describe('charts Slack draws itself', () => {
     expect(charts(node)).toEqual([]);
   });
 
+  describe('draws as its Markdown, where the native chart would mislead', () => {
+    const dataLayer = nightshiftEvidence.layers[0] as Extract<
+      XyChartNode['layers'][number],
+      { kind: 'data' }
+    >;
+    const [first, second, third] = dataLayer.y;
+    it.each<[string, XyChartNode]>([
+      [
+        'series stacked on each other',
+        {
+          ...nightshiftEvidence,
+          layers: [{ ...dataLayer, mark: 'bar', stack: 'stacked' }],
+        },
+      ],
+      [
+        'a lone series stacked as a percentage',
+        {
+          ...nightshiftEvidence,
+          layers: [
+            { ...dataLayer, mark: 'area', stack: 'percentage', y: [first!] },
+          ],
+        },
+      ],
+      [
+        'a series on y2',
+        {
+          ...nightshiftEvidence,
+          layers: [
+            { ...dataLayer, y: [first!, { ...second!, axis: 'y2' }, third!] },
+          ],
+        },
+      ],
+      [
+        'a log y axis',
+        {
+          ...nightshiftEvidence,
+          data: {
+            ...nightshiftEvidence.data,
+            rows: nightshiftEvidence.data.rows.map((row) =>
+              row.map((cell, index) => (index === 0 ? cell : Number(cell) + 1))
+            ),
+          },
+          axes: {
+            ...nightshiftEvidence.axes,
+            y: { ...nightshiftEvidence.axes!.y, scale: 'log' },
+          },
+        },
+      ],
+      [
+        'lines and bars together',
+        {
+          ...nightshiftEvidence,
+          layers: [
+            { ...dataLayer, y: [first!, second!] },
+            { ...dataLayer, mark: 'bar', y: [third!] },
+          ],
+        },
+      ],
+    ])('%s', (_, node) => {
+      expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual(
+        []
+      );
+      expect(charts(node)).toEqual([]);
+    });
+  });
+
   it('draws evenly spaced numbers on a linear x axis natively', () => {
     const node: XyChartNode = {
       type: 'xyChart',
