@@ -19,7 +19,7 @@ import {
 import { containerWithChildren } from './container';
 import { contextBlock } from './context_block';
 import { fitDataVisualization } from './data_visualization';
-import { slackStandInFor } from './fallback';
+import { slackBlockRule, slackStandInFor } from './fallback';
 import { fitFields, SLACK_FIELD_LIMITS, withinCharLimit } from './field_limits';
 import { escapeMrkdwn } from './format';
 import { slackBlockProblems } from './limit_problems';
@@ -190,7 +190,18 @@ const fitContainer = (container: SlackContainerBlock): SlackBlock[] => {
   } else {
     delete fitted.icon;
   }
-  return containerWithChildren(fitted, child_blocks.flatMap(fitBlock));
+  return containerWithChildren(
+    fitted,
+    child_blocks.flatMap(standInTopLevelOnly).flatMap(fitBlock)
+  );
+};
+
+// Swapped in before fitting, so a stand-in is fitted like any other child.
+const standInTopLevelOnly = (block: SlackBlock): SlackBlock[] => {
+  const standIn = slackBlockRule(block.type)?.topLevelOnly
+    ? slackStandInFor(block)
+    : undefined;
+  return standIn ? standIn.flatMap(standInTopLevelOnly) : [block];
 };
 
 // Pack renderers build their own blocks, and one overlong text makes Slack

@@ -29,9 +29,14 @@ const datumProblems = (
   where: string,
   data: readonly SlackDataVisualizationDatum[]
 ): string[] =>
-  data.flatMap(({ label }, index) =>
-    overLabel(`${where}[${index}] label`, label)
-  );
+  data.flatMap(({ label, value }, index) => [
+    ...overLabel(`${where}[${index}] label`, label),
+    ...(Number.isFinite(value)
+      ? []
+      : [
+          `${where}[${index}] value is ${value}; Slack requires a finite number.`,
+        ]),
+  ]);
 
 /** Where `block` breaks a `data_visualization` rule, one message per problem. */
 export const dataVisualizationProblems = (
@@ -56,7 +61,7 @@ export const dataVisualizationProblems = (
       ),
       ...datumProblems(`${where} segments`, segments),
       ...segments.flatMap(({ value }, index) =>
-        value > 0
+        !Number.isFinite(value) || value > 0
           ? []
           : [
               `${where} segments[${index}] value is ${value}; Slack requires more than 0.`,

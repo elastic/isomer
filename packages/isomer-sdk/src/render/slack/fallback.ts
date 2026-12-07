@@ -68,13 +68,14 @@ export const slackStandInFor = (
     : slackBlockRule(block.type)?.standIn?.(block);
 };
 
-/** `blocks` with every top-level block past its type's `perMessage` replaced by its stand-in, through `fit`. A block with no stand-in counts but passes through. */
+/** `blocks` with every top-level block past its type's `perMessage` replaced by its stand-in, through `fit`, and the stand-in capped in turn. A block with no stand-in counts but passes through. */
 export const capBlocksPerMessage = (
   blocks: readonly SlackBlock[],
   fit: (block: SlackBlock) => SlackBlock[]
 ): SlackBlock[] => {
   const counts = new Map<string, number>();
-  return blocks.flatMap((block) => {
+  // A stand-in is counted too, since it can hold a block of a capped type.
+  const cap = (block: SlackBlock): SlackBlock[] => {
     const max = slackBlockRule(block.type)?.perMessage;
     if (max === undefined) {
       return [block];
@@ -82,6 +83,7 @@ export const capBlocksPerMessage = (
     const count = (counts.get(block.type) ?? 0) + 1;
     counts.set(block.type, count);
     const standIn = count > max ? slackStandInFor(block) : undefined;
-    return standIn ? standIn.flatMap(fit) : [block];
-  });
+    return standIn ? standIn.flatMap(fit).flatMap(cap) : [block];
+  };
+  return blocks.flatMap(cap);
 };

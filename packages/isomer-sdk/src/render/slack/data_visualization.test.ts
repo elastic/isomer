@@ -127,10 +127,45 @@ describe('data_visualization on Slack', () => {
       'a pie segment of 0',
       pie({ chart: { type: 'pie', segments: [{ label: 'a', value: 0 }] } }),
     ],
+    ['a point of NaN', line(['a'], [{ name: 's', values: [Number.NaN] }])],
+    [
+      'an infinite pie segment',
+      pie({
+        chart: {
+          type: 'pie',
+          segments: [{ label: 'a', value: Number.POSITIVE_INFINITY }],
+        },
+      }),
+    ],
   ])('replaces a chart with %s by its fallback', (_label, chart) => {
     expect(render([[slackWithFallback(chart, [section('as text')])]])).toEqual([
       section('as text'),
     ]);
+  });
+
+  it('caps a chart that stands in for one past the count per message', () => {
+    const blocks = render([
+      [charted('A')],
+      [charted('B')],
+      [slackWithFallback(pie({ title: 'C' }), [charted('D')])],
+    ]);
+    expect(blocks[2]).toEqual(section('D as text'));
+  });
+
+  it('fits the fallback of a chart in a container the renderer built itself', () => {
+    const long = 'x'.repeat(SLACK_LIMITS.sectionTextChars + 10);
+    const [container] = render([
+      [
+        {
+          type: 'container',
+          title: { type: 'plain_text', text: 'Panel' },
+          child_blocks: [
+            slackWithFallback(pie(), [section(long)]) as SlackBlock,
+          ],
+        } as SlackBlock,
+      ],
+    ]);
+    expect(container).toMatchObject({ type: 'container' });
   });
 
   it('falls back to its title when it carries no fallback', () => {
@@ -153,6 +188,10 @@ describe('slackLimitProblems for data_visualization', () => {
     [
       [pie({ chart: { type: 'pie', segments: [{ label: 'a', value: -1 }] } })],
       'blocks[0] (data_visualization) segments[0] value is -1; Slack requires more than 0.',
+    ],
+    [
+      [line(['a'], [{ name: 's', values: [Number.POSITIVE_INFINITY] }])],
+      'blocks[0] (data_visualization) series[0] data[0] value is Infinity; Slack requires a finite number.',
     ],
     [
       [pie({ chart: { type: 'pie', segments: [] } })],
