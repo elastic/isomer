@@ -190,19 +190,23 @@ const fitContainer = (container: SlackContainerBlock): SlackBlock[] => {
   } else {
     delete fitted.icon;
   }
-  return containerWithChildren(
-    fitted,
-    child_blocks.flatMap(standInTopLevelOnly).flatMap(fitBlock)
-  );
+  return containerWithChildren(fitted, child_blocks.flatMap(fitChild));
 };
 
-// Swapped in before fitting, so a stand-in is fitted like any other child.
-const standInTopLevelOnly = (block: SlackBlock): SlackBlock[] => {
-  const standIn = slackBlockRule(block.type)?.topLevelOnly
-    ? slackStandInFor(block)
-    : undefined;
-  return standIn ? standIn.flatMap(standInTopLevelOnly) : [block];
+// A top-level-only block stands down before fitting, and again if fitting
+// swaps one in, so every stand-in is fitted like any other child.
+const fitChild = (block: SlackBlock): SlackBlock[] => {
+  const standIn = topLevelOnlyStandIn(block);
+  return standIn
+    ? standIn.flatMap(fitChild)
+    : fitBlock(block).flatMap((entry) => {
+        const swapped = topLevelOnlyStandIn(entry);
+        return swapped ? swapped.flatMap(fitChild) : [entry];
+      });
 };
+
+const topLevelOnlyStandIn = (block: SlackBlock): SlackBlock[] | undefined =>
+  slackBlockRule(block.type)?.topLevelOnly ? slackStandInFor(block) : undefined;
 
 // Pack renderers build their own blocks, and one overlong text makes Slack
 // reject the whole message.

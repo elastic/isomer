@@ -168,6 +168,25 @@ describe('data_visualization on Slack', () => {
     expect(container).toMatchObject({ type: 'container' });
   });
 
+  it('fits the fallback of a chart a container child falls back to', () => {
+    const long = 'x'.repeat(SLACK_LIMITS.sectionTextChars + 10);
+    const empty: SlackBlock = { type: 'table', rows: [] };
+    const [container] = render([
+      [
+        {
+          type: 'container',
+          title: { type: 'plain_text', text: 'Panel' },
+          child_blocks: [
+            slackWithFallback(empty, [
+              slackWithFallback(pie(), [section(long)]),
+            ]),
+          ],
+        },
+      ],
+    ]);
+    expect(container).toMatchObject({ type: 'container' });
+  });
+
   it('falls back to its title when it carries no fallback', () => {
     expect(
       render([[charted('A')], [charted('B')], [pie({ title: 'C' })]])[2]
