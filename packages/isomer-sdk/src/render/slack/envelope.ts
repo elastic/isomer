@@ -16,7 +16,12 @@ import {
   type SlackAssetRequest,
 } from './assets';
 import { enforceBlockBudget } from './block_budget';
-import { SLACK_LIMITS, type SlackBlock, type SlackHeaderBlock } from './blocks';
+import {
+  SLACK_LIMITS,
+  type SlackBlock,
+  type SlackContainerChildBlock,
+  type SlackHeaderBlock,
+} from './blocks';
 import { containerWithChildren, isContainer } from './container';
 import { contextBlock } from './context_block';
 import { capBlocksPerMessage, slackFallbackOf } from './fallback';
@@ -31,6 +36,7 @@ import {
 } from './format';
 import { applySectionRhythm, coalesceFieldSections } from './rhythm';
 import { splitBlockCounts } from './split_block_counts';
+import { isUnmodeledSlackBlock } from './unmodeled';
 
 /**
  * Adds Block Kit to {@link MarkdownEnvelopeDispatcher}.
@@ -166,12 +172,15 @@ const withoutNativeBlocks = (block: SlackBlock): SlackBlock[] => {
   if (fallback) {
     return fallback.flatMap(withoutNativeBlocks);
   }
-  return isContainer(block)
-    ? containerWithChildren(
-        block,
-        block.child_blocks.flatMap(withoutNativeBlocks)
-      )
-    : [block];
+  if (block.type !== 'container') {
+    return [block];
+  }
+  const child_blocks = (block.child_blocks ?? []).flatMap(withoutNativeBlocks);
+  // A container from `unmodeledSlackBlock` skips fitting, so it keeps its
+  // shape and mark, with only its children's fallbacks swapped in.
+  return isUnmodeledSlackBlock(block)
+    ? [{ ...block, child_blocks: child_blocks as SlackContainerChildBlock[] }]
+    : containerWithChildren(block, child_blocks);
 };
 
 const headerBlock = (

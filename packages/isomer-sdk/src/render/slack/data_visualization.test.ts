@@ -16,6 +16,7 @@ import { slackWithFallback } from './fallback';
 import { slackLimitProblems } from './limit_problems';
 import { renderPostable } from './postable.fixtures';
 import { isSpacer } from './rhythm';
+import { unmodeledSlackBlock } from './unmodeled';
 
 const section = (text: string): SlackContainerChildBlock => ({
   type: 'section',
@@ -218,6 +219,15 @@ describe('slackLimitProblems for data_visualization', () => {
     ],
   ])('reports %j', (blocks, problem) => {
     expect(slackLimitProblems({ text: 'T', blocks })).toContain(problem);
+  });
+
+  it('reports a wrapped block of its type without reading its chart', () => {
+    const type: string = 'data_visualization';
+    expect(
+      slackLimitProblems({ text: 'T', blocks: [unmodeledSlackBlock({ type })] })
+    ).toEqual([
+      'blocks[0] (data_visualization) is wrapped in `unmodeledSlackBlock`, but Isomer models `data_visualization` blocks: return it unwrapped so its limits are fitted.',
+    ]);
   });
 
   it('reports a chart inside a container', () => {

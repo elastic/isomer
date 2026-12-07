@@ -218,7 +218,11 @@ const blockProblems = ({ where, block }: LocatedBlock): string[] => {
     case 'rich_text':
       return richTextBlockProblems(where, block, true);
     case 'data_visualization':
-      return dataVisualizationProblems(where, block);
+      // A wrapped block may not have the modeled shape; the stale-wrapper
+      // problem reports it instead.
+      return isUnmodeledSlackBlock(block)
+        ? []
+        : dataVisualizationProblems(where, block);
     case 'table': {
       const rows = list(block.rows);
       return [

@@ -23,7 +23,7 @@ import {
   slackWithFallback,
 } from './fallback';
 import { fitBlock } from './fit_blocks';
-import { unmodeledSlackBlock } from './unmodeled';
+import { isUnmodeledSlackBlock, unmodeledSlackBlock } from './unmodeled';
 
 const carousel = (label: string) =>
   unmodeledSlackBlock({
@@ -126,6 +126,18 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
     expect(render(nested, { nativeBlocks: false }).blocks).toMatchObject([
       { type: 'container', child_blocks: [section('as text')] },
     ]);
+  });
+
+  it('replaces one in a container from unmodeledSlackBlock, keeping its mark', () => {
+    const wrapped = () => [
+      unmodeledSlackBlock({
+        type: 'container',
+        child_blocks: [slackWithFallback(carousel('A'), [section('as text')])],
+      }),
+    ];
+    const [block] = render(wrapped, { nativeBlocks: false }).blocks;
+    expect(block).toMatchObject({ child_blocks: [section('as text')] });
+    expect(isUnmodeledSlackBlock(block)).toBe(true);
   });
 
   it('leaves a block with no fallback as it is', () => {
