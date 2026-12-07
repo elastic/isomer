@@ -18,6 +18,7 @@ import {
   primitiveExamples,
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
+import { type SlackBlock, slackLimitProblems } from '@elastic/isomer-sdk/slack';
 import { assertPackIconsValid } from '@elastic/isomer-sdk/testing';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -965,23 +966,57 @@ CLOSED`);
 describe('dataTable', () => {
   const runtime = createIsomerRuntime({ packs: [chartsPack] });
 
-  it('sends a native Slack table in its starting order, not a picture', () => {
-    const { blocks, assets } = runtime.surfaces.slack.render(
-      view(dataTableTopHosts),
-      { heading: false, collectAssets: true }
-    );
+  const slackOf = (node: PrimitiveNode, collectAssets = false) =>
+    runtime.surfaces.slack.render(view(node), {
+      heading: false,
+      collectAssets,
+    });
+  const ofType = (blocks: readonly SlackBlock[], type: string) =>
+    blocks.find((block) => block.type === type) as
+      { rows: { type: string; text: string; value?: number }[][] } | undefined;
+
+  it('sends a native Slack data_table in its starting order, not a picture', () => {
+    const { blocks, assets } = slackOf(dataTableTopHosts, true);
     expect(assets).toHaveLength(0);
-    const tableBlock = blocks.find(
-      (block) => (block as { type: string }).type === 'table'
-    ) as { rows: { text: string }[][] } | undefined;
-    expect(tableBlock?.rows.map((row) => row[0]?.text)).toEqual([
+    expect(slackLimitProblems({ text: 'T', blocks })).toEqual([]);
+    const data = ofType(blocks, 'data_table');
+    expect(data?.rows.map((row) => row[0]?.text)).toEqual([
       'host.name',
       'web-02',
       'web-01',
       'db-01',
       'Other',
     ]);
-    expect(tableBlock?.rows[1]?.[1]?.text).toBe('6,310');
+    // A number keeps its formatted text and carries its value, so Slack sorts it as a number.
+    expect(data?.rows[1]?.[1]).toEqual({
+      type: 'raw_number',
+      value: 6310,
+      text: '6,310',
+    });
+    expect(data).toMatchObject({
+      caption: dataTableTopHosts.title,
+      row_header_column_index: 0,
+    });
+    expect(ofType(blocks, 'table')).toBeUndefined();
+  });
+
+  it('sends a dataTable with a footer, or in a grid section, as a table', () => {
+    const paged = dataTableExamples.find(
+      ({ name }) => name === 'Paged with a summary row'
+    )!.node;
+    expect(ofType(slackOf(paged).blocks, 'data_table')).toBeUndefined();
+    expect(ofType(slackOf(paged).blocks, 'table')?.rows).toHaveLength(26);
+    const panels = [{ x: 0, y: 0, w: 48, h: 4, node: dataTableTopHosts }];
+    const inSection: GridNode = {
+      type: 'grid',
+      panels: [],
+      sections: [{ title: 'Hosts', y: 0, panels }],
+    };
+    const sectioned = slackOf(inSection).blocks;
+    expect(JSON.stringify(sectioned)).not.toContain('data_table');
+    expect(JSON.stringify(sectioned)).toContain('"type":"table"');
+    const loose: GridNode = { type: 'grid', panels };
+    expect(ofType(slackOf(loose).blocks, 'data_table')).toBeDefined();
   });
 
   const chosen = dataTableExamples.find(
