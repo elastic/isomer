@@ -9,7 +9,7 @@ Three of the four are small, and each takes a narrow dispatcher interface rather
 ```ts
 renderTextEnvelope(composition, dispatcher, { heading }); // title uppercased, subtitle, nodes, blank-line joined
 renderMarkdownEnvelope(composition, dispatcher, { heading }); // # title, _subtitle_, nodes
-renderSlackEnvelope(composition, dispatcher, { heading, text, collectAssets, baseUrl });
+renderSlackEnvelope(composition, dispatcher, { heading, text, collectAssets, baseUrl, nativeBlocks });
 ```
 
 `heading: false` leaves out the title and subtitle, and nothing else; the Slack envelope also leaves them out of its default fallback `text`. It defaults to `true`. The markdown envelope escapes the title and subtitle through `serializeMarkdown`, so they print as text. The Slack envelope sends the title as `plain_text` and the subtitle as `mrkdwn` with only `&`, `<` and `>` escaped, so `*`, `_` and `~` in a subtitle still format.
@@ -151,6 +151,7 @@ Findings are advice, not validation errors, and no surface runs the check: an ov
 1. **Block fitting.** Every block a renderer returns is fitted on its own:
    - An image whose `image_url` is past `imageUrlChars` leaves its alt text: an `image` block becomes a `context` block holding it, a context image element a `mrkdwn` element, and a section's image accessory is dropped, its alt text following in a `context` block.
    - Each Slack-limited text is cut to its `SLACK_LIMITS` entry, keeping the leading text, cut at a grapheme boundary, and ending in `…`: header, section text and fields, context elements, image and video titles, video description and `author_name`, image alt text, button text, select placeholders, and option and option-group labels. A `mrkdwn` text is never cut inside a `<…>` link or mention or an entity; formatting marks are left as they fall, and Slack prints an unclosed one as written. An option's `value` is cut to `optionValueChars`, a button's to `buttonValueChars`, and an `action_id` to `actionIdChars`, with no `…`, since a host reads them back; a button's or overflow option's `url` past `urlChars` is dropped rather than cut.
+   - A `data_visualization` block's `title` is cut to `dataVisualizationTitleChars` and its axis labels to `dataVisualizationAxisLabelChars`. Its other labels are matched across the chart, so none is cut: a chart past any other `dataVisualization*` limit, or breaking a rule Slack states for the block, is replaced by its fallback ([Blocks with a fallback](#blocks-with-a-fallback)).
    - A menu keeps its first `optionsPerSelect` options, `optionsPerChoice` for radio buttons and checkboxes, or `optionsPerOverflow` for an overflow menu; a grouped select keeps its first `optionGroupsPerSelect` groups and the first `optionsPerSelect` options of each. An initial option becomes the emitted option of its (cut) value, or is dropped when none is emitted, as `initial_options` is when none remain.
    - In a `rich_text` block, a section, quote, or preformatted element past `sectionTextChars` splits into adjacent elements of its type with nothing added between them, so its text is kept whole. A link or tag within that length stays whole; anything longer splits at grapheme boundaries (a grapheme past the length at code points) into inlines of its own type and style, so a long link becomes adjacent links to the same URL whose labels, or the URL where it has none, run on, and a long tag adjacent tags of its color. A list is left as is, and table cell text is not clamped.
 2. **Table limits.** Slack counts table cell characters across the whole message, not per block, so tables that individually fit can still push the message over. In document order, a table is kept if it has between one and `tableRows` rows, each with between one and `tableColumns` cells, and its cells fit what the tables kept before it left of `tableCellCharsPerMessage`; any other is replaced by one `rich_text` block, and no cell is clamped. In a kept table, a `raw_text` cell with empty text, which Slack rejects, shows `—`, counted toward the budget. Each row prints its columns, to the wider of the header and the row, as `heading: cell`, the heading bold with its own styles, and a blank section parts the rows. A cell keeps its inlines, styles, sections, lists, quotes, and preformatted blocks as separate elements, and a list keeps its items as the cell gave them; a blank heading leaves its cell alone, a heading that is not one section prints its blocks, bold, above the cell. A table whose rows past the header have no cells prints its headings, and one with nothing to print, such as a table with no rows, is dropped. An empty row, or an empty element in a cell, prints nothing. A section ends its line before the next one unless its rendered text already ends in a line terminator. A section, quote, or preformatted element past `sectionTextChars` splits into adjacent elements of its type with nothing added between them. A link or tag within that length stays whole; anything longer splits at grapheme boundaries (a grapheme past the length at code points) into inlines of its own type and style, so a long link becomes adjacent links to the same URL whose labels, or the URL where it has none, run on, and a long tag adjacent tags of its color.
@@ -169,6 +170,45 @@ A `container` goes through every step with its children:
 - Step 4 counts it as one block, however many children it holds.
 
 A container nested in another is unwrapped into its parent, since Slack rejects one. A container any step leaves with no children, or more than `containerChildBlocks`, is unwrapped too: its title becomes a `header` (or its `rich_text_title` a `rich_text` block), its subtitle a `context` block, followed by its children.
+
+### Blocks with a fallback
+
+Some blocks Slack rejects in some places: a `data_visualization` inside a `container` or past `dataVisualizationsPerMessage` in a message, or any block past a limit fitting cannot meet. A renderer attaches what should stand in for such a block with `slackWithFallback(block, fallback)`, where `fallback` is blocks that say the same another way, such as a table. A `data_visualization` block draws a bar, area, line or pie chart from labelled numbers:
+
+```ts
+import { md } from '@elastic/isomer-sdk/markdown';
+import {
+  markdownContentToEnvelopeBlocks,
+  slackWithFallback,
+} from '@elastic/isomer-sdk/slack';
+
+slack: (node) => [
+  slackWithFallback(
+    {
+      type: 'data_visualization',
+      title: node.title,
+      chart: { type: 'pie', segments: node.slices },
+    },
+    markdownContentToEnvelopeBlocks([md.table(header, rows)])
+  ),
+],
+```
+
+The envelope swaps the fallback in, fitted like any other block:
+
+- in step 1, for a block of any type that still breaks a limit of its own once fitted, as `slackLimitProblems` reports it;
+- for a block of a type Slack rejects inside a `container`, wherever it lands in one;
+- before step 2, for every top-level block past its type's count per message, in document order.
+
+A block of a type with such a rule that carries no fallback stands down to a stand-in: a `data_visualization` to its title as a section. Only Isomer's rule for a block's type decides where it is accepted: a block from `unmodeledSlackBlock`, or of a type with no rule, skips fitting and passes through with its fallback unused, unless `nativeBlocks` is `false`.
+
+With `collectAssets`, the dispatcher calls an asset type's `slack` renderer before it takes the picture ([Slack in Dispatch](dispatch.md#slack-three-behaviours-the-other-surfaces-do-not-have)). When it returns a block that carries a fallback, such as a native chart, its blocks win and the picture becomes the fallback of each such block; when none does, as for a renderer that returns its Markdown blocks alone, the node is its picture. The picture's upload request reaches `assets` only if the picture is posted.
+
+The fallback is held under a `Symbol.for` key, so it never reaches the JSON sent to Slack, and `JSON.stringify` or a structured clone drops it too. A host posts the envelope's `blocks` as returned; it cannot serialize them and swap the fallbacks in later.
+
+`nativeBlocks: false` is how a host recovers when Slack refuses a message, for instance a workspace or client that does not accept a `data_visualization` yet. Every block that carries a fallback, at any depth, including inside a `container`, is replaced by its fallback before step 1, so the payload holds no block Slack might refuse. A host renders again with it and posts that. A block with no fallback is unchanged. With `collectAssets`, a picture fallback that is now posted has its upload request in `assets`, as any picture does. It defaults to `true`.
+
+The Slack surface renders one `chat.postMessage` payload. A host that sends the blocks elsewhere, such as to `views.publish` or a modal, checks them against that destination's rules: Slack rejects a `data_visualization` outside messages and Home tabs.
 
 ### Checking a Slack payload
 
@@ -239,8 +279,9 @@ Every `unmodeledSlackBlock` call has an issue asking Isomer to model its block, 
 ### Modeling a block in Isomer
 
 1. Add the block's interface to `define/slack_blocks.ts` and to the `SlackBlock` union. The type list in `render/slack/unmodeled.ts` does not compile until the type is added there too.
-2. Add a `SLACK_LIMITS` entry for each limit Slack documents, fit it in the envelope, and check it in `slackLimitProblems` (`render/slack/limit_problems.ts`).
-3. Export the new types from the `./slack` barrels, and say in the release notes that packs wrapping the type drop the wrapper.
+2. Add a `SLACK_LIMITS` entry for each limit Slack documents, fit it in the envelope, and check it in `slackLimitProblems` (`render/slack/limit_problems.ts`). A block carrying a fallback then stands down past those limits with no further code.
+3. If Slack rejects the block inside a `container` or past a count per message, add its rule to `render/slack/fallback.ts`, with the stand-in for a block that carries no fallback.
+4. Export the new types from the `./slack` barrels, and say in the release notes that packs wrapping the type can drop the wrapper. `SlackBlock` grows in minor releases, so a consumer's exhaustive `switch` over it needs a `default`.
 
 ## Formatting helpers
 

@@ -54,7 +54,7 @@ text: (node, { scope }) =>
 
 `renderSlack` is the only method with real branching, because Slack is the surface with both a fallback and an upload path.
 
-**Picture swap.** When a collector is passed and the node's type was declared a picture by its pack, the node never reaches its renderer: the dispatcher renders its _text_ as alt text, allocates a file reference, and emits an `image` block. That is how a chart arrives in Slack as a PNG rather than as a markdown approximation of one.
+**Picture swap.** When a collector is passed and the node's type was declared a picture by its pack, the dispatcher renders its _text_ as alt text, allocates a file reference, and builds an `image` block. That is how a chart arrives in Slack as a PNG rather than as a markdown approximation of one. The node's `slack` renderer, if it has one, runs first, and what it returns is the signal: when any block it returns carries a fallback from `slackWithFallback`, such as a native `data_visualization`, the dispatcher keeps its blocks and makes the picture the fallback of each block that carries one. When none does, as when the renderer cannot draw the node natively and returns its Markdown blocks, the picture is taken and the renderer's blocks are discarded. A renderer always returns blocks; there is no `null` to ask for the picture.
 
 **Markdown fallback.** With no Slack renderer, the dispatcher converts the node's mandatory markdown to Block Kit. A missing renderer degrades; it does not disappear. An empty table cell in the fallback stays empty; [`renderSlackEnvelope`](rendering.md#how-slack-output-is-fitted) shows `—` in it when it keeps the table.
 

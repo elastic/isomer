@@ -29,6 +29,7 @@ import { createNodeIssueFormatter } from '../validate/node_issues';
 import { serializeMarkdown } from './markdown/builder';
 import type { SlackAssetCollector } from './slack/assets';
 import type { SlackBlock, SlackImageBlock } from './slack/blocks';
+import { slackFallbackOf, slackWithFallback } from './slack/fallback';
 import type { SlackLinkOptions } from './slack/format';
 import { markdownContentToEnvelopeBlocks } from './slack/markdown_content';
 
@@ -61,7 +62,11 @@ export interface PrimitiveDispatcher<
    * becomes an `image` block when `collector` can allocate and the node is
    * visible on `snapshot`, which draws the picture, and
    * `options.baseUrl` reaches the renderer's env and every child it renders
-   * through `scope`.
+   * through `scope`. Such a node's `slack` renderer runs first: when it returns
+   * a block that carries a fallback, such as a native chart, its blocks win and
+   * the picture becomes each such block's fallback. When none carries one, as
+   * when the renderer cannot go native and returns its Markdown blocks, the
+   * picture is taken and those blocks are discarded.
    */
   renderSlack(
     node: TNode,
@@ -229,12 +234,14 @@ export const createPrimitiveDispatcher = <
   const renderSlackAsset = (
     definition: AnyPrimitiveDefinition,
     node: TNode,
-    assets: SlackAssetCollector
+    assets: SlackAssetCollector,
+    extras: Omit<SurfaceMap<T>['slack']['env'], 'scope'>
   ): readonly T['slackBlock'][] => {
     const safeNode = sanitizeNode(definition, node);
     if (safeNode === null) {
       return [];
     }
+    const rendered = renderSanitized('slack', definition, safeNode, extras);
     const altText =
       (isVisibleOnSurface(safeNode, 'text') &&
         renderSanitized('text', definition, safeNode, {})) ||
@@ -245,7 +252,17 @@ export const createPrimitiveDispatcher = <
       alt_text: altText,
       slack_file: { ref },
     } satisfies SlackImageBlock;
-    return asSlackPayload<T['slackBlock']>([block]);
+    const blocks =
+      rendered === undefined
+        ? []
+        : asSlackBlocks(isReadonlyArray(rendered) ? rendered : [rendered]);
+    return asSlackPayload<T['slackBlock']>(
+      blocks.some((entry) => slackFallbackOf(entry))
+        ? blocks.map((entry) =>
+            slackFallbackOf(entry) ? slackWithFallback(entry, [block]) : entry
+          )
+        : [block]
+    );
   };
 
   const renderMarkdown = (node: TNode): string =>
@@ -291,12 +308,18 @@ export const createPrimitiveDispatcher = <
         return [];
       }
       const definition = getDefinition(node);
-      if (
+      const assets =
         isSlackAssetCollector(collector) &&
         isSlackAssetType?.(node.type) &&
         isVisibleOnSurface(node, 'snapshot')
-      ) {
-        return renderSlackAsset(definition, node, collector);
+          ? collector
+          : undefined;
+      const extras = {
+        ...(collector === undefined ? {} : { collector }),
+        ...(options.baseUrl === undefined ? {} : { baseUrl: options.baseUrl }),
+      };
+      if (assets) {
+        return renderSlackAsset(definition, node, assets, extras);
       }
       if (!definition.renderers.slack) {
         // Degrading here rather than in the envelope is what reaches nested
@@ -309,10 +332,6 @@ export const createPrimitiveDispatcher = <
           )
         );
       }
-      const extras = {
-        ...(collector === undefined ? {} : { collector }),
-        ...(options.baseUrl === undefined ? {} : { baseUrl: options.baseUrl }),
-      };
       const rendered = renderOn('slack', node, extras, definition);
       if (rendered === undefined) {
         return [];
@@ -347,6 +366,10 @@ const isSlackAssetCollector = (value: unknown): value is SlackAssetCollector =>
   typeof value === 'object' &&
   value !== null &&
   typeof (value as { allocate?: unknown }).allocate === 'function';
+
+const asSlackBlocks = <TSlackBlock>(
+  blocks: readonly TSlackBlock[]
+): readonly SlackBlock[] => blocks as unknown as readonly SlackBlock[];
 
 /** Rebinds checked Block Kit to the erased payload parameter. */
 const asSlackPayload = <TSlackBlock>(
