@@ -22,7 +22,7 @@ import {
   type SlackContainerChildBlock,
   type SlackHeaderBlock,
 } from './blocks';
-import { containerWithChildren, isContainer } from './container';
+import { containerWithChildren } from './container';
 import { contextBlock } from './context_block';
 import { capBlocksPerMessage, slackFallbackOf } from './fallback';
 import { fitBlock } from './fit_blocks';
@@ -158,8 +158,9 @@ const collectSlackFileRefs = (
   const visit = (block: SlackBlock): void => {
     if (block.type === 'image' && block.slack_file?.ref !== undefined) {
       refs.add(block.slack_file.ref);
-    } else if (isContainer(block)) {
-      block.child_blocks.forEach(visit);
+    } else if (block.type === 'container') {
+      // A wrapped container's children are posted too.
+      (block.child_blocks ?? []).forEach(visit);
     }
   };
   blocks.forEach(visit);

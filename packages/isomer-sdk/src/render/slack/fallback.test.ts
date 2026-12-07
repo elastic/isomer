@@ -140,6 +140,29 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
     expect(isUnmodeledSlackBlock(block)).toBe(true);
   });
 
+  it('lists the upload of a picture fallback in a wrapped container', () => {
+    const wrapped = (collector?: SlackAssetCollector) => [
+      unmodeledSlackBlock({
+        type: 'container',
+        child_blocks: [
+          slackWithFallback(carousel('A'), [
+            picture(collector!.allocate({ type: 'n' }, 'alt')),
+          ]),
+        ],
+      }),
+    ];
+    const fallen = render(wrapped, {
+      collectAssets: true,
+      nativeBlocks: false,
+    });
+    expect(fallen.blocks).toMatchObject([
+      { child_blocks: [picture('asset-0')] },
+    ]);
+    expect(fallen.assets).toEqual([
+      expect.objectContaining({ ref: 'asset-0' }),
+    ]);
+  });
+
   it('leaves a block with no fallback as it is', () => {
     const plain = () => [section('Kept'), carousel('A')];
     expect(render(plain, { nativeBlocks: false }).blocks).toEqual(
