@@ -327,6 +327,60 @@ describe('xy rows without an x', () => {
   });
 });
 
+describe('xy missing categories', () => {
+  const at = (xs: number[], changes: Partial<XyChartNode> = {}) =>
+    resolve(
+      xy({
+        data: {
+          columns: [
+            { id: 'x', label: 'X', type: 'number', role: 'metric' },
+            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
+          ],
+          rows: xs.map((x) => [x, 1]),
+        },
+        axes: { x: { scale: 'linear', interval: 5 } },
+        ...changes,
+      })
+    );
+
+  it('lists the interval buckets no row reaches, labelled as categories are', () => {
+    expect(at([0, 5, 20, 25]).missingCategories).toEqual([
+      { x: 10, label: '10' },
+      { x: 15, label: '15' },
+    ]);
+  });
+
+  it('lists none with no interval, off its grid, past as many as are present, or under display strings', () => {
+    expect(
+      at([0, 5, 15], { axes: { x: { scale: 'linear' } } })
+    ).not.toHaveProperty('missingCategories');
+    expect(at([0, 5, 12])).not.toHaveProperty('missingCategories');
+    expect(at([0, 5, 30])).not.toHaveProperty('missingCategories');
+    expect(at([0, 5, 10])).not.toHaveProperty('missingCategories');
+    const displayed = at([0, 5, 15]);
+    expect(displayed.missingCategories).toHaveLength(1);
+    expect(
+      resolve(
+        xy({
+          data: {
+            columns: [
+              { id: 'x', label: 'X', type: 'number', role: 'metric' },
+              { id: 'y', label: 'Y', type: 'number', role: 'metric' },
+            ],
+            rows: [
+              [0, 1],
+              [5, 1],
+              [15, 1],
+            ],
+            display: { x: ['zero', 'five', 'fifteen'] },
+          },
+          axes: { x: { scale: 'linear', interval: 5 } },
+        })
+      )
+    ).not.toHaveProperty('missingCategories');
+  });
+});
+
 describe('xy partial buckets', () => {
   const HOUR = 3_600_000;
   const DAY = 24 * HOUR;
