@@ -124,6 +124,45 @@ describe('data_table blocks a renderer returns', () => {
     ]);
   });
 
+  it('fits the fallback it swaps in past the cell budget, and counts it toward the message', () => {
+    const chart = slackWithFallback<SlackBlock>(
+      {
+        type: 'data_visualization',
+        title: 'Errors',
+        chart: { type: 'pie', segments: [{ label: 'a', value: 1 }] },
+      },
+      [carried]
+    );
+    const header: SlackBlock = {
+      type: 'header',
+      text: {
+        type: 'plain_text',
+        text: 'h'.repeat(SLACK_LIMITS.headerTextChars + 1),
+      },
+    };
+    const over = slackWithFallback(
+      {
+        ...data,
+        rows: [
+          [raw('H')],
+          [raw('x'.repeat(SLACK_LIMITS.dataTableCellCharsPerMessage))],
+        ],
+      },
+      [header, chart]
+    );
+    const blocks = render([chart, chart, over]);
+    expect(types(blocks)).toEqual([
+      'data_visualization',
+      'data_visualization',
+      'divider',
+      'header',
+      'table',
+    ]);
+    expect(blocks[3]).toMatchObject({
+      text: { text: `${'h'.repeat(SLACK_LIMITS.headerTextChars - 1)}…` },
+    });
+  });
+
   it('posts the table it carries with nativeBlocks: false', () => {
     const withTable = slackWithFallback(data, [asTable]);
     expect(render([withTable], { nativeBlocks: false })).toEqual([asTable]);

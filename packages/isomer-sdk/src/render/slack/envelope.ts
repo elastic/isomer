@@ -24,7 +24,7 @@ import {
 } from './blocks';
 import { containerWithChildren } from './container';
 import { contextBlock } from './context_block';
-import { capBlocksPerMessage, slackFallbackOf } from './fallback';
+import { perMessageCap, slackFallbackOf } from './fallback';
 import { fitBlock } from './fit_blocks';
 import { enforceTableLimits } from './fit_tables';
 import {
@@ -127,12 +127,16 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
     );
   }
 
+  // A stand-in for a `data_table` past the cell budget is fitted and counted
+  // toward the message like any rendered block.
+  const cap = perMessageCap(fitBlock);
+  const tabled = enforceTableLimits(blocks.flatMap(cap), (block) =>
+    fitBlock(block).flatMap(cap)
+  );
   // Split after the rhythm, so the fragments of one block read as one.
-  const rhythm = applySectionRhythm(
-    coalesceFieldSections(
-      enforceTableLimits(capBlocksPerMessage(blocks, fitBlock))
-    )
-  ).flatMap(splitBlockCounts);
+  const rhythm = applySectionRhythm(coalesceFieldSections(tabled)).flatMap(
+    splitBlockCounts
+  );
   const budgeted = enforceBlockBudget(rhythm);
   // Only ask the host to upload assets whose placeholder block survived the
   // budget; blocks elided by `enforceBlockBudget` are never posted, so
