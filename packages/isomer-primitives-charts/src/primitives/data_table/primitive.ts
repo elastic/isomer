@@ -24,11 +24,11 @@ import { tableHeight } from './size';
 
 /**
  * The `sanitize`, `metrics` and `renderers` of a primitive drawn as a table Scene.
- * `capSlack` cuts its Slack `table` block to Slack's caps.
+ * `dataTable` makes its Slack rows a `data_table` with a `table` fallback, as {@link tableSceneToSlack} does.
  */
 export const tablePrimitiveParts = <TNode extends DataTableNode | TableNode>(
   config: ChartPrimitiveConfig,
-  { capSlack }: { capSlack: boolean }
+  slack: { dataTable: boolean }
 ) => {
   const { sanitize, renderers } = chartPrimitiveParts<TNode>(config);
   const tableScene = (node: TNode) =>
@@ -51,7 +51,7 @@ export const tablePrimitiveParts = <TNode extends DataTableNode | TableNode>(
       slack: (node: TNode, { baseUrl }: { baseUrl?: string }) =>
         config.guard<SlackBlock[]>(
           node,
-          () => tableSceneToSlack(tableScene(node), baseUrl, capSlack),
+          () => tableSceneToSlack(tableScene(node), baseUrl, slack),
           () => [
             {
               type: 'rich_text',

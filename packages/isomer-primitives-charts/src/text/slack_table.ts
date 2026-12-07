@@ -9,25 +9,69 @@ import {
   link,
   SLACK_LIMITS,
   type SlackBlock,
+  type SlackDataTableCell,
   type SlackRichTextSection,
+  slackWithFallback,
 } from '@elastic/isomer-sdk/slack';
 
-import type { TableScene } from '../primitives/data_table/scene';
+import type { TableColumn, TableScene } from '../primitives/data_table/scene';
 
 import { described, sceneNotes } from './scene_text';
 
+interface ShownColumn {
+  readonly column: TableColumn;
+  readonly index: number;
+}
+
+const raw = (text: string): SlackDataTableCell => ({ type: 'raw_text', text });
+
+// Each cell keeps its formatted text; a number cell carries its value, so Slack sorts it as a number.
+const dataTableOf = (scene: TableScene, shown: readonly ShownColumn[]) => {
+  const values = new Map(
+    scene.table.rows.map(({ row, values }) => [row, values])
+  );
+  const valueIndex = new Map(
+    scene.table.columns.map(({ id }, index) => [id, index])
+  );
+  const body = scene.order
+    .slice(0, SLACK_LIMITS.dataTableRows - 1)
+    .map((position) => {
+      const { row, cells } = scene.rows[position]!;
+      return shown.map(({ column, index }): SlackDataTableCell => {
+        const { text } = cells[index]!;
+        const value = values.get(row)?.[valueIndex.get(column.id) ?? -1];
+        return typeof value === 'number' && Number.isFinite(value)
+          ? { type: 'raw_number', value, text }
+          : raw(text);
+      });
+    });
+  const rowHeader = shown.findIndex(
+    ({ column }) => column.id === scene.rowHeader
+  );
+  return {
+    type: 'data_table' as const,
+    caption: scene.title ?? scene.summary,
+    rows: [shown.map(({ column }) => raw(column.label)), ...body],
+    page_size: Math.min(
+      scene.paging?.pageSize ?? body.length,
+      SLACK_LIMITS.dataTablePageSize
+    ),
+    ...(rowHeader >= 0 && { row_header_column_index: rowHeader }),
+  };
+};
+
 /**
- * A table Scene as Slack blocks: its summary, description and notes as paragraphs, then a native `table` block of its strings in starting order, without empty columns, then its link.
- * `capped` cuts the table to Slack's caps; otherwise the envelope turns a table past them into rich text.
+ * A table Scene as Slack blocks: its summary, description and notes as paragraphs, then its strings in starting order, without empty columns, then its link.
+ * With `dataTable`, the rows are a `data_table` carrying a `table` cut to Slack's caps as its fallback, unless a column has a footer, which a `data_table` cannot hold; otherwise they are a whole `table`, which the envelope turns into rich text past Slack's caps.
  */
 export const tableSceneToSlack = (
   scene: TableScene,
-  baseUrl?: string,
-  capped = true
+  baseUrl: string | undefined,
+  { dataTable }: { dataTable: boolean }
 ): SlackBlock[] => {
-  const columnCap = capped ? SLACK_LIMITS.tableColumns : Infinity;
-  const rowCap = capped ? SLACK_LIMITS.tableRows : Infinity;
-  const shown = scene.columns
+  const columnCap = dataTable ? SLACK_LIMITS.tableColumns : Infinity;
+  const rowCap = dataTable ? SLACK_LIMITS.tableRows : Infinity;
+  const shown: ShownColumn[] = scene.columns
     .map((column, index) => ({ column, index }))
     .filter(({ column }) => !column.empty)
     .slice(0, columnCap);
@@ -57,7 +101,7 @@ export const tableSceneToSlack = (
       .map((position) =>
         shown.map(({ index }) => scene.rows[position]!.cells[index]!.text)
       );
-    blocks.push({
+    const table: SlackBlock = {
       type: 'table',
       rows: [
         shown.map(({ column }) => column.label),
@@ -68,7 +112,12 @@ export const tableSceneToSlack = (
         align: column.alignment,
         is_wrapped: true,
       })),
-    });
+    };
+    blocks.push(
+      dataTable && !footer
+        ? slackWithFallback(dataTableOf(scene, shown), [table])
+        : table
+    );
   }
   const target = scene.interactions.link;
   if (target) {

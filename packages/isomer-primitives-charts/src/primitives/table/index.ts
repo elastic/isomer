@@ -27,7 +27,7 @@ export const defineTablePrimitive = (config: ChartPrimitiveConfig) =>
     icon,
     examples,
     schema,
-    ...tablePrimitiveParts<TableNode>(config, { capSlack: false }),
+    ...tablePrimitiveParts<TableNode>(config, { dataTable: false }),
   });
 
 /** {@link defineTablePrimitive} with the pack's defaults. */

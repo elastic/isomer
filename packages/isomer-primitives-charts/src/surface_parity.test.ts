@@ -572,15 +572,30 @@ const SLACK_TABLE = {
   columns: SLACK_LIMITS.tableColumns,
 };
 
+const SLACK_DATA_TABLE = {
+  rows: SLACK_LIMITS.dataTableRows,
+  columns: SLACK_LIMITS.dataTableColumns,
+};
+
+const filled = (table: string[][]) =>
+  table.map((row) => row.map((cell) => cell || '—'));
+
 /**
- * A `dataTable` is a native table in its starting order, cut to Slack's caps.
+ * A `dataTable` is a native `data_table` in its starting order, cut to Slack's caps, or a `table` when it has a footer.
  * Any other node's table, in `data` order, is native when it fits those caps and rich text holding every cell as `heading: cell` when it does not.
  */
 const expectSlackTable = (
-  { text, tables }: ReturnType<typeof readSlack>,
+  { text, tables, dataTables }: ReturnType<typeof readSlack>,
   { type }: { type: string },
   scene: Scene
 ) => {
+  if (type === 'dataTable' && scene.kind === 'table' && !scene.table.footer) {
+    const table = tableOf(scene, scene.order, SLACK_DATA_TABLE);
+    if (table) {
+      expect(dataTables).toContainEqual(filled(table));
+    }
+    return;
+  }
   const table =
     type === 'dataTable' && scene.kind === 'table'
       ? tableOf(scene, scene.order, SLACK_TABLE)
@@ -592,9 +607,7 @@ const expectSlackTable = (
     table.length <= SLACK_TABLE.rows &&
     table.every((row) => row.length <= SLACK_TABLE.columns);
   if (fits) {
-    expect(tables).toContainEqual(
-      table.map((row) => row.map((cell) => cell || '—'))
-    );
+    expect(tables).toContainEqual(filled(table));
   } else {
     const [header = [], ...body] = table;
     expectInOrder(
@@ -638,10 +651,11 @@ const decode = (text: string) =>
     entity === '&lt;' ? '<' : entity === '&gt;' ? '>' : '&'
   );
 
-/** Every string Slack shows, in block order; each native table as rows of strings; each link. */
+/** Every string Slack shows, in block order; each native table and data table as rows of strings; each link. */
 const readSlack = (blocks: readonly unknown[]) => {
   const texts: string[] = [];
   const tables: string[][][] = [];
+  const dataTables: string[][][] = [];
   const links: { href: string; label: string }[] = [];
   const charts: {
     title: string;
@@ -668,6 +682,14 @@ const readSlack = (blocks: readonly unknown[]) => {
       );
       return;
     }
+    if (block.type === 'data_table') {
+      dataTables.push(
+        (block.rows as { text?: string; value?: number }[][]).map((row) =>
+          row.map(({ text, value }) => text ?? String(value))
+        )
+      );
+      return;
+    }
     if (block.type === 'mrkdwn' && typeof block.text === 'string') {
       texts.push(readMrkdwn(block.text, links));
       return;
@@ -684,5 +706,5 @@ const readSlack = (blocks: readonly unknown[]) => {
     Object.values(block).forEach(visit);
   };
   visit(blocks);
-  return { text: texts.join('\n'), tables, links, charts };
+  return { text: texts.join('\n'), tables, dataTables, links, charts };
 };
