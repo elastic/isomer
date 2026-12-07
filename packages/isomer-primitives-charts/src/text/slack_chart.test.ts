@@ -448,31 +448,35 @@ describe('charts Slack draws itself, filling missing points as Kibana does', () 
   // `nearest` measure along x, a `nearest` tie takes the previous value, and `carry` and
   // `lookahead` fill the one end they can reach.
   it.each([
-    ['zero', [10, 0, 0, 0, 40], '3 of 5 points filled with zero.'],
+    [
+      'zero',
+      [10, 0, 0, 0, 40],
+      '3 of 5 points are missing; the chart fills them with zero.',
+    ],
     [
       'linear',
       [10, 15, 25, 35, 40],
-      '3 of 5 points filled on a straight line between the points either side.',
+      '3 of 5 points are missing; the chart fills them on a straight line between the points either side.',
     ],
     [
       'carry',
       [10, 10, 10, 10, 40],
-      '3 of 5 points filled with the previous value.',
+      '3 of 5 points are missing; the chart fills them with the previous value.',
     ],
     [
       'lookahead',
       [10, 40, 40, 40, 40],
-      '3 of 5 points filled with the next value.',
+      '3 of 5 points are missing; the chart fills them with the next value.',
     ],
     [
       'average',
       [10, 25, 25, 25, 40],
-      '3 of 5 points filled with the mean of the points either side.',
+      '3 of 5 points are missing; the chart fills them with the mean of the points either side.',
     ],
     [
       'nearest',
       [10, 10, 10, 40, 40],
-      '3 of 5 points filled with the nearest value.',
+      '3 of 5 points are missing; the chart fills them with the nearest value.',
     ],
   ] as const)('fills a %s line', (kind, values, note) => {
     expect(
@@ -488,19 +492,19 @@ describe('charts Slack draws itself, filling missing points as Kibana does', () 
       'linear',
       'nearest',
       [10, 10, 25, 40, 40],
-      '3 of 5 points filled: 1 on a straight line between the points either side, 2 with the nearest value.',
+      '3 of 5 points are missing; the chart fills 1 on a straight line between the points either side and 2 with the nearest value.',
     ],
     [
       'average',
       'zero',
       [0, 10, 25, 40, 0],
-      '3 of 5 points filled: 2 with zero, 1 with the mean of the points either side.',
+      '3 of 5 points are missing; the chart fills 2 with zero and 1 with the mean of the points either side.',
     ],
     [
       'carry',
       'zero',
       [0, 10, 10, 40, 40],
-      '3 of 5 points filled: 1 with zero, 2 with the previous value.',
+      '3 of 5 points are missing; the chart fills 1 with zero and 2 with the previous value.',
     ],
   ] as const)(
     'fills a %s area to both ends with extend %s',
@@ -539,6 +543,21 @@ describe('charts Slack draws itself, filling missing points as Kibana does', () 
     expect(drawn(ordinal)?.values).toEqual([[10, 17.5, 25, 32.5, 40]]);
   });
 
+  it('draws the pack’s Gaps and fitting example natively, carried and extended', () => {
+    expect(
+      drawn(example('xyChart', 'Gaps and fitting') as XyChartNode)
+    ).toEqual({
+      values: [[3.2, 3.2, 3.2, 4.1, 3.9, 3.9]],
+      note: '3 of 6 points are missing; the chart fills them with the previous value.',
+    });
+  });
+
+  it('draws the table when a fill overflows', () => {
+    expect(
+      drawn(gappy([1e308, null, 1e308, 1, 1], { fitting: { kind: 'average' } }))
+    ).toBeUndefined();
+  });
+
   it('draws the table when an end is still missing', () => {
     expect(
       drawn(gappy([null, 10, null, 40, null], { fitting: { kind: 'linear' } }))
@@ -572,7 +591,9 @@ describe('charts Slack draws itself, filling missing points as Kibana does', () 
     expect(drawn(gap)).toBeUndefined();
     const result = drawn({ ...gap, style: { fitting: { kind: 'zero' } } });
     expect(result?.values[0]).toEqual([0, 1, 2, 3, 0, 5, 6, 7, 8, 9, 10, 11]);
-    expect(result?.note).toBe('1 of 36 points filled with zero.');
+    expect(result?.note).toBe(
+      '1 of 36 points is missing; the chart fills it with zero.'
+    );
     expect(drawn(nightshiftEvidence)?.note).toBeUndefined();
   });
 });

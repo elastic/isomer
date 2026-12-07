@@ -111,16 +111,23 @@ export const fittedValues = (
     }
     return fitting.extend === 'zero' ? { y: 0, filled: 'zero' } : { y: null };
   };
+  // The first measured point after each point, in one backward pass.
+  const nexts: (Measured | undefined)[] = [];
+  let next: Measured | undefined;
+  for (let index = points.length - 1; index >= 0; index--) {
+    nexts[index] = next;
+    const { at, y } = points[index]!;
+    if (y !== null) {
+      next = { at, y };
+    }
+  }
   let previous: Measured | undefined;
   return points.map(({ at, y }, index) => {
     if (y !== null) {
       previous = { at, y };
       return { y };
     }
-    const next = points
-      .slice(index + 1)
-      .find((point): point is Measured => point.y !== null);
-    return fill(at, previous, next);
+    return fill(at, previous, nexts[index]);
   });
 };
 
@@ -140,15 +147,21 @@ const filledNote = (values: readonly FittedValue[]): string | undefined => {
     return undefined;
   }
   const filled = ways.reduce((sum, { count }) => sum + count, 0);
-  const of = `${filled} of ${values.length} points filled`;
-  return ways.length === 1
-    ? `${of} ${ways[0]!.how}.`
-    : `${of}: ${ways.map(({ count, how }) => `${count} ${how}`).join(', ')}.`;
+  // Holds beside the chart's table too, where the envelope puts it in the chart's place.
+  const missing =
+    filled === 1
+      ? `1 of ${values.length} points is missing; the chart fills it`
+      : `${filled} of ${values.length} points are missing; the chart fills`;
+  if (ways.length === 1) {
+    return `${missing}${filled === 1 ? '' : ' them'} ${ways[0]!.how}.`;
+  }
+  const each = ways.map(({ count, how }) => `${count} ${how}`);
+  return `${missing} ${each.slice(0, -1).join(', ')} and ${each.at(-1)}.`;
 };
 
 interface SlackChart {
   readonly chart: SlackDataVisualizationChart;
-  /** How many values Slack shows were filled in, and how. */
+  /** How many values are missing, and how the chart fills them. */
   readonly note?: string;
 }
 
@@ -248,7 +261,9 @@ const valuesAt = (
     value: values[index]!.y,
   }));
   return points.every(
-    (point): point is SlackDataVisualizationDatum => point.value !== null
+    (point): point is SlackDataVisualizationDatum =>
+      // A fill can overflow; JSON would send it as `null`.
+      point.value !== null && Number.isFinite(point.value)
   )
     ? points
     : undefined;
