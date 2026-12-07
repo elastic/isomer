@@ -158,6 +158,33 @@ describe('charts Slack draws itself', () => {
     ]);
   });
 
+  it('draws a one-layer pie as its slices', () => {
+    expect(charts(example('partitionChart', 'Pie'))).toEqual([
+      {
+        type: 'data_visualization',
+        title: 'Requests by response code',
+        chart: {
+          type: 'pie',
+          segments: [
+            { label: '200', value: 8412 },
+            { label: '404', value: 1204 },
+            { label: '301', value: 655 },
+            { label: '500', value: 382 },
+          ],
+        },
+      },
+    ]);
+  });
+
+  it.each(['Nested pie with values', 'Treemap'])(
+    'draws a partitionChart %s as its Markdown',
+    (name) => {
+      const node = example('partitionChart', name);
+      expect(slackOf([node]).blocks).toEqual(withoutSlackRenderer(node));
+      expect(charts(node)).toEqual([]);
+    }
+  );
+
   it('draws any other chart as its Markdown, exactly as without a slack renderer', () => {
     const node = example('xyChart', 'Horizontal bars');
     expect(slackOf([node]).blocks).toEqual(withoutSlackRenderer(node));
