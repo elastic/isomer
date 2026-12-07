@@ -5,8 +5,14 @@
  * 2.0.
  */
 
-import { SLACK_LIMITS, type SlackBlock } from './blocks';
+import {
+  SLACK_LIMITS,
+  type SlackBlock,
+  type SlackDataTableBlock,
+  type SlackTableBlock,
+} from './blocks';
 import { containerWithChildren, isContainer } from './container';
+import { slackStandInFor } from './fallback';
 import {
   degradeTable,
   fillEmptyCells,
@@ -18,28 +24,44 @@ import { isUnmodeledSlackBlock } from './unmodeled';
 // Slack counts table cell characters across the whole message, not per block,
 // so a composition whose tables individually fit can still be rejected. In
 // document order, a table is kept if its shape fits and its cells fit what the
-// kept ones left.
+// kept ones left. Slack does not say whether `table` and `data_table` share a
+// budget, so both spend one: a `table` within `tableCellCharsPerMessage`, a
+// `data_table` within `dataTableCellCharsPerMessage`.
 export const enforceTableLimits = (
   blocks: readonly SlackBlock[]
 ): SlackBlock[] => {
   let spent = 0;
+  const keep = (
+    block: SlackTableBlock | SlackDataTableBlock,
+    budget: number
+  ): boolean => {
+    const cost = tableCharCount(block);
+    if (spent + cost > budget) {
+      return false;
+    }
+    spent += cost;
+    return true;
+  };
   const fit = (block: SlackBlock): SlackBlock[] => {
     if (isContainer(block)) {
       return containerWithChildren(block, block.child_blocks.flatMap(fit));
     }
-    if (block.type !== 'table' || isUnmodeledSlackBlock(block)) {
+    if (isUnmodeledSlackBlock(block)) {
+      return [block];
+    }
+    if (block.type === 'data_table') {
+      return keep(block, SLACK_LIMITS.dataTableCellCharsPerMessage)
+        ? [block]
+        : (slackStandInFor(block) ?? []).flatMap(fit);
+    }
+    if (block.type !== 'table') {
       return [block];
     }
     const filled = fillEmptyCells(block);
-    const cost = tableCharCount(filled);
-    if (
-      fitsTableShape(filled) &&
-      spent + cost <= SLACK_LIMITS.tableCellCharsPerMessage
-    ) {
-      spent += cost;
-      return [filled];
-    }
-    return degradeTable(block);
+    return fitsTableShape(filled) &&
+      keep(filled, SLACK_LIMITS.tableCellCharsPerMessage)
+      ? [filled]
+      : degradeTable(block);
   };
   return blocks.flatMap(fit);
 };

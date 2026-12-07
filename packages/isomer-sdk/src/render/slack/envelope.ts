@@ -90,7 +90,8 @@ export interface SlackEnvelopeResult {
  * has to own it to reach a child nested inside a container. The result is
  * fitted to Slack's limits — text is clamped, blocks past a count limit and
  * `rich_text` elements past a section's limit split, tables past a table limit
- * or the message's cell budget become rich text, spacers and then whole blocks
+ * or the message's cell budget become rich text, a `data_table` past it its
+ * fallback, spacers and then whole blocks
  * are dropped — so the output is always postable, except for a block from
  * `unmodeledSlackBlock` or of a type Isomer does not model, which passes
  * through unfitted. `assets` stays empty unless `collectAssets` is set.

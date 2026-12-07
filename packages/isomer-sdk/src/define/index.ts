@@ -65,6 +65,7 @@ export {
 } from './slack_assets';
 export {
   type SlackBlock,
+  type SlackDataTableCell,
   type SlackRichTextBlockElement,
   type SlackRichTextInline,
   type SlackRichTextSection,

@@ -592,6 +592,9 @@ describe('SLACK_FIELD_LIMITS', () => {
       'fallbackTextChars',
       'tableCellCharsPerMessage',
       'tableColumns',
+      'dataTableCellCharsPerMessage',
+      'dataTableColumns',
+      'dataTablePageSize',
       'richTextListMaxIndent',
       'dataVisualizationsPerMessage',
       // A chart's labels are matched across it, so `data_visualization.ts` checks them rather than cutting them.
