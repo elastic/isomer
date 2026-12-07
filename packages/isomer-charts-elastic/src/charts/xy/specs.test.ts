@@ -53,6 +53,7 @@ describe('sceneSpecs', () => {
           line: {
             axis: 'y',
             value: 100,
+            valueText: '100',
             color: '#ff0000',
             strokeWidth: 1,
             strokeDash: 'solid',
@@ -65,6 +66,7 @@ describe('sceneSpecs', () => {
           annotation: {
             kind: 'point',
             at: 0,
+            atText: '00:00',
             color: '#00ff00',
             ink: '#000000',
             tooltip: { entries: [] },
@@ -212,6 +214,7 @@ describe('sceneSpecs', () => {
           line: {
             axis: 'y',
             value: 1000,
+            valueText: '1000',
             color: '#ff0000',
             strokeWidth: 1,
             strokeDash: 'solid',
@@ -379,7 +382,9 @@ describe('sceneSpecs', () => {
           annotation: {
             kind: 'range',
             from: 0,
+            fromText: '00:00',
             to: 1,
+            toText: '01:00',
             color: '#00ff00',
             fill,
             tooltip: { entries: [] },
@@ -402,6 +407,7 @@ describe('sceneSpecs', () => {
           annotation: {
             kind: 'point',
             at: 0,
+            atText: '00:00',
             ...(label === undefined ? {} : { label }),
             text: 'Deploy',
             color: '#00ff00',

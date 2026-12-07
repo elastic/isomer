@@ -621,20 +621,18 @@ const referenceLinesOf = (context: XyContext): SceneReferenceLine[][] => {
   return node.layers.map((layer) =>
     layer.kind === 'referenceLines'
       ? layer.lines.map((line) => {
-          const text =
-            line.label ??
-            (line.showText
-              ? resolution.formatAs(
-                  line.value,
-                  line.format ??
-                    (line.axis === 'x'
-                      ? x.format
-                      : yFormatOf(context, line.axis ?? 'y'))
-                )
-              : undefined);
+          const valueText = resolution.formatAs(
+            line.value,
+            line.format ??
+              (line.axis === 'x'
+                ? x.format
+                : yFormatOf(context, line.axis ?? 'y'))
+          );
+          const text = line.label ?? (line.showText ? valueText : undefined);
           return {
             axis: line.axis ?? 'y',
             value: line.value,
+            valueText,
             ...(text === undefined ? {} : { label: text }),
             color: line.color
               ? resolveColor(line.color, resolution.scheme)
@@ -775,10 +773,12 @@ const annotationsOf = ({
             if (at === undefined) {
               return [];
             }
+            const atText = when(at);
             return [
               {
                 kind: 'point',
                 at,
+                atText,
                 ...(event.label === undefined ? {} : { label: event.label }),
                 ...(event.text === undefined ? {} : { text: event.text }),
                 color,
@@ -786,7 +786,7 @@ const annotationsOf = ({
                 ...(event.icon === undefined ? {} : { icon: event.icon }),
                 line: { ...(event.line ?? DEFAULTS.annotationLine) },
                 tooltip: {
-                  header: when(at),
+                  header: atText,
                   entries: event.label
                     ? [{ label: event.label, value: '' }]
                     : [],
@@ -799,16 +799,20 @@ const annotationsOf = ({
           if (from === undefined || to === undefined) {
             return [];
           }
+          const fromText = when(from);
+          const toText = when(to);
           return [
             {
               kind: 'range',
               from,
+              fromText,
               to,
+              toText,
               ...(event.label === undefined ? {} : { label: event.label }),
               color,
               fill: event.fill ?? 'inside',
               tooltip: {
-                header: `${when(from)} → ${when(to)}`,
+                header: `${fromText} → ${toText}`,
                 entries: event.label ? [{ label: event.label, value: '' }] : [],
               },
             },

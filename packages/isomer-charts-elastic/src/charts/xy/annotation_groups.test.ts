@@ -38,6 +38,7 @@ const pointIn =
   (minutes: number, extra: Partial<PointAnnotation> = {}): PointAnnotation => ({
     kind: 'point',
     at: (scene.categories[0]!.x as number) + minutes * MINUTE,
+    atText: '00:00',
     color: RED,
     ink: WHITE,
     tooltip: { entries: [] },
@@ -91,6 +92,7 @@ describe('annotationGroups', () => {
         annotation: {
           kind: 'point',
           at: START,
+          atText: '00:00',
           label: 'Deploy, Rollback',
           color: RED,
           ink: WHITE,
@@ -186,7 +188,9 @@ describe('annotationGroups', () => {
       {
         kind: 'range',
         from: START,
+        fromText: '00:00',
         to: START + HOUR,
+        toText: '01:00',
         color: BLUE,
         fill: 'inside',
         tooltip: { entries: [] },

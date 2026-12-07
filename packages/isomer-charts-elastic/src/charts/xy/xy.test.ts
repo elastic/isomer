@@ -271,6 +271,7 @@ describe('elastic-charts renderer: xy layer order', () => {
     line: {
       axis: 'y',
       value: 100,
+      valueText: '100',
       color: LINE,
       strokeWidth: 1,
       strokeDash: 'solid',
@@ -283,7 +284,9 @@ describe('elastic-charts renderer: xy layer order', () => {
       kind: 'range',
       fill: 'inside',
       from: xyInteractiveScene.categories[0]!.x as number,
+      fromText: '00:00',
       to: xyInteractiveScene.categories[1]!.x as number,
+      toText: '01:00',
       color: RANGE,
       tooltip: { entries: [] },
     },
@@ -611,6 +614,7 @@ describe('elastic-charts renderer: line markers', () => {
         annotation: {
           kind: 'point',
           at: horizontalScene.categories[1]!.x as number,
+          atText: '00:00',
           text: 'Deploy',
           color: '#ff0000',
           ink: '#000000',
@@ -622,6 +626,7 @@ describe('elastic-charts renderer: line markers', () => {
         line: {
           axis: 'y',
           value: 100,
+          valueText: '100',
           icon: 'bell',
           color: '#00ff00',
           strokeWidth: 1,
@@ -653,6 +658,7 @@ describe('elastic-charts renderer: line markers', () => {
       annotation: {
         kind: 'point',
         at,
+        atText: '00:00',
         text: `Deploy ${index}`,
         color: '#D33115',
         ink: '#B4C1D5',

@@ -61,6 +61,13 @@ A point annotation's `label` names it in its tooltip, under its time, and its `t
 
 A reference line's `textPosition` places its text and icon at one end of a `y` or `y2` line, as a vertical chart draws it: `left` at the plot's left edge, `right` at its right. On `auto`, the text sits away from the line's axis when the chart draws one y axis and beside it when it draws both, so it stays clear of the tick labels. An `x` line's text sits at its top end. A `horizontal` chart turns each placement with its axes.
 
+Text, Markdown and Slack list the shown annotations and reference lines after the chart's summary, description and notes, and before its table ([Text, Markdown and Slack](rendering.md#text-markdown-and-slack)). The annotations come first, as one sentence in draw order: a point as its `label`, else its `text`, at its time, and a range as its `label` from its `from` to its `to`; an annotation with neither is its time or times alone. Times print in the x column's format, as the tooltips print them. The reference lines follow as one sentence: each as its `label` at its value, in the line's `format`, else its axis's; a line with no `label`, or one whose text is its value, as its value alone.
+
+```text
+Events: Deploy 1.42 at 02:00; Incident from 03:00 to 04:00.
+Reference line: SLO at 80%.
+```
+
 ## Partial buckets and the current time
 
 `style.partialBuckets` is the queried time range. The plot beyond each edge is shaded, in EUI's `darkShade` at 20% opacity in the light scheme or `lightShade` at 60% in the dark, so a bucket that crosses either edge sits partly in the shade, and its tooltip notes that the bucket may hold partial data. The Scene flags each mark in such a bucket `partial`.
@@ -227,6 +234,6 @@ On a vertical chart with a `temporal` x scale, the x axis draws two rows of labe
 | The bucket            | `axes.x.interval`, in milliseconds                                                                | `extendedDomain.minInterval`: for calendar units (`d`, `w`, `M`, `y`), `getAdjustedInterval`'s value, not the nominal one. A stated interval wider than the drawn x values' smallest spacing yields to that spacing, as `minInterval` does and as partial buckets do                                                                       |
 | The zone and language | The x column format's `timeZone`, else `resolveChart`'s `timeZone`; and `resolveChart`'s `locale` | `dateFormat:tz`, resolved to an IANA zone (`Browser` becomes the viewer's zone), which Lens gives each series as `timeZone`; and `i18n.getLocale()`, which Lens gives `Settings.locale`                                                                                                                                                    |
 
-The x column's own date format does not change the axis labels, nor do `dateFormat:scaled` or `dateFormat:dow`: Elastic Charts labels a multi-layer axis with its own `Intl` formats, and Lens passes no `dow`, so weeks start on Monday. The column's format still prints table cells, tooltips and selections. `axes.x.labelOrientation` does not apply either: the labels draw level, as Lens passes its multi-layer axis no `labelsOrientation`.
+The x column's own date format does not change the axis labels, nor do `dateFormat:scaled` or `dateFormat:dow`: Elastic Charts labels a multi-layer axis with its own `Intl` formats, and Lens passes no `dow`, so weeks start on Monday. The column's format still prints table cells, tooltips, selections and the annotation times in the chart's text. `axes.x.labelOrientation` does not apply either: the labels draw level, as Lens passes its multi-layer axis no `labelsOrientation`.
 
 A chart with a single x value states `axes.x.interval`: without it nothing tells the bucket's width, so the axis draws one row in the x column's format, at `labelOrientation`, as it does when the bucket is more than 5% wider than a decade or the axis spans more than 50 decades, which Elastic Charts' time rasters cannot label.

@@ -152,12 +152,12 @@ const referenceLineSchema = z.strictObject({
     .string()
     .optional()
     .describe(
-      'Text drawn beside the line. Absent means none, or the formatted `value` when `showText` is true.'
+      'Text drawn beside the line, which names it in the chart’s text. Absent means none, or the formatted `value` when `showText` is true.'
     ),
   format: portableFormatSchema
     .optional()
     .describe(
-      'How `value` prints when `showText` is true. Absent means the format of the line’s axis.'
+      'How `value` prints beside the line when `showText` is true, and in the chart’s text. Absent means the format of the line’s axis.'
     ),
   showText: z
     .boolean()
@@ -209,7 +209,7 @@ const annotationSchema = z.discriminatedUnion('kind', [
       .string()
       .optional()
       .describe(
-        'Names the event in its tooltip. Absent means the tooltip shows the time alone.'
+        'Names the event in its tooltip and the chart’s text. Absent means the tooltip shows the time alone, and the text names the event by `text`.'
       ),
     text: z
       .string()
@@ -249,7 +249,7 @@ const annotationSchema = z.discriminatedUnion('kind', [
       .string()
       .optional()
       .describe(
-        'Names the range in its tooltip. Absent means the tooltip shows the times alone.'
+        'Names the range in its tooltip and the chart’s text. Absent means both show the times alone.'
       ),
     color: colorValueSchema
       .optional()
