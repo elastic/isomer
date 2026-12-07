@@ -131,6 +131,19 @@ export const fittedValues = (
   });
 };
 
+/** The categories a Slack chart of `series` shows: the Scene's, with its `missingCategories` on lines and areas. */
+const slackXyCategories = (
+  scene: XyScene,
+  series: readonly XySeries[]
+): XyCategory[] => {
+  const { missingCategories } = scene;
+  return !missingCategories || series.some(({ mark }) => mark === 'bar')
+    ? [...scene.categories]
+    : [...scene.categories, ...missingCategories].sort(
+        (a, b) => Number(a.x) - Number(b.x)
+      );
+};
+
 /**
  * The categories a Slack chart of `series` shows, and each series' value at
  * each: its {@link fittedValues}, and, on lines and areas, each of the Scene's
@@ -141,15 +154,12 @@ export const slackXyValues = (
   scene: XyScene,
   series: readonly XySeries[]
 ): { categories: XyCategory[]; values: FittedValue[][] } => {
+  const categories = slackXyCategories(scene, series);
   const fitted = series.map((entry) => fittedValues(entry, scene.categories));
-  const { missingCategories } = scene;
-  if (!missingCategories || series.some(({ mark }) => mark === 'bar')) {
-    return { categories: [...scene.categories], values: fitted };
+  if (categories.length === scene.categories.length) {
+    return { categories, values: fitted };
   }
-  const missing = new Set<XyCategory>(missingCategories);
-  const categories = [...scene.categories, ...missingCategories].sort(
-    (a, b) => Number(a.x) - Number(b.x)
-  );
+  const missing = new Set<XyCategory>(scene.missingCategories);
   return {
     categories,
     values: fitted.map((values) => {
@@ -249,16 +259,21 @@ const xyChart = (scene: XyScene): SlackChart | undefined => {
   ) {
     return undefined;
   }
-  const { categories, values } = slackXyValues(scene, series);
+  // Before any value is filled, so a chart that falls back builds none.
+  const categories = slackXyCategories(scene, series);
   if (!evenlySpaced({ ...scene, categories })) {
     return undefined;
   }
+  // Series by series, so the first that Slack cannot chart ends the work.
+  const values: FittedValue[][] = [];
   const data: SlackDataVisualizationDatum[][] = [];
-  for (const entry of values) {
-    const points = valuesAt(entry, categories);
+  for (const entry of series) {
+    const fitted = slackXyValues(scene, [entry]).values[0]!;
+    const points = valuesAt(fitted, categories);
     if (!points) {
       return undefined;
     }
+    values.push(fitted);
     data.push(points);
   }
   const note = filledNote(values.flat());
