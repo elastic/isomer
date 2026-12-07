@@ -27,11 +27,11 @@ import { isUnmodeledSlackBlock } from './unmodeled';
 // kept ones left. Slack does not say whether `table` and `data_table` share a
 // budget, so both spend one: a `table` within `tableCellCharsPerMessage`, a
 // `data_table` within `dataTableCellCharsPerMessage`. A `data_table` past it
-// gives way to its stand-in, each block through `fitStandIn` and then fitted here.
-export const enforceTableLimits = (
-  blocks: readonly SlackBlock[],
-  fitStandIn: (block: SlackBlock) => SlackBlock[]
-): SlackBlock[] => {
+// gives way to its stand-in, each block through `placeStandIn`, which fits it
+// here in turn. The result fits one block, counting across every call.
+export const tableLimits = (
+  placeStandIn: (block: SlackBlock) => SlackBlock[]
+): ((block: SlackBlock) => SlackBlock[]) => {
   let spent = 0;
   const keep = (
     block: SlackTableBlock | SlackDataTableBlock,
@@ -54,7 +54,7 @@ export const enforceTableLimits = (
     if (block.type === 'data_table') {
       return keep(block, SLACK_LIMITS.dataTableCellCharsPerMessage)
         ? [block]
-        : (slackStandInFor(block) ?? []).flatMap(fitStandIn).flatMap(fit);
+        : (slackStandInFor(block) ?? []).flatMap(placeStandIn);
     }
     if (block.type !== 'table') {
       return [block];
@@ -65,5 +65,5 @@ export const enforceTableLimits = (
       ? [filled]
       : degradeTable(block);
   };
-  return blocks.flatMap(fit);
+  return fit;
 };

@@ -163,6 +163,32 @@ describe('data_table blocks a renderer returns', () => {
     });
   });
 
+  it('counts a chart in that fallback where the data_table was', () => {
+    const chart = slackWithFallback<SlackBlock>(
+      {
+        type: 'data_visualization',
+        title: 'Errors',
+        chart: { type: 'pie', segments: [{ label: 'a', value: 1 }] },
+      },
+      [carried]
+    );
+    const over = slackWithFallback(
+      {
+        ...data,
+        rows: [
+          [raw('H')],
+          [raw('x'.repeat(SLACK_LIMITS.dataTableCellCharsPerMessage))],
+        ],
+      },
+      [chart]
+    );
+    expect(types(render([over, chart, chart]))).toEqual([
+      'data_visualization',
+      'data_visualization',
+      'table',
+    ]);
+  });
+
   it('posts the table it carries with nativeBlocks: false', () => {
     const withTable = slackWithFallback(data, [asTable]);
     expect(render([withTable], { nativeBlocks: false })).toEqual([asTable]);
