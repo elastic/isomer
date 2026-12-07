@@ -164,6 +164,27 @@ describe('charts Slack draws itself', () => {
     expect(charts(node)).toEqual([]);
   });
 
+  it('draws a series with two values at one category as its Markdown', () => {
+    const node: XyChartNode = {
+      type: 'xyChart',
+      title: 'Repeated category',
+      data: {
+        columns: [
+          { id: 'x', label: 'X', type: 'string', role: 'dimension' },
+          { id: 'v', label: 'V', type: 'number', role: 'metric' },
+        ],
+        rows: [
+          ['A', 1],
+          ['A', 2],
+          ['B', 3],
+        ],
+      },
+      layers: [{ kind: 'data', mark: 'bar', x: 'x', y: [{ column: 'v' }] }],
+    };
+    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    expect(charts(node)).toEqual([]);
+  });
+
   it('draws Nightshift’s evidence chart natively, under its sentences and their event', () => {
     expect(
       runtime.validate({ type: 'view', body: [nightshiftEvidence] }).errors

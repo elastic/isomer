@@ -67,12 +67,15 @@ const xyChart = (scene: XyScene): SlackDataVisualizationChart | undefined => {
   };
 };
 
-// One point per category, or none when a category has no value: Slack draws no gaps.
+// One point per category, or none when a category has no value or more than one: Slack draws no gaps.
 const valuesAt = (
   { marks }: XySeries,
   { categories }: XyScene
 ): SlackDataVisualizationDatum[] | undefined => {
   const byX = new Map(marks.map(({ x, y }) => [x, y]));
+  if (byX.size !== marks.length) {
+    return undefined;
+  }
   const points = categories.map(({ x, label }) => ({
     label,
     value: byX.get(x),
