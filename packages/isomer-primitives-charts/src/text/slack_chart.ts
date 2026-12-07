@@ -7,6 +7,7 @@
 
 import {
   markdownContentToEnvelopeBlocks,
+  SLACK_LIMITS,
   type SlackBlock,
   type SlackDataVisualizationBlock,
   type SlackDataVisualizationChart,
@@ -255,7 +256,12 @@ const xyChart = (scene: XyScene): SlackChart | undefined => {
     // Slack would keep one of two values at a category.
     series.some(
       ({ marks }) => new Set(marks.map(({ x }) => x)).size !== marks.length
-    )
+    ) ||
+    // Filling a series that misses categories expands it to all of them; past
+    // Slack's limits the chart falls back anyway, so a sparse split chart is not expanded.
+    ((series.length > SLACK_LIMITS.dataVisualizationSeries ||
+      scene.categories.length > SLACK_LIMITS.dataVisualizationPoints) &&
+      series.some(({ marks }) => marks.length !== scene.categories.length))
   ) {
     return undefined;
   }

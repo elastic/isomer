@@ -522,6 +522,35 @@ describe('charts Slack draws itself, filling missing points as Kibana does', () 
     }
   );
 
+  it('fills the categories a series has no row at, as Elastic Charts marks them missing', () => {
+    const node = gappy([10, 20, 30, 40, 50], { fitting: { kind: 'carry' } });
+    expect(
+      drawn({
+        ...node,
+        data: {
+          columns: [
+            ...node.data.columns,
+            { id: 'early', label: 'Early', type: 'number', role: 'metric' },
+          ],
+          rows: node.data.rows.map((row, index) => [...row, index * 10]),
+        },
+        layers: [
+          ...node.layers,
+          {
+            kind: 'data',
+            mark: 'line',
+            x: 'time',
+            y: [{ column: 'early' }],
+            rows: [0, 3],
+          },
+        ],
+      })?.values
+    ).toEqual([
+      [10, 20, 25, 30, 35, 40, 50],
+      [0, 10, 15, 20, 20, 20, 20],
+    ]);
+  });
+
   it('measures a linear fill by position on an ordinal axis', () => {
     const ordinal: XyChartNode = {
       type: 'xyChart',
