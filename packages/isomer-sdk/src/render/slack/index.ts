@@ -9,6 +9,8 @@ export { type SlackAssetCollector, type SlackAssetRequest } from './assets';
 export {
   type SlackBlock,
   type SlackDataVisualizationBlock,
+  type SlackDataVisualizationChart,
+  type SlackDataVisualizationDatum,
   type SlackRichTextBlockElement,
   type SlackRichTextInline,
   type SlackRichTextSection,
