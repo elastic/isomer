@@ -131,6 +131,54 @@ export const fittedValues = (
   });
 };
 
+/**
+ * The categories a Slack chart of `series` shows, and each series' value at
+ * each: its {@link fittedValues}, and, on lines and areas, each of the Scene's
+ * `missingCategories` on the straight line Elastic Charts draws across it,
+ * between the values either side, or `null` beside a gap.
+ */
+export const slackXyValues = (
+  scene: XyScene,
+  series: readonly XySeries[]
+): { categories: XyCategory[]; values: FittedValue[][] } => {
+  const fitted = series.map((entry) => fittedValues(entry, scene.categories));
+  const { missingCategories } = scene;
+  if (!missingCategories || series.some(({ mark }) => mark === 'bar')) {
+    return { categories: [...scene.categories], values: fitted };
+  }
+  const missing = new Set<XyCategory>(missingCategories);
+  const categories = [...scene.categories, ...missingCategories].sort(
+    (a, b) => Number(a.x) - Number(b.x)
+  );
+  return {
+    categories,
+    values: fitted.map((values) => {
+      let present = -1;
+      return categories.map((category) => {
+        if (!missing.has(category)) {
+          present += 1;
+          return values[present]!;
+        }
+        // Inside the first and last category, so a category lies either side.
+        const before = scene.categories[present]!;
+        const after = scene.categories[present + 1]!;
+        const from = values[present]!.y;
+        const to = values[present + 1]!.y;
+        if (from === null || to === null) {
+          return { y: null };
+        }
+        const x0 = Number(before.x);
+        return {
+          y:
+            from +
+            ((to - from) / (Number(after.x) - x0)) * (Number(category.x) - x0),
+          filled: 'line',
+        };
+      });
+    }),
+  };
+};
+
 /** How many of `values` were filled, and how, as one sentence; none when no value was. */
 const filledNote = (values: readonly FittedValue[]): string | undefined => {
   const counts = new Map<Fill, number>();
@@ -167,7 +215,7 @@ interface SlackChart {
 
 // Annotations and reference lines are left out: the chart's sentences state them.
 const xyChart = (scene: XyScene): SlackChart | undefined => {
-  const { axes, categories, layers, legend, orientation } = scene;
+  const { axes, layers, legend, orientation } = scene;
   const hidden = new Set(
     legend.items.flatMap(({ key, hidden }) => (hidden ? [key] : []))
   );
@@ -194,7 +242,6 @@ const xyChart = (scene: XyScene): SlackChart | undefined => {
     // Slack joins points with straight lines, so a held value would read as a ramp.
     (mark !== 'bar' &&
       series.some(({ interpolation }) => interpolation === 'stepped')) ||
-    !evenlySpaced(scene) ||
     // Slack would keep one of two values at a category.
     series.some(
       ({ marks }) => new Set(marks.map(({ x }) => x)).size !== marks.length
@@ -202,15 +249,16 @@ const xyChart = (scene: XyScene): SlackChart | undefined => {
   ) {
     return undefined;
   }
-  const values: FittedValue[][] = [];
+  const { categories, values } = slackXyValues(scene, series);
+  if (!evenlySpaced({ ...scene, categories })) {
+    return undefined;
+  }
   const data: SlackDataVisualizationDatum[][] = [];
-  for (const entry of series) {
-    const fitted = fittedValues(entry, categories);
-    const points = valuesAt(fitted, scene);
+  for (const entry of values) {
+    const points = valuesAt(entry, categories);
     if (!points) {
       return undefined;
     }
-    values.push(fitted);
     data.push(points);
   }
   const note = filledNote(values.flat());
@@ -254,7 +302,7 @@ const evenlySpaced = ({ axes, categories }: XyScene): boolean => {
 // One point per category, or none when a category has no value: Slack draws no gaps.
 const valuesAt = (
   values: readonly FittedValue[],
-  { categories }: XyScene
+  categories: readonly XyCategory[]
 ): SlackDataVisualizationDatum[] | undefined => {
   const points = categories.map(({ label }, index) => ({
     label,

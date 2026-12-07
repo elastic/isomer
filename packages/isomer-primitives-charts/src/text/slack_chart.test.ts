@@ -387,7 +387,7 @@ describe('charts Slack draws itself', () => {
 
 const HOUR = 3_600_000;
 
-// One series at uneven hours, so a fill that reads x apart from a category's position shows.
+// One series at hours 0, 1, 3, 5 and 6 of an hourly interval, so a fill that measures along x shows, and Slack draws 2 and 4 on the straight line across them.
 const gappy = (
   values: (number | null)[],
   style: XyChartNode['style'],
@@ -418,7 +418,7 @@ const gappy = (
     ]),
   },
   layers: [{ kind: 'data', mark, x: 'time', y: [{ column: 'reading' }] }],
-  axes: { x: { scale: 'temporal' } },
+  axes: { x: { scale: 'temporal', interval: HOUR } },
   ...(style ? { style } : {}),
 });
 
@@ -444,39 +444,40 @@ const drawn = (node: XyChartNode) => {
 };
 
 describe('charts Slack draws itself, filling missing points as Kibana does', () => {
-  // Expected from Elastic Charts' `fitFunction` (`xy_chart/utils/fit_function.ts`): `linear` and
-  // `nearest` measure along x, a `nearest` tie takes the previous value, and `carry` and
-  // `lookahead` fill the one end they can reach.
+  // Expected from Elastic Charts' `fitFunction` (`xy_chart/utils/fit_function.ts`) at the hours
+  // with rows: `linear` and `nearest` measure along x, a `nearest` tie takes the previous value,
+  // and `carry` and `lookahead` fill the one end they can reach. Hours 2 and 4 are on the line
+  // Elastic Charts draws between the hours either side.
   it.each([
     [
       'zero',
-      [10, 0, 0, 0, 40],
-      '3 of 5 points are missing; the chart fills them with zero.',
+      [10, 0, 0, 0, 0, 0, 40],
+      '5 of 7 points are missing; the chart fills 3 with zero and 2 on a straight line between the points either side.',
     ],
     [
       'linear',
-      [10, 15, 25, 35, 40],
-      '3 of 5 points are missing; the chart fills them on a straight line between the points either side.',
+      [10, 15, 20, 25, 30, 35, 40],
+      '5 of 7 points are missing; the chart fills them on a straight line between the points either side.',
     ],
     [
       'carry',
-      [10, 10, 10, 10, 40],
-      '3 of 5 points are missing; the chart fills them with the previous value.',
+      [10, 10, 10, 10, 10, 10, 40],
+      '5 of 7 points are missing; the chart fills 2 on a straight line between the points either side and 3 with the previous value.',
     ],
     [
       'lookahead',
-      [10, 40, 40, 40, 40],
-      '3 of 5 points are missing; the chart fills them with the next value.',
+      [10, 40, 40, 40, 40, 40, 40],
+      '5 of 7 points are missing; the chart fills 2 on a straight line between the points either side and 3 with the next value.',
     ],
     [
       'average',
-      [10, 25, 25, 25, 40],
-      '3 of 5 points are missing; the chart fills them with the mean of the points either side.',
+      [10, 25, 25, 25, 25, 25, 40],
+      '5 of 7 points are missing; the chart fills 2 on a straight line between the points either side and 3 with the mean of the points either side.',
     ],
     [
       'nearest',
-      [10, 10, 10, 40, 40],
-      '3 of 5 points are missing; the chart fills them with the nearest value.',
+      [10, 10, 10, 10, 25, 40, 40],
+      '5 of 7 points are missing; the chart fills 2 on a straight line between the points either side and 3 with the nearest value.',
     ],
   ] as const)('fills a %s line', (kind, values, note) => {
     expect(
@@ -491,20 +492,20 @@ describe('charts Slack draws itself, filling missing points as Kibana does', () 
     [
       'linear',
       'nearest',
-      [10, 10, 25, 40, 40],
-      '3 of 5 points are missing; the chart fills 1 on a straight line between the points either side and 2 with the nearest value.',
+      [10, 10, 17.5, 25, 32.5, 40, 40],
+      '5 of 7 points are missing; the chart fills 3 on a straight line between the points either side and 2 with the nearest value.',
     ],
     [
       'average',
       'zero',
-      [0, 10, 25, 40, 0],
-      '3 of 5 points are missing; the chart fills 2 with zero and 1 with the mean of the points either side.',
+      [0, 10, 17.5, 25, 32.5, 40, 0],
+      '5 of 7 points are missing; the chart fills 2 with zero, 2 on a straight line between the points either side and 1 with the mean of the points either side.',
     ],
     [
       'carry',
       'zero',
-      [0, 10, 10, 40, 40],
-      '3 of 5 points are missing; the chart fills 1 with zero and 2 with the previous value.',
+      [0, 10, 10, 10, 25, 40, 40],
+      '5 of 7 points are missing; the chart fills 1 with zero, 2 on a straight line between the points either side and 2 with the previous value.',
     ],
   ] as const)(
     'fills a %s area to both ends with extend %s',
@@ -595,6 +596,48 @@ describe('charts Slack draws itself, filling missing points as Kibana does', () 
       '1 of 36 points is missing; the chart fills it with zero.'
     );
     expect(drawn(nightshiftEvidence)?.note).toBeUndefined();
+  });
+});
+
+describe('charts Slack draws itself, across a bucket no row reaches', () => {
+  // Elastic Charts draws a line straight across an x no series has, whatever the fitting.
+  const skipped = (changes: Partial<XyChartNode>): XyChartNode => ({
+    ...nightshiftEvidence,
+    data: {
+      ...nightshiftEvidence.data,
+      rows: nightshiftEvidence.data.rows.filter((_, index) => index !== 4),
+    },
+    axes: {
+      ...nightshiftEvidence.axes,
+      x: { scale: 'temporal', interval: FIVE_MINUTES },
+    },
+    ...changes,
+  });
+
+  it.each(['zero', 'none'] as const)(
+    'inserts the bucket on the straight line between its neighbors with fitting %s, saying so',
+    (kind) => {
+      const node = skipped({ style: { fitting: { kind } } });
+      expect(drawn(node)).toEqual({
+        values: [
+          [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+          [0.5, 2.5, 4.5, 6.5, 8.5, 10.5, 12.5, 14.5, 16.5, 18.5, 20.5, 22.5],
+          [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+        ],
+        note: '3 of 36 points are missing; the chart fills them on a straight line between the points either side.',
+      });
+      const [chart] = charts(node) as unknown as {
+        chart: { axis_config: { categories: string[] } };
+      }[];
+      expect(chart!.chart.axis_config.categories[4]).toBe('Nov 3, 14:20 UTC');
+    }
+  );
+
+  it('draws the table for bars, which Kibana leaves an empty slot for', () => {
+    const layers = nightshiftEvidence.layers.map((layer) =>
+      layer.kind === 'data' ? { ...layer, mark: 'bar' as const } : layer
+    );
+    expect(drawn(skipped({ layers }))).toBeUndefined();
   });
 });
 

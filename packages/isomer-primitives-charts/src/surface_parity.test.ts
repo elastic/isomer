@@ -32,7 +32,7 @@ import { createChartsPack } from './pack';
 import { type ChartNode, resolveChart } from './primitives/resolve_chart';
 import type { ResolveChartOptions } from './resolve/common';
 import type { Scene } from './scene/types';
-import { fittedValues } from './text/slack_chart';
+import { slackXyValues } from './text/slack_chart';
 
 const resolved: { node: ChartNode; scene: Scene }[] = [];
 const pack = createChartsPack({
@@ -541,7 +541,7 @@ const chartReading = (chart: {
         })),
       };
 
-/** What a Scene shows, read as {@link chartReading} reads a chart: an xy Scene's series its legend shows, each missing value filled as Kibana fills it. */
+/** What a Scene shows, read as {@link chartReading} reads a chart: an xy Scene's series its legend shows, each missing value filled as Kibana draws it. */
 const sceneReading = (scene: Scene) => {
   if (scene.kind === 'partition') {
     return {
@@ -554,20 +554,16 @@ const sceneReading = (scene: Scene) => {
   const shown = new Set(
     scene.legend.items.flatMap(({ key, hidden }) => (hidden ? [] : [key]))
   );
+  const series = scene.layers.flatMap((layer) =>
+    layer.kind === 'series' && shown.has(layer.series.key) ? [layer.series] : []
+  );
+  const { categories, values } = slackXyValues(scene, series);
   return {
-    categories: scene.categories.map(({ label }) => label),
-    series: scene.layers.flatMap((layer) =>
-      layer.kind === 'series' && shown.has(layer.series.key)
-        ? [
-            {
-              name: layer.series.label,
-              values: fittedValues(layer.series, scene.categories).map(
-                ({ y }) => y ?? undefined
-              ),
-            },
-          ]
-        : []
-    ),
+    categories: categories.map(({ label }) => label),
+    series: series.map(({ label }, index) => ({
+      name: label,
+      values: values[index]!.map(({ y }) => y ?? undefined),
+    })),
   };
 };
 
