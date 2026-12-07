@@ -185,6 +185,59 @@ describe('charts Slack draws itself', () => {
     expect(charts(node)).toEqual([]);
   });
 
+  it('draws smooth lines natively, joining the same points', () => {
+    const node: XyChartNode = {
+      ...nightshiftEvidence,
+      style: { interpolation: 'smooth' },
+    };
+    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    expect(charts(node)).toEqual(charts(nightshiftEvidence));
+    expect(charts(node)).toHaveLength(1);
+  });
+
+  it('draws stepped lines as their Markdown, since Slack would draw a held value as a ramp', () => {
+    const node: XyChartNode = {
+      ...nightshiftEvidence,
+      style: { interpolation: 'stepped' },
+    };
+    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    expect(charts(node)).toEqual([]);
+  });
+
+  it('draws evenly spaced numbers on a linear x axis natively', () => {
+    const node: XyChartNode = {
+      type: 'xyChart',
+      title: 'Latency by load',
+      data: {
+        columns: [
+          { id: 'x', label: 'Load', type: 'number', role: 'dimension' },
+          { id: 'v', label: 'Latency', type: 'number', role: 'metric' },
+        ],
+        rows: [
+          [0.1, 5],
+          [0.2, 7],
+          [0.3, 12],
+        ],
+      },
+      layers: [{ kind: 'data', mark: 'line', x: 'x', y: [{ column: 'v' }] }],
+      axes: { x: { scale: 'linear' } },
+    };
+    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    expect(charts(node)).toHaveLength(1);
+  });
+
+  it('draws a time axis missing a bucket as its Markdown, since Slack would close the gap', () => {
+    const node: XyChartNode = {
+      ...nightshiftEvidence,
+      data: {
+        ...nightshiftEvidence.data,
+        rows: nightshiftEvidence.data.rows.filter((_, index) => index !== 5),
+      },
+    };
+    expect(slackOf([node]).blocks).toEqual(withoutSlackRenderer(node));
+    expect(charts(node)).toEqual([]);
+  });
+
   it('draws Nightshift’s evidence chart natively, under its sentences and their event', () => {
     expect(
       runtime.validate({ type: 'view', body: [nightshiftEvidence] }).errors

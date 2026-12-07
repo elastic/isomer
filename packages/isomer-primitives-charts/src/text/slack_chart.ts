@@ -45,7 +45,11 @@ const xyChart = (scene: XyScene): SlackDataVisualizationChart | undefined => {
         stack?.mode === 'percentage' ||
         (stack !== undefined && series.length > 1)
     ) ||
-    (axes.y !== undefined && axes.y.scale !== 'linear')
+    (axes.y !== undefined && axes.y.scale !== 'linear') ||
+    // Slack joins points with straight lines, so a held value would read as a ramp.
+    (mark !== 'bar' &&
+      series.some(({ interpolation }) => interpolation === 'stepped')) ||
+    !evenlySpaced(scene)
   ) {
     return undefined;
   }
@@ -65,6 +69,26 @@ const xyChart = (scene: XyScene): SlackDataVisualizationChart | undefined => {
       ...(axes.y?.title ? { y_label: axes.y.title } : {}),
     },
   };
+};
+
+const SPACING_TOLERANCE = 1e-9;
+
+/**
+ * Whether Slack's evenly spaced categories keep the x distances: always on an
+ * ordinal axis; on a continuous one, when each step between categories is the
+ * axis's `interval`, or else the first step.
+ */
+const evenlySpaced = ({ axes, categories }: XyScene): boolean => {
+  if (axes.x.scale === 'ordinal') {
+    return true;
+  }
+  const xs = categories.map(({ x }) => Number(x));
+  const step = axes.x.interval ?? xs[1]! - xs[0]!;
+  return xs.every(
+    (x, index) =>
+      index === 0 ||
+      Math.abs(x - xs[index - 1]! - step) <= SPACING_TOLERANCE * Math.abs(step)
+  );
 };
 
 // One point per category, or none when a category has no value or more than one: Slack draws no gaps.
