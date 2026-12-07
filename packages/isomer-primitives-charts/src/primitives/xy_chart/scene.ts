@@ -169,6 +169,8 @@ export interface SceneLegend {
 export interface SceneReferenceLine {
   readonly axis: AxisId;
   readonly value: number;
+  /** `value` as the line's `format` prints it, or else its axis. */
+  readonly valueText: string;
   readonly label?: string;
   readonly color: SceneColor;
   readonly fill?: 'above' | 'below';
@@ -178,11 +180,12 @@ export interface SceneReferenceLine {
   readonly textPosition: 'auto' | 'left' | 'right';
 }
 
-/** A helper mark: carries no source. Times are epoch milliseconds. */
+/** A helper mark: carries no source. Times are epoch milliseconds, each with its text as the x axis formats it. */
 export type SceneAnnotation =
   | {
       readonly kind: 'point';
       readonly at: number;
+      readonly atText: string;
       readonly label?: string;
       readonly text?: string;
       readonly color: SceneColor;
@@ -198,7 +201,9 @@ export type SceneAnnotation =
   | {
       readonly kind: 'range';
       readonly from: number;
+      readonly fromText: string;
       readonly to: number;
+      readonly toText: string;
       readonly label?: string;
       readonly color: SceneColor;
       readonly fill: 'inside' | 'outside';

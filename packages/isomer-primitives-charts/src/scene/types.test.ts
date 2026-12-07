@@ -203,6 +203,7 @@ describe('XyScene layers', () => {
           line: {
             axis: 'y' as const,
             value: 100,
+            valueText: '100',
             color: '#384861',
             strokeWidth: 1,
             strokeDash: 'solid' as const,
@@ -215,6 +216,7 @@ describe('XyScene layers', () => {
           annotation: {
             kind: 'point' as const,
             at: 0,
+            atText: '00:00',
             color: '#384861',
             ink: '#B4C1D5',
             tooltip: { entries: [] },

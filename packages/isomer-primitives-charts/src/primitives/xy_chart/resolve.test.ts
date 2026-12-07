@@ -658,7 +658,7 @@ describe('xy axes', () => {
     expect(partials(scene)).toEqual([false]);
   });
 
-  it('inherits reference-line formats from the relevant axes', () => {
+  it('inherits reference-line formats from the relevant axes, drawn or not', () => {
     const scene = resolve(
       xy({
         data: {
@@ -688,6 +688,8 @@ describe('xy axes', () => {
               { axis: 'x', value: 0, showText: true },
               { value: 0.8, showText: true },
               { value: 0.8, showText: true, format: { kind: 'number' } },
+              { value: 0.8 },
+              { value: 0.8, label: 'SLO' },
             ],
           },
         ],
@@ -695,9 +697,17 @@ describe('xy axes', () => {
     );
     expect(
       scene.layers.flatMap((layer) =>
-        layer.kind === 'referenceLine' ? [layer.line.label] : []
+        layer.kind === 'referenceLine'
+          ? [[layer.line.label, layer.line.valueText]]
+          : []
       )
-    ).toEqual(['1970', '80%', '0.8']);
+    ).toEqual([
+      ['1970', '1970'],
+      ['80%', '80%'],
+      ['0.8', '0.8'],
+      [undefined, '80%'],
+      ['SLO', '80%'],
+    ]);
   });
 
   it('includes zero for bars and areas, and fits line-only full axes', () => {
@@ -1284,7 +1294,13 @@ describe('visibility, cell identity and bounds', () => {
       {
         layers: [
           { kind: 'data', mark: 'line', x: 'x', y: [{ column: 'y' }] },
-          { kind: 'annotations', events: [{ kind: 'point', at }] },
+          {
+            kind: 'annotations',
+            events: [
+              { kind: 'point', at },
+              { kind: 'range', from: at, to: at + 3_600_000 },
+            ],
+          },
         ],
       }
     );
@@ -1296,12 +1312,21 @@ describe('visibility, cell identity and bounds', () => {
     const scene = resolve(node);
     expect(scene.axes.x.timeZone).toBe('Asia/Kolkata');
     expect(formatAxisValue(scene, scene.axes.x, at)).toMatch(/^11:30\s?AM$/);
-    const annotation = scene.layers.find(
-      (layer) => layer.kind === 'annotation'
-    );
-    expect(
-      annotation?.kind === 'annotation' && annotation.annotation.tooltip.header
-    ).toMatch(/^11:30\s?AM$/);
+    const times = scene.layers.flatMap((layer) => {
+      if (layer.kind !== 'annotation') {
+        return [];
+      }
+      const { annotation } = layer;
+      return annotation.kind === 'point'
+        ? [annotation.atText, annotation.tooltip.header ?? '']
+        : [annotation.fromText, annotation.toText];
+    });
+    expect(times.map((time) => time.replace(/\s/g, ' '))).toEqual([
+      '11:30 AM',
+      '11:30 AM',
+      '11:30 AM',
+      '12:30 PM',
+    ]);
   });
 
   it('reads legend statistics past the largest double as missing', () => {

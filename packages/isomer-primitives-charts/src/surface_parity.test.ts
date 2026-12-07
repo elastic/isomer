@@ -66,11 +66,37 @@ const recording = <T>(render: () => T) => {
 const notesOf = ({ interactions }: Scene) =>
   interactions.emphasis.flatMap(({ note }) => (note ? [note] : []));
 
-/** The summary, description and notes, in order. */
+/** An xy Scene's annotations, then its reference lines, in draw order: each one's name before its times or value. */
+const eventsOf = (scene: Scene): string[] => {
+  if (scene.kind !== 'xy') {
+    return [];
+  }
+  const annotations = scene.layers.flatMap((layer) => {
+    if (layer.kind !== 'annotation') {
+      return [];
+    }
+    const { annotation } = layer;
+    return annotation.kind === 'point'
+      ? [annotation.label ?? annotation.text ?? '', annotation.atText]
+      : [annotation.label ?? '', annotation.fromText, annotation.toText];
+  });
+  // A line whose drawn text is its value states that value once.
+  const lines = scene.layers.flatMap((layer) => {
+    if (layer.kind !== 'referenceLine') {
+      return [];
+    }
+    const { label = '', valueText } = layer.line;
+    return [label === valueText ? '' : label, valueText];
+  });
+  return [...annotations, ...lines].filter(Boolean);
+};
+
+/** The summary, description, notes, then annotations and reference lines, in order. */
 const sentencesOf = (scene: Scene): string[] => [
   scene.summary,
   ...(scene.description ? [scene.description] : []),
   ...notesOf(scene),
+  ...eventsOf(scene),
 ];
 
 /** The table as rows of strings: header, rows in `order`, footer; empty columns left out. */

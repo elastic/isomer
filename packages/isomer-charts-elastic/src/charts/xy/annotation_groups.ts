@@ -8,9 +8,10 @@
 // Point annotations in one x bucket draw as one line, as Kibana's
 // `getAnnotationsGroupedByInterval` (`expression_xy/public/components/annotations.tsx`) groups them.
 
-import type {
-  SceneAnnotation,
-  XyScene,
+import {
+  formatAxisValue,
+  type SceneAnnotation,
+  type XyScene,
 } from '@elastic/isomer-primitives-charts/scene';
 
 import { bucketWidthOf, numericXs, seriesOf } from './events';
@@ -42,6 +43,9 @@ const merge = (
   return {
     kind: 'point',
     at,
+    atText: events.every(({ atText }) => atText === first.atText)
+      ? first.atText
+      : formatAxisValue(scene, scene.axes.x, at),
     ...(labels.length === 0 ? {} : { label: labels.join(', ') }),
     ...(sameColor
       ? { color: first.color, ink: first.ink }
