@@ -8,6 +8,7 @@
 import type {
   SlackActionElement,
   SlackBlock,
+  SlackDataTableBlock,
   SlackOptionObject,
   SlackRichTextBlock,
   SlackRichTextBlockElement,
@@ -35,6 +36,7 @@ const {
   actions,
   container,
   context,
+  dataTable,
   header,
   image,
   imageElement,
@@ -252,9 +254,98 @@ const blockProblems = ({ where, block }: LocatedBlock): string[] => {
         ]),
       ];
     }
+    case 'data_table':
+      return isUnmodeledSlackBlock(block)
+        ? []
+        : dataTableProblems(where, block);
     default:
       return [];
   }
+};
+
+const outside = (
+  where: string,
+  value: number | undefined,
+  min: number,
+  max: number
+): string[] =>
+  value === undefined ||
+  (Number.isInteger(value) && value >= min && value <= max)
+    ? []
+    : [
+        `${where} is ${value}; Slack requires a whole number from ${min} to ${max}.`,
+      ];
+
+const dataTableProblems = (
+  where: string,
+  block: SlackDataTableBlock
+): string[] => {
+  const rows = list(block.rows);
+  const width = list(rows[0]).length;
+  return [
+    ...fieldLimitProblems(where, block, dataTable),
+    ...empty(`${where} caption`, (block.caption ?? '').length),
+    ...(rows.length < 2
+      ? [
+          `${where} rows has ${rows.length}; Slack requires at least 2, the first the header.`,
+        ]
+      : []),
+    ...overCount(
+      `${where} rows[0] cells`,
+      width,
+      SLACK_LIMITS.dataTableColumns
+    ),
+    ...(rows.length > 0 ? empty(`${where} rows[0] cells`, width) : []),
+    ...rows.flatMap((row, rowIndex) => {
+      const cells = list(row);
+      const rowWhere = `${where} rows[${rowIndex}]`;
+      return [
+        ...(rowIndex > 0 && cells.length !== width
+          ? [
+              `${rowWhere} has ${cells.length} cells and the header ${width}; Slack requires every row the same length.`,
+            ]
+          : []),
+        ...cells.flatMap((cell, cellIndex) => {
+          const cellWhere = `${rowWhere}[${cellIndex}]`;
+          switch (cell.type) {
+            case 'rich_text':
+              return rowIndex === 0
+                ? [
+                    `${cellWhere} is rich_text; Slack does not accept it in the header.`,
+                  ]
+                : richTextBlockProblems(cellWhere, cell, false);
+            case 'raw_text':
+              return empty(`${cellWhere} text`, cell.text.length);
+            case 'raw_number':
+              return Number.isFinite(cell.value)
+                ? []
+                : [`${cellWhere} value is not a finite number.`];
+            default:
+              return [];
+          }
+        }),
+      ];
+    }),
+    ...overCount(
+      `${where} page_size`,
+      block.page_size ?? 0,
+      SLACK_LIMITS.dataTablePageSize
+    ),
+    ...((block.page_size ?? 1) < 1
+      ? [`${where} page_size is ${block.page_size}; Slack requires at least 1.`]
+      : []),
+    ...(block.page_size === undefined || Number.isInteger(block.page_size)
+      ? []
+      : [
+          `${where} page_size is ${block.page_size}; Slack requires a whole number.`,
+        ]),
+    ...outside(
+      `${where} row_header_column_index`,
+      block.row_header_column_index,
+      0,
+      width - 1
+    ),
+  ];
 };
 
 const overTableText = (length: number): string[] =>
@@ -264,10 +355,20 @@ const overTableText = (length: number): string[] =>
       ]
     : [];
 
-const tableTextLength = (blocks: readonly SlackBlock[]): number =>
+const overDataTableText = (length: number): string[] =>
+  length > SLACK_LIMITS.dataTableCellCharsPerMessage
+    ? [
+        `The message's data_table cells have ${length} characters; Slack allows ${SLACK_LIMITS.dataTableCellCharsPerMessage}.`,
+      ]
+    : [];
+
+const tableTextLength = (
+  blocks: readonly SlackBlock[],
+  type: 'table' | 'data_table'
+): number =>
   blocks.reduce(
     (total, block) =>
-      block.type === 'table' ? total + tableCharCount(block) : total,
+      block.type === type ? total + tableCharCount(block) : total,
     0
   );
 
@@ -318,6 +419,7 @@ export const slackLimitProblems = ({
   blocks: readonly SlackBlock[];
 }): string[] => {
   const all = located(blocks);
+  const nested = all.map(({ block }) => block);
   return [
     ...overCount(
       'The message blocks',
@@ -326,7 +428,8 @@ export const slackLimitProblems = ({
     ),
     ...overCharLimit('The fallback text', text, SLACK_LIMITS.fallbackTextChars),
     ...perMessageProblems(blocks),
-    ...overTableText(tableTextLength(all.map(({ block }) => block))),
+    ...overTableText(tableTextLength(nested, 'table')),
+    ...overDataTableText(tableTextLength(nested, 'data_table')),
     ...all.flatMap(blockProblems),
     ...all.flatMap(staleWrapperProblems),
   ];

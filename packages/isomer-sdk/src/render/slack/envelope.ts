@@ -24,9 +24,9 @@ import {
 } from './blocks';
 import { containerWithChildren } from './container';
 import { contextBlock } from './context_block';
-import { capBlocksPerMessage, slackFallbackOf } from './fallback';
+import { perMessageCap, slackFallbackOf } from './fallback';
 import { fitBlock } from './fit_blocks';
-import { enforceTableLimits } from './fit_tables';
+import { tableLimits } from './fit_tables';
 import {
   assertSlackBaseUrl,
   clampMrkdwn,
@@ -90,7 +90,8 @@ export interface SlackEnvelopeResult {
  * has to own it to reach a child nested inside a container. The result is
  * fitted to Slack's limits — text is clamped, blocks past a count limit and
  * `rich_text` elements past a section's limit split, tables past a table limit
- * or the message's cell budget become rich text, spacers and then whole blocks
+ * or the message's cell budget become rich text, a `data_table` past it its
+ * fallback, spacers and then whole blocks
  * are dropped — so the output is always postable, except for a block from
  * `unmodeledSlackBlock` or of a type Isomer does not model, which passes
  * through unfitted. `assets` stays empty unless `collectAssets` is set.
@@ -126,12 +127,18 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
     );
   }
 
+  // In document order, each block is counted toward its type's cap and then
+  // held to the table limits; a stand-in for a `data_table` past the cell
+  // budget is fitted and placed the same way, where the `data_table` was.
+  const cap = perMessageCap(fitBlock);
+  const place = (block: SlackBlock): SlackBlock[] =>
+    cap(block).flatMap(fitTables);
+  const fitTables = tableLimits((block) => fitBlock(block).flatMap(place));
+  const tabled = blocks.flatMap(place);
   // Split after the rhythm, so the fragments of one block read as one.
-  const rhythm = applySectionRhythm(
-    coalesceFieldSections(
-      enforceTableLimits(capBlocksPerMessage(blocks, fitBlock))
-    )
-  ).flatMap(splitBlockCounts);
+  const rhythm = applySectionRhythm(coalesceFieldSections(tabled)).flatMap(
+    splitBlockCounts
+  );
   const budgeted = enforceBlockBudget(rhythm);
   // Only ask the host to upload assets whose placeholder block survived the
   // budget; blocks elided by `enforceBlockBudget` are never posted, so

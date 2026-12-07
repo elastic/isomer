@@ -23,7 +23,7 @@ import { slackBlockRule, slackStandInFor } from './fallback';
 import { fitFields, SLACK_FIELD_LIMITS, withinCharLimit } from './field_limits';
 import { escapeMrkdwn } from './format';
 import { slackBlockProblems } from './limit_problems';
-import { splitRichTextElement } from './rich_text';
+import { fillEmptyCells, splitRichTextElement } from './rich_text';
 import { isUnmodeledSlackBlock } from './unmodeled';
 
 const fitsImageUrl = (image: { image_url?: string }): boolean =>
@@ -169,6 +169,8 @@ const fitModeledBlock = (block: SlackBlock): SlackBlock[] => {
       return fitContainer(block);
     case 'data_visualization':
       return [fitDataVisualization(block)];
+    case 'data_table':
+      return [fillEmptyCells(block)];
     default:
       return fitImageUrls(block).map(fitBlockText);
   }

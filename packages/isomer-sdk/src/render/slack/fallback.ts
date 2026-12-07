@@ -7,6 +7,7 @@
 
 import { SLACK_LIMITS, type SlackBlock } from './blocks';
 import { escapeMrkdwn } from './format';
+import { dataTableAsTable } from './rich_text';
 import { isUnmodeledSlackBlock } from './unmodeled';
 
 const FALLBACK = Symbol.for('elastic.isomer.slack_block_fallback');
@@ -40,6 +41,10 @@ const SLACK_BLOCK_RULES: {
     Extract<SlackBlock, { type: K }>
   >;
 } = {
+  data_table: {
+    topLevelOnly: true,
+    standIn: (block) => [dataTableAsTable(block)],
+  },
   data_visualization: {
     topLevelOnly: true,
     perMessage: SLACK_LIMITS.dataVisualizationsPerMessage,
@@ -68,11 +73,10 @@ export const slackStandInFor = (
     : slackBlockRule(block.type)?.standIn?.(block);
 };
 
-/** `blocks` with every top-level block past its type's `perMessage` replaced by its stand-in, through `fit`, and the stand-in capped in turn. A block with no stand-in counts but passes through. */
-export const capBlocksPerMessage = (
-  blocks: readonly SlackBlock[],
+/** A top-level block, or its stand-in through `fit` and capped in turn once its type is past its `perMessage`, counting across every call. A block with no stand-in counts but passes through. */
+export const perMessageCap = (
   fit: (block: SlackBlock) => SlackBlock[]
-): SlackBlock[] => {
+): ((block: SlackBlock) => SlackBlock[]) => {
   const counts = new Map<string, number>();
   // A stand-in is counted too, since it can hold a block of a capped type.
   const cap = (block: SlackBlock): SlackBlock[] => {
@@ -85,5 +89,11 @@ export const capBlocksPerMessage = (
     const standIn = count > max ? slackStandInFor(block) : undefined;
     return standIn ? standIn.flatMap(fit).flatMap(cap) : [block];
   };
-  return blocks.flatMap(cap);
+  return cap;
 };
+
+/** `blocks` with every top-level block past its type's `perMessage` replaced by its stand-in, through `fit`, and the stand-in capped in turn. A block with no stand-in counts but passes through. */
+export const capBlocksPerMessage = (
+  blocks: readonly SlackBlock[],
+  fit: (block: SlackBlock) => SlackBlock[]
+): SlackBlock[] => blocks.flatMap(perMessageCap(fit));

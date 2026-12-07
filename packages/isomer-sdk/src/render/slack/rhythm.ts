@@ -109,7 +109,11 @@ export const applySectionRhythm = (
     const needsDividerBefore =
       (block.type === 'header' && out.length > 0) || block.type === 'actions';
     if (needsDividerBefore && prev && prev.type !== 'divider') {
-      if (isContent(prev) && prev.type !== 'table') {
+      if (
+        isContent(prev) &&
+        prev.type !== 'table' &&
+        prev.type !== 'data_table'
+      ) {
         out.push(slackSpacerBlock());
       }
       out.push({ type: 'divider' });

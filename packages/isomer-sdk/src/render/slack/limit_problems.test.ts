@@ -10,6 +10,9 @@ import { describe, expect, it } from 'vitest';
 import type {
   SlackActionElement,
   SlackBlock,
+  SlackContainerChildBlock,
+  SlackDataTableBlock,
+  SlackDataTableCell,
   SlackOptionObject,
 } from './blocks';
 import { SLACK_LIMITS } from './blocks';
@@ -18,6 +21,12 @@ import { slackLimitProblems, unmodeledSlackBlockTypes } from './limit_problems';
 import { unmodeledSlackBlock } from './unmodeled';
 
 const plain = (text: string) => ({ type: 'plain_text' as const, text });
+const raw = (text: string) => ({ type: 'raw_text' as const, text });
+const dataTable = (rows: SlackDataTableCell[][]): SlackDataTableBlock => ({
+  type: 'data_table',
+  caption: 'Table',
+  rows,
+});
 const mrkdwn = (text: string) => ({ type: 'mrkdwn' as const, text });
 
 describe('slackLimitProblems', () => {
@@ -338,6 +347,32 @@ describe('slackLimitProblems', () => {
         ],
       },
     ],
+    dataTableCellCharsPerMessage: [
+      dataTable([
+        [raw('H')],
+        [raw(over(SLACK_LIMITS.dataTableCellCharsPerMessage))],
+      ]),
+    ],
+    dataTableRows: [
+      dataTable(
+        Array.from({ length: SLACK_LIMITS.dataTableRows + 1 }, () => [raw('c')])
+      ),
+    ],
+    dataTableColumns: [
+      dataTable(
+        Array.from({ length: 2 }, () =>
+          Array.from({ length: SLACK_LIMITS.dataTableColumns + 1 }, () =>
+            raw('c')
+          )
+        )
+      ),
+    ],
+    dataTablePageSize: [
+      {
+        ...dataTable([[raw('H')], [raw('c')]]),
+        page_size: SLACK_LIMITS.dataTablePageSize + 1,
+      },
+    ],
     imageUrlChars: [
       {
         type: 'context',
@@ -442,6 +477,114 @@ describe('slackLimitProblems', () => {
     expect(
       slackLimitProblems({ text: 'T', blocks: [{ type: 'table', rows }] })
     ).toEqual([problem]);
+  });
+
+  it.each<[string, Partial<SlackDataTableBlock>, string[]]>([
+    ['a header and a row', {}, []],
+    [
+      'no rows past the header',
+      { rows: [[raw('H')]] },
+      [
+        'blocks[0] (data_table) rows has 1; Slack requires at least 2, the first the header.',
+      ],
+    ],
+    [
+      'an empty caption',
+      { caption: '' },
+      ['blocks[0] (data_table) caption is empty; Slack requires at least 1.'],
+    ],
+    [
+      'a rich_text header cell',
+      {
+        rows: [
+          [{ type: 'rich_text', elements: [] }],
+          [{ type: 'raw_number', value: 1 }],
+        ],
+      },
+      [
+        'blocks[0] (data_table) rows[0][0] is rich_text; Slack does not accept it in the header.',
+      ],
+    ],
+    [
+      'a row shorter than the header',
+      { rows: [[raw('A'), raw('B')], [raw('a')]] },
+      [
+        'blocks[0] (data_table) rows[1] has 1 cells and the header 2; Slack requires every row the same length.',
+      ],
+    ],
+    [
+      'an empty cell, a number that is not finite, and a page size of 0',
+      {
+        rows: [
+          [raw('A'), raw('B')],
+          [raw(''), { type: 'raw_number', value: NaN }],
+        ],
+        page_size: 0,
+      },
+      [
+        'blocks[0] (data_table) rows[1][0] text is empty; Slack requires at least 1.',
+        'blocks[0] (data_table) rows[1][1] value is not a finite number.',
+        'blocks[0] (data_table) page_size is 0; Slack requires at least 1.',
+      ],
+    ],
+    [
+      'a fractional page size',
+      { page_size: 1.5 },
+      [
+        'blocks[0] (data_table) page_size is 1.5; Slack requires a whole number.',
+      ],
+    ],
+    [
+      'a row header past the last column',
+      { row_header_column_index: 1 },
+      [
+        'blocks[0] (data_table) row_header_column_index is 1; Slack requires a whole number from 0 to 0.',
+      ],
+    ],
+  ])('checks a data_table with %s', (_label, fields, problems) => {
+    expect(
+      slackLimitProblems({
+        text: 'T',
+        blocks: [{ ...dataTable([[raw('H')], [raw('c')]]), ...fields }],
+      })
+    ).toEqual(problems);
+  });
+
+  it('reports a wrapped block of its type without reading its rows', () => {
+    const type: string = 'data_table';
+    expect(
+      slackLimitProblems({ text: 'T', blocks: [unmodeledSlackBlock({ type })] })
+    ).toEqual([
+      'blocks[0] (data_table) is wrapped in `unmodeledSlackBlock`, but Isomer models `data_table` blocks: return it unwrapped so its limits are fitted.',
+    ]);
+  });
+
+  it('counts data_table cells apart from table cells, and rejects a data_table in a container', () => {
+    const table: SlackBlock = {
+      type: 'table',
+      rows: [[raw('t'.repeat(SLACK_LIMITS.tableCellCharsPerMessage))]],
+    };
+    const data = dataTable([
+      [raw('H')],
+      [raw('d'.repeat(SLACK_LIMITS.dataTableCellCharsPerMessage - 1))],
+    ]);
+    expect(slackLimitProblems({ text: 'T', blocks: [table, data] })).toEqual(
+      []
+    );
+    expect(
+      slackLimitProblems({
+        text: 'T',
+        blocks: [
+          {
+            type: 'container',
+            title: plain('C'),
+            child_blocks: [data as unknown as SlackContainerChildBlock],
+          },
+        ],
+      })
+    ).toEqual([
+      'blocks[0] (container) child_blocks[0] is a data_table; Slack does not accept one inside a container.',
+    ]);
   });
 
   it('checks list indent in a table cell, but caps text only at the top level', () => {

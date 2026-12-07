@@ -8,6 +8,9 @@
 import {
   SLACK_LIMITS,
   type SlackBlock,
+  type SlackDataTableBlock,
+  type SlackDataTableCell,
+  type SlackRawTextElement,
   type SlackRichTextBlockElement,
   type SlackRichTextInline,
   type SlackRichTextSection,
@@ -32,30 +35,46 @@ export const richTextElementText = (
     ? list(element.elements).map(richTextElementText).join('')
     : list(element.elements).map(richTextInlineText).join('');
 
-/** The text Slack counts for a table cell. */
-export const tableCellText = (cell: SlackTableCell): string =>
-  cell.type === 'raw_text'
-    ? cell.text
-    : list(cell.elements).map(richTextElementText).join('');
+type AnyTableCell = SlackTableCell | SlackDataTableCell;
 
-const isEmptyCell = (cell: SlackTableCell): boolean =>
+/** The text Slack counts for a `table` or `data_table` cell. */
+export const tableCellText = (cell: AnyTableCell): string => {
+  switch (cell.type) {
+    case 'raw_text':
+      return cell.text;
+    case 'raw_number':
+      return cell.text ?? String(cell.value);
+    default:
+      return list(cell.elements).map(richTextElementText).join('');
+  }
+};
+
+const isEmptyCell = (cell: AnyTableCell): boolean =>
   cell.type === 'raw_text' && cell.text === '';
 
+const dash = (): SlackRawTextElement => ({ type: 'raw_text', text: '—' });
+
 /** The table with each empty `raw_text` cell, which Slack rejects, showing `—`. */
-export const fillEmptyCells = (table: SlackTableBlock): SlackTableBlock =>
+export const fillEmptyCells = <
+  TTable extends SlackTableBlock | SlackDataTableBlock,
+>(
+  table: TTable
+): TTable =>
   table.rows.some((row) => row.some(isEmptyCell))
     ? {
         ...table,
         rows: table.rows.map((row) =>
-          row.map((cell) =>
-            isEmptyCell(cell) ? { type: 'raw_text', text: '—' } : cell
-          )
+          row.map((cell) => (isEmptyCell(cell) ? dash() : cell))
         ),
       }
     : table;
 
-/** Characters across a table's cells, which Slack budgets per message as `tableCellCharsPerMessage`. */
-export const tableCharCount = ({ rows }: SlackTableBlock): number =>
+/** Characters across a table's cells, which Slack budgets per message. */
+export const tableCharCount = ({
+  rows,
+}: {
+  rows: readonly (readonly AnyTableCell[])[];
+}): number =>
   list(rows).reduce(
     (total, row) =>
       list(row).reduce((sum, cell) => sum + tableCellText(cell).length, total),
@@ -239,3 +258,19 @@ export const fitsTableShape = ({ rows }: SlackTableBlock): boolean =>
   rows.every(
     (row) => row.length > 0 && row.length <= SLACK_LIMITS.tableColumns
   );
+
+/** A `data_table` as a `table`, each number cell as its text. */
+export const dataTableAsTable = ({
+  block_id,
+  rows,
+}: SlackDataTableBlock): SlackTableBlock => ({
+  type: 'table',
+  ...(block_id === undefined ? {} : { block_id }),
+  rows: rows.map((row) =>
+    row.map((cell) =>
+      cell.type === 'raw_number'
+        ? { type: 'raw_text', text: tableCellText(cell) }
+        : cell
+    )
+  ),
+});

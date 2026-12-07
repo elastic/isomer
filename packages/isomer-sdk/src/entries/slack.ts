@@ -10,6 +10,7 @@ export {
   type SlackAssetRequest,
   type SlackBlock,
   type SlackContainerOptions,
+  type SlackDataTableCell,
   type SlackDataVisualizationBlock,
   type SlackDataVisualizationChart,
   type SlackDataVisualizationDatum,
