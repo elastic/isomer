@@ -34,7 +34,8 @@ import type { SceneAxis } from './primitives/xy_chart/scene';
 import type { XyChartNode } from './primitives/xy_chart/schema';
 import type { ResolveChartOptions } from './resolve/common';
 import type { Scene } from './scene/types';
-import { slackXyValues } from './text/slack_chart';
+import { categoryLabels } from './text/slack_axis_labels';
+import { type SlackChartOptions, slackXyValues } from './text/slack_chart';
 
 const resolved: { node: ChartNode; scene: Scene }[] = [];
 const pack = createChartsPack({
@@ -465,9 +466,10 @@ describe('surface parity', () => {
       );
       expect(output.assets).toEqual([]);
       const read = readSlack(output.blocks);
-      for (const { scene } of scenes) {
+      for (const recorded of scenes) {
+        const { scene } = recorded;
         expectInOrder(squash(read.text), sentencesOf(scene).map(squash));
-        expectSlackChartOrTable(read, scene);
+        expectSlackChartOrTable(read, recorded);
         const { link } = scene.interactions;
         if (link) {
           expect(read.links).toContainEqual(link);
@@ -517,7 +519,7 @@ describe('surface parity', () => {
           continue;
         }
         expectInOrder(squash(read.text), sentencesOf(scene).map(squash));
-        expectSlackChartOrTable(read, scene);
+        expectSlackChartOrTable(read, { node, scene });
       }
       expect(read.charts).toEqual([]);
     }
@@ -549,8 +551,11 @@ const asDrawn = (axis: SceneAxis | undefined, y: number) =>
     ? Number((y * 100).toPrecision(15))
     : y;
 
-/** What a Scene shows, read as {@link chartReading} reads a chart: an xy Scene's series its legend shows, each missing value filled as Kibana draws it. */
-const sceneReading = (scene: Scene) => {
+/**
+ * What a Scene shows, read as {@link chartReading} reads a chart: an xy Scene's series its legend shows, each missing value filled as Kibana draws it.
+ * With `slack.thin`, a continuous axis past Slack's points keeps every nth category, counted back from the last; a time axis's labels are shortened as `slack_chart.test.ts` checks.
+ */
+const sceneReading = (scene: Scene, slack: SlackChartOptions = {}) => {
   if (scene.kind === 'partition') {
     return {
       segments: scene.nodes.map(({ label, value }) => ({ label, value })),
@@ -566,11 +571,20 @@ const sceneReading = (scene: Scene) => {
     layer.kind === 'series' && shown.has(layer.series.key) ? [layer.series] : []
   );
   const { categories, values } = slackXyValues(scene, series);
+  const { length } = categories;
+  const step =
+    slack.thin && scene.axes.x.scale !== 'ordinal'
+      ? Math.ceil(length / SLACK_LIMITS.dataVisualizationPoints)
+      : 1;
+  const kept = (_: unknown, index: number) => (length - 1 - index) % step === 0;
   return {
-    categories: categories.map(({ label }) => label),
+    categories: categoryLabels({
+      ...scene,
+      categories: categories.filter(kept),
+    }),
     series: series.map(({ label, axis }, index) => ({
       name: label,
-      values: values[index]!.map(({ y }) =>
+      values: values[index]!.filter(kept).map(({ y }) =>
         y === null ? undefined : asDrawn(scene.axes[axis], y)
       ),
     })),
@@ -583,9 +597,9 @@ const sceneReading = (scene: Scene) => {
  */
 const expectSlackChartOrTable = (
   read: ReturnType<typeof readSlack>,
-  scene: Scene
+  { node, scene }: { node: ChartNode; scene: Scene }
 ) => {
-  const reading = sceneReading(scene);
+  const reading = sceneReading(scene, 'slack' in node ? node.slack : {});
   const index = read.charts.findIndex(
     ({ title, chart }) =>
       title === scene.title && isDeepStrictEqual(chartReading(chart), reading)
@@ -633,6 +647,33 @@ describe('the Slack chart oracle', () => {
       },
       reading
     );
+
+  it('matches a thinned chart on a long date format as Slack draws it', () => {
+    const node: XyChartNode = {
+      type: 'xyChart',
+      title: 'Requests',
+      data: {
+        columns: [
+          { id: 'x', label: 'Time', type: 'date', role: 'dimension' },
+          { id: 'v', label: 'Requests', type: 'number', role: 'metric' },
+        ],
+        rows: Array.from({ length: 30 }, (_, index) => [index * 60_000, index]),
+      },
+      layers: [{ kind: 'data', mark: 'line', x: 'x', y: [{ column: 'v' }] }],
+      slack: { thin: true },
+    };
+    const {
+      output,
+      scenes: [recorded],
+    } = recording(() =>
+      runtime.surfaces.slack.render(view(node), { heading: false })
+    );
+    const read = readSlack(output.blocks);
+    expect(read.charts).toHaveLength(1);
+    expect(read.charts[0]!.chart.axis_config?.categories).toHaveLength(15);
+    expectSlackChartOrTable(read, recorded!);
+    expect(read.charts).toEqual([]);
+  });
 
   it('reads a fractional percent as Slack draws it', () => {
     const reading = readingOf([0.42, 0.51]);
