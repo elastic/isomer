@@ -47,6 +47,14 @@ Serves the Studio on `127.0.0.1` and prints its URL.
 
 The server runs on Vite. When the config or anything it imports changes, the Studio re-renders in place with the new config: the page does not reload, so the route, the editor's text and every panel's state survive. The server re-runs the same modules in Node before the page updates, so PNGs never show a stale pack. A syntax error shows Vite's error overlay, and the Studio picks up again once the file is fixed. The editor compiles JSX on the server, and the PNG preview rasterizes the composition being edited. Each of these requests, and a deck's PDF, takes a body of up to 8 MiB, and a larger one fails with an error that names the limit. With `images: false` or no snapshot surface, the PNG and PDF requests fail before reading the body, with an error that says why. That covers the source of any draft a link can carry, but not every composition a draft evaluates to, so a short draft whose props expand past 8 MiB compiles yet gets no PNG.
 
+### Posting to Slack
+
+The Slack output's Source view has **Open in Block Kit Builder** in every mode and, under `dev` alone, **Post to Slack**, which posts the message as shown to a channel through Slack's `chat.postMessage`. The server posts it with `ISOMER_STUDIO_SLACK_TOKEN`, a bot token with `chat:write`, to `ISOMER_STUDIO_SLACK_CHANNEL`, a channel ID the bot is in. When either is unset, the Studio asks for a token and channel and keeps them in the browser's local storage, on the dev server's origin, until **Forget saved token**; the environment wins when both are set. The server refuses a message `slackLimitProblems` faults, and shows Slack's own error when Slack refuses one. It only accepts a post from the Studio page itself, and a built site has no button.
+
+```sh
+ISOMER_STUDIO_SLACK_TOKEN=xoxb-… ISOMER_STUDIO_SLACK_CHANNEL=C0123456789 npx @elastic/isomer-studio dev
+```
+
 ### Comparing outputs
 
 Workbench combines browser renders in one **Web** panel, labeled **HTML / React / Snapshot** beneath its title, or **HTML / Snapshot (no React context)** when the React preview falls back to HTML (see [The config](config.md)). The Gallery says the same beneath its title: **Rendered with React.** or **Rendered with HTML (no React context).** HTML and its stylesheet render in a shadow root, not an iframe, and its links open in a new tab so following one never unloads the draft. PNG stays separate; Slack, Markdown and Text appear below. When HTML is available, the **Outputs** menu lists the Web panel instead of separate React and Snapshot entries; runtimes without HTML keep their React or Snapshot output. Workbench starts with every output selected: pick one to inspect it at full size, or add others to compare. Output previews always form a single vertical list.
