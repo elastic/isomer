@@ -31,6 +31,7 @@ import type { SurfaceOutput } from './render_output';
 import { renderSurfaceOutput } from './render_output';
 import type { PreviewZoom } from './scaled_preview';
 import { ScaledPreview } from './scaled_preview';
+import { SlackPost } from './slack_post';
 import { SlackSurface } from './slack_surface';
 import { SnapshotSurface } from './snapshot_surface';
 import { SurfaceFrame } from './surface_frame';
@@ -177,7 +178,7 @@ export const SurfacePreview = ({
   heading,
   enhancements,
 }: SurfacePreviewProps) => {
-  const { runtime } = useStudio();
+  const { runtime, postSlack } = useStudio();
   const output = useMemo(
     () =>
       renderSurfaceOutput(runtime, surface, composition, validation, {
@@ -223,6 +224,9 @@ export const SurfacePreview = ({
                     Open in Block Kit Builder
                   </EuiLink>
                 </EuiText>
+              ) : null}
+              {slack && postSlack ? (
+                <SlackPost {...{ postSlack, ...slack }} />
               ) : null}
             </>
           ) : (

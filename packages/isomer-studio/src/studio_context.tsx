@@ -13,7 +13,7 @@ import type { ZodType } from 'zod';
 
 import type { StudioApp, StudioRuntime, StudioTheme } from './config';
 import type { RuntimeDocs } from './model/describe_runtime';
-import type { JsxTransform, RasterizePng, RenderPdf } from './types';
+import type { JsxTransform, PostSlack, RasterizePng, RenderPdf } from './types';
 
 export type { StudioTheme } from './config';
 
@@ -32,6 +32,7 @@ export interface StudioContextValue {
   transformJsx?: JsxTransform | undefined;
   rasterizePng?: RasterizePng | undefined;
   renderPdf?: RenderPdf | undefined;
+  postSlack?: PostSlack | undefined;
 }
 
 const StudioContext = createContext<StudioContextValue | undefined>(undefined);
