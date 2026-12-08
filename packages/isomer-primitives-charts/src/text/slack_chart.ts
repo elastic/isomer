@@ -15,9 +15,13 @@ import {
   slackWithFallback,
 } from '@elastic/isomer-sdk/slack';
 
-import { dateFormat } from '../format';
+import { dateFormat, numberFormat } from '../format';
 import type { PartitionScene } from '../primitives/partition_chart/scene';
-import type { XyScene, XySeries } from '../primitives/xy_chart/scene';
+import type {
+  SceneAxis,
+  XyScene,
+  XySeries,
+} from '../primitives/xy_chart/scene';
 import type { Scene } from '../scene';
 
 import { sceneMarkdownParts, sceneToMarkdown } from './scene_text';
@@ -56,14 +60,18 @@ const xyChart = (scene: XyScene): SlackDataVisualizationChart | undefined => {
     return undefined;
   }
   const labels = categoryLabels(scene);
+  const scale = percentScale(axes.y);
   const data: SlackDataVisualizationDatum[][] = [];
   for (const entry of series) {
     const values = valuesAt(entry, scene, labels);
     if (!values) {
       return undefined;
     }
-    data.push(values);
+    data.push(
+      values.map(({ label, value }) => ({ label, value: scale(value) }))
+    );
   }
+  const yLabel = axes.y && withUnit(axes.y, scene.locale);
   return {
     type: mark,
     series: series.map(({ label }, index) => ({
@@ -73,9 +81,71 @@ const xyChart = (scene: XyScene): SlackDataVisualizationChart | undefined => {
     axis_config: {
       categories: labels,
       ...(axes.x.title ? { x_label: axes.x.title } : {}),
-      ...(axes.y?.title ? { y_label: axes.y.title } : {}),
+      ...(yLabel ? { y_label: yLabel } : {}),
     },
   };
+};
+
+// A fractional percent's 0.12 is 12%.
+const percentScale = (
+  axis: SceneAxis | undefined
+): ((value: number) => number) =>
+  axis?.format.kind === 'percent' && axis.format.fractional !== false
+    ? (value) => Number((value * 100).toPrecision(15))
+    : (value) => value;
+
+const unitName = (
+  unit: string,
+  unitDisplay: 'short' | 'long',
+  locale: string
+): string =>
+  numberFormat(locale, { style: 'unit', unit, unitDisplay })
+    .formatToParts(2)
+    .flatMap(({ type, value }) => (type === 'unit' ? [value] : []))
+    .join('');
+
+/** The unit of the values Slack draws on `axis`, which it draws unformatted. */
+const unitOf = ({ format }: SceneAxis, locale: string): string | undefined => {
+  switch (format.kind) {
+    case 'percent':
+      return '%';
+    case 'bytes':
+      return unitName('byte', 'long', locale);
+    case 'bits':
+      return unitName('bit', 'long', locale);
+    case 'duration':
+      // `Intl` names no picosecond.
+      return format.input === 'picoseconds'
+        ? undefined
+        : unitName(format.input.slice(0, -1), 'short', locale);
+    case 'number':
+      return format.suffix?.trim() || undefined;
+    default:
+      return undefined;
+  }
+};
+
+const escapeRegExp = (text: string): string =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** The axis title with its unit in parentheses, unless the title already names it or would pass Slack's limit; the unit alone with no title. */
+const withUnit = (axis: SceneAxis, locale: string): string | undefined => {
+  const { title } = axis;
+  const unit = unitOf(axis, locale);
+  if (!unit) {
+    return title;
+  }
+  if (!title) {
+    return unit;
+  }
+  const named = new RegExp(
+    `(^|[^\\p{L}])${escapeRegExp(unit)}($|[^\\p{L}])`,
+    'iu'
+  ).test(title);
+  const labelled = `${title} (${unit})`;
+  return named || labelled.length > SLACK_LIMITS.dataVisualizationAxisLabelChars
+    ? title
+    : labelled;
 };
 
 const DATE_FIELDS = [

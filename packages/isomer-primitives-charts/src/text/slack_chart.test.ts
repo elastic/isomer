@@ -360,7 +360,7 @@ describe('charts Slack draws itself', () => {
             value: nightshiftEvidence.data.rows[row]![column + 1],
           })),
         })),
-        axis_config: { categories, y_label: 'Errors' },
+        axis_config: { categories, y_label: 'Errors (%)' },
       },
     });
   });
@@ -475,6 +475,89 @@ describe('a time axis whose labels pass 20 characters', () => {
       { kind: 'date', timeZone: 'America/New_York' }
     );
     expect(categoriesOf(node)).toBeUndefined();
+  });
+});
+
+describe('the y axis title on Slack, which draws values unformatted', () => {
+  const chartOf = (
+    format: XyChartNode['data']['columns'][number]['format'],
+    title?: string
+  ) => {
+    const base = timeSeries([T0, T0 + HOUR], {
+      kind: 'date',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    const [x, metric] = base.data.columns;
+    const node: XyChartNode = {
+      ...base,
+      data: {
+        ...base.data,
+        columns: [x!, { ...metric!, format }],
+        rows: [
+          [T0, 0.07],
+          [T0 + HOUR, 1536],
+        ],
+      },
+      ...(title === undefined ? {} : { axes: { y: { title } } }),
+    };
+    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    const [block] = charts(node) as {
+      chart?: {
+        series: { data: { value: number }[] }[];
+        axis_config: { y_label?: string };
+      };
+    }[];
+    return {
+      yLabel: block?.chart?.axis_config.y_label,
+      values: block?.chart?.series[0]?.data.map(({ value }) => value),
+    };
+  };
+
+  it('gains the unit of the y column’s format', () => {
+    expect(
+      chartOf({ kind: 'duration', input: 'milliseconds' }, 'Latency').yLabel
+    ).toBe('Latency (ms)');
+    expect(chartOf({ kind: 'bytes' }, 'Memory').yLabel).toBe('Memory (bytes)');
+    expect(chartOf({ kind: 'bits' }, 'Throughput').yLabel).toBe(
+      'Throughput (bits)'
+    );
+    expect(chartOf({ kind: 'number', suffix: ' req/s' }, 'Load').yLabel).toBe(
+      'Load (req/s)'
+    );
+  });
+
+  it('is the unit alone without a title, and the title alone without a unit', () => {
+    expect(chartOf({ kind: 'duration', input: 'seconds' }).yLabel).toBe('sec');
+    expect(chartOf({ kind: 'number' }, 'Count').yLabel).toBe('Count');
+    expect(chartOf({ kind: 'number' }).yLabel).toBeUndefined();
+  });
+
+  it('keeps a title that already names its unit, as a word', () => {
+    expect(
+      chartOf({ kind: 'duration', input: 'milliseconds' }, 'Latency, ms').yLabel
+    ).toBe('Latency, ms');
+    expect(chartOf({ kind: 'bytes' }, 'Bytes sent').yLabel).toBe('Bytes sent');
+    expect(
+      chartOf({ kind: 'duration', input: 'milliseconds' }, 'Items').yLabel
+    ).toBe('Items (ms)');
+  });
+
+  it('keeps a title the unit would push past 50 characters', () => {
+    const title = 'A'.repeat(47);
+    expect(chartOf({ kind: 'percent', fractional: false }, title).yLabel).toBe(
+      title
+    );
+  });
+
+  it('draws a fractional percent as hundredths, so 0.07 is 7%', () => {
+    expect(chartOf({ kind: 'percent' }, 'Error rate')).toEqual({
+      yLabel: 'Error rate (%)',
+      values: [7, 153600],
+    });
+    expect(
+      chartOf({ kind: 'percent', fractional: false }, 'Error rate')
+    ).toEqual({ yLabel: 'Error rate (%)', values: [0.07, 1536] });
   });
 });
 
