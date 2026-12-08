@@ -6,6 +6,7 @@
  */
 
 import {
+  clampSlackText,
   markdownContentToEnvelopeBlocks,
   SLACK_LIMITS,
   type SlackBlock,
@@ -25,7 +26,7 @@ import type {
 import type { XyChartNode } from '../primitives/xy_chart/schema';
 import type { Scene } from '../scene';
 
-import { sceneMarkdownParts, sceneToMarkdown } from './scene_text';
+import { sceneEvents, sceneMarkdownParts, sceneToMarkdown } from './scene_text';
 
 /** An `xyChart`'s `slack` options. */
 export type SlackChartOptions = NonNullable<XyChartNode['slack']>;
@@ -361,8 +362,9 @@ export const sceneToSlackChart = (
 };
 
 /**
- * A chart Scene on Slack: its sentences, then the chart Slack draws, carrying
- * its table as the fallback, then its link; or its Markdown as Block Kit when
+ * A chart Scene on Slack: its sentences and events, then the chart Slack
+ * draws, carrying its table as the fallback, then with `annotations: 'below'`
+ * its events as a caption, then its link; or its Markdown as Block Kit when
  * Slack cannot draw it.
  */
 export const chartSceneToSlack = (
@@ -375,10 +377,25 @@ export const chartSceneToSlack = (
   if (!chart) {
     return markdownContentToEnvelopeBlocks(sceneToMarkdown(scene), options);
   }
-  const { sentences, table, link } = sceneMarkdownParts(scene);
+  const { sentences, events, table, link } = sceneMarkdownParts(scene);
+  const caption = slack.annotations === 'below' ? sceneEvents(scene) : [];
   return [
-    ...markdownContentToEnvelopeBlocks(sentences, options),
+    ...markdownContentToEnvelopeBlocks(
+      caption.length > 0 ? sentences : [sentences, events],
+      options
+    ),
     slackWithFallback(chart, markdownContentToEnvelopeBlocks(table, options)),
+    ...(caption.length > 0
+      ? [
+          {
+            type: 'context' as const,
+            elements: caption.map((text) => ({
+              type: 'plain_text' as const,
+              text: clampSlackText(text, SLACK_LIMITS.contextElementChars),
+            })),
+          },
+        ]
+      : []),
     ...markdownContentToEnvelopeBlocks(link, options),
   ];
 };

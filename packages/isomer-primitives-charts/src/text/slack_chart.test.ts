@@ -701,6 +701,59 @@ describe('a chart past Slack’s 20 categories', () => {
   });
 });
 
+describe('annotations and reference lines below a chart Slack draws', () => {
+  const [data, annotations] = nightshiftEvidence.layers;
+  const helpers: XyChartNode = {
+    ...nightshiftEvidence,
+    layers: [
+      data!,
+      { kind: 'referenceLines', lines: [{ value: 10, label: 'SLO' }] },
+      annotations!,
+    ],
+    interactions: { link: { href: 'https://example.com/a', label: 'Open' } },
+  };
+  const EVENT = 'Event: payments-api deploy at Nov 3, 14:07 UTC.';
+  const LINE = 'Reference line: SLO at 10%.';
+
+  it('are a caption between the chart and its link, not sentences above it', () => {
+    const node: XyChartNode = { ...helpers, slack: { annotations: 'below' } };
+    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    const { blocks } = slackOf([node]);
+    const types = blocks.map(({ type }) => type);
+    const chart = types.indexOf('data_visualization');
+    expect(blocks[chart + 1]).toEqual({
+      type: 'context',
+      elements: [
+        { type: 'plain_text', text: EVENT },
+        { type: 'plain_text', text: LINE },
+      ],
+    });
+    expect(JSON.stringify(blocks.slice(chart + 2))).toContain(
+      'https://example.com/a'
+    );
+    expect(JSON.stringify(blocks.slice(0, chart))).not.toContain(EVENT);
+    expect(JSON.stringify(blocks.slice(0, chart))).not.toContain('SLO');
+    expect(charts(node)).toEqual(charts(helpers));
+  });
+
+  it('stay sentences above it by default', () => {
+    const { blocks } = slackOf([helpers]);
+    const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
+    expect(JSON.stringify(blocks.slice(0, chart))).toContain(EVENT);
+    expect(JSON.stringify(blocks.slice(0, chart))).toContain(LINE);
+    expect(blocks.map(({ type }) => type)).not.toContain('context');
+  });
+
+  it('stay sentences where Slack cannot draw the chart', () => {
+    const stepped: XyChartNode = {
+      ...helpers,
+      style: { interpolation: 'stepped' },
+    };
+    const below: XyChartNode = { ...stepped, slack: { annotations: 'below' } };
+    expect(slackOf([below]).blocks).toEqual(slackOf([stepped]).blocks);
+  });
+});
+
 describe('charts Slack draws itself, when the host also uploads pictures', () => {
   it('draws a chart Slack can draw, with its picture as the fallback', () => {
     const native = slackOf([nightshiftEvidence], { collectAssets: true });

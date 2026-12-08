@@ -575,6 +575,12 @@ const xyChartObjectSchema = z.object({
         .describe(
           'Past the 20 categories Slack draws, keep every nth category, counted back from the last, so the axis stays evenly spaced and ends on the latest value. Absent means false: Slack shows the table.'
         ),
+      annotations: z
+        .enum(['above', 'below'])
+        .optional()
+        .describe(
+          'Where the sentences stating the annotations and reference lines go: `above` the chart with its other sentences, or `below` it as a caption, which reads as a legend. Absent means `above`.'
+        ),
     })
     .optional()
     .describe(
