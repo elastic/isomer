@@ -220,6 +220,8 @@ The Slack surface renders one `chat.postMessage` payload. A host that sends the 
 
 `slackLimitProblems({ text, blocks })` lists where a payload breaks `SLACK_LIMITS`, one message per problem naming the block path, and is empty when Slack would accept it. For a `data_table` it reports Slack's rules too: a caption, 2 to `dataTableRows` rows of one length, no `rich_text` header cell, a finite `raw_number`, a whole-number `page_size` from 1 to `dataTablePageSize`, a `row_header_column_index` within the row, cells past `dataTableCellCharsPerMessage` across the message's `data_table` blocks, and one inside a container. It also reports a block wrapped in `unmodeledSlackBlock` whose type Isomer models. It cannot check a block of a type Isomer does not model; `unmodeledSlackBlockTypes(blocks)` names those types, a container's children included. The SDK's envelope tests hold every payload they render to it, and `isomer-studio check` runs it on each example's Slack output.
 
+`slackBlockKitBuilderUrl(blocks)` returns a link that opens the blocks as a message in Slack's Block Kit Builder. The blocks travel in the URL's fragment, so they never reach a server, but the link holds the whole message, so a host logs it only outside production. Studio's Slack source view links to it.
+
 ## Titled sections on Slack
 
 A primitive that groups its body under a title, such as an "Impact" or "Hypotheses" section, renders on Slack through `slackContainer`, which builds a Block Kit `container`:

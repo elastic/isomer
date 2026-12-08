@@ -888,6 +888,44 @@ const summarize = (
   }${range}.`;
 };
 
+// Categories on an interval's grid sit a whole number of intervals from the first, within this share of one.
+const GRID_TOLERANCE = 1e-9;
+
+/** The interval buckets between the first and last category that no row reaches; see `XyScene.missingCategories`. */
+const missingCategoriesOf = (
+  { resolution, x }: XyContext,
+  categories: readonly XyCategory[]
+): XyCategory[] | undefined => {
+  const { interval, format } = x;
+  if (x.scale === 'ordinal' || interval === undefined || interval <= 0) {
+    return undefined;
+  }
+  const steps = categories.map(
+    ({ x: at }) => (Number(at) - Number(categories[0]!.x)) / interval
+  );
+  const last = Math.round(steps.at(-1) ?? 0);
+  const missing = last + 1 - categories.length;
+  if (
+    missing <= 0 ||
+    missing > categories.length ||
+    steps.some((step) => Math.abs(step - Math.round(step)) > GRID_TOLERANCE) ||
+    // A bucket with no row has no `display` string or cell to print, only its x.
+    categories.some(
+      ({ x: at, label }) => resolution.formatAs(at, format) !== label
+    )
+  ) {
+    return undefined;
+  }
+  const taken = new Set(steps.map((step) => Math.round(step)));
+  const first = Number(categories[0]!.x);
+  return Array.from({ length: last + 1 }, (_, step) => step)
+    .filter((step) => !taken.has(step))
+    .map((step) => {
+      const at = first + step * interval;
+      return { x: at, label: resolution.formatAs(at, format) };
+    });
+};
+
 /** The Scene of an `xyChart` node. */
 export const resolveXy = (
   node: XyChartNode,
@@ -897,6 +935,7 @@ export const resolveXy = (
   const { resolution, interactions } = context;
   const drafts = draftSeries(context);
   const { categories, order, numericXs } = resolveCategories(context, drafts);
+  const missingCategories = missingCategoriesOf(context, categories);
   const isPartial = partialBucketOf(context, numericXs);
   const resolved: ResolvedSeries[] = drafts.map((draft, index) => {
     const color = colorOf(context, draft, index);
@@ -966,6 +1005,7 @@ export const resolveXy = (
     orientation: node.orientation ?? 'vertical',
     axes: { x: xAxis, ...(y ? { y } : {}), ...(y2 ? { y2 } : {}) },
     categories,
+    ...(missingCategories ? { missingCategories } : {}),
     layers,
     legend: {
       visible:

@@ -47,7 +47,3 @@ export const SlackSurface = ({ blocks }: { blocks: readonly SlackBlock[] }) => {
     </div>
   );
 };
-
-/** Opens the blocks in Slack's Block Kit Builder. */
-export const blockKitBuilderUrl = (blocks: readonly SlackBlock[]): string =>
-  `https://app.slack.com/block-kit-builder#${encodeURIComponent(JSON.stringify({ blocks }))}`;

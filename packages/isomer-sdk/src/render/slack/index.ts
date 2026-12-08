@@ -6,6 +6,7 @@
  */
 
 export { type SlackAssetCollector, type SlackAssetRequest } from './assets';
+export { slackBlockKitBuilderUrl } from './block_kit_builder';
 export {
   type SlackBlock,
   type SlackDataTableCell,

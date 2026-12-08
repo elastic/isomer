@@ -29,6 +29,18 @@ export type RasterizePng = (
   options: { signal: AbortSignal }
 ) => Promise<Blob>;
 
+/** A token and channel entered in the Studio, for a dev server whose environment names none. */
+export interface SlackDestination {
+  token: string;
+  channel: string;
+}
+
+/** Posts a Slack message from the host; resolves `needs-destination` when it knows of no token and channel. */
+export type PostSlack = (
+  message: { text: string; blocks: readonly unknown[] },
+  destination?: SlackDestination
+) => Promise<'posted' | 'needs-destination'>;
+
 export interface IsomerStudioProps extends StudioConfig {
   /** Compiles edited JSX; without it the editor offers JSON only. */
   transformJsx?: JsxTransform | undefined;
@@ -36,6 +48,8 @@ export interface IsomerStudioProps extends StudioConfig {
   rasterizePng?: RasterizePng | undefined;
   /** Lets apps download PDFs; without it they can't. */
   renderPdf?: RenderPdf | undefined;
+  /** Adds a "Post to Slack" button to the Slack source view; without it there is none. */
+  postSlack?: PostSlack | undefined;
   /** Why the config's latest apps were rejected, shown above the page. */
   configProblems?: readonly string[] | undefined;
 }

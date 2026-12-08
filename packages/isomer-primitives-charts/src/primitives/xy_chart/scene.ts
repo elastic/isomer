@@ -227,6 +227,14 @@ export interface XyScene extends SceneBase {
   };
   /** Every x position with data, in axis order. */
   readonly categories: readonly XyCategory[];
+  /**
+   * On a continuous x axis with an `interval`, each bucket between the first
+   * and last category that no row reaches, in axis order and labelled as
+   * `categories` are. An engine draws straight across one. Absent when there is
+   * none, a category is off the interval's grid, a category's label is not its
+   * x in the x column's format, or more buckets are missing than not.
+   */
+  readonly missingCategories?: readonly XyCategory[];
   /** Resolved series and helper marks in the chart's exact cross-kind draw order. */
   readonly layers: readonly XySceneLayer[];
   readonly legend: SceneLegend;

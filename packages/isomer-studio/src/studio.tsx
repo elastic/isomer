@@ -440,6 +440,7 @@ const Studio = ({
   transformJsx,
   rasterizePng,
   renderPdf,
+  postSlack,
   configProblems,
   theme,
   colorMode,
@@ -491,6 +492,7 @@ const Studio = ({
       transformJsx,
       rasterizePng,
       renderPdf,
+      postSlack,
     }),
     [
       runtime,
@@ -505,6 +507,7 @@ const Studio = ({
       transformJsx,
       rasterizePng,
       renderPdf,
+      postSlack,
     ]
   );
 

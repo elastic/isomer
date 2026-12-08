@@ -30,6 +30,7 @@ import {
 } from './load_config';
 import type { NodeRenderers } from './rasterize';
 import { createRenderers, imageFontsOf } from './rasterize';
+import { postSlackMessage } from './slack_post';
 import { loadVite } from './vite';
 
 const HOST = '127.0.0.1';
@@ -85,6 +86,10 @@ const sendText = (response: ServerResponse, status: number, text: string) => {
   response.writeHead(status, { 'content-type': 'text/plain; charset=utf-8' });
   response.end(text);
 };
+
+/** Whether the Studio page itself sent the request; a cross-site form or `fetch` sends its own `Origin`. */
+export const isSameOrigin = ({ headers }: IncomingMessage): boolean =>
+  headers.origin !== undefined && headers.origin === `http://${headers.host}`;
 
 const LOOPBACK_HOSTNAMES = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
@@ -343,6 +348,29 @@ export const startDevServer = async ({
     }
   };
 
+  const slack = async (request: IncomingMessage, response: ServerResponse) => {
+    if (!isSameOrigin(request)) {
+      sendText(response, 403, 'Forbidden origin');
+      return;
+    }
+    try {
+      const { status, text } = await postSlackMessage(
+        JSON.parse(await readBody(request)),
+        process.env
+      );
+      sendText(response, status, text);
+    } catch (error) {
+      reportRequestError(
+        response,
+        'Slack post',
+        400,
+        'Could not post to Slack.',
+        error,
+        log
+      );
+    }
+  };
+
   const serveAsset = async (pathname: string, response: ServerResponse) => {
     const relativePath = normalize(pathname.slice('/assets/'.length));
     const file = relativePath.startsWith('..')
@@ -402,6 +430,10 @@ export const startDevServer = async ({
     }
     if (request.method === 'POST' && pathname === '/pdf') {
       void pdf(request, response);
+      return;
+    }
+    if (request.method === 'POST' && pathname === '/slack') {
+      void slack(request, response);
       return;
     }
     if (pathname === '/' || pathname === '/index.html') {

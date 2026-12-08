@@ -40,6 +40,7 @@ export {
   markdownContentToEnvelopeBlocks,
   markdownContentToSlackBlocks,
   renderSlackEnvelope,
+  slackBlockKitBuilderUrl,
   slackContainer,
   slackLimitProblems,
   slackLinkUrl,
