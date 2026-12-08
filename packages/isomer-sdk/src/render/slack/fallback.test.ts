@@ -21,6 +21,7 @@ import {
   capBlocksPerMessage,
   slackFallbackOf,
   slackWithFallback,
+  withNativeFallback,
 } from './fallback';
 import { fitBlock } from './fit_blocks';
 import { isUnmodeledSlackBlock, unmodeledSlackBlock } from './unmodeled';
@@ -228,6 +229,51 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
     const stoodDown = () =>
       slackContainer('Panel', [slackWithFallback(pie(), [section('as text')])]);
     expect(render(stoodDown)).not.toHaveProperty('withoutNativeBlocks');
+  });
+
+  it.each([
+    ['summary', [section('Kept')]],
+    ['none', []],
+  ] as const)(
+    'applies nativeFallback %s inside a container the node builds',
+    (kind, kept) => {
+      const panel = () =>
+        withNativeFallback(
+          slackContainer('Panel', [
+            section('Kept'),
+            slackWithFallback(carousel('A'), [section('as text')]),
+          ]),
+          kind
+        ) as SlackBlock[];
+      expect(render(panel).blocks).toMatchObject([
+        { type: 'container', child_blocks: [section('Kept'), carousel('A')] },
+      ]);
+      const fallen = render(panel, { nativeBlocks: false }).blocks;
+      expect(fallen).toMatchObject(
+        kept.length ? [{ type: 'container', child_blocks: kept }] : []
+      );
+      expect(JSON.stringify(fallen)).not.toContain('as text');
+    }
+  );
+
+  it('keeps every field of a section beside a native chart under nativeFallback none', () => {
+    const fields = Array.from({ length: 11 }, (_, index) => ({
+      type: 'mrkdwn' as const,
+      text: `field ${index}`,
+    }));
+    const node = () =>
+      withNativeFallback(
+        [
+          slackWithFallback(pie(), [section('as text')]),
+          { type: 'section', fields } satisfies SlackSectionBlock,
+        ],
+        'none'
+      ) as SlackBlock[];
+    const posted = render(node).blocks.flatMap((block) =>
+      block.type === 'section' ? (block.fields ?? []) : []
+    );
+    expect(posted).toEqual(fields);
+    expect(render(node, { nativeBlocks: false }).blocks).toEqual([]);
   });
 
   it('leaves a block with no fallback as it is', () => {

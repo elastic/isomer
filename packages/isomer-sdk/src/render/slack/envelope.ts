@@ -25,6 +25,7 @@ import {
 import { containerWithChildren } from './container';
 import { contextBlock } from './context_block';
 import {
+  isSlackNativeOnly,
   perMessageCap,
   slackFallbackOf,
   type SlackNodeOptions,
@@ -196,6 +197,9 @@ const holdsFallback = (block: SlackBlock): boolean =>
 
 /** `block` with itself, or any block it holds, replaced by the fallback it carries, so no block that carries one is left. */
 const swapInFallbacks = (block: SlackBlock): SlackBlock[] => {
+  if (isSlackNativeOnly(block)) {
+    return [];
+  }
   const fallback = slackFallbackOf(block);
   if (fallback) {
     return fallback.flatMap(swapInFallbacks);

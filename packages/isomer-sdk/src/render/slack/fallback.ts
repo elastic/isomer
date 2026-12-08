@@ -17,6 +17,7 @@ import { dataTableAsTable } from './rich_text';
 import { isUnmodeledSlackBlock } from './unmodeled';
 
 const FALLBACK = Symbol.for('elastic.isomer.slack_block_fallback');
+const NATIVE_ONLY = Symbol.for('elastic.isomer.slack_block_native_only');
 
 /**
  * What stands in for a native block where Slack refuses it. `table`, the default, is the fallback its renderer attached, such as a chart's table, or its picture with `collectAssets`. `summary` is nothing, so the node's other blocks, such as a chart's sentences, are left. `none` is nothing either, and with `nativeBlocks: false` the node's other blocks go too.
@@ -59,8 +60,13 @@ export const slackFallbackOf = (
 export const withoutSlackFallbacks = <TBlock extends SlackBlock>(
   block: TBlock
 ): TBlock => {
-  const { [FALLBACK]: fallback, ...rest } = block as TBlock & {
+  const {
+    [FALLBACK]: fallback,
+    [NATIVE_ONLY]: nativeOnly,
+    ...rest
+  } = block as TBlock & {
     [FALLBACK]?: readonly SlackBlock[];
+    [NATIVE_ONLY]?: true;
   };
   const { child_blocks } = rest as {
     child_blocks?: SlackContainerChildBlock[];
@@ -70,7 +76,7 @@ export const withoutSlackFallbacks = <TBlock extends SlackBlock>(
   const unchanged = (children ?? []).every(
     (child, index) => child === child_blocks?.[index]
   );
-  if (!fallback && unchanged) {
+  if (!fallback && !nativeOnly && unchanged) {
     return block;
   }
   return (unchanged ? rest : { ...rest, child_blocks: children }) as TBlock;
@@ -88,21 +94,44 @@ export const slackNodeOptions = ({
 // One shared array, so a container that applies the policy again to its children's blocks finds them already applied.
 const NO_FALLBACK: readonly SlackBlock[] = Object.freeze([]);
 
-/** One node's `blocks` with the fallbacks `kind` asks for; `blocks` itself for `'table'`, or when no block carries a fallback it has not already applied to. */
+/** Whether {@link withNativeFallback} marked `block` to go wherever the native blocks fall back wholesale, as with `nativeBlocks: false`. */
+export const isSlackNativeOnly = (block: SlackBlock): boolean =>
+  (block as { [NATIVE_ONLY]?: true })[NATIVE_ONLY] === true;
+
+const holdsUnappliedFallback = (block: SlackBlock): boolean => {
+  const fallback = slackFallbackOf(block);
+  return (
+    (fallback !== undefined && fallback !== NO_FALLBACK) ||
+    (block.type === 'container' &&
+      (block.child_blocks ?? []).some(holdsUnappliedFallback))
+  );
+};
+
+const withNoFallbacks = <TBlock extends SlackBlock>(block: TBlock): TBlock => {
+  const fallback = slackFallbackOf(block);
+  if (fallback !== undefined && fallback !== NO_FALLBACK) {
+    return slackWithFallback(block, NO_FALLBACK);
+  }
+  if (block.type !== 'container' || !holdsUnappliedFallback(block)) {
+    return block;
+  }
+  const { child_blocks = [] } = block as {
+    child_blocks?: SlackContainerChildBlock[];
+  };
+  return { ...block, child_blocks: child_blocks.map(withNoFallbacks) };
+};
+
+/** One node's `blocks` with the fallbacks `kind` asks for, inside containers too; `blocks` itself for `'table'`, or when no block holds a fallback it has not already applied to. */
 export const withNativeFallback = (
   blocks: readonly SlackBlock[],
   kind: SlackNativeFallback = 'table'
 ): readonly SlackBlock[] =>
-  kind === 'table' ||
-  !blocks.some((block) => {
-    const fallback = slackFallbackOf(block);
-    return fallback !== undefined && fallback !== NO_FALLBACK;
-  })
+  kind === 'table' || !blocks.some(holdsUnappliedFallback)
     ? blocks
     : blocks.map((block) =>
-        kind === 'none' || slackFallbackOf(block)
-          ? slackWithFallback(block, NO_FALLBACK)
-          : block
+        kind === 'none'
+          ? { ...withNoFallbacks(block), [NATIVE_ONLY]: true }
+          : withNoFallbacks(block)
       );
 
 const SLACK_BLOCK_RULES: {
