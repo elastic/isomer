@@ -85,7 +85,7 @@ export interface SlackEnvelopeResult {
   blocks: SlackBlock[];
   /** Images referenced by `blocks` that the host must upload first. */
   assets: SlackAssetRequest[];
-  /** Present when `blocks` hold a block that carries a fallback, such as a native chart: the `blocks` and `assets` that `nativeBlocks: false` renders, to post with the same `text` when Slack refuses this message. */
+  /** Present when the nodes render a block that carries a fallback, such as a native chart: the `blocks` and `assets` that `nativeBlocks: false` renders, to post with the same `text` when Slack refuses this message. */
   withoutNativeBlocks?: Pick<SlackEnvelopeResult, 'blocks' | 'assets'>;
 }
 
@@ -161,9 +161,7 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
   const fallen = () => fit(body.flatMap(swapInFallbacks));
   const fitted = nativeBlocks ? fit(body) : fallen();
   const posted = payload(fitted);
-  const carriesFallback =
-    nativeBlocks &&
-    posted.blocks.some((block, index) => block !== fitted[index]);
+  const carriesFallback = nativeBlocks && body.some(holdsFallback);
   return {
     text: clampMrkdwn(
       options.text ??
@@ -190,6 +188,11 @@ const collectSlackFileRefs = (
   blocks.forEach(visit);
   return refs;
 };
+
+const holdsFallback = (block: SlackBlock): boolean =>
+  slackFallbackOf(block) !== undefined ||
+  (block.type === 'container' &&
+    (block.child_blocks ?? []).some(holdsFallback));
 
 /** `block` with itself, or any block it holds, replaced by the fallback it carries, so no block that carries one is left. */
 const swapInFallbacks = (block: SlackBlock): SlackBlock[] => {

@@ -13,6 +13,7 @@ import { definePrimitive } from '../define/primitive_module';
 import { md } from '../render/markdown/builder';
 import { createSlackAssetCollector } from '../render/slack/assets';
 import type { SlackBlock } from '../render/slack/blocks';
+import { slackContainer } from '../render/slack/container';
 import { pie } from '../render/slack/data_visualization.fixtures';
 import { renderSlackEnvelope } from '../render/slack/envelope';
 import { slackFallbackOf, slackWithFallback } from '../render/slack/fallback';
@@ -421,6 +422,65 @@ describe('slack nativeFallback', () => {
       expect(posted(withoutNativeBlocks?.blocks)).toEqual(fallback);
     }
   );
+
+  it.each(['summary', 'none'] as const)(
+    'keeps a sibling’s blocks in the group with %s',
+    (nativeFallback) => {
+      const { withoutNativeBlocks } = renderSlackEnvelope(
+        {
+          type: 'view',
+          body: [
+            {
+              type: 'group',
+              items: [{ type: 'drawn' }, { type: 'note', body: 'Aside' }],
+            } as unknown as Drawn,
+          ],
+        },
+        createPrimitiveDispatcher<FixtureNode | Drawn>([
+          ...fixtureDefinitions,
+          drawn,
+        ]),
+        { heading: false, nativeFallback }
+      );
+      expect(withoutNativeBlocks?.blocks).toContainEqual({
+        type: 'section',
+        text: { type: 'mrkdwn', text: 'Aside' },
+      });
+    }
+  );
+
+  it('applies to a child rendered through scope.renderOn into a container', () => {
+    interface Panel {
+      type: 'panel';
+    }
+    const panel = definePrimitive<Panel>({
+      type: 'panel',
+      catalog: linkCatalog('panel'),
+      examples: [],
+      schema: z.object({ type: z.literal('panel') }),
+      renderers: {
+        react: () => null,
+        text: () => '',
+        markdown: () => [],
+        slack: (_, { scope }) => {
+          const child = scope.renderOn('slack', { type: 'drawn' }, {}) ?? [];
+          return slackContainer(
+            'Panel',
+            (Array.isArray(child) ? child : [child]) as SlackBlock[]
+          );
+        },
+      },
+    });
+    const [container] = createPrimitiveDispatcher<Panel | Drawn>([
+      drawn,
+      panel,
+    ]).renderSlack({ type: 'panel' }, undefined, {
+      nativeFallback: 'summary',
+    });
+    expect(container).toEqual(
+      expect.objectContaining({ child_blocks: [sentence] })
+    );
+  });
 });
 
 describe('RenderScope', () => {

@@ -207,7 +207,18 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
     expect(assets).toEqual([expect.objectContaining({ ref: 'asset-0' })]);
   });
 
-  it('leaves withoutNativeBlocks out when no posted block carries a fallback', () => {
+  it('holds withoutNativeBlocks for a one-field section that carries a fallback', () => {
+    const fielded = (): SlackBlock[] => [
+      slackWithFallback(
+        { type: 'section', fields: [{ type: 'mrkdwn', text: 'A' }] },
+        [section('as text')]
+      ),
+    ];
+    const { blocks } = render(fielded, { nativeBlocks: false });
+    expect(render(fielded).withoutNativeBlocks).toEqual({ blocks, assets: [] });
+  });
+
+  it('leaves withoutNativeBlocks out when no rendered block carries a fallback', () => {
     const plain = () => [section('Kept'), carousel('A')];
     expect(render(plain)).not.toHaveProperty('withoutNativeBlocks');
     const chart = () => [slackWithFallback(pie(), [section('as text')])];

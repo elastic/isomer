@@ -175,14 +175,23 @@ export const createPrimitiveDispatcher = <
         ? parent
         : {
             ...parent,
-            renderOn: (target, node, targetExtras) =>
-              parent.renderOn(
-                target,
-                node,
-                target === 'slack'
-                  ? { ...options, ...targetExtras }
-                  : targetExtras
-              ),
+            renderOn: (target, node, targetExtras) => {
+              if (target !== 'slack') {
+                return parent.renderOn(target, node, targetExtras);
+              }
+              const env = { ...options, ...targetExtras };
+              const rendered = parent.renderOn(target, node, env);
+              return rendered === undefined
+                ? undefined
+                : asSlackPayload(
+                    withNativeFallback(
+                      asSlackBlocks(
+                        isReadonlyArray(rendered) ? rendered : [rendered]
+                      ),
+                      env.nativeFallback
+                    )
+                  );
+            },
             renderSlack: (node, collector) =>
               self.renderSlack(node as TNode, collector, options),
           };

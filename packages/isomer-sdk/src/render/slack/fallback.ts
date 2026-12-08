@@ -85,16 +85,23 @@ export const slackNodeOptions = ({
   ...(nativeFallback === undefined ? {} : { nativeFallback }),
 });
 
-/** One node's `blocks` with the fallbacks `kind` asks for; `blocks` itself for `'table'` or when none carries a fallback. */
+// One shared array, so a container that applies the policy again to its children's blocks finds them already applied.
+const NO_FALLBACK: readonly SlackBlock[] = Object.freeze([]);
+
+/** One node's `blocks` with the fallbacks `kind` asks for; `blocks` itself for `'table'`, or when no block carries a fallback it has not already applied to. */
 export const withNativeFallback = (
   blocks: readonly SlackBlock[],
   kind: SlackNativeFallback = 'table'
 ): readonly SlackBlock[] =>
-  kind === 'table' || !blocks.some((block) => slackFallbackOf(block))
+  kind === 'table' ||
+  !blocks.some((block) => {
+    const fallback = slackFallbackOf(block);
+    return fallback !== undefined && fallback !== NO_FALLBACK;
+  })
     ? blocks
     : blocks.map((block) =>
         kind === 'none' || slackFallbackOf(block)
-          ? slackWithFallback(block, [])
+          ? slackWithFallback(block, NO_FALLBACK)
           : block
       );
 
