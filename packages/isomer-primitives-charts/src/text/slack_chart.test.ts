@@ -656,6 +656,51 @@ describe('a series missing values, on Slack', () => {
   });
 });
 
+describe('a chart past Slack’s 20 categories', () => {
+  const minutes = (count: number, slack?: XyChartNode['slack']) => {
+    const node: XyChartNode = {
+      ...timeSeries(
+        Array.from({ length: count }, (_, index) => T0 + index * 60_000),
+        { kind: 'date', hour: '2-digit', minute: '2-digit', hour12: false }
+      ),
+      ...(slack ? { slack } : {}),
+    };
+    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    const [block] = charts(node) as {
+      chart?: {
+        series: { data: { label: string; value: number }[] }[];
+        axis_config: { categories: string[] };
+      };
+    }[];
+    return block?.chart;
+  };
+
+  it('draws as its table unless it opts into thinning', () => {
+    expect(minutes(21)).toBeUndefined();
+    expect(minutes(21, { thin: false })).toBeUndefined();
+  });
+
+  it('keeps every nth category counted back from the last, with its value', () => {
+    const chart = minutes(45, { thin: true });
+    const kept = Array.from({ length: 15 }, (_, index) => 2 + index * 3);
+    expect(chart?.axis_config.categories).toEqual(
+      kept.map((index) => `14:${String(index).padStart(2, '0')}`)
+    );
+    expect(chart?.series[0]?.data.map(({ value }) => value)).toEqual(kept);
+  });
+
+  it('keeps the first category when the count allows it', () => {
+    const chart = minutes(21, { thin: true });
+    expect(chart?.axis_config.categories).toHaveLength(11);
+    expect(chart?.axis_config.categories.at(0)).toBe('14:00');
+    expect(chart?.axis_config.categories.at(-1)).toBe('14:20');
+  });
+
+  it('leaves a chart within the limit as it is', () => {
+    expect(minutes(20, { thin: true })).toEqual(minutes(20));
+  });
+});
+
 describe('charts Slack draws itself, when the host also uploads pictures', () => {
   it('draws a chart Slack can draw, with its picture as the fallback', () => {
     const native = slackOf([nightshiftEvidence], { collectAssets: true });

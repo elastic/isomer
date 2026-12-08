@@ -567,6 +567,19 @@ const xyChartObjectSchema = z.object({
     })
     .optional()
     .describe('Options every series shares.'),
+  slack: z
+    .strictObject({
+      thin: z
+        .boolean()
+        .optional()
+        .describe(
+          'Past the 20 categories Slack draws, keep every nth category, counted back from the last, so the axis stays evenly spaced and ends on the latest value. Absent means false: Slack shows the table.'
+        ),
+    })
+    .optional()
+    .describe(
+      'How Slack draws the chart where it draws it natively, as a `data_visualization` block.'
+    ),
 });
 
 const toTime = (value: number | string): number =>

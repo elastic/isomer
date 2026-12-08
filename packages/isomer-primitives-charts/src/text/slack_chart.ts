@@ -22,12 +22,19 @@ import type {
   XyScene,
   XySeries,
 } from '../primitives/xy_chart/scene';
+import type { XyChartNode } from '../primitives/xy_chart/schema';
 import type { Scene } from '../scene';
 
 import { sceneMarkdownParts, sceneToMarkdown } from './scene_text';
 
+/** An `xyChart`'s `slack` options. */
+export type SlackChartOptions = NonNullable<XyChartNode['slack']>;
+
 // Annotations and reference lines are left out: the chart's sentences state them.
-const xyChart = (scene: XyScene): SlackDataVisualizationChart | undefined => {
+const xyChart = (
+  scene: XyScene,
+  { thin }: SlackChartOptions
+): SlackDataVisualizationChart | undefined => {
   const { axes, layers, legend, orientation } = scene;
   const hidden = new Set(
     legend.items.flatMap(({ key, hidden }) => (hidden ? [key] : []))
@@ -59,7 +66,16 @@ const xyChart = (scene: XyScene): SlackDataVisualizationChart | undefined => {
   ) {
     return undefined;
   }
-  const labels = categoryLabels(scene);
+  const { length } = scene.categories;
+  // Counted back from the last, so the latest category is always kept.
+  const step = thin
+    ? Math.ceil(length / SLACK_LIMITS.dataVisualizationPoints)
+    : 1;
+  const kept = (_: unknown, index: number) => (length - 1 - index) % step === 0;
+  const labels = categoryLabels({
+    ...scene,
+    categories: scene.categories.filter(kept),
+  });
   const scale = percentScale(axes.y);
   const data: SlackDataVisualizationDatum[][] = [];
   for (const entry of series) {
@@ -71,7 +87,7 @@ const xyChart = (scene: XyScene): SlackDataVisualizationChart | undefined => {
       return undefined;
     }
     data.push(
-      filled.map((value, index) => ({
+      filled.filter(kept).map((value, index) => ({
         label: labels[index]!,
         value: scale(value),
       }))
@@ -329,14 +345,15 @@ const pieChart = (
 
 /** The Slack-drawn chart for `scene`, when Slack can draw what it shows. */
 export const sceneToSlackChart = (
-  scene: Scene
+  scene: Scene,
+  options: SlackChartOptions = {}
 ): SlackDataVisualizationBlock | undefined => {
   if (!scene.title) {
     return undefined;
   }
   const chart =
     scene.kind === 'xy'
-      ? xyChart(scene)
+      ? xyChart(scene, options)
       : scene.kind === 'partition'
         ? pieChart(scene)
         : undefined;
@@ -350,10 +367,11 @@ export const sceneToSlackChart = (
  */
 export const chartSceneToSlack = (
   scene: Scene,
-  baseUrl?: string
+  baseUrl?: string,
+  slack: SlackChartOptions = {}
 ): SlackBlock[] => {
   const options = baseUrl === undefined ? {} : { baseUrl };
-  const chart = sceneToSlackChart(scene);
+  const chart = sceneToSlackChart(scene, slack);
   if (!chart) {
     return markdownContentToEnvelopeBlocks(sceneToMarkdown(scene), options);
   }
