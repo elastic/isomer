@@ -71,6 +71,78 @@ describe('SlackPost', () => {
     );
   });
 
+  it('keeps every mounted control on the destination saved or forgotten in another', async () => {
+    const postSlack = vi.fn<PostSlack>((_message, destination) =>
+      Promise.resolve(destination ? 'posted' : 'needs-destination')
+    );
+    render(
+      <>
+        <SlackPost {...{ postSlack, ...message }} />
+        <SlackPost {...{ postSlack, ...message }} />
+      </>
+    );
+    const [first, second] = screen.getAllByRole('button', {
+      name: 'Post to Slack',
+    });
+
+    fireEvent.click(first!);
+    fireEvent.change(await screen.findByPlaceholderText('xoxb-…'), {
+      target: { value: 'xoxb-1' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('C0123456789'), {
+      target: { value: 'C1' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save and post' }));
+    await screen.findByRole('status');
+
+    fireEvent.click(second!);
+    await vi.waitFor(() =>
+      expect(postSlack).toHaveBeenLastCalledWith(message, {
+        token: 'xoxb-1',
+        channel: 'C1',
+      })
+    );
+
+    expect(
+      screen.getAllByRole('button', { name: 'Forget saved token' })
+    ).toHaveLength(2);
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Forget saved token' })[0]!
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Forget saved token' })
+    ).not.toBeInTheDocument();
+    fireEvent.click(second!);
+    await vi.waitFor(() =>
+      expect(postSlack).toHaveBeenLastCalledWith(message, undefined)
+    );
+  });
+
+  it('disables posting again while a post is pending', async () => {
+    let finish: (result: 'posted') => void = () => {};
+    const postSlack = vi.fn<PostSlack>((_message, destination) =>
+      destination
+        ? new Promise((resolve) => (finish = resolve))
+        : Promise.resolve('needs-destination')
+    );
+    render(<SlackPost {...{ postSlack, ...message }} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Post to Slack' }));
+    fireEvent.change(await screen.findByPlaceholderText('xoxb-…'), {
+      target: { value: 'xoxb-1' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('C0123456789'), {
+      target: { value: 'C1' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save and post' }));
+    fireEvent.click(screen.getByRole('button', { name: /Save and post/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Post to Slack/ }));
+
+    expect(postSlack).toHaveBeenCalledTimes(2);
+    finish('posted');
+    await screen.findByRole('status');
+  });
+
   it('shows why a post failed', async () => {
     const postSlack = vi.fn<PostSlack>(() =>
       Promise.reject(new Error('Slack refused the message: invalid_blocks'))

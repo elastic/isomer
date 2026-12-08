@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import React, { useState } from 'react';
+import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import {
   EuiButton,
   EuiButtonEmpty,
@@ -22,12 +22,30 @@ import type { PostSlack, SlackDestination } from '../types';
 
 const STORAGE_KEY = 'isomer-studio:slack-destination';
 
-const savedDestination = (): SlackDestination | undefined => {
+// `storage` fires only in other documents, so this page's own changes need their own event.
+const CHANGE_EVENT = 'isomer-studio:slack-destination-change';
+
+const readSaved = (): string | null => {
   try {
-    const saved: unknown = JSON.parse(
-      window.localStorage.getItem(STORAGE_KEY) ?? 'null'
-    );
-    const { token, channel } = (saved ?? {}) as Partial<SlackDestination>;
+    return window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+};
+
+const subscribe = (onChange: () => void) => {
+  window.addEventListener('storage', onChange);
+  window.addEventListener(CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener('storage', onChange);
+    window.removeEventListener(CHANGE_EVENT, onChange);
+  };
+};
+
+const destinationOf = (saved: string | null): SlackDestination | undefined => {
+  try {
+    const { token, channel } = (JSON.parse(saved ?? 'null') ??
+      {}) as Partial<SlackDestination>;
     return typeof token === 'string' && typeof channel === 'string'
       ? { token, channel }
       : undefined;
@@ -44,8 +62,9 @@ const saveDestination = (destination: SlackDestination | undefined) => {
       window.localStorage.removeItem(STORAGE_KEY);
     }
   } catch {
-    // Storage may be unavailable; the destination then lasts for this view.
+    // Storage may be unavailable; the destination then lasts for one post.
   }
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 };
 
 type Status =
@@ -64,7 +83,8 @@ export const SlackPost = ({
   text: string;
   blocks: readonly SlackBlock[];
 }) => {
-  const [destination, setDestination] = useState(savedDestination);
+  const saved = useSyncExternalStore(subscribe, readSaved);
+  const destination = useMemo(() => destinationOf(saved), [saved]);
   const [asking, setAsking] = useState(false);
   const [draft, setDraft] = useState<SlackDestination>(
     () => destination ?? { token: '', channel: '' }
@@ -88,13 +108,11 @@ export const SlackPost = ({
   const saveAndPost = () => {
     const next = { token: draft.token.trim(), channel: draft.channel.trim() };
     saveDestination(next);
-    setDestination(next);
     void post(next);
   };
 
   const forget = () => {
     saveDestination(undefined);
-    setDestination(undefined);
     setDraft({ token: '', channel: '' });
   };
 
@@ -151,6 +169,7 @@ export const SlackPost = ({
             <EuiFormRow hasEmptyLabelSpace helpText=" ">
               <EuiButton
                 size="s"
+                isLoading={status.kind === 'posting'}
                 isDisabled={!draft.token.trim() || !draft.channel.trim()}
                 onClick={saveAndPost}>
                 Save and post
