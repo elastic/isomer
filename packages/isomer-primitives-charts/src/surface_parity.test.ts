@@ -30,10 +30,11 @@ import { describe, expect, it } from 'vitest';
 
 import { createChartsPack } from './pack';
 import { type ChartNode, resolveChart } from './primitives/resolve_chart';
-import type { SceneAxis, XySeries } from './primitives/xy_chart/scene';
+import type { SceneAxis } from './primitives/xy_chart/scene';
 import type { XyChartNode } from './primitives/xy_chart/schema';
 import type { ResolveChartOptions } from './resolve/common';
 import type { Scene } from './scene/types';
+import { slackXyValues } from './text/slack_chart';
 
 const resolved: { node: ChartNode; scene: Scene }[] = [];
 const pack = createChartsPack({
@@ -542,50 +543,13 @@ const chartReading = (chart: {
         })),
       };
 
-/** A missing value a line or area fills by its `fitting`, whose arithmetic `slack_chart.test.ts` checks. */
-const FITTED = 'fitted';
-
-/** `chart` with each number where `scene` reads {@link FITTED} read as that. */
-const withFitted = (
-  chart: ReturnType<typeof chartReading>,
-  scene: ReturnType<typeof sceneReading>
-) =>
-  scene && chart.series
-    ? {
-        ...chart,
-        series: chart.series.map((entry, index) => ({
-          ...entry,
-          values: entry.values?.map((value, at) =>
-            typeof value === 'number' &&
-            scene.series?.[index]?.values[at] === FITTED
-              ? FITTED
-              : value
-          ),
-        })),
-      }
-    : chart;
-
-/** Whether `fitting` reaches a gap with a value before it, after it, or both. */
-const fills = (
-  { kind, extend }: XySeries['fitting'],
-  before: boolean,
-  after: boolean
-) =>
-  kind !== 'none' &&
-  (kind === 'zero' ||
-    extend === 'zero' ||
-    (before && after) ||
-    (kind === 'carry' && before) ||
-    (kind === 'lookahead' && after) ||
-    ((kind === 'nearest' || extend === 'nearest') && (before || after)));
-
 /** A fractional percent's 0.12, as Slack draws it: 12. */
-const asDrawn = ({ format }: SceneAxis, y: number) =>
-  format.kind === 'percent' && format.fractional !== false
+const asDrawn = (axis: SceneAxis | undefined, y: number) =>
+  axis?.format.kind === 'percent' && axis.format.fractional !== false
     ? Number((y * 100).toPrecision(15))
     : y;
 
-/** What a Scene shows, read as {@link chartReading} reads a chart: an xy Scene's series its legend shows, with a gap its fitting fills as {@link FITTED}. */
+/** What a Scene shows, read as {@link chartReading} reads a chart: an xy Scene's series its legend shows, each missing value filled as Kibana draws it. */
 const sceneReading = (scene: Scene) => {
   if (scene.kind === 'partition') {
     return {
@@ -598,37 +562,18 @@ const sceneReading = (scene: Scene) => {
   const shown = new Set(
     scene.legend.items.flatMap(({ key, hidden }) => (hidden ? [] : [key]))
   );
+  const series = scene.layers.flatMap((layer) =>
+    layer.kind === 'series' && shown.has(layer.series.key) ? [layer.series] : []
+  );
+  const { categories, values } = slackXyValues(scene, series);
   return {
-    categories: scene.categories.map(({ label }) => label),
-    series: scene.layers.flatMap((layer) =>
-      layer.kind === 'series' && shown.has(layer.series.key)
-        ? [
-            {
-              name: layer.series.label,
-              values: scene.categories.map(({ x }, at, categories) => {
-                const { marks, fitting, mark, axis } = layer.series;
-                const yAt = (at: unknown) =>
-                  marks.find((entry) => entry.x === at)?.y;
-                const y = yAt(x);
-                if (typeof y === 'number') {
-                  const yAxis = scene.axes[axis];
-                  return yAxis ? asDrawn(yAxis, y) : y;
-                }
-                const known = (index: number) =>
-                  typeof yAt(categories[index]!.x) === 'number';
-                return mark !== 'bar' &&
-                  fills(
-                    fitting,
-                    categories.some((_, index) => index < at && known(index)),
-                    categories.some((_, index) => index > at && known(index))
-                  )
-                  ? FITTED
-                  : y;
-              }),
-            },
-          ]
-        : []
-    ),
+    categories: categories.map(({ label }) => label),
+    series: series.map(({ label, axis }, index) => ({
+      name: label,
+      values: values[index]!.map(({ y }) =>
+        y === null ? undefined : asDrawn(scene.axes[axis], y)
+      ),
+    })),
   };
 };
 
@@ -643,8 +588,7 @@ const expectSlackChartOrTable = (
   const reading = sceneReading(scene);
   const index = read.charts.findIndex(
     ({ title, chart }) =>
-      title === scene.title &&
-      isDeepStrictEqual(withFitted(chartReading(chart), reading), reading)
+      title === scene.title && isDeepStrictEqual(chartReading(chart), reading)
   );
   if (index === -1) {
     expectSlackTable(read, scene);
@@ -654,13 +598,7 @@ const expectSlackChartOrTable = (
 };
 
 describe('the Slack chart oracle', () => {
-  const HOUR = 3_600_000;
-  const gappy = [null, 2, null, null, 8, null];
-  const readingOf = (
-    values: readonly (number | null)[],
-    style: XyChartNode['style'],
-    format?: { kind: 'percent' }
-  ) => {
+  const readingOf = (values: readonly number[]) => {
     const node: XyChartNode = {
       type: 'xyChart',
       title: 'Requests',
@@ -672,13 +610,12 @@ describe('the Slack chart oracle', () => {
             label: 'Requests',
             type: 'number',
             role: 'metric',
-            ...(format ? { format } : {}),
+            format: { kind: 'percent' },
           },
         ],
-        rows: values.map((value, index) => [index * HOUR, value]),
+        rows: values.map((value, index) => [index * 3_600_000, value]),
       },
       layers: [{ kind: 'data', mark: 'line', x: 'x', y: [{ column: 'v' }] }],
-      ...(style ? { style } : {}),
     };
     const {
       scenes: [recorded],
@@ -688,36 +625,17 @@ describe('the Slack chart oracle', () => {
   const matches = (
     reading: ReturnType<typeof readingOf>,
     values: readonly number[]
-  ) => {
-    const chart = {
-      categories: reading.categories,
-      series: [{ name: 'Requests', values: [...values] }],
-    };
-    return isDeepStrictEqual(withFitted(chart, reading), reading);
-  };
-
-  it.each<[NonNullable<XyChartNode['style']>['fitting'], number[]]>([
-    [{ kind: 'carry' }, [9, 2, 2, 2, 8, 8]],
-    [{ kind: 'lookahead' }, [2, 2, 8, 8, 8, 9]],
-    [{ kind: 'linear' }, [9, 2, 4, 6, 8, 9]],
-    [{ kind: 'average' }, [9, 2, 5, 5, 8, 9]],
-    [{ kind: 'none', extend: 'zero' }, [0, 2, 0, 0, 8, 0]],
-    [{ kind: 'none', extend: 'nearest' }, [2, 2, 2, 8, 8, 8]],
-  ])('rejects a number at a gap %o cannot reach', (fitting, values) => {
-    expect(matches(readingOf(gappy, { fitting }), values)).toBe(false);
-  });
-
-  it('accepts a number where the fitting reaches', () => {
-    expect(
-      matches(
-        readingOf(gappy, { fitting: { kind: 'carry', extend: 'zero' } }),
-        [0, 2, 2, 2, 8, 8]
-      )
-    ).toBe(true);
-  });
+  ) =>
+    isDeepStrictEqual(
+      {
+        categories: reading.categories,
+        series: [{ name: 'Requests', values: [...values] }],
+      },
+      reading
+    );
 
   it('reads a fractional percent as Slack draws it', () => {
-    const reading = readingOf([0.42, 0.51], undefined, { kind: 'percent' });
+    const reading = readingOf([0.42, 0.51]);
     expect(matches(reading, [42, 51])).toBe(true);
     expect(matches(reading, [0.42, 0.51])).toBe(false);
   });

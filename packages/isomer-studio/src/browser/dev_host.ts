@@ -7,7 +7,12 @@
 
 import type { StudioConfig } from '../config';
 import { imagesEnabled } from '../model/images';
-import type { JsxTransform, RasterizePng, RenderPdf } from '../types';
+import type {
+  JsxTransform,
+  PostSlack,
+  RasterizePng,
+  RenderPdf,
+} from '../types';
 
 import type { StudioHost } from './mount';
 import { assetUrl } from './mount';
@@ -48,9 +53,25 @@ const renderPdf: RenderPdf = async (compositions, { title, signal } = {}) => {
   return response.blob();
 };
 
-/** `isomer-studio dev`: the server compiles JSX, rasterizes PNGs and writes PDFs. */
+// 428 is the dev server's `NEEDS_DESTINATION`.
+const postSlack: PostSlack = async (message, destination) => {
+  const response = await fetch(assetUrl('slack'), {
+    method: 'POST',
+    body: JSON.stringify({ ...message, destination }),
+  });
+  if (response.status === 428) {
+    return 'needs-destination';
+  }
+  if (!response.ok) {
+    throw new Error(await response.text());
+  }
+  return 'posted';
+};
+
+/** `isomer-studio dev`: the server compiles JSX, rasterizes PNGs, writes PDFs and posts to Slack. */
 export const devHost = (config: StudioConfig): StudioHost => ({
   transformJsx,
+  postSlack,
   ...(imagesEnabled(config) && config.runtime.surfaces.snapshot
     ? { rasterizePng, renderPdf }
     : {}),

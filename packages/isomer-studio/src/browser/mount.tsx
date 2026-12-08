@@ -15,7 +15,12 @@ import { featuredProblems, runtimePrimitiveTypes } from '../model/featured';
 import { imagesProblem } from '../model/images';
 import { withSnapshotFrame } from '../model/snapshot_frame';
 import { IsomerStudio } from '../studio';
-import type { JsxTransform, RasterizePng, RenderPdf } from '../types';
+import type {
+  JsxTransform,
+  PostSlack,
+  RasterizePng,
+  RenderPdf,
+} from '../types';
 
 export { studioConfigExport } from '../model/config_export';
 
@@ -24,6 +29,7 @@ export interface StudioHost {
   transformJsx?: JsxTransform | undefined;
   rasterizePng?: RasterizePng | undefined;
   renderPdf?: RenderPdf | undefined;
+  postSlack?: PostSlack | undefined;
 }
 
 const WORKERS: Readonly<Record<string, string>> = {
@@ -59,7 +65,7 @@ export const mountStudio = (
   let apps: StudioConfig['apps'];
   const update = (
     next: StudioConfig,
-    { transformJsx, rasterizePng, renderPdf }: StudioHost
+    { transformJsx, rasterizePng, renderPdf, postSlack }: StudioHost
   ) => {
     const problems = appProblems(next.apps);
     if (!problems.length) {
@@ -75,7 +81,7 @@ export const mountStudio = (
     root.render(
       <IsomerStudio
         {...withSnapshotFrame(next)}
-        {...{ apps, transformJsx, rasterizePng, renderPdf }}
+        {...{ apps, transformJsx, rasterizePng, renderPdf, postSlack }}
         configProblems={problems}
       />
     );
