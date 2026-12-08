@@ -29,8 +29,13 @@ import { createNodeIssueFormatter } from '../validate/node_issues';
 import { serializeMarkdown } from './markdown/builder';
 import type { SlackAssetCollector } from './slack/assets';
 import type { SlackBlock, SlackImageBlock } from './slack/blocks';
-import { slackFallbackOf, slackWithFallback } from './slack/fallback';
-import type { SlackLinkOptions } from './slack/format';
+import {
+  slackFallbackOf,
+  type SlackNodeOptions,
+  slackNodeOptions,
+  slackWithFallback,
+  withNativeFallback,
+} from './slack/fallback';
 import { markdownContentToEnvelopeBlocks } from './slack/markdown_content';
 
 /**
@@ -61,8 +66,9 @@ export interface PrimitiveDispatcher<
    * {@link RenderScope.renderSlack}, plus: a node `isSlackAssetType` names
    * becomes an `image` block when `collector` can allocate and the node is
    * visible on `snapshot`, which draws the picture, and
-   * `options.baseUrl` reaches the renderer's env and every child it renders
-   * through `scope`. Such a node's `slack` renderer runs first: when it returns
+   * `options.baseUrl` and `options.nativeFallback` reach the renderer's env
+   * and every child it renders through `scope`, and `nativeFallback` is applied
+   * to what it returns. Such a node's `slack` renderer runs first: when it returns
    * a block that carries a fallback, such as a native chart, its blocks win and
    * the picture becomes each such block's fallback. When none carries one, as
    * when the renderer cannot go native and returns its Markdown blocks, the
@@ -71,7 +77,7 @@ export interface PrimitiveDispatcher<
   renderSlack(
     node: TNode,
     collector?: T['slackCollector'],
-    options?: SlackLinkOptions
+    options?: SlackNodeOptions
   ): readonly T['slackBlock'][];
 }
 
@@ -164,11 +170,8 @@ export const createPrimitiveDispatcher = <
   ): RenderScope<T> => {
     const parent: RenderScope<T> = self;
     if (surface === 'slack') {
-      const { baseUrl } = extras as Omit<
-        SurfaceMap<T>['slack']['env'],
-        'scope'
-      >;
-      return baseUrl === undefined
+      const options = slackNodeOptions(extras);
+      return Object.keys(options).length === 0
         ? parent
         : {
             ...parent,
@@ -176,10 +179,12 @@ export const createPrimitiveDispatcher = <
               parent.renderOn(
                 target,
                 node,
-                target === 'slack' ? { baseUrl, ...targetExtras } : targetExtras
+                target === 'slack'
+                  ? { ...options, ...targetExtras }
+                  : targetExtras
               ),
             renderSlack: (node, collector) =>
-              self.renderSlack(node as TNode, collector, { baseUrl }),
+              self.renderSlack(node as TNode, collector, options),
           };
     }
     if (surface !== 'snapshot') {
@@ -316,10 +321,16 @@ export const createPrimitiveDispatcher = <
           : undefined;
       const extras = {
         ...(collector === undefined ? {} : { collector }),
-        ...(options.baseUrl === undefined ? {} : { baseUrl: options.baseUrl }),
+        ...slackNodeOptions(options),
       };
+      const withFallback = (
+        blocks: readonly T['slackBlock'][]
+      ): readonly T['slackBlock'][] =>
+        asSlackPayload(
+          withNativeFallback(asSlackBlocks(blocks), options.nativeFallback)
+        );
       if (assets) {
-        return renderSlackAsset(definition, node, assets, extras);
+        return withFallback(renderSlackAsset(definition, node, assets, extras));
       }
       if (!definition.renderers.slack) {
         // Degrading here rather than in the envelope is what reaches nested
@@ -336,7 +347,7 @@ export const createPrimitiveDispatcher = <
       if (rendered === undefined) {
         return [];
       }
-      return isReadonlyArray(rendered) ? rendered : [rendered];
+      return withFallback(isReadonlyArray(rendered) ? rendered : [rendered]);
     },
     estimateSnapshotHeight: (node, options = {}) => {
       if (!isVisibleOnSurface(node, 'snapshot')) {

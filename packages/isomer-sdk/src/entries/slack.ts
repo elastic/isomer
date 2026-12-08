@@ -17,6 +17,8 @@ export {
   type SlackEnvelopeDispatcher,
   type SlackEnvelopeOptions,
   type SlackEnvelopeResult,
+  type SlackNativeFallback,
+  type SlackNodeOptions,
   type SlackRichTextBlockElement,
   type SlackRichTextInline,
   type SlackRichTextSection,

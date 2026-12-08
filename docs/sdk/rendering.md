@@ -9,7 +9,7 @@ Three of the four are small, and each takes a narrow dispatcher interface rather
 ```ts
 renderTextEnvelope(composition, dispatcher, { heading }); // title uppercased, subtitle, nodes, blank-line joined
 renderMarkdownEnvelope(composition, dispatcher, { heading }); // # title, _subtitle_, nodes
-renderSlackEnvelope(composition, dispatcher, { heading, text, collectAssets, baseUrl, nativeBlocks });
+renderSlackEnvelope(composition, dispatcher, { heading, text, collectAssets, baseUrl, nativeBlocks, nativeFallback });
 ```
 
 `heading: false` leaves out the title and subtitle, and nothing else; the Slack envelope also leaves them out of its default fallback `text`. It defaults to `true`. The markdown envelope escapes the title and subtitle through `serializeMarkdown`, so they print as text. The Slack envelope sends the title as `plain_text` and the subtitle as `mrkdwn` with only `&`, `<` and `>` escaped, so `*`, `_` and `~` in a subtitle still format.
@@ -211,6 +211,8 @@ The fallback is held under a `Symbol.for` key, so it never reaches the JSON sent
 `nativeBlocks: false` is how a host recovers when Slack refuses a message, for instance a workspace or client that does not accept a `data_visualization` or `data_table` yet. Every block that carries a fallback, at any depth, including inside a `container`, is replaced by its fallback before step 1, so the payload holds no block Slack might refuse. A block with no fallback is unchanged. With `collectAssets`, a picture fallback that is now posted has its upload request in `assets`, as any picture does. It defaults to `true`.
 
 A host need not render twice to recover. When the `blocks` it posts hold a block that carries a fallback, the result's `withoutNativeBlocks` holds the `blocks` and `assets` that `nativeBlocks: false` renders, from the same render; the host posts them with the same `text` when Slack refuses the message. It is absent when no posted block carries a fallback, since that render would post the same blocks, and with `nativeBlocks: false`.
+
+`nativeFallback` chooses what a node's native block falls back to. `table`, the default, is the fallback its renderer attached, such as a chart's table, or its picture with `collectAssets`. `summary` is nothing, so the node's other blocks, such as a chart's sentences, are all that stands in for it. `none` is nothing too, and with `nativeBlocks: false` the node's other blocks go as well, so the node posts nothing. The dispatcher applies it to each node's blocks, children included, so a pack's renderer attaches one fallback and never reads it.
 
 The Slack surface renders one `chat.postMessage` payload. A host that sends the blocks elsewhere, such as to `views.publish` or a modal, checks them against that destination's rules: Slack rejects a `data_visualization` or `data_table` outside messages and Home tabs.
 

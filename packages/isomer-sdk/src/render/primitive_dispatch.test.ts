@@ -14,9 +14,11 @@ import { md } from '../render/markdown/builder';
 import { createSlackAssetCollector } from '../render/slack/assets';
 import type { SlackBlock } from '../render/slack/blocks';
 import { pie } from '../render/slack/data_visualization.fixtures';
+import { renderSlackEnvelope } from '../render/slack/envelope';
 import { slackFallbackOf, slackWithFallback } from '../render/slack/fallback';
 import { link } from '../render/slack/format';
 import { gfmToSlackBlocks } from '../render/slack/markdown_content';
+import { isSpacer } from '../render/slack/rhythm';
 import type {
   CaptionNode,
   ChartNode,
@@ -362,6 +364,63 @@ describe('slack baseUrl', () => {
   it('leaves relative links unlinked without a baseUrl', () => {
     expect(urls(linking().renderSlack(group))).toEqual([]);
   });
+});
+
+describe('slack nativeFallback', () => {
+  interface Drawn {
+    type: 'drawn';
+  }
+  const sentence = {
+    type: 'section',
+    text: { type: 'mrkdwn', text: 'Sales rose.' },
+  } as const;
+  const table = {
+    type: 'section',
+    text: { type: 'mrkdwn', text: 'Mon | 1' },
+  } as const;
+  const drawn = definePrimitive<Drawn>({
+    type: 'drawn',
+    catalog: linkCatalog('drawn'),
+    examples: [],
+    schema: z.object({ type: z.literal('drawn') }),
+    renderers: {
+      react: () => null,
+      text: () => '',
+      markdown: () => [],
+      slack: () => [sentence, slackWithFallback(pie(), [table])],
+    },
+  });
+  // In a group, so the kind has to reach a child rendered through scope.
+  const render = (nativeFallback?: 'table' | 'summary' | 'none') =>
+    renderSlackEnvelope(
+      {
+        type: 'view',
+        body: [
+          { type: 'group', items: [{ type: 'drawn' }] } as unknown as Drawn,
+        ],
+      },
+      createPrimitiveDispatcher<FixtureNode | Drawn>([
+        ...fixtureDefinitions,
+        drawn,
+      ]),
+      { heading: false, ...(nativeFallback && { nativeFallback }) }
+    );
+
+  it.each([
+    [undefined, [sentence, table]],
+    ['table', [sentence, table]],
+    ['summary', [sentence]],
+    ['none', []],
+  ] as const)(
+    'posts the chart natively, and with %s its fallback is %j',
+    (kind, fallback) => {
+      const { blocks, withoutNativeBlocks } = render(kind);
+      const posted = (all: SlackBlock[] = []) =>
+        all.filter((block) => !isSpacer(block));
+      expect(posted(blocks)).toEqual([sentence, pie()]);
+      expect(posted(withoutNativeBlocks?.blocks)).toEqual(fallback);
+    }
+  );
 });
 
 describe('RenderScope', () => {

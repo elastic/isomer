@@ -27,6 +27,8 @@ import { contextBlock } from './context_block';
 import {
   perMessageCap,
   slackFallbackOf,
+  type SlackNodeOptions,
+  slackNodeOptions,
   withoutSlackFallbacks,
 } from './fallback';
 import { fitBlock } from './fit_blocks';
@@ -36,7 +38,6 @@ import {
   clampMrkdwn,
   escapeMrkdwn,
   formatHeaderText,
-  type SlackLinkOptions,
 } from './format';
 import { applySectionRhythm, coalesceFieldSections } from './rhythm';
 import { splitBlockCounts } from './split_block_counts';
@@ -58,12 +59,12 @@ export interface SlackEnvelopeDispatcher<
   renderSlack(
     node: TNode,
     collector?: SlackAssetCollector,
-    options?: SlackLinkOptions
+    options?: SlackNodeOptions
   ): readonly SlackBlock[];
 }
 
 /** Options for {@link renderSlackEnvelope}. */
-export interface SlackEnvelopeOptions extends SlackLinkOptions {
+export interface SlackEnvelopeOptions extends SlackNodeOptions {
   /** Renders the composition's title and subtitle, in the blocks and the fallback `text`. Defaults to `true`. Pass `false` when the host already shows the title, or the body opens with its own. */
   heading?: boolean;
   /** Fallback `text` summary shown in notifications and previews, as `mrkdwn`; defaults to the text render, escaped. */
@@ -122,9 +123,9 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
   if (heading && composition.subtitle) {
     head.push(contextBlock([escapeMrkdwn(composition.subtitle)]));
   }
-  const linkOptions = baseUrl === undefined ? {} : { baseUrl };
+  const nodeOptions = slackNodeOptions(options);
   const body = composition.body.flatMap((node) =>
-    dispatcher.renderSlack(node, collector, linkOptions)
+    dispatcher.renderSlack(node, collector, nodeOptions)
   );
 
   const fit = (rendered: readonly SlackBlock[]): SlackBlock[] => {

@@ -5,16 +5,31 @@
  * 2.0.
  */
 
+import type { SurfaceMap } from '../../define/primitive_module';
+
 import {
   SLACK_LIMITS,
   type SlackBlock,
   type SlackContainerChildBlock,
 } from './blocks';
-import { escapeMrkdwn } from './format';
+import { escapeMrkdwn, type SlackLinkOptions } from './format';
 import { dataTableAsTable } from './rich_text';
 import { isUnmodeledSlackBlock } from './unmodeled';
 
 const FALLBACK = Symbol.for('elastic.isomer.slack_block_fallback');
+
+/**
+ * What stands in for a native block where Slack refuses it. `table`, the default, is the fallback its renderer attached, such as a chart's table, or its picture with `collectAssets`. `summary` is nothing, so the node's other blocks, such as a chart's sentences, are left. `none` is nothing either, and with `nativeBlocks: false` the node's other blocks go too.
+ */
+export type SlackNativeFallback = NonNullable<
+  SurfaceMap['slack']['env']['nativeFallback']
+>;
+
+/** Where a node's Slack blocks link to, and what stands in for its native blocks. */
+export interface SlackNodeOptions extends SlackLinkOptions {
+  /** Defaults to `'table'`. */
+  nativeFallback?: SlackNativeFallback;
+}
 
 /** Where Slack accepts blocks of one type, beyond their fields' limits. */
 interface SlackBlockRule<TBlock> {
@@ -60,6 +75,28 @@ export const withoutSlackFallbacks = <TBlock extends SlackBlock>(
   }
   return (unchanged ? rest : { ...rest, child_blocks: children }) as TBlock;
 };
+
+/** `options`' own {@link SlackNodeOptions}, leaving out those unset. */
+export const slackNodeOptions = ({
+  baseUrl,
+  nativeFallback,
+}: SlackNodeOptions): SlackNodeOptions => ({
+  ...(baseUrl === undefined ? {} : { baseUrl }),
+  ...(nativeFallback === undefined ? {} : { nativeFallback }),
+});
+
+/** One node's `blocks` with the fallbacks `kind` asks for; `blocks` itself for `'table'` or when none carries a fallback. */
+export const withNativeFallback = (
+  blocks: readonly SlackBlock[],
+  kind: SlackNativeFallback = 'table'
+): readonly SlackBlock[] =>
+  kind === 'table' || !blocks.some((block) => slackFallbackOf(block))
+    ? blocks
+    : blocks.map((block) =>
+        kind === 'none' || slackFallbackOf(block)
+          ? slackWithFallback(block, [])
+          : block
+      );
 
 const SLACK_BLOCK_RULES: {
   readonly [K in SlackBlock['type']]?: SlackBlockRule<
