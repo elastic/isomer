@@ -540,7 +540,30 @@ const chartReading = (chart: {
         })),
       };
 
-/** What a Scene shows, read as {@link chartReading} reads a chart: an xy Scene's series its legend shows. */
+/** A missing value a line or area fills by its `fitting`, whose arithmetic `slack_chart.test.ts` checks. */
+const FITTED = 'fitted';
+
+/** `chart` with each number where `scene` reads {@link FITTED} read as that. */
+const withFitted = (
+  chart: ReturnType<typeof chartReading>,
+  scene: ReturnType<typeof sceneReading>
+) =>
+  scene && chart.series
+    ? {
+        ...chart,
+        series: chart.series.map((entry, index) => ({
+          ...entry,
+          values: entry.values?.map((value, at) =>
+            typeof value === 'number' &&
+            scene.series?.[index]?.values[at] === FITTED
+              ? FITTED
+              : value
+          ),
+        })),
+      }
+    : chart;
+
+/** What a Scene shows, read as {@link chartReading} reads a chart: an xy Scene's series its legend shows, with a gap its fitting fills as {@link FITTED}. */
 const sceneReading = (scene: Scene) => {
   if (scene.kind === 'partition') {
     return {
@@ -560,9 +583,14 @@ const sceneReading = (scene: Scene) => {
         ? [
             {
               name: layer.series.label,
-              values: scene.categories.map(
-                ({ x }) => layer.series.marks.find((mark) => mark.x === x)?.y
-              ),
+              values: scene.categories.map(({ x }) => {
+                const y = layer.series.marks.find((mark) => mark.x === x)?.y;
+                return typeof y !== 'number' &&
+                  layer.series.fitting.kind !== 'none' &&
+                  layer.series.mark !== 'bar'
+                  ? FITTED
+                  : y;
+              }),
             },
           ]
         : []
@@ -581,7 +609,8 @@ const expectSlackChartOrTable = (
   const reading = sceneReading(scene);
   const index = read.charts.findIndex(
     ({ title, chart }) =>
-      title === scene.title && isDeepStrictEqual(chartReading(chart), reading)
+      title === scene.title &&
+      isDeepStrictEqual(withFitted(chartReading(chart), reading), reading)
   );
   if (index === -1) {
     expectSlackTable(read, scene);

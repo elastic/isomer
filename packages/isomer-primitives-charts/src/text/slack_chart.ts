@@ -63,12 +63,18 @@ const xyChart = (scene: XyScene): SlackDataVisualizationChart | undefined => {
   const scale = percentScale(axes.y);
   const data: SlackDataVisualizationDatum[][] = [];
   for (const entry of series) {
-    const values = valuesAt(entry, scene, labels);
-    if (!values) {
+    const values = valuesAt(entry, scene);
+    // Elastic Charts fits lines and areas, never bars.
+    const filled =
+      values && (mark === 'bar' ? values : fitted(values, entry.fitting));
+    if (!filled?.every((value) => value !== undefined)) {
       return undefined;
     }
     data.push(
-      values.map(({ label, value }) => ({ label, value: scale(value) }))
+      filled.map((value, index) => ({
+        label: labels[index]!,
+        value: scale(value),
+      }))
     );
   }
   const yLabel = axes.y && withUnit(axes.y, scene.locale);
@@ -246,30 +252,65 @@ const evenlySpaced = ({ axes, categories }: XyScene): boolean => {
   );
 };
 
-// One point per category, or none when a category has no value or more than one: Slack draws no gaps.
+// Each category's value, missing where the series has none; none at all when it has two at one category.
 const valuesAt = (
   { marks }: XySeries,
-  { categories }: XyScene,
-  labels: readonly string[]
-): SlackDataVisualizationDatum[] | undefined => {
-  // A series sparser or denser than the categories cannot have exactly one value at each.
-  if (marks.length !== categories.length) {
-    return undefined;
-  }
-  const byX = new Map(marks.map(({ x, y }) => [x, y]));
-  if (byX.size !== marks.length) {
-    return undefined;
-  }
-  const points = categories.map(({ x }, index) => ({
-    label: labels[index]!,
-    value: byX.get(x),
-  }));
-  return points.every(
-    (point): point is SlackDataVisualizationDatum =>
-      typeof point.value === 'number'
-  )
-    ? points
+  { categories }: XyScene
+): (number | undefined)[] | undefined => {
+  const byX = new Map(marks.map(({ x, y }) => [x, y ?? undefined]));
+  return byX.size === marks.length
+    ? categories.map(({ x }) => byX.get(x))
     : undefined;
+};
+
+/**
+ * `values` with missing ones filled as Elastic Charts' `fit` fills them: by
+ * `kind` between two values, and by `extend` before the first and after the
+ * last, where `carry`, `lookahead` and `nearest` also reach.
+ */
+const fitted = (
+  values: readonly (number | undefined)[],
+  { kind, extend }: XySeries['fitting']
+): (number | undefined)[] => {
+  if (kind === 'none' || kind === 'zero') {
+    return values.map((value) => value ?? (kind === 'zero' ? 0 : undefined));
+  }
+  const known = values.flatMap((value, index) =>
+    value === undefined ? [] : [index]
+  );
+  return values.map((value, index) => {
+    if (value !== undefined) {
+      return value;
+    }
+    const before = known.filter((at) => at < index).at(-1);
+    const after = known.find((at) => at > index);
+    const previous = before === undefined ? undefined : values[before];
+    const next = after === undefined ? undefined : values[after];
+    if (kind === 'carry' && previous !== undefined) {
+      return previous;
+    }
+    if (kind === 'lookahead' && next !== undefined) {
+      return next;
+    }
+    if (previous !== undefined && next !== undefined) {
+      const fromBefore = index - before!;
+      const toAfter = after! - index;
+      switch (kind) {
+        case 'average':
+          return (previous + next) / 2;
+        case 'nearest':
+          return fromBefore > toAfter ? next : previous;
+        case 'linear':
+          return (
+            previous + ((next - previous) * fromBefore) / (fromBefore + toAfter)
+          );
+      }
+    }
+    if (kind === 'nearest' || extend === 'nearest') {
+      return previous ?? next;
+    }
+    return extend === 'zero' ? 0 : undefined;
+  });
 };
 
 const pieChart = (

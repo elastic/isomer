@@ -561,6 +561,101 @@ describe('the y axis title on Slack, which draws values unformatted', () => {
   });
 });
 
+describe('a series missing values, on Slack', () => {
+  type Fitting = NonNullable<NonNullable<XyChartNode['style']>['fitting']>;
+  const valuesOf = (
+    values: readonly (number | null)[],
+    fitting?: Fitting,
+    mark: 'line' | 'bar' = 'line'
+  ) => {
+    const base = timeSeries(
+      values.map((_, index) => T0 + index * HOUR),
+      { kind: 'date', hour: '2-digit', minute: '2-digit' }
+    );
+    const node: XyChartNode = {
+      ...base,
+      data: {
+        ...base.data,
+        rows: values.map((value, index) => [T0 + index * HOUR, value]),
+      },
+      layers: [{ kind: 'data', mark, x: 'x', y: [{ column: 'v' }] }],
+      ...(fitting ? { style: { fitting } } : {}),
+    };
+    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    const [block] = charts(node) as {
+      chart?: { series: { data: { value: number }[] }[] };
+    }[];
+    return block?.chart?.series[0]?.data.map(({ value }) => value);
+  };
+  const gappy = [null, 2, null, null, 8, null];
+
+  it('draws as its table without a fitting, since Slack draws no gap', () => {
+    expect(valuesOf(gappy)).toBeUndefined();
+    expect(valuesOf(gappy, { kind: 'none', extend: 'zero' })).toBeUndefined();
+  });
+
+  it.each<[Fitting, (number | undefined)[] | undefined]>([
+    [{ kind: 'zero' }, [0, 2, 0, 0, 8, 0]],
+    [{ kind: 'carry', extend: 'zero' }, [0, 2, 2, 2, 8, 8]],
+    [{ kind: 'lookahead', extend: 'zero' }, [2, 2, 8, 8, 8, 0]],
+    [{ kind: 'average', extend: 'zero' }, [0, 2, 5, 5, 8, 0]],
+    [{ kind: 'linear', extend: 'nearest' }, [2, 2, 4, 6, 8, 8]],
+    [{ kind: 'nearest' }, [2, 2, 2, 8, 8, 8]],
+    [{ kind: 'carry' }, undefined],
+    [{ kind: 'linear' }, undefined],
+  ])('fills them as the chart draws them with %o', (fitting, expected) => {
+    expect(valuesOf(gappy, fitting)).toEqual(expected);
+  });
+
+  it('leaves bars unfitted, as the chart draws them', () => {
+    expect(valuesOf(gappy, { kind: 'zero' }, 'bar')).toBeUndefined();
+  });
+
+  it('fills a category another series has and this one lacks', () => {
+    const [x, v] = nightshiftEvidence.data.columns;
+    const node: XyChartNode = {
+      ...nightshiftEvidence,
+      data: {
+        columns: [x!, v!, { ...v!, id: 'w', label: 'w' }],
+        rows: [
+          [T0, 1, null],
+          [T0 + FIVE_MINUTES, 2, null],
+          [T0 + 2 * FIVE_MINUTES, 3, null],
+          [T0, null, 10],
+          [T0 + 2 * FIVE_MINUTES, null, 30],
+        ],
+      },
+      layers: [
+        {
+          kind: 'data',
+          mark: 'line',
+          x: 'x',
+          y: [{ column: 'series0' }],
+          rows: [0, 3],
+        },
+        {
+          kind: 'data',
+          mark: 'line',
+          x: 'x',
+          y: [{ column: 'w' }],
+          rows: [3, 5],
+        },
+      ],
+      style: { fitting: { kind: 'linear' } },
+    };
+    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    const [block] = charts(node) as {
+      chart?: { series: { data: { value: number }[] }[] };
+    }[];
+    expect(
+      block?.chart?.series.map(({ data }) => data.map(({ value }) => value))
+    ).toEqual([
+      [1, 2, 3],
+      [10, 20, 30],
+    ]);
+  });
+});
+
 describe('charts Slack draws itself, when the host also uploads pictures', () => {
   it('draws a chart Slack can draw, with its picture as the fallback', () => {
     const native = slackOf([nightshiftEvidence], { collectAssets: true });
