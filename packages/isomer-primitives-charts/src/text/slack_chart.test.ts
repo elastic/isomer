@@ -385,6 +385,99 @@ describe('charts Slack draws itself', () => {
   });
 });
 
+const HOUR = 3_600_000;
+
+/** A line of `values` at `epochs` on a time axis whose x column has `format`. */
+const timeSeries = (
+  epochs: readonly number[],
+  format?: Extract<
+    XyChartNode['data']['columns'][number]['format'],
+    { kind: 'date' }
+  >
+): XyChartNode => ({
+  type: 'xyChart',
+  title: 'Requests',
+  data: {
+    columns: [
+      {
+        id: 'x',
+        label: 'Time',
+        type: 'date',
+        role: 'dimension',
+        ...(format ? { format } : {}),
+      },
+      { id: 'v', label: 'Requests', type: 'number', role: 'metric' },
+    ],
+    rows: epochs.map((epoch, index) => [epoch, index]),
+  },
+  layers: [{ kind: 'data', mark: 'line', x: 'x', y: [{ column: 'v' }] }],
+});
+
+const categoriesOf = (node: XyChartNode) => {
+  expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+  const [chart] = charts(node) as {
+    chart?: { axis_config?: { categories: string[] } };
+  }[];
+  return chart?.chart?.axis_config?.categories;
+};
+
+describe('a time axis whose labels pass 20 characters', () => {
+  it('labels times within a day by hour and minute, in the column’s time zone and clock', () => {
+    const node = timeSeries(
+      Array.from({ length: 4 }, (_, index) => T0 + index * FIVE_MINUTES),
+      { kind: 'date', timeZone: 'Asia/Kolkata', hour12: false }
+    );
+    expect(categoriesOf(node)).toEqual(['19:30', '19:35', '19:40', '19:45']);
+  });
+
+  it('labels times across days by day, hour and minute, on the locale’s clock', () => {
+    const node = timeSeries(
+      Array.from({ length: 4 }, (_, index) => T0 + index * 12 * HOUR)
+    );
+    expect(categoriesOf(node)).toEqual([
+      'Nov 3, 02:00 PM',
+      'Nov 4, 02:00 AM',
+      'Nov 4, 02:00 PM',
+      'Nov 5, 02:00 AM',
+    ]);
+  });
+
+  it('labels midnights by day, and adds the year across years', () => {
+    const day = 24 * HOUR;
+    const dec30 = Date.UTC(2026, 11, 30);
+    expect(
+      categoriesOf(
+        timeSeries(Array.from({ length: 2 }, (_, index) => dec30 + index * day))
+      )
+    ).toEqual(['Dec 30', 'Dec 31']);
+    expect(
+      categoriesOf(
+        timeSeries(Array.from({ length: 3 }, (_, index) => dec30 + index * day))
+      )
+    ).toEqual(['Dec 30, 2026', 'Dec 31, 2026', 'Jan 1, 2027']);
+  });
+
+  it('keeps labels that fit', () => {
+    const node = timeSeries([T0, T0 + HOUR], {
+      kind: 'date',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      timeZone: 'UTC',
+    });
+    expect(categoriesOf(node)).toEqual(['02:00:00 PM', '03:00:00 PM']);
+  });
+
+  it('draws as its table when every short label repeats one, as an hour does when clocks go back', () => {
+    // 1 November 2026, 05:00 UTC is 01:00 in New York on daylight time, and 06:00 UTC is 01:00 again on standard time.
+    const node = timeSeries(
+      [4, 5, 6, 7].map((hour) => Date.UTC(2026, 10, 1, hour)),
+      { kind: 'date', timeZone: 'America/New_York' }
+    );
+    expect(categoriesOf(node)).toBeUndefined();
+  });
+});
+
 describe('charts Slack draws itself, when the host also uploads pictures', () => {
   it('draws a chart Slack can draw, with its picture as the fallback', () => {
     const native = slackOf([nightshiftEvidence], { collectAssets: true });
