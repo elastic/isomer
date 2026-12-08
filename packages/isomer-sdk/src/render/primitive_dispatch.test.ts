@@ -423,6 +423,28 @@ describe('slack nativeFallback', () => {
     }
   );
 
+  it.each([
+    ['table', [sentence.type, 'image'], 1],
+    ['summary', [sentence.type], 0],
+    ['none', [], 0],
+  ] as const)(
+    'with %s, puts its picture in place of a chart the host uploads pictures for, or leaves it out',
+    (nativeFallback, types, uploads) => {
+      const { blocks, withoutNativeBlocks } = renderSlackEnvelope(
+        { type: 'view', body: [{ type: 'drawn' }] },
+        createPrimitiveDispatcher<Drawn>([drawn], {
+          isSlackAssetType: (type) => type === 'drawn',
+        }),
+        { heading: false, collectAssets: true, nativeFallback }
+      );
+      const posted = (all: SlackBlock[] = []) =>
+        all.filter((block) => !isSpacer(block)).map(({ type }) => type);
+      expect(posted(blocks)).toEqual([sentence.type, 'data_visualization']);
+      expect(posted(withoutNativeBlocks?.blocks)).toEqual(types);
+      expect(withoutNativeBlocks?.assets).toHaveLength(uploads);
+    }
+  );
+
   it.each(['summary', 'none'] as const)(
     'keeps a sibling’s blocks in the group with %s',
     (nativeFallback) => {
