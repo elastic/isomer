@@ -30,6 +30,8 @@ import { describe, expect, it } from 'vitest';
 
 import { createChartsPack } from './pack';
 import { type ChartNode, resolveChart } from './primitives/resolve_chart';
+import type { SceneAxis, XySeries } from './primitives/xy_chart/scene';
+import type { XyChartNode } from './primitives/xy_chart/schema';
 import type { ResolveChartOptions } from './resolve/common';
 import type { Scene } from './scene/types';
 
@@ -563,6 +565,26 @@ const withFitted = (
       }
     : chart;
 
+/** Whether `fitting` reaches a gap with a value before it, after it, or both. */
+const fills = (
+  { kind, extend }: XySeries['fitting'],
+  before: boolean,
+  after: boolean
+) =>
+  kind !== 'none' &&
+  (kind === 'zero' ||
+    extend === 'zero' ||
+    (before && after) ||
+    (kind === 'carry' && before) ||
+    (kind === 'lookahead' && after) ||
+    ((kind === 'nearest' || extend === 'nearest') && (before || after)));
+
+/** A fractional percent's 0.12, as Slack draws it: 12. */
+const asDrawn = ({ format }: SceneAxis, y: number) =>
+  format.kind === 'percent' && format.fractional !== false
+    ? Number((y * 100).toPrecision(15))
+    : y;
+
 /** What a Scene shows, read as {@link chartReading} reads a chart: an xy Scene's series its legend shows, with a gap its fitting fills as {@link FITTED}. */
 const sceneReading = (scene: Scene) => {
   if (scene.kind === 'partition') {
@@ -583,11 +605,23 @@ const sceneReading = (scene: Scene) => {
         ? [
             {
               name: layer.series.label,
-              values: scene.categories.map(({ x }) => {
-                const y = layer.series.marks.find((mark) => mark.x === x)?.y;
-                return typeof y !== 'number' &&
-                  layer.series.fitting.kind !== 'none' &&
-                  layer.series.mark !== 'bar'
+              values: scene.categories.map(({ x }, at, categories) => {
+                const { marks, fitting, mark, axis } = layer.series;
+                const yAt = (at: unknown) =>
+                  marks.find((entry) => entry.x === at)?.y;
+                const y = yAt(x);
+                if (typeof y === 'number') {
+                  const yAxis = scene.axes[axis];
+                  return yAxis ? asDrawn(yAxis, y) : y;
+                }
+                const known = (index: number) =>
+                  typeof yAt(categories[index]!.x) === 'number';
+                return mark !== 'bar' &&
+                  fills(
+                    fitting,
+                    categories.some((_, index) => index < at && known(index)),
+                    categories.some((_, index) => index > at && known(index))
+                  )
                   ? FITTED
                   : y;
               }),
@@ -618,6 +652,76 @@ const expectSlackChartOrTable = (
   }
   read.charts.splice(index, 1);
 };
+
+describe('the Slack chart oracle', () => {
+  const HOUR = 3_600_000;
+  const gappy = [null, 2, null, null, 8, null];
+  const readingOf = (
+    values: readonly (number | null)[],
+    style: XyChartNode['style'],
+    format?: { kind: 'percent' }
+  ) => {
+    const node: XyChartNode = {
+      type: 'xyChart',
+      title: 'Requests',
+      data: {
+        columns: [
+          { id: 'x', label: 'Time', type: 'date', role: 'dimension' },
+          {
+            id: 'v',
+            label: 'Requests',
+            type: 'number',
+            role: 'metric',
+            ...(format ? { format } : {}),
+          },
+        ],
+        rows: values.map((value, index) => [index * HOUR, value]),
+      },
+      layers: [{ kind: 'data', mark: 'line', x: 'x', y: [{ column: 'v' }] }],
+      ...(style ? { style } : {}),
+    };
+    const {
+      scenes: [recorded],
+    } = recording(() => runtime.surfaces.text.render(view(node)));
+    return sceneReading(recorded!.scene)!;
+  };
+  const matches = (
+    reading: ReturnType<typeof readingOf>,
+    values: readonly number[]
+  ) => {
+    const chart = {
+      categories: reading.categories,
+      series: [{ name: 'Requests', values: [...values] }],
+    };
+    return isDeepStrictEqual(withFitted(chart, reading), reading);
+  };
+
+  it.each<[NonNullable<XyChartNode['style']>['fitting'], number[]]>([
+    [{ kind: 'carry' }, [9, 2, 2, 2, 8, 8]],
+    [{ kind: 'lookahead' }, [2, 2, 8, 8, 8, 9]],
+    [{ kind: 'linear' }, [9, 2, 4, 6, 8, 9]],
+    [{ kind: 'average' }, [9, 2, 5, 5, 8, 9]],
+    [{ kind: 'none', extend: 'zero' }, [0, 2, 0, 0, 8, 0]],
+    [{ kind: 'none', extend: 'nearest' }, [2, 2, 2, 8, 8, 8]],
+  ])('rejects a number at a gap %o cannot reach', (fitting, values) => {
+    expect(matches(readingOf(gappy, { fitting }), values)).toBe(false);
+  });
+
+  it('accepts a number where the fitting reaches', () => {
+    expect(
+      matches(
+        readingOf(gappy, { fitting: { kind: 'carry', extend: 'zero' } }),
+        [0, 2, 2, 2, 8, 8]
+      )
+    ).toBe(true);
+  });
+
+  it('reads a fractional percent as Slack draws it', () => {
+    const reading = readingOf([0.42, 0.51], undefined, { kind: 'percent' });
+    expect(matches(reading, [42, 51])).toBe(true);
+    expect(matches(reading, [0.42, 0.51])).toBe(false);
+  });
+});
 
 const SLACK_TABLE = {
   rows: SLACK_LIMITS.tableRows,

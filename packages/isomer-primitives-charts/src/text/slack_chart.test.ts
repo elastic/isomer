@@ -13,6 +13,7 @@ import {
 } from '@elastic/isomer-sdk';
 import {
   renderSlackEnvelope,
+  SLACK_LIMITS,
   type SlackEnvelopeOptions,
 } from '@elastic/isomer-sdk/slack';
 import { describe, expect, it } from 'vitest';
@@ -457,6 +458,23 @@ describe('a time axis whose labels pass 20 characters', () => {
     ).toEqual(['Dec 30, 2026', 'Dec 31, 2026', 'Jan 1, 2027']);
   });
 
+  it('keeps the format’s time zone name', () => {
+    const node = timeSeries(
+      Array.from({ length: 2 }, (_, index) => T0 + index * FIVE_MINUTES),
+      {
+        kind: 'date',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+        timeZone: 'Asia/Kolkata',
+        timeZoneName: 'short',
+      }
+    );
+    expect(categoriesOf(node)).toEqual(['19:30 GMT+5:30', '19:35 GMT+5:30']);
+  });
+
   it('keeps labels that fit', () => {
     const node = timeSeries([T0, T0 + HOUR], {
       kind: 'date',
@@ -774,6 +792,39 @@ describe('annotations and reference lines below a chart Slack draws', () => {
     expect(JSON.stringify(blocks.slice(0, chart))).not.toContain(EVENT);
     expect(JSON.stringify(blocks.slice(0, chart))).not.toContain('SLO');
     expect(charts(node)).toEqual(charts(helpers));
+  });
+
+  it('stay a caption under the chart’s fallback', () => {
+    const node: XyChartNode = { ...helpers, slack: { annotations: 'below' } };
+    const { blocks } = slackOf([node], { nativeBlocks: false });
+    const table = blocks.findIndex(({ type }) => type === 'table');
+    expect(table).toBeGreaterThan(-1);
+    expect(blocks[table + 1]).toEqual(
+      expect.objectContaining({ type: 'context' })
+    );
+    expect(JSON.stringify(blocks.slice(0, table))).not.toContain(EVENT);
+  });
+
+  it('stay sentences above it when one is past a caption’s limit', () => {
+    const label = 'x'.repeat(SLACK_LIMITS.contextElementChars);
+    const [data] = helpers.layers;
+    const long: XyChartNode = {
+      ...helpers,
+      layers: [
+        data!,
+        {
+          kind: 'annotations',
+          events: [{ kind: 'point', at: T0 + 7 * 60_000, label }],
+        },
+      ],
+    };
+    const below: XyChartNode = { ...long, slack: { annotations: 'below' } };
+    expect(runtime.validate({ type: 'view', body: [below] }).errors).toEqual(
+      []
+    );
+    const { blocks } = slackOf([below]);
+    expect(blocks).toEqual(slackOf([long]).blocks);
+    expect(JSON.stringify(blocks)).toContain(label);
   });
 
   it('stay sentences above it by default', () => {

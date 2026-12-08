@@ -6,7 +6,6 @@
  */
 
 import {
-  clampSlackText,
   markdownContentToEnvelopeBlocks,
   SLACK_LIMITS,
   type SlackBlock,
@@ -119,15 +118,24 @@ const percentScale = (
     ? (value) => Number((value * 100).toPrecision(15))
     : (value) => value;
 
+// Empty where the engine names no such unit, as older ones name no `microsecond` or `nanosecond`.
 const unitName = (
   unit: string,
   unitDisplay: 'short' | 'long',
   locale: string
-): string =>
-  numberFormat(locale, { style: 'unit', unit, unitDisplay })
-    .formatToParts(2)
-    .flatMap(({ type, value }) => (type === 'unit' ? [value] : []))
-    .join('');
+): string => {
+  try {
+    return numberFormat(locale, { style: 'unit', unit, unitDisplay })
+      .formatToParts(2)
+      .flatMap(({ type, value }) => (type === 'unit' ? [value] : []))
+      .join('');
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return '';
+    }
+    throw error;
+  }
+};
 
 /** The unit of the values Slack draws on `axis`, which it draws unformatted. */
 const unitOf = ({ format }: SceneAxis, locale: string): string | undefined => {
@@ -135,14 +143,14 @@ const unitOf = ({ format }: SceneAxis, locale: string): string | undefined => {
     case 'percent':
       return '%';
     case 'bytes':
-      return unitName('byte', 'long', locale);
+      return unitName('byte', 'long', locale) || undefined;
     case 'bits':
-      return unitName('bit', 'long', locale);
+      return unitName('bit', 'long', locale) || undefined;
     case 'duration':
       // `Intl` names no picosecond.
       return format.input === 'picoseconds'
         ? undefined
-        : unitName(format.input.slice(0, -1), 'short', locale);
+        : unitName(format.input.slice(0, -1), 'short', locale) || undefined;
     case 'number':
       return format.suffix?.trim() || undefined;
     default:
@@ -204,7 +212,7 @@ const fits = (labels: readonly string[]): boolean =>
     ({ length }) => length <= SLACK_LIMITS.dataVisualizationLabelChars
   ) && new Set(labels).size === labels.length;
 
-/** On a time axis whose labels do not fit Slack, the fewest date and time fields that tell every category apart. */
+/** On a time axis whose labels do not fit Slack, the fewest date and time fields that tell every category apart, with the format's time zone name. */
 const categoryLabels = ({
   axes: { x },
   categories,
@@ -228,7 +236,7 @@ const categoryLabels = ({
       fields.formatToParts(epoch).map(({ type, value }) => [type, value])
     )
   );
-  const hour12 = x.format.kind === 'date' ? x.format.hour12 : undefined;
+  const { hour12, timeZoneName } = x.format.kind === 'date' ? x.format : {};
   for (const rung of LABEL_RUNGS) {
     const ambiguous = DATE_FIELDS.some(
       (field) =>
@@ -238,7 +246,12 @@ const categoryLabels = ({
     if (ambiguous) {
       continue;
     }
-    const format = dateFormat(locale, { ...rung, hour12, timeZone });
+    const format = dateFormat(locale, {
+      ...rung,
+      hour12,
+      timeZone,
+      ...(timeZoneName ? { timeZoneName } : {}),
+    });
     const short = epochs.map((epoch) => format.format(epoch));
     if (fits(short)) {
       return short;
@@ -286,15 +299,20 @@ const fitted = (
   if (kind === 'none' || kind === 'zero') {
     return values.map((value) => value ?? (kind === 'zero' ? 0 : undefined));
   }
-  const known = values.flatMap((value, index) =>
-    value === undefined ? [] : [index]
-  );
+  const befores: (number | undefined)[] = [];
+  values.forEach((value, index) => {
+    befores[index] = value === undefined ? befores[index - 1] : index;
+  });
+  const afters: (number | undefined)[] = [];
+  for (let index = values.length - 1; index >= 0; index--) {
+    afters[index] = values[index] === undefined ? afters[index + 1] : index;
+  }
   return values.map((value, index) => {
     if (value !== undefined) {
       return value;
     }
-    const before = known.filter((at) => at < index).at(-1);
-    const after = known.find((at) => at > index);
+    const before = befores[index];
+    const after = afters[index];
     const previous = before === undefined ? undefined : values[before];
     const next = after === undefined ? undefined : values[after];
     if (kind === 'carry' && previous !== undefined) {
@@ -367,7 +385,13 @@ export const chartSceneToSlack = (
     return markdownContentToEnvelopeBlocks(sceneToMarkdown(scene), options);
   }
   const { sentences, events, table, link } = sceneMarkdownParts(scene);
-  const caption = slack.annotations === 'below' ? sceneEvents(scene) : [];
+  const stated = slack.annotations === 'below' ? sceneEvents(scene) : [];
+  // A sentence past a context element's limit stays above the chart, where Markdown splits it.
+  const caption = stated.every(
+    ({ length }) => length <= SLACK_LIMITS.contextElementChars
+  )
+    ? stated
+    : [];
   return [
     ...markdownContentToEnvelopeBlocks(
       caption.length > 0 ? sentences : [sentences, events],
@@ -380,7 +404,7 @@ export const chartSceneToSlack = (
             type: 'context' as const,
             elements: caption.map((text) => ({
               type: 'plain_text' as const,
-              text: clampSlackText(text, SLACK_LIMITS.contextElementChars),
+              text,
             })),
           },
         ]
