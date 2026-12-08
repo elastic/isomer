@@ -68,10 +68,11 @@ const xyChart = (
     return undefined;
   }
   const { length } = scene.categories;
-  // Counted back from the last, so the latest category is always kept.
-  const step = thin
-    ? Math.ceil(length / SLACK_LIMITS.dataVisualizationPoints)
-    : 1;
+  // Counted back from the last, so the latest category is always kept; an ordinal axis has no samples to drop.
+  const step =
+    thin && axes.x.scale !== 'ordinal'
+      ? Math.ceil(length / SLACK_LIMITS.dataVisualizationPoints)
+      : 1;
   const kept = (_: unknown, index: number) => (length - 1 - index) % step === 0;
   const labels = categoryLabels({
     ...scene,
@@ -203,11 +204,7 @@ const fits = (labels: readonly string[]): boolean =>
     ({ length }) => length <= SLACK_LIMITS.dataVisualizationLabelChars
   ) && new Set(labels).size === labels.length;
 
-/**
- * The categories' labels, or on a time axis whose labels do not fit Slack,
- * the shortest date and time fields that tell every category apart, in the
- * axis's time zone.
- */
+/** On a time axis whose labels do not fit Slack, the fewest date and time fields that tell every category apart. */
 const categoryLabels = ({
   axes: { x },
   categories,
@@ -281,11 +278,7 @@ const valuesAt = (
     : undefined;
 };
 
-/**
- * `values` with missing ones filled as Elastic Charts' `fit` fills them: by
- * `kind` between two values, and by `extend` before the first and after the
- * last, where `carry`, `lookahead` and `nearest` also reach.
- */
+/** `values` with missing ones filled as Elastic Charts' `fit` fills them. */
 const fitted = (
   values: readonly (number | undefined)[],
   { kind, extend }: XySeries['fitting']
@@ -362,12 +355,7 @@ export const sceneToSlackChart = (
   return chart && { type: 'data_visualization', title: scene.title, chart };
 };
 
-/**
- * A chart Scene on Slack: its sentences and events, then the chart Slack
- * draws, carrying its table as the fallback, then with `annotations: 'below'`
- * its events as a caption, then its link; or its Markdown as Block Kit when
- * Slack cannot draw it.
- */
+/** A chart Scene on Slack: the chart Slack draws among its sentences, events and link, or its Markdown when Slack cannot draw it. */
 export const chartSceneToSlack = (
   scene: Scene,
   baseUrl?: string,

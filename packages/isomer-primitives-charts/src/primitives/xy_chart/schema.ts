@@ -573,7 +573,7 @@ const xyChartObjectSchema = z.object({
         .boolean()
         .optional()
         .describe(
-          'Past the 20 categories Slack draws, keep every nth category, counted back from the last, so the axis stays evenly spaced and ends on the latest value. Absent means false: Slack shows the table.'
+          'On a `temporal` or `linear` x axis past the 20 categories Slack draws, keep every nth category, counted back from the last, so the axis stays evenly spaced and ends on the latest value. Absent means false: Slack shows its fallback, the table or the picture.'
         ),
       annotations: z
         .enum(['above', 'below'])

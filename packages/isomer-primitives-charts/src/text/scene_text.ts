@@ -105,11 +105,7 @@ export const sceneToText = (scene: Scene): string => {
   ].join('\n\n');
 };
 
-/**
- * {@link sceneToMarkdown} in its four parts: the sentences (the summary,
- * description and each emphasis note), the {@link sceneEvents}, the table and
- * the link.
- */
+/** {@link sceneToMarkdown} in its parts: the summary, description and notes, then the {@link sceneEvents}, the table and the link. */
 export const sceneMarkdownParts = (
   scene: Scene
 ): Record<'sentences' | 'events' | 'table' | 'link', MarkdownContent> => {

@@ -718,6 +718,24 @@ describe('a chart past Slack’s 20 categories', () => {
     expect(charts(withGapAt(2))).toEqual([]);
   });
 
+  it('leaves an ordinal axis whole, since its categories are not samples', () => {
+    const node: XyChartNode = {
+      type: 'xyChart',
+      title: 'Hosts',
+      data: {
+        columns: [
+          { id: 'x', label: 'Host', type: 'string', role: 'dimension' },
+          { id: 'v', label: 'Load', type: 'number', role: 'metric' },
+        ],
+        rows: Array.from({ length: 21 }, (_, index) => [`h${index}`, index]),
+      },
+      layers: [{ kind: 'data', mark: 'bar', x: 'x', y: [{ column: 'v' }] }],
+      slack: { thin: true },
+    };
+    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    expect(charts(node)).toEqual([]);
+  });
+
   it('leaves a chart within the limit as it is', () => {
     expect(minutes(20, { thin: true })).toEqual(minutes(20));
   });
