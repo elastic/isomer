@@ -13,4 +13,4 @@ export {
   defaultFormatFor,
   formatValue,
 } from './format';
-export { collator, dateFormat } from './intl';
+export { collator, dateFormat, numberFormat } from './intl';

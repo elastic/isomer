@@ -13,6 +13,7 @@ import {
 } from '@elastic/isomer-sdk';
 import {
   renderSlackEnvelope,
+  SLACK_LIMITS,
   type SlackEnvelopeOptions,
 } from '@elastic/isomer-sdk/slack';
 import { describe, expect, it } from 'vitest';
@@ -360,7 +361,7 @@ describe('charts Slack draws itself', () => {
             value: nightshiftEvidence.data.rows[row]![column + 1],
           })),
         })),
-        axis_config: { categories, y_label: 'Errors' },
+        axis_config: { categories, y_label: 'Errors (%)' },
       },
     });
   });
@@ -386,6 +387,463 @@ describe('charts Slack draws itself', () => {
 });
 
 const HOUR = 3_600_000;
+
+/** A line of `values` at `epochs` on a time axis whose x column has `format`. */
+const timeSeries = (
+  epochs: readonly number[],
+  format?: Extract<
+    XyChartNode['data']['columns'][number]['format'],
+    { kind: 'date' }
+  >
+): XyChartNode => ({
+  type: 'xyChart',
+  title: 'Requests',
+  data: {
+    columns: [
+      {
+        id: 'x',
+        label: 'Time',
+        type: 'date',
+        role: 'dimension',
+        ...(format ? { format } : {}),
+      },
+      { id: 'v', label: 'Requests', type: 'number', role: 'metric' },
+    ],
+    rows: epochs.map((epoch, index) => [epoch, index]),
+  },
+  layers: [{ kind: 'data', mark: 'line', x: 'x', y: [{ column: 'v' }] }],
+});
+
+const categoriesOf = (node: XyChartNode) => {
+  expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+  const [chart] = charts(node) as {
+    chart?: { axis_config?: { categories: string[] } };
+  }[];
+  return chart?.chart?.axis_config?.categories;
+};
+
+describe('a time axis whose labels pass 20 characters', () => {
+  it('labels times within a day by hour and minute, in the column’s time zone and clock', () => {
+    const node = timeSeries(
+      Array.from({ length: 4 }, (_, index) => T0 + index * FIVE_MINUTES),
+      { kind: 'date', timeZone: 'Asia/Kolkata', hour12: false }
+    );
+    expect(categoriesOf(node)).toEqual(['19:30', '19:35', '19:40', '19:45']);
+  });
+
+  it('labels times across days by day, hour and minute, on the locale’s clock', () => {
+    const node = timeSeries(
+      Array.from({ length: 4 }, (_, index) => T0 + index * 12 * HOUR)
+    );
+    expect(categoriesOf(node)).toEqual([
+      'Nov 3, 02:00 PM',
+      'Nov 4, 02:00 AM',
+      'Nov 4, 02:00 PM',
+      'Nov 5, 02:00 AM',
+    ]);
+  });
+
+  it('labels midnights by day, and adds the year across years', () => {
+    const day = 24 * HOUR;
+    const dec30 = Date.UTC(2026, 11, 30);
+    expect(
+      categoriesOf(
+        timeSeries(Array.from({ length: 2 }, (_, index) => dec30 + index * day))
+      )
+    ).toEqual(['Dec 30', 'Dec 31']);
+    expect(
+      categoriesOf(
+        timeSeries(Array.from({ length: 3 }, (_, index) => dec30 + index * day))
+      )
+    ).toEqual(['Dec 30, 2026', 'Dec 31, 2026', 'Jan 1, 2027']);
+  });
+
+  it('keeps the format’s time zone name', () => {
+    const node = timeSeries(
+      Array.from({ length: 2 }, (_, index) => T0 + index * FIVE_MINUTES),
+      {
+        kind: 'date',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+        timeZone: 'Asia/Kolkata',
+        timeZoneName: 'short',
+      }
+    );
+    expect(categoriesOf(node)).toEqual(['19:30 GMT+5:30', '19:35 GMT+5:30']);
+  });
+
+  it('keeps labels that fit', () => {
+    const node = timeSeries([T0, T0 + HOUR], {
+      kind: 'date',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      timeZone: 'UTC',
+    });
+    expect(categoriesOf(node)).toEqual(['02:00:00 PM', '03:00:00 PM']);
+  });
+
+  it('draws as its table when every short label repeats one, as an hour does when clocks go back', () => {
+    // 1 November 2026, 05:00 UTC is 01:00 in New York on daylight time, and 06:00 UTC is 01:00 again on standard time.
+    const node = timeSeries(
+      [4, 5, 6, 7].map((hour) => Date.UTC(2026, 10, 1, hour)),
+      { kind: 'date', timeZone: 'America/New_York' }
+    );
+    expect(categoriesOf(node)).toBeUndefined();
+  });
+});
+
+describe('the y axis title on Slack, which draws values unformatted', () => {
+  const chartOf = (
+    format: XyChartNode['data']['columns'][number]['format'],
+    title?: string
+  ) => {
+    const base = timeSeries([T0, T0 + HOUR], {
+      kind: 'date',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    const [x, metric] = base.data.columns;
+    const node: XyChartNode = {
+      ...base,
+      data: {
+        ...base.data,
+        columns: [x!, { ...metric!, format }],
+        rows: [
+          [T0, 0.07],
+          [T0 + HOUR, 1536],
+        ],
+      },
+      ...(title === undefined ? {} : { axes: { y: { title } } }),
+    };
+    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    const [block] = charts(node) as {
+      chart?: {
+        series: { data: { value: number }[] }[];
+        axis_config: { y_label?: string };
+      };
+    }[];
+    return {
+      yLabel: block?.chart?.axis_config.y_label,
+      values: block?.chart?.series[0]?.data.map(({ value }) => value),
+    };
+  };
+
+  it('gains the unit of the y column’s format', () => {
+    expect(
+      chartOf({ kind: 'duration', input: 'milliseconds' }, 'Latency').yLabel
+    ).toBe('Latency (ms)');
+    expect(chartOf({ kind: 'bytes' }, 'Memory').yLabel).toBe('Memory (bytes)');
+    expect(chartOf({ kind: 'bits' }, 'Throughput').yLabel).toBe(
+      'Throughput (bits)'
+    );
+    expect(chartOf({ kind: 'number', suffix: ' req/s' }, 'Load').yLabel).toBe(
+      'Load (req/s)'
+    );
+  });
+
+  it('is the unit alone without a title, and the title alone without a unit', () => {
+    expect(chartOf({ kind: 'duration', input: 'seconds' }).yLabel).toBe('sec');
+    expect(chartOf({ kind: 'number' }, 'Count').yLabel).toBe('Count');
+    expect(chartOf({ kind: 'number' }).yLabel).toBeUndefined();
+  });
+
+  it('keeps a title that already names its unit, as a word', () => {
+    expect(
+      chartOf({ kind: 'duration', input: 'milliseconds' }, 'Latency, ms').yLabel
+    ).toBe('Latency, ms');
+    expect(chartOf({ kind: 'bytes' }, 'Bytes sent').yLabel).toBe('Bytes sent');
+    expect(
+      chartOf({ kind: 'duration', input: 'milliseconds' }, 'Items').yLabel
+    ).toBe('Items (ms)');
+  });
+
+  it('keeps a title the unit would push past 50 characters', () => {
+    const title = 'A'.repeat(47);
+    expect(chartOf({ kind: 'percent', fractional: false }, title).yLabel).toBe(
+      title
+    );
+  });
+
+  it('draws a fractional percent as hundredths, so 0.07 is 7%', () => {
+    expect(chartOf({ kind: 'percent' }, 'Error rate')).toEqual({
+      yLabel: 'Error rate (%)',
+      values: [7, 153600],
+    });
+    expect(
+      chartOf({ kind: 'percent', fractional: false }, 'Error rate')
+    ).toEqual({ yLabel: 'Error rate (%)', values: [0.07, 1536] });
+  });
+});
+
+describe('a series missing values, on Slack', () => {
+  type Fitting = NonNullable<NonNullable<XyChartNode['style']>['fitting']>;
+  const valuesOf = (
+    values: readonly (number | null)[],
+    fitting?: Fitting,
+    mark: 'line' | 'bar' = 'line'
+  ) => {
+    const base = timeSeries(
+      values.map((_, index) => T0 + index * HOUR),
+      { kind: 'date', hour: '2-digit', minute: '2-digit' }
+    );
+    const node: XyChartNode = {
+      ...base,
+      data: {
+        ...base.data,
+        rows: values.map((value, index) => [T0 + index * HOUR, value]),
+      },
+      layers: [{ kind: 'data', mark, x: 'x', y: [{ column: 'v' }] }],
+      ...(fitting ? { style: { fitting } } : {}),
+    };
+    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    const [block] = charts(node) as {
+      chart?: { series: { data: { value: number }[] }[] };
+    }[];
+    return block?.chart?.series[0]?.data.map(({ value }) => value);
+  };
+  const gappy = [null, 2, null, null, 8, null];
+
+  it('draws as its table without a fitting, since Slack draws no gap', () => {
+    expect(valuesOf(gappy)).toBeUndefined();
+    expect(valuesOf(gappy, { kind: 'none', extend: 'zero' })).toBeUndefined();
+  });
+
+  it.each<[Fitting, (number | undefined)[] | undefined]>([
+    [{ kind: 'zero' }, [0, 2, 0, 0, 8, 0]],
+    [{ kind: 'carry', extend: 'zero' }, [0, 2, 2, 2, 8, 8]],
+    [{ kind: 'lookahead', extend: 'zero' }, [2, 2, 8, 8, 8, 0]],
+    [{ kind: 'average', extend: 'zero' }, [0, 2, 5, 5, 8, 0]],
+    [{ kind: 'linear', extend: 'nearest' }, [2, 2, 4, 6, 8, 8]],
+    [{ kind: 'nearest' }, [2, 2, 2, 8, 8, 8]],
+    [{ kind: 'carry' }, undefined],
+    [{ kind: 'linear' }, undefined],
+  ])('fills them as the chart draws them with %o', (fitting, expected) => {
+    expect(valuesOf(gappy, fitting)).toEqual(expected);
+  });
+
+  it('leaves bars unfitted, as the chart draws them', () => {
+    expect(valuesOf(gappy, { kind: 'zero' }, 'bar')).toBeUndefined();
+  });
+
+  it('fills a category another series has and this one lacks', () => {
+    const [x, v] = nightshiftEvidence.data.columns;
+    const node: XyChartNode = {
+      ...nightshiftEvidence,
+      data: {
+        columns: [x!, v!, { ...v!, id: 'w', label: 'w' }],
+        rows: [
+          [T0, 1, null],
+          [T0 + FIVE_MINUTES, 2, null],
+          [T0 + 2 * FIVE_MINUTES, 3, null],
+          [T0, null, 10],
+          [T0 + 2 * FIVE_MINUTES, null, 30],
+        ],
+      },
+      layers: [
+        {
+          kind: 'data',
+          mark: 'line',
+          x: 'x',
+          y: [{ column: 'series0' }],
+          rows: [0, 3],
+        },
+        {
+          kind: 'data',
+          mark: 'line',
+          x: 'x',
+          y: [{ column: 'w' }],
+          rows: [3, 5],
+        },
+      ],
+      style: { fitting: { kind: 'linear' } },
+    };
+    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    const [block] = charts(node) as {
+      chart?: { series: { data: { value: number }[] }[] };
+    }[];
+    expect(
+      block?.chart?.series.map(({ data }) => data.map(({ value }) => value))
+    ).toEqual([
+      [1, 2, 3],
+      [10, 20, 30],
+    ]);
+  });
+});
+
+describe('a chart past Slack’s 20 categories', () => {
+  const minutes = (count: number, slack?: XyChartNode['slack']) => {
+    const node: XyChartNode = {
+      ...timeSeries(
+        Array.from({ length: count }, (_, index) => T0 + index * 60_000),
+        { kind: 'date', hour: '2-digit', minute: '2-digit', hour12: false }
+      ),
+      ...(slack ? { slack } : {}),
+    };
+    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    const [block] = charts(node) as {
+      chart?: {
+        series: { data: { label: string; value: number }[] }[];
+        axis_config: { categories: string[] };
+      };
+    }[];
+    return block?.chart;
+  };
+
+  it('draws as its table unless it opts into thinning', () => {
+    expect(minutes(21)).toBeUndefined();
+    expect(minutes(21, { thin: false })).toBeUndefined();
+  });
+
+  it('keeps every nth category counted back from the last, with its value', () => {
+    const chart = minutes(45, { thin: true });
+    const kept = Array.from({ length: 15 }, (_, index) => 2 + index * 3);
+    expect(chart?.axis_config.categories).toEqual(
+      kept.map((index) => `14:${String(index).padStart(2, '0')}`)
+    );
+    expect(chart?.series[0]?.data.map(({ value }) => value)).toEqual(kept);
+  });
+
+  it('keeps the first category when the count allows it', () => {
+    const chart = minutes(21, { thin: true });
+    expect(chart?.axis_config.categories).toHaveLength(11);
+    expect(chart?.axis_config.categories.at(0)).toBe('14:00');
+    expect(chart?.axis_config.categories.at(-1)).toBe('14:20');
+  });
+
+  it('needs no value at a category it leaves out', () => {
+    const node: XyChartNode = {
+      ...timeSeries(
+        Array.from({ length: 21 }, (_, index) => T0 + index * 60_000),
+        { kind: 'date', hour: '2-digit', minute: '2-digit', hour12: false }
+      ),
+      slack: { thin: true },
+    };
+    const withGapAt = (gap: number): XyChartNode => ({
+      ...node,
+      data: {
+        ...node.data,
+        rows: node.data.rows.map(([x, v], index) => [
+          x!,
+          index === gap ? null : v!,
+        ]),
+      },
+    });
+    expect(charts(withGapAt(1))).toHaveLength(1);
+    expect(charts(withGapAt(2))).toEqual([]);
+  });
+
+  it('leaves an ordinal axis whole, since its categories are not samples', () => {
+    const node: XyChartNode = {
+      type: 'xyChart',
+      title: 'Hosts',
+      data: {
+        columns: [
+          { id: 'x', label: 'Host', type: 'string', role: 'dimension' },
+          { id: 'v', label: 'Load', type: 'number', role: 'metric' },
+        ],
+        rows: Array.from({ length: 21 }, (_, index) => [`h${index}`, index]),
+      },
+      layers: [{ kind: 'data', mark: 'bar', x: 'x', y: [{ column: 'v' }] }],
+      slack: { thin: true },
+    };
+    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    expect(charts(node)).toEqual([]);
+  });
+
+  it('leaves a chart within the limit as it is', () => {
+    expect(minutes(20, { thin: true })).toEqual(minutes(20));
+  });
+});
+
+describe('annotations and reference lines below a chart Slack draws', () => {
+  const [data, annotations] = nightshiftEvidence.layers;
+  const helpers: XyChartNode = {
+    ...nightshiftEvidence,
+    layers: [
+      data!,
+      { kind: 'referenceLines', lines: [{ value: 10, label: 'SLO' }] },
+      annotations!,
+    ],
+    interactions: { link: { href: 'https://example.com/a', label: 'Open' } },
+  };
+  const EVENT = 'Event: payments-api deploy at Nov 3, 14:07 UTC.';
+  const LINE = 'Reference line: SLO at 10%.';
+
+  it('are a caption between the chart and its link, not sentences above it', () => {
+    const node: XyChartNode = { ...helpers, slack: { annotations: 'below' } };
+    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    const { blocks } = slackOf([node]);
+    const types = blocks.map(({ type }) => type);
+    const chart = types.indexOf('data_visualization');
+    expect(blocks[chart + 1]).toEqual({
+      type: 'context',
+      elements: [
+        { type: 'plain_text', text: EVENT },
+        { type: 'plain_text', text: LINE },
+      ],
+    });
+    expect(JSON.stringify(blocks.slice(chart + 2))).toContain(
+      'https://example.com/a'
+    );
+    expect(JSON.stringify(blocks.slice(0, chart))).not.toContain(EVENT);
+    expect(JSON.stringify(blocks.slice(0, chart))).not.toContain('SLO');
+    expect(charts(node)).toEqual(charts(helpers));
+  });
+
+  it('stay a caption under the chart’s fallback', () => {
+    const node: XyChartNode = { ...helpers, slack: { annotations: 'below' } };
+    const { blocks } = slackOf([node], { nativeBlocks: false });
+    const table = blocks.findIndex(({ type }) => type === 'table');
+    expect(table).toBeGreaterThan(-1);
+    expect(blocks[table + 1]).toEqual(
+      expect.objectContaining({ type: 'context' })
+    );
+    expect(JSON.stringify(blocks.slice(0, table))).not.toContain(EVENT);
+  });
+
+  it('stay sentences above it when one is past a caption’s limit', () => {
+    const label = 'x'.repeat(SLACK_LIMITS.contextElementChars);
+    const [data] = helpers.layers;
+    const long: XyChartNode = {
+      ...helpers,
+      layers: [
+        data!,
+        {
+          kind: 'annotations',
+          events: [{ kind: 'point', at: T0 + 7 * 60_000, label }],
+        },
+      ],
+    };
+    const below: XyChartNode = { ...long, slack: { annotations: 'below' } };
+    expect(runtime.validate({ type: 'view', body: [below] }).errors).toEqual(
+      []
+    );
+    const { blocks } = slackOf([below]);
+    expect(blocks).toEqual(slackOf([long]).blocks);
+    expect(JSON.stringify(blocks)).toContain(label);
+  });
+
+  it('stay sentences above it by default', () => {
+    const { blocks } = slackOf([helpers]);
+    const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
+    expect(JSON.stringify(blocks.slice(0, chart))).toContain(EVENT);
+    expect(JSON.stringify(blocks.slice(0, chart))).toContain(LINE);
+    expect(blocks.map(({ type }) => type)).not.toContain('context');
+  });
+
+  it('stay sentences where Slack cannot draw the chart', () => {
+    const stepped: XyChartNode = {
+      ...helpers,
+      style: { interpolation: 'stepped' },
+    };
+    const below: XyChartNode = { ...stepped, slack: { annotations: 'below' } };
+    expect(slackOf([below]).blocks).toEqual(slackOf([stepped]).blocks);
+  });
+});
 
 // One series at hours 0, 1, 3, 5 and 6 of an hourly interval, so a fill that measures along x shows, and Slack draws 2 and 4 on the straight line across them.
 const gappy = (

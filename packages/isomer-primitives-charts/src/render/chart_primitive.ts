@@ -70,7 +70,12 @@ export const chartSlackRenderer =
   (node: TNode, { baseUrl }: { baseUrl?: string }): SlackBlock[] =>
     config.guard(
       node,
-      () => chartSceneToSlack(resolveForText(node, config), baseUrl),
+      () =>
+        chartSceneToSlack(
+          resolveForText(node, config),
+          baseUrl,
+          'slack' in node ? node.slack : undefined
+        ),
       () =>
         markdownContentToEnvelopeBlocks(
           [md.paragraph(failureText(node))],
