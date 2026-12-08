@@ -256,6 +256,26 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
     }
   );
 
+  it('drops the blocks of a nativeFallback none node a parent unwraps, and holds withoutNativeBlocks for it', () => {
+    const chart = withNativeFallback(
+      [slackWithFallback(pie(), [section('as text')]), section('Sentence')],
+      'none'
+    );
+    const inner = slackContainer('Panel', chart);
+    const outer = () => slackContainer('Outer', inner);
+    const native = render(outer);
+    expect(native.blocks).toMatchObject([
+      {
+        type: 'container',
+        child_blocks: [{ type: 'header' }, section('Sentence')],
+      },
+    ]);
+    const without = render(outer, { nativeBlocks: false });
+    expect(JSON.stringify(without.blocks)).toContain('Panel');
+    expect(JSON.stringify(without.blocks)).not.toMatch(/as text|Sentence/);
+    expect(native.withoutNativeBlocks?.blocks).toEqual(without.blocks);
+  });
+
   it('keeps every field of a section beside a native chart under nativeFallback none', () => {
     const fields = Array.from({ length: 11 }, (_, index) => ({
       type: 'mrkdwn' as const,

@@ -121,6 +121,17 @@ const withNoFallbacks = <TBlock extends SlackBlock>(block: TBlock): TBlock => {
   return { ...block, child_blocks: child_blocks.map(withNoFallbacks) };
 };
 
+/** `block`, and every block it holds, marked as {@link isSlackNativeOnly}; children too, so the mark survives a parent unwrapping it. */
+export const asNativeOnly = <TBlock extends SlackBlock>(
+  block: TBlock
+): TBlock => ({
+  ...block,
+  [NATIVE_ONLY]: true,
+  ...(block.type === 'container' && {
+    child_blocks: (block.child_blocks ?? []).map(asNativeOnly),
+  }),
+});
+
 /** One node's `blocks` with the fallbacks `kind` asks for, inside containers too; `blocks` itself for `'table'`, or when no block holds a fallback it has not already applied to. */
 export const withNativeFallback = (
   blocks: readonly SlackBlock[],
@@ -130,7 +141,7 @@ export const withNativeFallback = (
     ? blocks
     : blocks.map((block) =>
         kind === 'none'
-          ? { ...withNoFallbacks(block), [NATIVE_ONLY]: true }
+          ? asNativeOnly(withNoFallbacks(block))
           : withNoFallbacks(block)
       );
 

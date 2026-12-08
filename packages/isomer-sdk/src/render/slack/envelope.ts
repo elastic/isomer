@@ -192,6 +192,7 @@ const collectSlackFileRefs = (
 
 const holdsFallback = (block: SlackBlock): boolean =>
   slackFallbackOf(block) !== undefined ||
+  isSlackNativeOnly(block) ||
   (block.type === 'container' &&
     (block.child_blocks ?? []).some(holdsFallback));
 

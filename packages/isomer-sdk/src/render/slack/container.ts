@@ -12,7 +12,12 @@ import {
   type SlackContainerChildBlock,
   type SlackHeaderLevel,
 } from './blocks';
-import { slackBlockRule, slackStandInFor } from './fallback';
+import {
+  asNativeOnly,
+  isSlackNativeOnly,
+  slackBlockRule,
+  slackStandInFor,
+} from './fallback';
 import { SLACK_FIELD_LIMITS } from './field_limits';
 import { formatHeaderText } from './format';
 import { isUnmodeledSlackBlock } from './unmodeled';
@@ -37,30 +42,35 @@ export const isContainer = (block: SlackBlock): block is SlackContainerBlock =>
 
 /** A container as the blocks it holds, led by its title and subtitle. */
 export const unwrapContainer = (
-  { title, rich_text_title, subtitle, child_blocks }: SlackContainerBlock,
+  container: SlackContainerBlock,
   level?: SlackHeaderLevel
-): SlackContainerChildBlock[] => [
-  ...(rich_text_title
-    ? [rich_text_title]
-    : title
-      ? [
-          {
-            type: 'header' as const,
-            text: title,
-            ...(level === undefined ? {} : { level }),
-          },
-        ]
-      : []),
-  ...(subtitle ? [{ type: 'context' as const, elements: [subtitle] }] : []),
-  ...child_blocks,
-];
+): SlackContainerChildBlock[] => {
+  const { title, rich_text_title, subtitle, child_blocks } = container;
+  const blocks: SlackContainerChildBlock[] = [
+    ...(rich_text_title
+      ? [rich_text_title]
+      : title
+        ? [
+            {
+              type: 'header' as const,
+              text: title,
+              ...(level === undefined ? {} : { level }),
+            },
+          ]
+        : []),
+    ...(subtitle ? [{ type: 'context' as const, elements: [subtitle] }] : []),
+    ...child_blocks,
+  ];
+  return isSlackNativeOnly(container) ? blocks.map(asNativeOnly) : blocks;
+};
 
 const asChildBlocks = (block: SlackBlock): SlackContainerChildBlock[] => {
   const standIn = slackBlockRule(block.type)?.topLevelOnly
     ? slackStandInFor(block)
     : undefined;
   if (standIn) {
-    return standIn.flatMap(asChildBlocks);
+    const blocks = standIn.flatMap(asChildBlocks);
+    return isSlackNativeOnly(block) ? blocks.map(asNativeOnly) : blocks;
   }
   return isContainer(block)
     ? unwrapContainer(block)
