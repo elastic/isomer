@@ -696,6 +696,28 @@ describe('a chart past Slack’s 20 categories', () => {
     expect(chart?.axis_config.categories.at(-1)).toBe('14:20');
   });
 
+  it('needs no value at a category it leaves out', () => {
+    const node: XyChartNode = {
+      ...timeSeries(
+        Array.from({ length: 21 }, (_, index) => T0 + index * 60_000),
+        { kind: 'date', hour: '2-digit', minute: '2-digit', hour12: false }
+      ),
+      slack: { thin: true },
+    };
+    const withGapAt = (gap: number): XyChartNode => ({
+      ...node,
+      data: {
+        ...node.data,
+        rows: node.data.rows.map(([x, v], index) => [
+          x!,
+          index === gap ? null : v!,
+        ]),
+      },
+    });
+    expect(charts(withGapAt(1))).toHaveLength(1);
+    expect(charts(withGapAt(2))).toEqual([]);
+  });
+
   it('leaves a chart within the limit as it is', () => {
     expect(minutes(20, { thin: true })).toEqual(minutes(20));
   });

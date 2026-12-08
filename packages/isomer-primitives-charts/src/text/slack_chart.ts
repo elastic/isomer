@@ -31,7 +31,7 @@ import { sceneEvents, sceneMarkdownParts, sceneToMarkdown } from './scene_text';
 /** An `xyChart`'s `slack` options. */
 export type SlackChartOptions = NonNullable<XyChartNode['slack']>;
 
-// Annotations and reference lines are left out: the chart's sentences state them.
+// Annotations and reference lines are left out: the chart's sentences or caption state them.
 const xyChart = (
   scene: XyScene,
   { thin }: SlackChartOptions
@@ -82,13 +82,14 @@ const xyChart = (
   for (const entry of series) {
     const values = valuesAt(entry, scene);
     // Elastic Charts fits lines and areas, never bars.
-    const filled =
-      values && (mark === 'bar' ? values : fitted(values, entry.fitting));
-    if (!filled?.every((value) => value !== undefined)) {
+    const shown = (
+      values && (mark === 'bar' ? values : fitted(values, entry.fitting))
+    )?.filter(kept);
+    if (!shown?.every((value) => value !== undefined)) {
       return undefined;
     }
     data.push(
-      filled.filter(kept).map((value, index) => ({
+      shown.map((value, index) => ({
         label: labels[index]!,
         value: scale(value),
       }))
