@@ -182,6 +182,43 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
     ]);
   });
 
+  it('holds what nativeBlocks: false posts in withoutNativeBlocks, from one render', () => {
+    const charted = (collector?: SlackAssetCollector) => [
+      section('Intro'),
+      ...slackContainer('Panel', [
+        slackWithFallback(carousel('A'), [section('as text')]),
+      ]),
+      slackWithFallback(pie(), [
+        picture(collector!.allocate({ type: 'n' }, 'alt')),
+      ]),
+    ];
+    let renders = 0;
+    const counted = (collector?: SlackAssetCollector) => {
+      renders += 1;
+      return charted(collector);
+    };
+    const { withoutNativeBlocks } = render(counted, { collectAssets: true });
+    expect(renders).toBe(1);
+    const { blocks, assets } = render(charted, {
+      collectAssets: true,
+      nativeBlocks: false,
+    });
+    expect(withoutNativeBlocks).toEqual({ blocks, assets });
+    expect(assets).toEqual([expect.objectContaining({ ref: 'asset-0' })]);
+  });
+
+  it('leaves withoutNativeBlocks out when no posted block carries a fallback', () => {
+    const plain = () => [section('Kept'), carousel('A')];
+    expect(render(plain)).not.toHaveProperty('withoutNativeBlocks');
+    const chart = () => [slackWithFallback(pie(), [section('as text')])];
+    expect(render(chart, { nativeBlocks: false })).not.toHaveProperty(
+      'withoutNativeBlocks'
+    );
+    const stoodDown = () =>
+      slackContainer('Panel', [slackWithFallback(pie(), [section('as text')])]);
+    expect(render(stoodDown)).not.toHaveProperty('withoutNativeBlocks');
+  });
+
   it('leaves a block with no fallback as it is', () => {
     const plain = () => [section('Kept'), carousel('A')];
     expect(render(plain, { nativeBlocks: false }).blocks).toEqual(

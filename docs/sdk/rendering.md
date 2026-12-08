@@ -208,7 +208,9 @@ With `collectAssets`, the dispatcher calls an asset type's `slack` renderer befo
 
 The fallback is held under a `Symbol.for` key, so it never reaches the JSON sent to Slack. The envelope drops it once it has placed every block, so the `blocks` it returns are plain JSON values that compare with `toEqual`, and a host cannot swap the fallbacks in later.
 
-`nativeBlocks: false` is how a host recovers when Slack refuses a message, for instance a workspace or client that does not accept a `data_visualization` or `data_table` yet. Every block that carries a fallback, at any depth, including inside a `container`, is replaced by its fallback before step 1, so the payload holds no block Slack might refuse. A host renders again with it and posts that. A block with no fallback is unchanged. With `collectAssets`, a picture fallback that is now posted has its upload request in `assets`, as any picture does. It defaults to `true`.
+`nativeBlocks: false` is how a host recovers when Slack refuses a message, for instance a workspace or client that does not accept a `data_visualization` or `data_table` yet. Every block that carries a fallback, at any depth, including inside a `container`, is replaced by its fallback before step 1, so the payload holds no block Slack might refuse. A block with no fallback is unchanged. With `collectAssets`, a picture fallback that is now posted has its upload request in `assets`, as any picture does. It defaults to `true`.
+
+A host need not render twice to recover. When the `blocks` it posts hold a block that carries a fallback, the result's `withoutNativeBlocks` holds the `blocks` and `assets` that `nativeBlocks: false` renders, from the same render; the host posts them with the same `text` when Slack refuses the message. It is absent when no posted block carries a fallback, since that render would post the same blocks, and with `nativeBlocks: false`.
 
 The Slack surface renders one `chat.postMessage` payload. A host that sends the blocks elsewhere, such as to `views.publish` or a modal, checks them against that destination's rules: Slack rejects a `data_visualization` or `data_table` outside messages and Home tabs.
 

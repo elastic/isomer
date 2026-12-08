@@ -71,7 +71,7 @@ export interface SlackEnvelopeOptions extends SlackLinkOptions {
   /** Whether to collect image upload requests alongside the blocks. */
   collectAssets?: boolean;
   /**
-   * Whether to keep a block that carries a fallback from `slackWithFallback`, such as a native chart. Defaults to `true`. Pass `false` to replace every such block, at any depth, with its fallback before fitting, so the payload holds no block a host's Slack might refuse: render again with it when Slack refuses a message. With `collectAssets`, `assets` then lists the uploads a picture fallback needs.
+   * Whether to keep a block that carries a fallback from `slackWithFallback`, such as a native chart. Defaults to `true`. Pass `false` to replace every such block, at any depth, with its fallback before fitting, so the payload holds no block a host's Slack might refuse. A result's `withoutNativeBlocks` already holds that payload when it differs. With `collectAssets`, `assets` then lists the uploads a picture fallback needs.
    */
   nativeBlocks?: boolean;
 }
@@ -84,6 +84,8 @@ export interface SlackEnvelopeResult {
   blocks: SlackBlock[];
   /** Images referenced by `blocks` that the host must upload first. */
   assets: SlackAssetRequest[];
+  /** Present when `blocks` hold a block that carries a fallback, such as a native chart: the `blocks` and `assets` that `nativeBlocks: false` renders, to post with the same `text` when Slack refuses this message. */
+  withoutNativeBlocks?: Pick<SlackEnvelopeResult, 'blocks' | 'assets'>;
 }
 
 /**
@@ -105,7 +107,7 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
   dispatcher: SlackEnvelopeDispatcher<TNode>,
   options: SlackEnvelopeOptions = {}
 ): SlackEnvelopeResult => {
-  const blocks: SlackBlock[] = [];
+  const head: SlackBlock[] = [];
   // Without a collector, no node becomes a picture, so default output is safe
   // for callers that cannot upload files.
   const collector = options.collectAssets
@@ -115,50 +117,60 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
   const { heading = true, baseUrl, nativeBlocks = true } = options;
   assertSlackBaseUrl(baseUrl);
   if (heading && composition.title) {
-    blocks.push(headerBlock(composition.title, 1));
+    head.push(headerBlock(composition.title, 1));
   }
   if (heading && composition.subtitle) {
-    blocks.push(contextBlock([escapeMrkdwn(composition.subtitle)]));
+    head.push(contextBlock([escapeMrkdwn(composition.subtitle)]));
   }
   const linkOptions = baseUrl === undefined ? {} : { baseUrl };
-  for (const node of composition.body) {
-    const rendered = dispatcher.renderSlack(node, collector, linkOptions);
-    blocks.push(
-      ...(nativeBlocks
-        ? rendered
-        : rendered.flatMap(withoutNativeBlocks)
-      ).flatMap(fitBlock)
-    );
-  }
-
-  // In document order, each block is counted toward its type's cap and then
-  // held to the table limits; a stand-in for a `data_table` past the cell
-  // budget is fitted and placed the same way, where the `data_table` was.
-  const cap = perMessageCap(fitBlock);
-  const place = (block: SlackBlock): SlackBlock[] =>
-    cap(block).flatMap(fitTables);
-  const fitTables = tableLimits((block) => fitBlock(block).flatMap(place));
-  const tabled = blocks.flatMap(place);
-  // Split after the rhythm, so the fragments of one block read as one.
-  const rhythm = applySectionRhythm(coalesceFieldSections(tabled)).flatMap(
-    splitBlockCounts
+  const body = composition.body.flatMap((node) =>
+    dispatcher.renderSlack(node, collector, linkOptions)
   );
-  const budgeted = enforceBlockBudget(rhythm);
-  // Only ask the host to upload assets whose placeholder block survived the
-  // budget; blocks elided by `enforceBlockBudget` are never posted, so
-  // uploading their files would be wasted (and orphaned) work.
-  const keptRefs = collectSlackFileRefs(budgeted);
 
+  const fit = (rendered: readonly SlackBlock[]): SlackBlock[] => {
+    // In document order, each block is counted toward its type's cap and then
+    // held to the table limits; a stand-in for a `data_table` past the cell
+    // budget is fitted and placed the same way, where the `data_table` was.
+    const cap = perMessageCap(fitBlock);
+    const place = (block: SlackBlock): SlackBlock[] =>
+      cap(block).flatMap(fitTables);
+    const fitTables = tableLimits((block) => fitBlock(block).flatMap(place));
+    const tabled = [...head, ...rendered.flatMap(fitBlock)].flatMap(place);
+    // Split after the rhythm, so the fragments of one block read as one.
+    const rhythm = applySectionRhythm(coalesceFieldSections(tabled)).flatMap(
+      splitBlockCounts
+    );
+    return enforceBlockBudget(rhythm);
+  };
+  const payload = (
+    fitted: readonly SlackBlock[]
+  ): Pick<SlackEnvelopeResult, 'blocks' | 'assets'> => {
+    // Only ask the host to upload assets whose placeholder block survived the
+    // budget; blocks elided by `enforceBlockBudget` are never posted, so
+    // uploading their files would be wasted (and orphaned) work.
+    const keptRefs = collectSlackFileRefs(fitted);
+    return {
+      blocks: fitted.map(withoutSlackFallbacks),
+      assets: collector
+        ? collector.requests.filter((request) => keptRefs.has(request.ref))
+        : [],
+    };
+  };
+
+  const fallen = () => fit(body.flatMap(swapInFallbacks));
+  const fitted = nativeBlocks ? fit(body) : fallen();
+  const posted = payload(fitted);
+  const carriesFallback =
+    nativeBlocks &&
+    posted.blocks.some((block, index) => block !== fitted[index]);
   return {
     text: clampMrkdwn(
       options.text ??
         escapeMrkdwn(renderTextEnvelope(composition, dispatcher, { heading })),
       SLACK_LIMITS.fallbackTextChars
     ),
-    blocks: budgeted.map(withoutSlackFallbacks),
-    assets: collector
-      ? collector.requests.filter((request) => keptRefs.has(request.ref))
-      : [],
+    ...posted,
+    ...(carriesFallback && { withoutNativeBlocks: payload(fallen()) }),
   };
 };
 
@@ -179,15 +191,15 @@ const collectSlackFileRefs = (
 };
 
 /** `block` with itself, or any block it holds, replaced by the fallback it carries, so no block that carries one is left. */
-const withoutNativeBlocks = (block: SlackBlock): SlackBlock[] => {
+const swapInFallbacks = (block: SlackBlock): SlackBlock[] => {
   const fallback = slackFallbackOf(block);
   if (fallback) {
-    return fallback.flatMap(withoutNativeBlocks);
+    return fallback.flatMap(swapInFallbacks);
   }
   if (block.type !== 'container') {
     return [block];
   }
-  const child_blocks = (block.child_blocks ?? []).flatMap(withoutNativeBlocks);
+  const child_blocks = (block.child_blocks ?? []).flatMap(swapInFallbacks);
   // A container from `unmodeledSlackBlock` skips fitting, so it keeps its
   // shape and mark, with only its children's fallbacks swapped in.
   return isUnmodeledSlackBlock(block)
