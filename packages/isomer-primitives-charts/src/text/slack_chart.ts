@@ -17,13 +17,19 @@ import {
 
 import type { PartitionScene } from '../primitives/partition_chart/scene';
 import type {
+  SceneAxis,
   XyCategory,
   XyScene,
   XySeries,
 } from '../primitives/xy_chart/scene';
+import type { XyChartNode } from '../primitives/xy_chart/schema';
 import type { Scene } from '../scene';
 
-import { sceneMarkdownParts, sceneToMarkdown } from './scene_text';
+import { sceneEvents, sceneMarkdownParts, sceneToMarkdown } from './scene_text';
+import { categoryLabels, withUnit } from './slack_axis_labels';
+
+/** An `xyChart`'s `slack` options. */
+export type SlackChartOptions = NonNullable<XyChartNode['slack']>;
 
 /** How a missing value was filled. */
 type Fill = 'zero' | 'line' | 'previous' | 'next' | 'mean' | 'nearest';
@@ -224,8 +230,11 @@ interface SlackChart {
   readonly note?: string;
 }
 
-// Annotations and reference lines are left out: the chart's sentences state them.
-const xyChart = (scene: XyScene): SlackChart | undefined => {
+// Annotations and reference lines are left out: the chart's sentences or caption state them.
+const xyChart = (
+  scene: XyScene,
+  { thin }: SlackChartOptions
+): SlackChart | undefined => {
   const { axes, layers, legend, orientation } = scene;
   const hidden = new Set(
     legend.items.flatMap(({ key, hidden }) => (hidden ? [key] : []))
@@ -237,6 +246,8 @@ const xyChart = (scene: XyScene): SlackChart | undefined => {
   );
   const marks = new Set(series.map(({ mark }) => mark));
   const [mark] = marks;
+  // An ordinal axis has no samples to drop.
+  const thinned = thin === true && axes.x.scale !== 'ordinal';
   if (
     scene.empty ||
     // Slack draws vertical charts of one mark on one linear axis, with no stacking.
@@ -260,7 +271,8 @@ const xyChart = (scene: XyScene): SlackChart | undefined => {
     // Filling a series that misses categories expands it to all of them; past
     // Slack's limits the chart falls back anyway, so a sparse split chart is not expanded.
     ((series.length > SLACK_LIMITS.dataVisualizationSeries ||
-      scene.categories.length > SLACK_LIMITS.dataVisualizationPoints) &&
+      (!thinned &&
+        scene.categories.length > SLACK_LIMITS.dataVisualizationPoints)) &&
       series.some(({ marks }) => marks.length !== scene.categories.length))
   ) {
     return undefined;
@@ -270,19 +282,34 @@ const xyChart = (scene: XyScene): SlackChart | undefined => {
   if (!evenlySpaced({ ...scene, categories })) {
     return undefined;
   }
+  const { length } = categories;
+  // Counted back from the last, so the latest category is always kept.
+  const step = thinned
+    ? Math.ceil(length / SLACK_LIMITS.dataVisualizationPoints)
+    : 1;
+  const kept = (_: unknown, index: number) => (length - 1 - index) % step === 0;
+  const shown = categories.filter(kept);
+  const labels = categoryLabels({ ...scene, categories: shown });
+  const scale = percentScale(axes.y);
   // Series by series, so the first that Slack cannot chart ends the work.
   const values: FittedValue[][] = [];
   const data: SlackDataVisualizationDatum[][] = [];
   for (const entry of series) {
-    const fitted = slackXyValues(scene, [entry]).values[0]!;
-    const points = valuesAt(fitted, categories);
+    const fitted = slackXyValues(scene, [entry]).values[0]!.filter(kept);
+    const points = valuesAt(fitted, shown);
     if (!points) {
       return undefined;
     }
     values.push(fitted);
-    data.push(points);
+    data.push(
+      points.map(({ value }, index) => ({
+        label: labels[index]!,
+        value: scale(value),
+      }))
+    );
   }
   const note = filledNote(values.flat());
+  const yLabel = axes.y && withUnit(axes.y, scene.locale);
   return {
     chart: {
       type: mark,
@@ -291,14 +318,22 @@ const xyChart = (scene: XyScene): SlackChart | undefined => {
         data: data[index]!,
       })),
       axis_config: {
-        categories: categories.map(({ label }) => label),
+        categories: labels,
         ...(axes.x.title ? { x_label: axes.x.title } : {}),
-        ...(axes.y?.title ? { y_label: axes.y.title } : {}),
+        ...(yLabel ? { y_label: yLabel } : {}),
       },
     },
     ...(note ? { note } : {}),
   };
 };
+
+// A fractional percent's 0.12 is 12%.
+const percentScale = (
+  axis: SceneAxis | undefined
+): ((value: number) => number) =>
+  axis?.format.kind === 'percent' && axis.format.fractional !== false
+    ? (value) => Number((value * 100).toPrecision(15))
+    : (value) => value;
 
 const SPACING_TOLERANCE = 1e-9;
 
@@ -354,14 +389,15 @@ const pieChart = (scene: PartitionScene): SlackChart | undefined => {
 
 /** The Slack-drawn chart for `scene`, when Slack can draw what it shows, and the note on any values it fills in. */
 const sceneToSlackChart = (
-  scene: Scene
+  scene: Scene,
+  options: SlackChartOptions
 ): { block: SlackDataVisualizationBlock; note?: string } | undefined => {
   if (!scene.title) {
     return undefined;
   }
   const drawn =
     scene.kind === 'xy'
-      ? xyChart(scene)
+      ? xyChart(scene, options)
       : scene.kind === 'partition'
         ? pieChart(scene)
         : undefined;
@@ -379,33 +415,48 @@ const sceneToSlackChart = (
 
 /**
  * A chart Scene on Slack: its sentences, then the chart Slack draws, carrying
- * its table as the fallback, and a line counting any values it fills in, then
- * its link; or its Markdown as Block Kit when Slack cannot draw it.
+ * its table as the fallback, a line counting any values it fills in, and with
+ * `annotations: 'below'` its events as a caption, then its link; or its
+ * Markdown as Block Kit when Slack cannot draw it.
  */
 export const chartSceneToSlack = (
   scene: Scene,
-  baseUrl?: string
+  baseUrl?: string,
+  slack: SlackChartOptions = {}
 ): SlackBlock[] => {
   const options = baseUrl === undefined ? {} : { baseUrl };
-  const drawn = sceneToSlackChart(scene);
+  const drawn = sceneToSlackChart(scene, slack);
   if (!drawn) {
     return markdownContentToEnvelopeBlocks(sceneToMarkdown(scene), options);
   }
-  const { sentences, table, link } = sceneMarkdownParts(scene);
+  const { sentences, events, table, link } = sceneMarkdownParts(scene);
+  const stated = slack.annotations === 'below' ? sceneEvents(scene) : [];
+  // A sentence past a context element's limit stays above the chart, where Markdown splits it.
+  const caption = stated.every(
+    ({ length }) => length <= SLACK_LIMITS.contextElementChars
+  )
+    ? stated
+    : [];
+  const context = (texts: readonly string[]): SlackBlock[] =>
+    texts.length > 0
+      ? [
+          {
+            type: 'context',
+            elements: texts.map((text) => ({ type: 'plain_text', text })),
+          },
+        ]
+      : [];
   return [
-    ...markdownContentToEnvelopeBlocks(sentences, options),
+    ...markdownContentToEnvelopeBlocks(
+      caption.length > 0 ? sentences : [sentences, events],
+      options
+    ),
     slackWithFallback(
       drawn.block,
       markdownContentToEnvelopeBlocks(table, options)
     ),
-    ...(drawn.note
-      ? [
-          {
-            type: 'context' as const,
-            elements: [{ type: 'plain_text' as const, text: drawn.note }],
-          },
-        ]
-      : []),
+    ...context(drawn.note ? [drawn.note] : []),
+    ...context(caption),
     ...markdownContentToEnvelopeBlocks(link, options),
   ];
 };
