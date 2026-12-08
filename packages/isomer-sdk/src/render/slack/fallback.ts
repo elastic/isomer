@@ -5,7 +5,11 @@
  * 2.0.
  */
 
-import { SLACK_LIMITS, type SlackBlock } from './blocks';
+import {
+  SLACK_LIMITS,
+  type SlackBlock,
+  type SlackContainerChildBlock,
+} from './blocks';
 import { escapeMrkdwn } from './format';
 import { dataTableAsTable } from './rich_text';
 import { isUnmodeledSlackBlock } from './unmodeled';
@@ -23,7 +27,7 @@ interface SlackBlockRule<TBlock> {
 }
 
 /**
- * `block` carrying the blocks that stand in for it wherever Slack would reject it: inside a `container` when its type is top-level only, past its type's count per message, past a limit fitting cannot meet, or everywhere when the host renders with `nativeBlocks: false`. Isomer's rule for the block's type decides where it is accepted; a type with no rule is accepted anywhere. The fallback is held under a `Symbol.for` key, so it never reaches the JSON sent to Slack, and `JSON.stringify` or a structured clone drops it.
+ * `block` carrying the blocks that stand in for it wherever Slack would reject it: inside a `container` when its type is top-level only, past its type's count per message, past a limit fitting cannot meet, or everywhere when the host renders with `nativeBlocks: false`. Isomer's rule for the block's type decides where it is accepted; a type with no rule is accepted anywhere. The fallback is held under a `Symbol.for` key, so it never reaches the JSON sent to Slack, and `renderSlackEnvelope` drops it from the blocks it returns.
  */
 export const slackWithFallback = <TBlock extends { readonly type: string }>(
   block: TBlock,
@@ -35,6 +39,27 @@ export const slackFallbackOf = (
   block: SlackBlock
 ): readonly SlackBlock[] | undefined =>
   (block as { [FALLBACK]?: readonly SlackBlock[] })[FALLBACK];
+
+/** `block`, and every block it holds, without the fallback {@link slackWithFallback} attached; `block` itself when none does. */
+export const withoutSlackFallbacks = <TBlock extends SlackBlock>(
+  block: TBlock
+): TBlock => {
+  const { [FALLBACK]: fallback, ...rest } = block as TBlock & {
+    [FALLBACK]?: readonly SlackBlock[];
+  };
+  const { child_blocks } = rest as {
+    child_blocks?: SlackContainerChildBlock[];
+  };
+  const children =
+    block.type === 'container' ? child_blocks?.map(withoutSlackFallbacks) : [];
+  const unchanged = (children ?? []).every(
+    (child, index) => child === child_blocks?.[index]
+  );
+  if (!fallback && unchanged) {
+    return block;
+  }
+  return (unchanged ? rest : { ...rest, child_blocks: children }) as TBlock;
+};
 
 const SLACK_BLOCK_RULES: {
   readonly [K in SlackBlock['type']]?: SlackBlockRule<

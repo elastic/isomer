@@ -206,7 +206,7 @@ A block of a type with such a rule that carries no fallback stands down to a sta
 
 With `collectAssets`, the dispatcher calls an asset type's `slack` renderer before it takes the picture ([Slack in Dispatch](dispatch.md#slack-three-behaviours-the-other-surfaces-do-not-have)). When it returns a block that carries a fallback, such as a native chart, its blocks win and the picture becomes the fallback of each such block; when none does, as for a renderer that returns its Markdown blocks alone, the node is its picture. The picture's upload request reaches `assets` only if the picture is posted.
 
-The fallback is held under a `Symbol.for` key, so it never reaches the JSON sent to Slack, and `JSON.stringify` or a structured clone drops it too. A host posts the envelope's `blocks` as returned; it cannot serialize them and swap the fallbacks in later.
+The fallback is held under a `Symbol.for` key, so it never reaches the JSON sent to Slack. The envelope drops it once it has placed every block, so the `blocks` it returns are plain JSON values that compare with `toEqual`, and a host cannot swap the fallbacks in later.
 
 `nativeBlocks: false` is how a host recovers when Slack refuses a message, for instance a workspace or client that does not accept a `data_visualization` or `data_table` yet. Every block that carries a fallback, at any depth, including inside a `container`, is replaced by its fallback before step 1, so the payload holds no block Slack might refuse. A host renders again with it and posts that. A block with no fallback is unchanged. With `collectAssets`, a picture fallback that is now posted has its upload request in `assets`, as any picture does. It defaults to `true`.
 

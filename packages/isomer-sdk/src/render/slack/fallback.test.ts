@@ -107,12 +107,31 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
 
   it('replaces a top-level block that carries a fallback', () => {
     const chart = () => [slackWithFallback(pie(), [section('as text')])];
-    expect(JSON.parse(JSON.stringify(render(chart).blocks)) as unknown).toEqual(
-      [pie()]
-    );
+    expect(render(chart).blocks).toEqual([pie()]);
     expect(render(chart, { nativeBlocks: false }).blocks).toEqual([
       section('as text'),
     ]);
+  });
+
+  it('returns no block, at any depth, that still carries its fallback', () => {
+    const nested = () => [
+      ...slackContainer('Panel', [
+        slackWithFallback(section('Kept'), [section('as text')]),
+      ]),
+      unmodeledSlackBlock({
+        type: 'container',
+        child_blocks: [slackWithFallback(carousel('A'), [section('as text')])],
+      }),
+    ];
+    const [panel, wrapped] = render(nested).blocks;
+    expect(panel).toEqual({
+      type: 'container',
+      title: { type: 'plain_text', text: 'Panel', emoji: true },
+      child_blocks: [section('Kept')],
+    });
+    expect(wrapped).toEqual(
+      unmodeledSlackBlock({ type: 'container', child_blocks: [carousel('A')] })
+    );
   });
 
   it('replaces one nested in a container', () => {

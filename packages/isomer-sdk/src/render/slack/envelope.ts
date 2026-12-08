@@ -24,7 +24,11 @@ import {
 } from './blocks';
 import { containerWithChildren } from './container';
 import { contextBlock } from './context_block';
-import { perMessageCap, slackFallbackOf } from './fallback';
+import {
+  perMessageCap,
+  slackFallbackOf,
+  withoutSlackFallbacks,
+} from './fallback';
 import { fitBlock } from './fit_blocks';
 import { tableLimits } from './fit_tables';
 import {
@@ -151,7 +155,7 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
         escapeMrkdwn(renderTextEnvelope(composition, dispatcher, { heading })),
       SLACK_LIMITS.fallbackTextChars
     ),
-    blocks: budgeted,
+    blocks: budgeted.map(withoutSlackFallbacks),
     assets: collector
       ? collector.requests.filter((request) => keptRefs.has(request.ref))
       : [],
