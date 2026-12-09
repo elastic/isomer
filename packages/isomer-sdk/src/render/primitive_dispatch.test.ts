@@ -13,10 +13,13 @@ import { definePrimitive } from '../define/primitive_module';
 import { md } from '../render/markdown/builder';
 import { createSlackAssetCollector } from '../render/slack/assets';
 import type { SlackBlock } from '../render/slack/blocks';
+import { slackContainer } from '../render/slack/container';
 import { pie } from '../render/slack/data_visualization.fixtures';
+import { renderSlackEnvelope } from '../render/slack/envelope';
 import { slackFallbackOf, slackWithFallback } from '../render/slack/fallback';
 import { link } from '../render/slack/format';
 import { gfmToSlackBlocks } from '../render/slack/markdown_content';
+import { isSpacer } from '../render/slack/rhythm';
 import type {
   CaptionNode,
   ChartNode,
@@ -361,6 +364,144 @@ describe('slack baseUrl', () => {
 
   it('leaves relative links unlinked without a baseUrl', () => {
     expect(urls(linking().renderSlack(group))).toEqual([]);
+  });
+});
+
+describe('slack nativeFallback', () => {
+  interface Drawn {
+    type: 'drawn';
+  }
+  const sentence = {
+    type: 'section',
+    text: { type: 'mrkdwn', text: 'Sales rose.' },
+  } as const;
+  const table = {
+    type: 'section',
+    text: { type: 'mrkdwn', text: 'Mon | 1' },
+  } as const;
+  const drawn = definePrimitive<Drawn>({
+    type: 'drawn',
+    catalog: linkCatalog('drawn'),
+    examples: [],
+    schema: z.object({ type: z.literal('drawn') }),
+    renderers: {
+      react: () => null,
+      text: () => '',
+      markdown: () => [],
+      slack: () => [sentence, slackWithFallback(pie(), [table])],
+    },
+  });
+  // In a group, so the kind has to reach a child rendered through scope.
+  const render = (nativeFallback?: 'table' | 'summary' | 'none') =>
+    renderSlackEnvelope(
+      {
+        type: 'view',
+        body: [
+          { type: 'group', items: [{ type: 'drawn' }] } as unknown as Drawn,
+        ],
+      },
+      createPrimitiveDispatcher<FixtureNode | Drawn>([
+        ...fixtureDefinitions,
+        drawn,
+      ]),
+      { heading: false, ...(nativeFallback && { nativeFallback }) }
+    );
+
+  it.each([
+    [undefined, [sentence, table]],
+    ['table', [sentence, table]],
+    ['summary', [sentence]],
+    ['none', []],
+  ] as const)(
+    'posts the chart natively, and with %s its fallback is %j',
+    (kind, fallback) => {
+      const { blocks, withoutNativeBlocks } = render(kind);
+      const posted = (all: SlackBlock[] = []) =>
+        all.filter((block) => !isSpacer(block));
+      expect(posted(blocks)).toEqual([sentence, pie()]);
+      expect(posted(withoutNativeBlocks?.blocks)).toEqual(fallback);
+    }
+  );
+
+  it.each([
+    ['table', [sentence.type, 'image'], 1],
+    ['summary', [sentence.type], 0],
+    ['none', [], 0],
+  ] as const)(
+    'with %s, puts its picture in place of a chart the host uploads pictures for, or leaves it out',
+    (nativeFallback, types, uploads) => {
+      const { blocks, withoutNativeBlocks } = renderSlackEnvelope(
+        { type: 'view', body: [{ type: 'drawn' }] },
+        createPrimitiveDispatcher<Drawn>([drawn], {
+          isSlackAssetType: (type) => type === 'drawn',
+        }),
+        { heading: false, collectAssets: true, nativeFallback }
+      );
+      const posted = (all: SlackBlock[] = []) =>
+        all.filter((block) => !isSpacer(block)).map(({ type }) => type);
+      expect(posted(blocks)).toEqual([sentence.type, 'data_visualization']);
+      expect(posted(withoutNativeBlocks?.blocks)).toEqual(types);
+      expect(withoutNativeBlocks?.assets).toHaveLength(uploads);
+    }
+  );
+
+  it.each(['summary', 'none'] as const)(
+    'keeps a sibling’s blocks in the group with %s',
+    (nativeFallback) => {
+      const { withoutNativeBlocks } = renderSlackEnvelope(
+        {
+          type: 'view',
+          body: [
+            {
+              type: 'group',
+              items: [{ type: 'drawn' }, { type: 'note', body: 'Aside' }],
+            } as unknown as Drawn,
+          ],
+        },
+        createPrimitiveDispatcher<FixtureNode | Drawn>([
+          ...fixtureDefinitions,
+          drawn,
+        ]),
+        { heading: false, nativeFallback }
+      );
+      expect(withoutNativeBlocks?.blocks).toContainEqual({
+        type: 'section',
+        text: { type: 'mrkdwn', text: 'Aside' },
+      });
+    }
+  );
+
+  it('applies to a child rendered through scope.renderOn into a container', () => {
+    interface Panel {
+      type: 'panel';
+    }
+    const panel = definePrimitive<Panel>({
+      type: 'panel',
+      catalog: linkCatalog('panel'),
+      examples: [],
+      schema: z.object({ type: z.literal('panel') }),
+      renderers: {
+        react: () => null,
+        text: () => '',
+        markdown: () => [],
+        slack: (_, { scope }) => {
+          const child = scope.renderOn('slack', { type: 'drawn' }, {}) ?? [];
+          return slackContainer(
+            'Panel',
+            (Array.isArray(child) ? child : [child]) as SlackBlock[]
+          );
+        },
+      },
+    });
+    const [container] = createPrimitiveDispatcher<Panel | Drawn>([
+      drawn,
+      panel,
+    ]).renderSlack({ type: 'panel' }, undefined, {
+      nativeFallback: 'summary',
+    });
+    expect(container).toEqual(
+      expect.objectContaining({ child_blocks: [sentence] })
+    );
   });
 });
 

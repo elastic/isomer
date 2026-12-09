@@ -51,7 +51,7 @@ describe('data_visualization on Slack', () => {
       x_label: 'Day',
     });
     const blocks = render([[slackWithFallback(chart, [section('x')])]]);
-    expect(JSON.parse(JSON.stringify(blocks))).toEqual([chart]);
+    expect(blocks).toEqual([chart]);
   });
 
   it('keeps the first charts of a message and replaces the rest with their fallbacks', () => {

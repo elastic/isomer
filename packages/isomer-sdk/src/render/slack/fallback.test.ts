@@ -21,6 +21,7 @@ import {
   capBlocksPerMessage,
   slackFallbackOf,
   slackWithFallback,
+  withNativeFallback,
 } from './fallback';
 import { fitBlock } from './fit_blocks';
 import { isUnmodeledSlackBlock, unmodeledSlackBlock } from './unmodeled';
@@ -107,12 +108,31 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
 
   it('replaces a top-level block that carries a fallback', () => {
     const chart = () => [slackWithFallback(pie(), [section('as text')])];
-    expect(JSON.parse(JSON.stringify(render(chart).blocks)) as unknown).toEqual(
-      [pie()]
-    );
+    expect(render(chart).blocks).toEqual([pie()]);
     expect(render(chart, { nativeBlocks: false }).blocks).toEqual([
       section('as text'),
     ]);
+  });
+
+  it('returns no block, at any depth, that still carries its fallback', () => {
+    const nested = () => [
+      ...slackContainer('Panel', [
+        slackWithFallback(section('Kept'), [section('as text')]),
+      ]),
+      unmodeledSlackBlock({
+        type: 'container',
+        child_blocks: [slackWithFallback(carousel('A'), [section('as text')])],
+      }),
+    ];
+    const [panel, wrapped] = render(nested).blocks;
+    expect(panel).toEqual({
+      type: 'container',
+      title: { type: 'plain_text', text: 'Panel', emoji: true },
+      child_blocks: [section('Kept')],
+    });
+    expect(wrapped).toEqual(
+      unmodeledSlackBlock({ type: 'container', child_blocks: [carousel('A')] })
+    );
   });
 
   it('replaces one nested in a container', () => {
@@ -161,6 +181,119 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
     expect(fallen.assets).toEqual([
       expect.objectContaining({ ref: 'asset-0' }),
     ]);
+  });
+
+  it('holds what nativeBlocks: false posts in withoutNativeBlocks, from one render', () => {
+    const charted = (collector?: SlackAssetCollector) => [
+      section('Intro'),
+      ...slackContainer('Panel', [
+        slackWithFallback(carousel('A'), [section('as text')]),
+      ]),
+      slackWithFallback(pie(), [
+        picture(collector!.allocate({ type: 'n' }, 'alt')),
+      ]),
+    ];
+    let renders = 0;
+    const counted = (collector?: SlackAssetCollector) => {
+      renders += 1;
+      return charted(collector);
+    };
+    const { withoutNativeBlocks } = render(counted, { collectAssets: true });
+    expect(renders).toBe(1);
+    const { blocks, assets } = render(charted, {
+      collectAssets: true,
+      nativeBlocks: false,
+    });
+    expect(withoutNativeBlocks).toEqual({ blocks, assets });
+    expect(assets).toEqual([expect.objectContaining({ ref: 'asset-0' })]);
+  });
+
+  it('holds withoutNativeBlocks for a one-field section that carries a fallback', () => {
+    const fielded = (): SlackBlock[] => [
+      slackWithFallback(
+        { type: 'section', fields: [{ type: 'mrkdwn', text: 'A' }] },
+        [section('as text')]
+      ),
+    ];
+    const { blocks } = render(fielded, { nativeBlocks: false });
+    expect(render(fielded).withoutNativeBlocks).toEqual({ blocks, assets: [] });
+  });
+
+  it('leaves withoutNativeBlocks out when no rendered block carries a fallback', () => {
+    const plain = () => [section('Kept'), carousel('A')];
+    expect(render(plain)).not.toHaveProperty('withoutNativeBlocks');
+    const chart = () => [slackWithFallback(pie(), [section('as text')])];
+    expect(render(chart, { nativeBlocks: false })).not.toHaveProperty(
+      'withoutNativeBlocks'
+    );
+    const stoodDown = () =>
+      slackContainer('Panel', [slackWithFallback(pie(), [section('as text')])]);
+    expect(render(stoodDown)).not.toHaveProperty('withoutNativeBlocks');
+  });
+
+  it.each([
+    ['summary', [section('Kept')]],
+    ['none', []],
+  ] as const)(
+    'applies nativeFallback %s inside a container the node builds',
+    (kind, kept) => {
+      const panel = () =>
+        withNativeFallback(
+          slackContainer('Panel', [
+            section('Kept'),
+            slackWithFallback(carousel('A'), [section('as text')]),
+          ]),
+          kind
+        ) as SlackBlock[];
+      expect(render(panel).blocks).toMatchObject([
+        { type: 'container', child_blocks: [section('Kept'), carousel('A')] },
+      ]);
+      const fallen = render(panel, { nativeBlocks: false }).blocks;
+      expect(fallen).toMatchObject(
+        kept.length ? [{ type: 'container', child_blocks: kept }] : []
+      );
+      expect(JSON.stringify(fallen)).not.toContain('as text');
+    }
+  );
+
+  it('drops the blocks of a nativeFallback none node a parent unwraps, and holds withoutNativeBlocks for it', () => {
+    const chart = withNativeFallback(
+      [slackWithFallback(pie(), [section('as text')]), section('Sentence')],
+      'none'
+    );
+    const inner = slackContainer('Panel', chart);
+    const outer = () => slackContainer('Outer', inner);
+    const native = render(outer);
+    expect(native.blocks).toMatchObject([
+      {
+        type: 'container',
+        child_blocks: [{ type: 'header' }, section('Sentence')],
+      },
+    ]);
+    const without = render(outer, { nativeBlocks: false });
+    expect(JSON.stringify(without.blocks)).toContain('Panel');
+    expect(JSON.stringify(without.blocks)).not.toMatch(/as text|Sentence/);
+    expect(native.withoutNativeBlocks?.blocks).toEqual(without.blocks);
+  });
+
+  it('keeps every field of a section beside a native chart under nativeFallback none', () => {
+    const fields = Array.from({ length: 11 }, (_, index) => ({
+      type: 'mrkdwn' as const,
+      text: `field ${index}`,
+    }));
+    const node = () =>
+      withNativeFallback(
+        [
+          slackWithFallback(pie(), [section('as text')]),
+          { type: 'section', fields } satisfies SlackSectionBlock,
+        ],
+        'none'
+      ) as SlackBlock[];
+    const posted = render(node).blocks.flatMap((block) =>
+      block.type === 'section' ? (block.fields ?? []) : []
+    );
+    expect(posted).toEqual(fields);
+    expect(render(node, { nativeBlocks: false }).blocks).toEqual([]);
   });
 
   it('leaves a block with no fallback as it is', () => {

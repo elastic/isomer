@@ -216,6 +216,8 @@ export interface SurfaceMap<T extends PackTypes = DefaultPackTypes> {
       collector?: T['slackCollector'];
       /** The host's absolute `http(s)` base for relative links; pass it to `slackLinkUrl` and `link`. `scope` already carries it to children. */
       baseUrl?: string;
+      /** What stands in for a native block, such as a chart Slack draws, where Slack refuses it; the dispatcher applies it to what the renderer returns. `scope` already carries it to children. */
+      nativeFallback?: 'table' | 'summary' | 'none';
       scope: RenderScope<T>;
     };
     output: T['slackBlock'] | readonly T['slackBlock'][];

@@ -29,7 +29,11 @@ export {
   renderSlackEnvelope,
 } from './envelope';
 
-export { slackWithFallback } from './fallback';
+export {
+  type SlackNativeFallback,
+  type SlackNodeOptions,
+  slackWithFallback,
+} from './fallback';
 
 export {
   bold,
