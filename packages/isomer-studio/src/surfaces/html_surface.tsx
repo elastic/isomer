@@ -53,7 +53,7 @@ const forwardKey = (frame: HTMLIFrameElement) => (event: KeyboardEvent) => {
 /** Each of `sheets` as a `style` element; `</style` becomes `<\/style`, which CSS reads the same, so no stylesheet ends early. */
 export const styleElements = (sheets: readonly string[]): string =>
   sheets
-    .map((css) => `<style>${css.replace(/<\/style/gi, '<\\/style')}</style>`)
+    .map((css) => `<style>${css.replace(/<\/(style)/gi, '<\\/$1')}</style>`)
     .join('');
 
 const documentFor = (html: string) =>

@@ -333,6 +333,16 @@ describe('ScaledPreview', () => {
 });
 
 describe('styleElements', () => {
+  it('keeps the casing of what it escapes', () => {
+    const doc = new DOMParser().parseFromString(
+      `<head>${styleElements(['.a::before { content: "</StyleGuide>"; }'])}</head>`,
+      'text/html'
+    );
+    expect(doc.querySelector('style')?.textContent).toBe(
+      '.a::before { content: "<\\/StyleGuide>"; }'
+    );
+  });
+
   it('keeps a stylesheet whole when its CSS holds a closing style tag', () => {
     const doc = new DOMParser().parseFromString(
       `<head>${styleElements([".a::before { content: '</style>'; }", '.b {}'])}</head>`,

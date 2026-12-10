@@ -36,7 +36,7 @@ import { createStudioImporter, loadStudioConfig } from './load_config';
 import type { NodeRasterizer } from './rasterize';
 import { createRasterizer, imageFontsOf } from './rasterize';
 import {
-  readStylesheetFiles,
+  readStylesheetFilesOnce,
   resolveStylesheetFiles,
 } from './stylesheet_files';
 
@@ -177,7 +177,7 @@ export const buildSite = async ({
     createRasterizer(
       config.runtime,
       imageFontsOf(config, configPath, importModule),
-      () => readStylesheetFiles(config, configPath)
+      readStylesheetFilesOnce(config, configPath)
     );
   if (!rasterize) {
     return { pngs: 0, failures: [] };

@@ -65,6 +65,15 @@ export const resolveStylesheetFiles = (
   });
 };
 
+/** {@link readStylesheetFiles} read now, for a run whose files cannot change while it draws, such as `build` or `check`. */
+export const readStylesheetFilesOnce = (
+  config: Pick<StudioConfig, 'stylesheetFiles'>,
+  configPath: string
+): (() => Record<StudioTheme, string>) => {
+  const css = readStylesheetFiles(config, configPath);
+  return () => css;
+};
+
 /** Each color mode's CSS from a config's `stylesheetFiles`, its files read and its CSS text, in order. */
 export const readStylesheetFiles = (
   config: Pick<StudioConfig, 'stylesheetFiles'>,
