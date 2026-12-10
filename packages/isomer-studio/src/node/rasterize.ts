@@ -76,13 +76,16 @@ type Snapshot = NonNullable<StudioRuntime['surfaces']['snapshot']>;
 const modeOf = (theme: unknown): StudioTheme =>
   theme === 'dark' ? 'dark' : 'light';
 
+/** Each color mode's CSS from the config's `stylesheetFiles`, read at each render so an edited file draws at once. */
+export type StylesheetsOf = () => Readonly<Record<StudioTheme, string>>;
+
 /** `snapshot` with the config's `stylesheetFiles` CSS for each render's color mode ahead of its own, as the Snapshot preview has it. */
 export const withStylesheets = (
   snapshot: Snapshot,
-  stylesheets: Readonly<Record<StudioTheme, string>>
+  stylesheets: StylesheetsOf
 ): Snapshot => {
   const lead = (css: string, theme: unknown) => {
-    const files = stylesheets[modeOf(theme)];
+    const files = stylesheets()[modeOf(theme)];
     return files ? `${files}\n${css}` : css;
   };
   return Object.assign(Object.create(snapshot) as Snapshot, {
@@ -112,7 +115,7 @@ export const withStylesheets = (
 export const createRenderers = (
   runtime: StudioRuntime,
   fonts?: ImageFonts,
-  stylesheets?: Readonly<Record<StudioTheme, string>>
+  stylesheets?: StylesheetsOf
 ): NodeRenderers | undefined => {
   const { snapshot: drawn } = runtime.surfaces;
   if (!drawn) {
@@ -158,6 +161,6 @@ export const createRenderers = (
 export const createRasterizer = (
   runtime: StudioRuntime,
   fonts?: ImageFonts,
-  stylesheets?: Readonly<Record<StudioTheme, string>>
+  stylesheets?: StylesheetsOf
 ): NodeRasterizer | undefined =>
   createRenderers(runtime, fonts, stylesheets)?.png;

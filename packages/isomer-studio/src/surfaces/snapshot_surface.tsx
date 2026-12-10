@@ -7,7 +7,7 @@
 
 import React from 'react';
 
-import { HtmlSurface } from './html_surface';
+import { HtmlSurface, styleElements } from './html_surface';
 
 /** The `snapshot` surface's frame, laid out against `stylesheets` and then its own stylesheet, in a sandboxed frame. */
 export const SnapshotSurface = ({
@@ -20,9 +20,7 @@ export const SnapshotSurface = ({
   stylesheets?: readonly string[] | undefined;
 }) => (
   <HtmlSurface
-    html={`${[...stylesheets, stylesheet]
-      .map((css) => `<style>${css}</style>`)
-      .join('')}${html}`}
+    html={`${styleElements([...stylesheets, stylesheet])}${html}`}
     title="Snapshot preview"
   />
 );

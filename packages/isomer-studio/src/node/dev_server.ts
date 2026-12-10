@@ -228,9 +228,7 @@ export const startDevServer = async ({
     });
     return {
       config,
-      renderers: createRenderers(
-        config.runtime,
-        fonts,
+      renderers: createRenderers(config.runtime, fonts, () =>
         readStylesheetFiles(config, configPath)
       ),
     };

@@ -112,7 +112,7 @@ const runCommand = async (
         ? createRasterizer(
             config.runtime,
             imageFontsOf(config, configPath, importModule),
-            readStylesheetFiles(config, configPath)
+            () => readStylesheetFiles(config, configPath)
           )
         : undefined;
       if (args.png && !rasterizePng) {

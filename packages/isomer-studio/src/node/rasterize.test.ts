@@ -158,7 +158,10 @@ describe('imageFontsOf', () => {
 });
 
 describe('withStylesheets', () => {
-  const stylesheets = { light: '.files-light {}', dark: '.files-dark {}' };
+  const stylesheets = () => ({
+    light: '.files-light {}',
+    dark: '.files-dark {}',
+  });
   const snapshotOf = () => {
     const result = { html: '<div/>', css: '.pack {}', width: 960, height: 540 };
     return {
@@ -180,6 +183,27 @@ describe('withStylesheets', () => {
       expect.objectContaining({ css: '.files-dark {}\n.pack {}' }),
       expect.objectContaining({ css: '.files-light {}\n.pack {}' }),
     ]);
+  });
+
+  it('reads the CSS again for each PNG, so an edited file draws at once', async () => {
+    let edited = '.before {}';
+    const runtime = {
+      surfaces: { snapshot: snapshotOf() },
+    } as unknown as StudioRuntime;
+    const rasterize = createRasterizer(runtime, undefined, () => ({
+      light: edited,
+      dark: edited,
+    }));
+
+    await rasterize?.({ type: 'view', body: [] });
+    edited = '.after {}';
+    await rasterize?.({ type: 'view', body: [] });
+
+    expect(
+      png.mock.calls.map(
+        (call) => ((call as unknown[])[0] as { css: string }).css
+      )
+    ).toEqual(['.before {}\n.pack {}', '.after {}\n.pack {}']);
   });
 
   it("gives a PDF the first page's color mode, and leaves the surface's other members alone", async () => {

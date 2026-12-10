@@ -177,7 +177,7 @@ export const buildSite = async ({
     createRasterizer(
       config.runtime,
       imageFontsOf(config, configPath, importModule),
-      readStylesheetFiles(config, configPath)
+      () => readStylesheetFiles(config, configPath)
     );
   if (!rasterize) {
     return { pngs: 0, failures: [] };

@@ -13,7 +13,7 @@ import type { Composition } from '@elastic/isomer-sdk';
 import { useStudio } from '../studio_context';
 
 import type { CreateReactContext } from './adopt_stylesheet';
-import { HtmlSurface } from './html_surface';
+import { HtmlSurface, styleElements } from './html_surface';
 import { ShadowRootHost } from './shadow_root';
 import { usePrependedStylesheets } from './stylesheet_files';
 
@@ -115,7 +115,7 @@ const HtmlContent = ({
   });
   return (
     <HtmlSurface
-      html={`${stylesheetFileCss.map((css) => `<style>${css}</style>`).join('')}${html}`}
+      html={`${styleElements(stylesheetFileCss)}${html}`}
       title={`${REACT_FALLBACK_LABEL} preview`}
     />
   );
