@@ -11,6 +11,7 @@ import { runEnhancementScript } from '@elastic/isomer-sdk/react';
 import { css } from '@emotion/react';
 
 import { quietPreview, ShadowRootHost } from './shadow_root';
+import { usePrependedStylesheets } from './stylesheet_files';
 
 const MIN_HEIGHT = 48;
 
@@ -124,16 +125,22 @@ interface ShadowHtmlProps {
   html: string;
   title: string;
   enhancementScript?: string | undefined;
+  /** Adopted into the shadow root beside the markup's own styles. */
+  stylesheets?: readonly string[] | undefined;
 }
 
 const ShadowHtmlContent = ({
   html,
   enhancementScript,
+  stylesheets,
   onError,
+  root,
 }: ShadowHtmlProps & {
   onError: (error: string | undefined) => void;
+  root: ShadowRoot;
 }) => {
   const content = useRef<HTMLDivElement>(null);
+  usePrependedStylesheets(root, stylesheets);
   useLayoutEffect(() => {
     const element = content.current;
     if (!element) {
@@ -176,7 +183,9 @@ export const ShadowHtmlSurface = (props: ShadowHtmlProps) => {
         />
       ) : null}
       <ShadowRootHost title={props.title}>
-        {() => <ShadowHtmlContent {...props} onError={setError} />}
+        {(root) => (
+          <ShadowHtmlContent {...props} {...{ root }} onError={setError} />
+        )}
       </ShadowRootHost>
     </>
   );

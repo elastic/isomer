@@ -112,6 +112,7 @@ const Rendered = ({
   onLayoutWidth: (width: number) => void;
 }) => {
   const { source, slack, snapshot } = output;
+  const { stylesheetFileCss: stylesheets } = useStudio();
   switch (surface) {
     case 'react':
       return (
@@ -126,6 +127,7 @@ const Rendered = ({
             html={source}
             title={`${SURFACE_CATALOG.html.label} preview`}
             enhancementScript={output.enhancementScript}
+            {...{ stylesheets }}
           />
         </ScaledPreview>
       );
@@ -146,7 +148,11 @@ const Rendered = ({
     case 'snapshot':
       return snapshot ? (
         <ScaledPreview {...{ zoom }}>
-          <SnapshotSurface html={snapshot.html} stylesheet={snapshot.css} />
+          <SnapshotSurface
+            html={snapshot.html}
+            stylesheet={snapshot.css}
+            {...{ stylesheets }}
+          />
         </ScaledPreview>
       ) : null;
   }

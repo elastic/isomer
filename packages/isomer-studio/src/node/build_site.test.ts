@@ -9,8 +9,10 @@
 
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -22,8 +24,14 @@ import type { StyledRenderContext } from '@elastic/isomer-sdk';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { componentsPack } from '../fixtures/components_pack';
+import { stylesheetFileUrl } from '../model/stylesheet_files';
 
-import { BUILD_MARKER, prepareOut, prerenderPngs } from './build_site';
+import {
+  BUILD_MARKER,
+  prepareOut,
+  prerenderPngs,
+  writeStylesheetFiles,
+} from './build_site';
 
 let out: string;
 
@@ -61,6 +69,49 @@ describe('prepareOut', () => {
     prepareOut(fresh);
 
     expect(existsSync(join(fresh, BUILD_MARKER))).toBe(true);
+  });
+});
+
+describe('writeStylesheetFiles', () => {
+  it("writes each entry's CSS for both color modes where the browser fetches it", () => {
+    const src = join(out, 'src');
+    mkdirSync(src);
+    writeFileSync(join(src, 'light.css'), '.light {}');
+    writeFileSync(join(src, 'dark.css'), '.dark {}');
+    writeFileSync(join(src, 'both.css'), '.both {}');
+    const site = join(out, 'site');
+
+    writeStylesheetFiles(
+      {
+        stylesheetFiles: [
+          { light: './light.css', dark: './dark.css' },
+          './both.css',
+        ],
+      },
+      join(src, 'isomer-studio.config.ts'),
+      site
+    );
+
+    const read = (index: number, theme: 'light' | 'dark') =>
+      readFileSync(join(site, stylesheetFileUrl(index, theme)), 'utf8');
+    expect([read(0, 'light'), read(0, 'dark')]).toEqual([
+      '.light {}',
+      '.dark {}',
+    ]);
+    expect([read(1, 'light'), read(1, 'dark')]).toEqual([
+      '.both {}',
+      '.both {}',
+    ]);
+  });
+
+  it('writes nothing without stylesheet files, or for CSS text', () => {
+    writeStylesheetFiles({}, join(out, 'isomer-studio.config.ts'), out);
+    writeStylesheetFiles(
+      { stylesheetFiles: [{ css: '.rules {}' }] },
+      join(out, 'isomer-studio.config.ts'),
+      out
+    );
+    expect(existsSync(join(out, 'stylesheets'))).toBe(false);
   });
 });
 

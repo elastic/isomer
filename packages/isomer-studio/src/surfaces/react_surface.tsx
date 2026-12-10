@@ -15,6 +15,7 @@ import { useStudio } from '../studio_context';
 import type { CreateReactContext } from './adopt_stylesheet';
 import { HtmlSurface } from './html_surface';
 import { ShadowRootHost } from './shadow_root';
+import { usePrependedStylesheets } from './stylesheet_files';
 
 /** What a React preview with no context to render with shows instead. */
 export const REACT_FALLBACK_LABEL = 'HTML (no React context)';
@@ -80,11 +81,12 @@ const ReactContent = ({
   root: ShadowRoot;
   createReactContext: CreateReactContext;
 }) => {
-  const { runtime, theme } = useStudio();
+  const { runtime, stylesheetFileCss, theme } = useStudio();
   const context = useMemo(
     () => createReactContext(root, { theme }),
     [createReactContext, root, theme]
   );
+  usePrependedStylesheets(root, stylesheetFileCss);
   useLayoutEffect(() => {
     onCommit?.(root);
   });

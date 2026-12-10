@@ -26,6 +26,10 @@ export interface StudioConfigRuntime {
 
 export type StudioTheme = 'light' | 'dark';
 
+/** A CSS module path, such as `@elastic/charts/theme_only_light.css` or `./preview.css`, one per color mode, or CSS text as `{ css }`. */
+export type StudioStylesheetFile =
+  string | Readonly<Record<StudioTheme, string>> | { readonly css: string };
+
 /** Wraps example nodes in a composition the runtime's frame accepts. */
 export type StudioCompose = (
   nodes: readonly PrimitiveNode[],
@@ -133,6 +137,11 @@ export interface StudioConfig<TRuntime = StudioConfigRuntime> {
     | undefined;
   /** The CSS the React surface needs, adopted into its shadow root before `createReactContext` runs. Called once per config. */
   stylesheet?: (() => string) | undefined;
+  /**
+   * CSS files the previews need, such as a chart library's, as module paths resolved from the config. Node reads them;
+   * the browser adopts the color mode's into each React, HTML and Snapshot preview, before `stylesheet`, and into the page.
+   */
+  stylesheetFiles?: readonly StudioStylesheetFile[] | undefined;
   /** Defaults to `{ type: 'view', body: nodes, theme }`. Return a node that is already a valid root as is. Wins over `previewExample`. */
   compose?: StudioCompose | undefined;
   /** The composition one node is shown in on its own; the Studio adds the theme, and puts several nodes in a `view`. */

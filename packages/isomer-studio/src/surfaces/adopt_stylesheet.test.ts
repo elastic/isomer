@@ -5,7 +5,11 @@
  * 2.0.
  */
 
-import { adoptStylesheet, reactContextOf } from './adopt_stylesheet';
+import {
+  adoptStylesheet,
+  prependStylesheets,
+  reactContextOf,
+} from './adopt_stylesheet';
 
 const LIGHT = { theme: 'light' } as const;
 
@@ -14,6 +18,51 @@ const shadow = (): ShadowRoot => {
   document.body.append(host);
   return host.attachShadow({ mode: 'open' });
 };
+
+/** Gives jsdom constructable sheets, which it lacks, for the length of `run`. */
+const withConstructableSheets = (
+  run: (install: (target: Document | ShadowRoot) => void) => void,
+  parsed: string[] = []
+) => {
+  class Sheet {
+    css = '';
+    replaceSync(css: string) {
+      this.css = css;
+      parsed.push(css);
+    }
+  }
+  const view = document.defaultView;
+  if (!view) {
+    throw new Error('jsdom has no window.');
+  }
+  const original = view.CSSStyleSheet;
+  view.CSSStyleSheet = Sheet as unknown as typeof CSSStyleSheet;
+  const installed: (Document | ShadowRoot)[] = [];
+  const install = (target: Document | ShadowRoot) => {
+    let sheets: CSSStyleSheet[] = [];
+    Object.defineProperty(target, 'adoptedStyleSheets', {
+      configurable: true,
+      get: () => sheets,
+      set: (next: CSSStyleSheet[]) => {
+        sheets = next;
+      },
+    });
+    installed.push(target);
+  };
+  try {
+    run(install);
+  } finally {
+    view.CSSStyleSheet = original;
+    installed.forEach((target) => {
+      Reflect.deleteProperty(target, 'adoptedStyleSheets');
+    });
+  }
+};
+
+const cssOf = (target: Document | ShadowRoot): string[] =>
+  target.adoptedStyleSheets.map(
+    (sheet) => (sheet as unknown as { css: string }).css
+  );
 
 describe('adoptStylesheet', () => {
   it('appends a style element when constructable stylesheets are unavailable', () => {
@@ -27,28 +76,7 @@ describe('adoptStylesheet', () => {
 
   it('parses one stylesheet per document and adopts it onto every shadow root', () => {
     const parsed: string[] = [];
-    class Sheet {
-      replaceSync(css: string) {
-        parsed.push(css);
-      }
-    }
-    const view = document.defaultView;
-    if (!view) {
-      throw new Error('jsdom has no window.');
-    }
-    const original = view.CSSStyleSheet;
-    view.CSSStyleSheet = Sheet as unknown as typeof CSSStyleSheet;
-    const adopted = new WeakMap<ShadowRoot, CSSStyleSheet[]>();
-    const install = (root: ShadowRoot) => {
-      adopted.set(root, []);
-      Object.defineProperty(root, 'adoptedStyleSheets', {
-        configurable: true,
-        get: () => adopted.get(root),
-        set: (sheets: CSSStyleSheet[]) => adopted.set(root, sheets),
-      });
-    };
-
-    try {
+    withConstructableSheets((install) => {
       const first = shadow();
       const second = shadow();
       install(first);
@@ -60,13 +88,47 @@ describe('adoptStylesheet', () => {
       adoptStylesheet(first, '.other { color: green }');
 
       expect(parsed).toEqual([css, '.other { color: green }']);
-      const [shared] = adopted.get(first) ?? [];
+      const [shared] = first.adoptedStyleSheets;
       expect(shared).toBeDefined();
-      expect(adopted.get(second)?.[0]).toBe(shared);
-      expect(adopted.get(first)).toHaveLength(2);
-    } finally {
-      view.CSSStyleSheet = original;
-    }
+      expect(second.adoptedStyleSheets[0]).toBe(shared);
+      expect(first.adoptedStyleSheets).toHaveLength(2);
+    }, parsed);
+  });
+});
+
+describe('prependStylesheets', () => {
+  it('leaves adopted sheets after its own, so they override it', () => {
+    withConstructableSheets((install) => {
+      const root = shadow();
+      install(root);
+      adoptStylesheet(root, '.pack {}');
+      const remove = prependStylesheets(root, ['.library {}']);
+      expect(cssOf(root)).toEqual(['.pack {}']);
+      expect(root.firstChild?.textContent).toBe('.library {}');
+      remove();
+      expect(root.querySelector('style')).toBeNull();
+    });
+  });
+
+  it("puts style elements ahead of a root's and the page's own, and removes only them", () => {
+    const root = shadow();
+    adoptStylesheet(root, '.pack {}');
+    const removeFromRoot = prependStylesheets(root, ['.library {}']);
+    const removeFromPage = prependStylesheets(document, ['.tooltip {}']);
+    expect(
+      [...root.querySelectorAll('style')].map(({ textContent }) => textContent)
+    ).toEqual(['.library {}', '.pack {}']);
+    expect(document.head.firstElementChild?.textContent).toBe('.tooltip {}');
+    removeFromRoot();
+    removeFromPage();
+    expect(
+      [...root.querySelectorAll('style')].map(({ textContent }) => textContent)
+    ).toEqual(['.pack {}']);
+    expect(
+      [...document.head.querySelectorAll('style')].some(
+        ({ textContent }) => textContent === '.tooltip {}'
+      )
+    ).toBe(false);
   });
 });
 
