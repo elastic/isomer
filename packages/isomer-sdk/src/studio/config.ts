@@ -121,8 +121,16 @@ export interface StudioConfig<TRuntime = StudioConfigRuntime> {
    */
   title?: string | undefined;
   runtime: TRuntime;
-  /** Host styling for the React surface inside a shadow root. Without it, the runtime's `react.createLiveRenderContext` styles it; without either, or `stylesheet`, the React preview falls back to the `html` surface. */
-  createReactContext?: ((root: ShadowRoot) => StyledRenderContext) | undefined;
+  /**
+   * Host styling for the React surface inside a shadow root, called again when the color mode changes. Without it, the runtime's
+   * `react.createLiveRenderContext` styles it; without either, or `stylesheet`, the React preview falls back to the `html` surface.
+   */
+  createReactContext?:
+    | ((
+        root: ShadowRoot,
+        options: { theme: StudioTheme }
+      ) => StyledRenderContext)
+    | undefined;
   /** The CSS the React surface needs, adopted into its shadow root before `createReactContext` runs. Called once per config. */
   stylesheet?: (() => string) | undefined;
   /** Defaults to `{ type: 'view', body: nodes, theme }`. Return a node that is already a valid root as is. Wins over `previewExample`. */

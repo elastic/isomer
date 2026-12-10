@@ -7,6 +7,8 @@
 
 import { adoptStylesheet, reactContextOf } from './adopt_stylesheet';
 
+const LIGHT = { theme: 'light' } as const;
+
 const shadow = (): ShadowRoot => {
   const host = document.createElement('div');
   document.body.append(host);
@@ -76,13 +78,26 @@ describe('reactContextOf', () => {
       return { resolveClassName: () => adopted };
     };
     const create = reactContextOf({ stylesheet, createReactContext });
-    expect(create?.(shadow()).resolveClassName?.()).toBe('.b { color: red }');
-    create?.(shadow());
+    expect(create?.(shadow(), LIGHT).resolveClassName?.()).toBe(
+      '.b { color: red }'
+    );
+    create?.(shadow(), { theme: 'dark' });
     expect(stylesheet).toHaveBeenCalledTimes(1);
   });
 
+  it("hands the config's context the color mode", () => {
+    const createReactContext = vi.fn(() => ({}));
+    const root = shadow();
+    reactContextOf({ stylesheet: () => '', createReactContext })?.(root, {
+      theme: 'dark',
+    });
+    expect(createReactContext).toHaveBeenCalledWith(root, { theme: 'dark' });
+  });
+
   it('gives a stylesheet alone an empty context, and leaves a config without one as it is', () => {
-    expect(reactContextOf({ stylesheet: () => '' })?.(shadow())).toEqual({});
+    expect(reactContextOf({ stylesheet: () => '' })?.(shadow(), LIGHT)).toEqual(
+      {}
+    );
     const createReactContext = () => ({});
     expect(reactContextOf({ createReactContext })).toBe(createReactContext);
     expect(reactContextOf({})).toBeUndefined();
@@ -95,16 +110,16 @@ describe('reactContextOf', () => {
 
     expect(reactContextOf({}, live)).toBe(live);
     expect(
-      reactContextOf(
-        { stylesheet: () => '' },
-        live
-      )?.(root).resolveClassName?.()
+      reactContextOf({ stylesheet: () => '' }, live)?.(
+        root,
+        LIGHT
+      ).resolveClassName?.()
     ).toBe('live');
     expect(
-      reactContextOf(
-        { createReactContext: own },
-        live
-      )?.(root).resolveClassName?.()
+      reactContextOf({ createReactContext: own }, live)?.(
+        root,
+        LIGHT
+      ).resolveClassName?.()
     ).toBe('own');
   });
 });
