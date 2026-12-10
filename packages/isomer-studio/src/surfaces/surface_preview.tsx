@@ -6,7 +6,7 @@
  */
 
 import type { ReactNode } from 'react';
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   EuiButton,
   EuiButtonGroup,
@@ -72,24 +72,6 @@ export const SurfaceViewToggle = ({
   </EuiButtonGroup>
 );
 
-/** The width of the element `ref` lands on while `enabled`, once measured; the HTML preview lays out at it, as a host page would. */
-const useMeasuredWidth = (enabled: boolean) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState<number>();
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!enabled || !element || typeof ResizeObserver === 'undefined') {
-      return undefined;
-    }
-    const measure = () => setWidth(element.clientWidth || undefined);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [enabled]);
-  return [ref, enabled ? width : undefined] as const;
-};
-
 /** Pads surfaces that draw bare text to the inset a pack's boxed content (a callout) has. */
 const Inset = ({
   children,
@@ -118,6 +100,7 @@ const Rendered = ({
   zoom,
   heading,
   enhancements,
+  onLayoutWidth,
 }: {
   surface: StudioSurface;
   composition: Composition;
@@ -125,6 +108,8 @@ const Rendered = ({
   zoom: PreviewZoom;
   heading: boolean | undefined;
   enhancements?: readonly string[] | undefined;
+  /** Told the width the HTML preview lays out in, which a host page would pass the `html` surface. */
+  onLayoutWidth: (width: number) => void;
 }) => {
   const { source, slack, snapshot } = output;
   switch (surface) {
@@ -136,7 +121,7 @@ const Rendered = ({
       );
     case 'html':
       return (
-        <ScaledPreview {...{ zoom }}>
+        <ScaledPreview {...{ zoom, onLayoutWidth }}>
           <ShadowHtmlSurface
             html={source}
             title={`${SURFACE_CATALOG.html.label} preview`}
@@ -197,9 +182,8 @@ export const SurfacePreview = ({
   enhancements,
 }: SurfacePreviewProps) => {
   const { runtime, postSlack } = useStudio();
-  const [measure, measured] = useMeasuredWidth(surface === 'html');
-  const width =
-    measured && Math.round(zoom === 'fit' ? measured : measured / zoom);
+  const [layoutWidth, setLayoutWidth] = useState<number>();
+  const width = surface === 'html' ? layoutWidth : undefined;
   const output = useMemo(
     () =>
       renderSurfaceOutput(runtime, surface, composition, validation, {
@@ -233,8 +217,6 @@ export const SurfacePreview = ({
         />
       ) : (
         <SurfaceFrame {...{ frameCss }}>
-          {/* Inside the frame, so it measures the room its padding leaves. */}
-          <div ref={measure} aria-hidden />
           {view === 'source' ? (
             <>
               <SourceView {...{ output }} />
@@ -256,6 +238,7 @@ export const SurfacePreview = ({
           ) : (
             <Rendered
               {...{ surface, composition, output, zoom, heading, enhancements }}
+              onLayoutWidth={setLayoutWidth}
             />
           )}
         </SurfaceFrame>

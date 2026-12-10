@@ -153,18 +153,19 @@ const declaredOf = (element: Element, property: string) =>
     .at(-1);
 
 describe('SurfacePreview', () => {
-  const marker = (container: HTMLElement) =>
-    container.querySelector<HTMLElement>('div[aria-hidden]:empty');
   const htmlWidths = () =>
     (htmlRender.mock.calls as unknown[][]).map(
       ([, options]) => (options as { width?: number } | undefined)?.width
     );
-
-  it('lays the HTML out at the width its frame leaves, and again when that changes', () => {
-    let available = 752;
-    getter('clientWidth', (element) =>
-      element.matches('div[aria-hidden]:empty') ? available : 800
+  const resizeAll = () =>
+    FakeResizeObserver.instances.forEach((observer) =>
+      observer.targets.forEach((target) => FakeResizeObserver.resize(target))
     );
+
+  it('lays the HTML out at the width its preview has, and again when that changes, adding nothing to the card', () => {
+    let available = 752;
+    getter('clientWidth', () => available);
+    getter('scrollWidth', () => 400);
     const { container } = render(
       <SurfacePreview
         surface="html"
@@ -177,20 +178,46 @@ describe('SurfacePreview', () => {
       />,
       { wrapper: withStudio(studio()) }
     );
-    expect(marker(container)?.parentElement?.dataset.testSubj).toBe(
-      'surfaceFrame'
-    );
     expect(htmlWidths().at(-1)).toBe(752);
+    // The frame holds the preview alone, so centering in the card is untouched.
+    expect(
+      container.querySelector('[data-test-subj="surfaceFrame"]')
+        ?.childElementCount
+    ).toBe(1);
 
     available = 600;
-    FakeResizeObserver.resize(marker(container)!);
+    resizeAll();
     expect(htmlWidths().at(-1)).toBe(600);
   });
 
-  it('lays the HTML out wider at a fixed zoom below 1', () => {
-    getter('clientWidth', (element) =>
-      element.matches('div[aria-hidden]:empty') ? 752 : 800
+  it('keeps following the width after its frame comes and goes, as picking one output or several does', () => {
+    let available = 752;
+    getter('clientWidth', () => available);
+    getter('scrollWidth', () => 400);
+    const props = {
+      surface: 'html' as const,
+      composition: composition('callout'),
+      validation: noWarnings,
+      view: 'render' as const,
+    };
+    const { rerender } = render(
+      <SurfacePreview
+        {...props}
+        frameCss={css`
+          padding: 24px;
+        `}
+      />,
+      { wrapper: withStudio(studio()) }
     );
+    rerender(<SurfacePreview {...props} />);
+    available = 640;
+    resizeAll();
+    expect(htmlWidths().at(-1)).toBe(640);
+  });
+
+  it('lays the HTML out wider at a fixed zoom below 1', () => {
+    getter('clientWidth', () => 752);
+    getter('scrollWidth', () => 400);
     render(
       <SurfacePreview
         surface="html"
