@@ -553,7 +553,7 @@ const asDrawn = (axis: SceneAxis | undefined, y: number) =>
 
 /**
  * What a Scene shows, read as {@link chartReading} reads a chart: an xy Scene's series its legend shows, each missing value filled as Kibana draws it.
- * With `slack.thin`, a continuous axis past Slack's points keeps every nth category, counted back from the last; a time axis's labels are shortened as `slack_chart.test.ts` checks.
+ * With `slack.thin`, a continuous axis past Slack's points keeps every nth category, from the latest of the n evenly spaced subsets that keeps each series' lowest and highest value, and shows none when no subset does; a time axis's labels are shortened as `slack_chart.test.ts` checks.
  */
 const sceneReading = (scene: Scene, slack: SlackChartOptions = {}) => {
   if (scene.kind === 'partition') {
@@ -576,7 +576,26 @@ const sceneReading = (scene: Scene, slack: SlackChartOptions = {}) => {
     slack.thin && scene.axes.x.scale !== 'ordinal'
       ? Math.ceil(length / SLACK_LIMITS.dataVisualizationPoints)
       : 1;
-  const kept = (_: unknown, index: number) => (length - 1 - index) % step === 0;
+  const inSubset = (offset: number) => (_: unknown, index: number) =>
+    (length - 1 - index) % step === offset;
+  const offset = Array.from({ length: step }, (_, index) => index).find(
+    (candidate) =>
+      values.every((series) => {
+        const ys = series.flatMap(({ y }) =>
+          typeof y === 'number' && Number.isFinite(y) ? [y] : []
+        );
+        const shownYs = series.filter(inSubset(candidate)).map(({ y }) => y);
+        return (
+          ys.length === 0 ||
+          (shownYs.includes(Math.min(...ys)) &&
+            shownYs.includes(Math.max(...ys)))
+        );
+      })
+  );
+  if (offset === undefined) {
+    return undefined;
+  }
+  const kept = inSubset(offset);
   return {
     categories: categoryLabels({
       ...scene,
@@ -648,30 +667,58 @@ describe('the Slack chart oracle', () => {
       reading
     );
 
-  it('matches a thinned chart on a long date format as Slack draws it', () => {
-    const node: XyChartNode = {
-      type: 'xyChart',
-      title: 'Requests',
-      data: {
-        columns: [
-          { id: 'x', label: 'Time', type: 'date', role: 'dimension' },
-          { id: 'v', label: 'Requests', type: 'number', role: 'metric' },
-        ],
-        rows: Array.from({ length: 30 }, (_, index) => [index * 60_000, index]),
+  const thinned = (...peaks: number[]): XyChartNode => ({
+    type: 'xyChart',
+    title: 'Requests',
+    data: {
+      columns: [
+        { id: 'x', label: 'Time', type: 'date', role: 'dimension' },
+        ...peaks.map((_, index) => ({
+          id: `v${index}`,
+          label: `Requests ${index}`,
+          type: 'number' as const,
+          role: 'metric' as const,
+        })),
+      ],
+      rows: Array.from({ length: 30 }, (_, row) => [
+        row * 60_000,
+        ...peaks.map((peak) => (row === peak ? 12 : 1)),
+      ]),
+    },
+    layers: [
+      {
+        kind: 'data',
+        mark: 'line',
+        x: 'x',
+        y: peaks.map((_, index) => ({ column: `v${index}` })),
       },
-      layers: [{ kind: 'data', mark: 'line', x: 'x', y: [{ column: 'v' }] }],
-      slack: { thin: true },
-    };
+    ],
+    slack: { thin: true },
+  });
+  const renderedSlack = (node: XyChartNode) => {
     const {
       output,
       scenes: [recorded],
     } = recording(() =>
       runtime.surfaces.slack.render(view(node), { heading: false })
     );
-    const read = readSlack(output.blocks);
+    return { read: readSlack(output.blocks), recorded: recorded! };
+  };
+
+  it('matches a thinned chart on a long date format as Slack draws it', () => {
+    const { read, recorded } = renderedSlack(thinned(2));
     expect(read.charts).toHaveLength(1);
-    expect(read.charts[0]!.chart.axis_config?.categories).toHaveLength(15);
-    expectSlackChartOrTable(read, recorded!);
+    const { data } = read.charts[0]!.chart.series![0]!;
+    expect(data.map(({ value }) => value)).toEqual([
+      1, 12, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    ]);
+    expectSlackChartOrTable(read, recorded);
+    expect(read.charts).toEqual([]);
+  });
+
+  it('reads no chart where no subset keeps every peak', () => {
+    const { read, recorded } = renderedSlack(thinned(2, 5));
+    expect(sceneReading(recorded.scene, { thin: true })).toBeUndefined();
     expect(read.charts).toEqual([]);
   });
 

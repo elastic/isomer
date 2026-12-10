@@ -827,8 +827,8 @@ describe('a chart past Slack’s 20 categories', () => {
   });
 
   it('keeps every nth category counted back from the last, with its value', () => {
-    const chart = minutes(45, { thin: true });
-    const kept = Array.from({ length: 15 }, (_, index) => 2 + index * 3);
+    const chart = minutes(46, { thin: true });
+    const kept = Array.from({ length: 16 }, (_, index) => index * 3);
     expect(chart?.axis_config.categories).toEqual(
       kept.map((index) => `14:${String(index).padStart(2, '0')}`)
     );
@@ -884,6 +884,105 @@ describe('a chart past Slack’s 20 categories', () => {
 
   it('leaves a chart within the limit as it is', () => {
     expect(minutes(20, { thin: true })).toEqual(minutes(20));
+  });
+});
+
+describe('a thinned chart’s highest and lowest values', () => {
+  const MINUTE = {
+    kind: 'date',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  } as const;
+  const minutesOf = (
+    count: number,
+    ...series: ((index: number) => number)[]
+  ) => {
+    const node: XyChartNode = {
+      type: 'xyChart',
+      title: 'Checkout error rate',
+      data: {
+        columns: [
+          {
+            id: 'x',
+            label: 'Time',
+            type: 'date',
+            role: 'dimension',
+            format: MINUTE,
+          },
+          ...series.map((_, index) => ({
+            id: `v${index}`,
+            label: SERIES[index]!,
+            type: 'number' as const,
+            role: 'metric' as const,
+            format: { kind: 'percent' as const, fractional: false },
+          })),
+        ],
+        rows: Array.from({ length: count }, (_, row) => [
+          T0 + row * 60_000,
+          ...series.map((value) => value(row)),
+        ]),
+      },
+      layers: [
+        {
+          kind: 'data',
+          mark: 'line',
+          x: 'x',
+          y: series.map((_, index) => ({ column: `v${index}` })),
+        },
+      ],
+      slack: { thin: true },
+    };
+    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    return node;
+  };
+  const chartOf = (node: XyChartNode) =>
+    (
+      charts(node) as {
+        chart?: {
+          series: { data: { value: number }[] }[];
+          axis_config: { categories: string[] };
+        };
+      }[]
+    )[0]?.chart;
+  const at = (minutes: readonly number[]) =>
+    minutes.map((minute) => `14:${String(minute).padStart(2, '0')}`);
+  const every = (from: number, count: number, step: number) =>
+    Array.from({ length: count }, (_, index) => from + index * step);
+
+  it('keep a one-minute spike the subset ending on the last category drops', () => {
+    const chart = chartOf(minutesOf(30, (row) => (row === 2 ? 12 : 1)));
+    expect(chart?.axis_config.categories).toEqual(at(every(0, 15, 2)));
+    expect(chart?.series[0]?.data.map(({ value }) => value)).toEqual([
+      1, 12, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    ]);
+  });
+
+  it('keep a dip only the subset ending two categories before the last holds', () => {
+    const chart = chartOf(minutesOf(45, (row) => (row === 0 ? 0 : 5)));
+    expect(chart?.axis_config.categories).toEqual(at(every(0, 15, 3)));
+    expect(chart?.series[0]?.data.map(({ value }) => value)).toEqual([
+      0, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
+    ]);
+  });
+
+  it('end on the latest category when several subsets keep them', () => {
+    const chart = chartOf(minutesOf(30, () => 1));
+    expect(chart?.axis_config.categories).toEqual(at(every(1, 15, 2)));
+  });
+
+  it('draw the table when the series’ peaks sit in different subsets', () => {
+    const node = minutesOf(
+      30,
+      (row) => (row === 2 ? 12 : 1),
+      (row) => (row === 5 ? 9 : 1)
+    );
+    expect(charts(node)).toEqual([]);
+    expect(slackOf([node]).blocks.map(({ type }) => type)).toContain('table');
+  });
+
+  it('draw the table when no subset keeps both ends of a ramp', () => {
+    expect(chartOf(minutesOf(45, (row) => row))).toBeUndefined();
   });
 });
 
