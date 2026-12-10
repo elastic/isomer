@@ -96,7 +96,7 @@ stylesheetFiles: [
 ],
 ```
 
-Node resolves each path from the config, and `dev`, `build` and `check` stop at an entry that does not resolve to a `.css` file and name it. `dev` serves the files and `build` copies them into the site (see [Commands](commands.md#build)). The browser fetches the color mode's files and adopts them, in order, with any CSS text, into every React, HTML and Snapshot preview, before the preview's own styles, so the config's `stylesheet` and a pack's rules override a library's, and into the page, since a library's popovers, such as Elastic Charts' tooltips, portal to `document.body`. A file is copied as it is, so it must not reference fonts or images by relative `url()`. A file that fails to load is named above the page, and the previews draw without it.
+Node resolves each path from the config, and `dev`, `build` and `check` stop at an entry that does not resolve to a `.css` file and name it. `dev` serves the files and `build` copies them into the site (see [Commands](commands.md#build)). The browser fetches the color mode's files and adopts them, in order, with any CSS text, into every React, HTML and Snapshot preview, the HTML that stands in for a React preview without a context included, before the preview's own styles, so the config's `stylesheet` and a pack's rules override a library's, and into the page, since a library's popovers, such as Elastic Charts' tooltips, portal to `document.body`. PNGs and PDFs draw with the same CSS, for the composition's color mode, ahead of the snapshot's own. A file is copied as it is, so it must not reference fonts or images by relative `url()`. A file that fails to load is named above the page, and the previews draw without it.
 
 ## Turning images off
 

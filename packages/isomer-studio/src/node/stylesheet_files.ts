@@ -5,10 +5,11 @@
  * 2.0.
  */
 
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { extname } from 'node:path';
 
-import type { StudioConfig } from '../config';
+import type { StudioConfig, StudioTheme } from '../config';
 import {
   isInlineStylesheet,
   type StylesheetFilePair,
@@ -62,4 +63,24 @@ export const resolveStylesheetFiles = (
       dark: resolveCss(require, entry.dark, label),
     };
   });
+};
+
+/** Each color mode's CSS from a config's `stylesheetFiles`, its files read and its CSS text, in order. */
+export const readStylesheetFiles = (
+  config: Pick<StudioConfig, 'stylesheetFiles'>,
+  configPath: string
+): Record<StudioTheme, string> => {
+  const files = resolveStylesheetFiles(config, configPath);
+  const entries = stylesheetFilesOf(config);
+  const cssFor = (theme: StudioTheme) =>
+    entries
+      .map((entry, index) => {
+        const file = files[index];
+        if (file) {
+          return readFileSync(file[theme], 'utf8');
+        }
+        return isInlineStylesheet(entry) ? entry.css : '';
+      })
+      .join('\n');
+  return { light: cssFor('light'), dark: cssFor('dark') };
 };

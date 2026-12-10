@@ -23,6 +23,7 @@ import {
 } from '../node/load_config';
 import { createRasterizer, imageFontsOf } from '../node/rasterize';
 import { formatReport, summarizeReport } from '../node/report';
+import { readStylesheetFiles } from '../node/stylesheet_files';
 
 import type { CliArgs } from './args';
 import { parseCliArgs, USAGE } from './args';
@@ -110,7 +111,8 @@ const runCommand = async (
       const rasterizePng = args.png
         ? createRasterizer(
             config.runtime,
-            imageFontsOf(config, configPath, importModule)
+            imageFontsOf(config, configPath, importModule),
+            readStylesheetFiles(config, configPath)
           )
         : undefined;
       if (args.png && !rasterizePng) {

@@ -35,7 +35,10 @@ import type { ConfigLoader } from './load_config';
 import { createStudioImporter, loadStudioConfig } from './load_config';
 import type { NodeRasterizer } from './rasterize';
 import { createRasterizer, imageFontsOf } from './rasterize';
-import { resolveStylesheetFiles } from './stylesheet_files';
+import {
+  readStylesheetFiles,
+  resolveStylesheetFiles,
+} from './stylesheet_files';
 
 const THEMES: readonly StudioTheme[] = ['light', 'dark'];
 
@@ -173,7 +176,8 @@ export const buildSite = async ({
     imagesEnabled(config) &&
     createRasterizer(
       config.runtime,
-      imageFontsOf(config, configPath, importModule)
+      imageFontsOf(config, configPath, importModule),
+      readStylesheetFiles(config, configPath)
     );
   if (!rasterize) {
     return { pngs: 0, failures: [] };

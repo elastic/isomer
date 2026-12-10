@@ -32,7 +32,10 @@ import {
 import type { NodeRenderers } from './rasterize';
 import { createRenderers, imageFontsOf } from './rasterize';
 import { postSlackMessage } from './slack_post';
-import { resolveStylesheetFiles } from './stylesheet_files';
+import {
+  readStylesheetFiles,
+  resolveStylesheetFiles,
+} from './stylesheet_files';
 import { loadVite } from './vite';
 
 const HOST = '127.0.0.1';
@@ -223,7 +226,14 @@ export const startDevServer = async ({
       }
       return namespace;
     });
-    return { config, renderers: createRenderers(config.runtime, fonts) };
+    return {
+      config,
+      renderers: createRenderers(
+        config.runtime,
+        fonts,
+        readStylesheetFiles(config, configPath)
+      ),
+    };
   };
 
   let loaded = importConfig();
@@ -401,11 +411,12 @@ export const startDevServer = async ({
         sendText(response, 404, 'Not found');
         return;
       }
+      const css = await readFile(file);
       response.writeHead(200, {
         'content-type': CONTENT_TYPES['.css'],
         'cache-control': 'no-store',
       });
-      response.end(await readFile(file));
+      response.end(css);
     } catch (error) {
       reportRequestError(
         response,

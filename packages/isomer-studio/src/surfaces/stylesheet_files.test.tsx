@@ -154,6 +154,18 @@ describe('stylesheetFiles in the Studio', () => {
     );
   });
 
+  it('styles the HTML that stands in for a React preview without a context', async () => {
+    render(<IsomerStudio {...{ runtime }} stylesheetFiles={FILES} />);
+    const [fallback] = await screen.findAllByTitle(
+      'HTML (no React context) preview'
+    );
+    await waitFor(() =>
+      expect(fallback?.getAttribute('srcdoc')).toContain(
+        '<style>.library-light {}</style><style>.preview {}</style>'
+      )
+    );
+  });
+
   it('reports a file that did not load with the config problems', async () => {
     render(
       <IsomerStudio

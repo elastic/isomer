@@ -107,14 +107,17 @@ const HtmlContent = ({
   heading,
   enhancements,
 }: Pick<ReactSurfaceProps, 'composition' | 'heading' | 'enhancements'>) => {
-  const { runtime } = useStudio();
+  const { runtime, stylesheetFileCss = [] } = useStudio();
   const { html } = runtime.surfaces.html.render(composition, {
     scripts: 'host',
     ...(heading === false ? { heading } : {}),
     ...(enhancements ? { enhancements } : {}),
   });
   return (
-    <HtmlSurface {...{ html }} title={`${REACT_FALLBACK_LABEL} preview`} />
+    <HtmlSurface
+      html={`${stylesheetFileCss.map((css) => `<style>${css}</style>`).join('')}${html}`}
+      title={`${REACT_FALLBACK_LABEL} preview`}
+    />
   );
 };
 
