@@ -16,22 +16,28 @@ type DateFormat = Extract<PortableFormat, { kind: 'date' }>;
 const DEFAULT_STYLE = { dateStyle: 'medium', timeStyle: 'medium' } as const;
 
 /**
- * Formats an instant with `Intl.DateTimeFormat`. `epoch` is milliseconds since
- * the epoch; the format's `timeZone`, when present, overrides `timeZone`.
- * Throws a `RangeError` for a time zone the environment does not know.
+ * The `Intl.DateTimeFormat` of `format`; its `timeZone`, when present,
+ * overrides `timeZone`. Throws a `RangeError` for a time zone the environment
+ * does not know.
  */
-export const formatDate = (
-  epoch: number,
+export const dateFormatter = (
   { kind: _kind, timeZone: own, hour12, ...options }: DateFormat,
   { locale, timeZone }: { locale: string; timeZone: string }
-): string => {
+): Intl.DateTimeFormat => {
   const fields = Object.values(options).some((value) => value !== undefined);
   return dateFormat(locale, {
     timeZone: own ?? timeZone,
     hour12,
     ...(fields ? options : DEFAULT_STYLE),
-  }).format(epoch);
+  });
 };
+
+/** Formats an instant, in milliseconds since the epoch, with {@link dateFormatter}. */
+export const formatDate = (
+  epoch: number,
+  format: DateFormat,
+  context: { locale: string; timeZone: string }
+): string => dateFormatter(format, context).format(epoch);
 
 /**
  * A date cell as epoch milliseconds: a number as it is, or an ISO 8601
