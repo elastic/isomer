@@ -105,27 +105,34 @@ export const withSharedThemes = (
   };
   return Object.fromEntries(
     Object.entries(frames).map(([name, frame]) => {
-      const withTheme = cloneOf(frame);
-      Object.defineProperty(withTheme, 'theme', {
-        value: {
-          light: shared(frame.theme.light, 'light'),
-          dark: shared(frame.theme.dark, 'dark'),
+      const withTheme = cloneOf(frame, {
+        theme: {
+          value: {
+            light: shared(frame.theme.light, 'light'),
+            dark: shared(frame.theme.dark, 'dark'),
+          },
+          enumerable: true,
+          writable: true,
+          configurable: true,
         },
-        enumerable: true,
-        writable: true,
-        configurable: true,
       });
       return [name, withTheme];
     })
   );
 };
 
-/** `value`'s own properties, getters included, on its own prototype, so a class instance keeps its methods. */
-const cloneOf = <T extends object>(value: T): T =>
-  Object.create(
-    Object.getPrototypeOf(value) as object | null,
-    Object.getOwnPropertyDescriptors(value)
-  ) as T;
+/**
+ * `value`'s own properties, getters included, on its own prototype, so a class instance keeps its methods, with
+ * `replacing` in place of the properties it names; a frozen `value` gives an extensible clone.
+ */
+const cloneOf = <T extends object>(
+  value: T,
+  replacing: PropertyDescriptorMap = {}
+): T =>
+  Object.create(Object.getPrototypeOf(value) as object | null, {
+    ...Object.getOwnPropertyDescriptors(value),
+    ...replacing,
+  }) as T;
 
 /** What builds the runtime presets describe, loaded by the caller so Node resolves it after the project's hooks. */
 export type CreateStudioRuntime = (

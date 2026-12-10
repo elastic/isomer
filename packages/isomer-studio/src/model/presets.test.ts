@@ -127,6 +127,21 @@ describe('withSharedThemes', () => {
     );
   });
 
+  it('shares themes with frozen frames and frozen themes', () => {
+    const slide = Object.freeze(
+      frame(Object.freeze({ light: Object.freeze({ ink: 'black' }), dark: {} }))
+    );
+    const shared = withSharedThemes({
+      slide,
+      charts: frame({ light: { scheme: 'light' }, dark: { scheme: 'dark' } }),
+    });
+    expect(shared.slide?.theme.light).toEqual({
+      ink: 'black',
+      scheme: 'light',
+    });
+    expect(shared.slide?.estimateHeight).toBe(slide.estimateHeight);
+  });
+
   it('leaves themes alone where no frame has keys', () => {
     expect(
       withSharedThemes({ card: frame({ light: undefined, dark: undefined }) })
