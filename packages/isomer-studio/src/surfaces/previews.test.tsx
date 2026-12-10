@@ -27,7 +27,7 @@ import type { StudioContextValue } from '../studio_context';
 import { StudioContextProvider } from '../studio_context';
 import type { RasterizePng } from '../types';
 
-import { HtmlSurface, ShadowHtmlSurface } from './html_surface';
+import { HtmlSurface, ShadowHtmlSurface, styleElements } from './html_surface';
 import { PngSurface } from './png_surface';
 import { ReactSurface } from './react_surface';
 import { ScaledPreview } from './scaled_preview';
@@ -329,6 +329,28 @@ describe('ScaledPreview', () => {
       </ScaledPreview>
     );
     expect(outerOf()).toHaveStyle({ overflowX: 'auto' });
+  });
+});
+
+describe('styleElements', () => {
+  it('keeps the casing of what it escapes', () => {
+    const doc = new DOMParser().parseFromString(
+      `<head>${styleElements(['.a::before { content: "</StyleGuide>"; }'])}</head>`,
+      'text/html'
+    );
+    expect(doc.querySelector('style')?.textContent).toBe(
+      '.a::before { content: "<\\/StyleGuide>"; }'
+    );
+  });
+
+  it('keeps a stylesheet whole when its CSS holds a closing style tag', () => {
+    const doc = new DOMParser().parseFromString(
+      `<head>${styleElements([".a::before { content: '</style>'; }", '.b {}'])}</head>`,
+      'text/html'
+    );
+    expect(
+      [...doc.querySelectorAll('style')].map(({ textContent }) => textContent)
+    ).toEqual([".a::before { content: '<\\/style>'; }", '.b {}']);
   });
 });
 

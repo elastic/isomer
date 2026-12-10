@@ -30,6 +30,8 @@ export interface StudioContextValue {
   /** Wraps nodes in the pack's composition for the current theme, through `composeExample`. */
   compose: (nodes: readonly PrimitiveNode[]) => Composition;
   createReactContext?: CreateReactContext | undefined;
+  /** The CSS of the config's `stylesheetFiles` for the theme, as loaded so far. */
+  stylesheetFileCss?: readonly string[] | undefined;
   transformJsx?: JsxTransform | undefined;
   rasterizePng?: RasterizePng | undefined;
   renderPdf?: RenderPdf | undefined;

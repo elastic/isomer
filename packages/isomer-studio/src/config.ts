@@ -18,6 +18,7 @@ export type {
   StudioAppSurface,
   StudioCompose,
   StudioPreviewProps,
+  StudioStylesheetFile,
   StudioSurfaceProps,
   StudioTheme,
 } from '@elastic/isomer-sdk';

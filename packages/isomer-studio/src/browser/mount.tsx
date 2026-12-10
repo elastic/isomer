@@ -14,6 +14,7 @@ import { appProblems } from '../model/app_problems';
 import { featuredProblems, runtimePrimitiveTypes } from '../model/featured';
 import { imagesProblem } from '../model/images';
 import { withSnapshotFrame } from '../model/snapshot_frame';
+import { stylesheetFilesProblems } from '../model/stylesheet_files';
 import { IsomerStudio } from '../studio';
 import type {
   JsxTransform,
@@ -74,6 +75,7 @@ export const mountStudio = (
     problems.push(
       ...featuredProblems(next.featured, runtimePrimitiveTypes(next.runtime))
     );
+    problems.push(...stylesheetFilesProblems(next.stylesheetFiles));
     const images = imagesProblem(next);
     if (images) {
       problems.push(images);

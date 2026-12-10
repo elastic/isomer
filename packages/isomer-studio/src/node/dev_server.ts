@@ -14,9 +14,10 @@ import { extname, join, normalize } from 'node:path';
 import type { Composition } from '@elastic/isomer-sdk';
 import { transform } from 'esbuild';
 
-import type { StudioConfig } from '../config';
+import type { StudioConfig, StudioTheme } from '../config';
 import { imagesEnabled } from '../model/images';
 import { JSX_TRANSFORM_OPTIONS } from '../model/jsx_transform';
+import { parseStylesheetFileUrl } from '../model/stylesheet_files';
 
 import { APP_DIR, renderIndexHtml } from './app_bundle';
 import type { ConfigChangeHandler } from './dev_bundle';
@@ -31,6 +32,10 @@ import {
 import type { NodeRenderers } from './rasterize';
 import { createRenderers, imageFontsOf } from './rasterize';
 import { postSlackMessage } from './slack_post';
+import {
+  readStylesheetFiles,
+  resolveStylesheetFiles,
+} from './stylesheet_files';
 import { loadVite } from './vite';
 
 const HOST = '127.0.0.1';
@@ -221,7 +226,12 @@ export const startDevServer = async ({
       }
       return namespace;
     });
-    return { config, renderers: createRenderers(config.runtime, fonts) };
+    return {
+      config,
+      renderers: createRenderers(config.runtime, fonts, () =>
+        readStylesheetFiles(config, configPath)
+      ),
+    };
   };
 
   let loaded = importConfig();
@@ -388,6 +398,35 @@ export const startDevServer = async ({
     response.end(file);
   };
 
+  const serveStylesheet = async (
+    { index, theme }: { index: number; theme: StudioTheme },
+    response: ServerResponse
+  ) => {
+    try {
+      const { config } = await loaded;
+      const file = resolveStylesheetFiles(config, configPath)[index]?.[theme];
+      if (!file) {
+        sendText(response, 404, 'Not found');
+        return;
+      }
+      const css = await readFile(file);
+      response.writeHead(200, {
+        'content-type': CONTENT_TYPES['.css'],
+        'cache-control': 'no-store',
+      });
+      response.end(css);
+    } catch (error) {
+      reportRequestError(
+        response,
+        'Stylesheet file',
+        500,
+        'Could not read the stylesheet file.',
+        error,
+        log
+      );
+    }
+  };
+
   const serveIndex = async (url: string, response: ServerResponse) => {
     try {
       const { config } = await loaded;
@@ -442,6 +481,11 @@ export const startDevServer = async ({
     }
     if (pathname.startsWith('/assets/')) {
       void serveAsset(pathname, response);
+      return;
+    }
+    const stylesheet = parseStylesheetFileUrl(pathname.slice(1));
+    if (stylesheet) {
+      void serveStylesheet(stylesheet, response);
       return;
     }
     vite.middlewares(request, response, () =>

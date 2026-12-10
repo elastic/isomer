@@ -34,6 +34,7 @@ import { importNative, moduleUrl } from './node_module.cjs';
 import { projectDirectory } from './project_resolution';
 import type { ResolveHooksData } from './resolve_hooks';
 import { patchRequire, resolveSync } from './resolve_hooks';
+import { resolveStylesheetFiles } from './stylesheet_files';
 
 export type ConfigLoader = 'none' | 'tsx';
 
@@ -258,6 +259,13 @@ export const studioConfigFrom = (
         `${configPath} has invalid featured primitives:`,
         ...featured.map((line) => `  ${line}`),
       ].join('\n')
+    );
+  }
+  try {
+    resolveStylesheetFiles(config, configPath);
+  } catch (error) {
+    throw new Error(
+      `${configPath}: ${error instanceof Error ? error.message : String(error)}`
     );
   }
   if (config.apps?.length) {

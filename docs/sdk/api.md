@@ -92,7 +92,7 @@ Zod helpers so a pack states constraints the same way everywhere: `z` and `requi
 
 ## Root entry — Studio config types
 
-The types of an `isomer-studio.config.ts`, so a pack types its config with only the SDK installed while the Studio runs through `npx`: `export default { … } satisfies StudioConfig`. `StudioConfig`, `StudioApp` and `StudioAppProps` take the runtime's type as an argument, defaulting to `StudioConfigRuntime`, the part of what `createIsomerRuntime` returns that the SDK can describe without the runtime. The rest are `StudioCompose`, `StudioTheme`, `StudioAppPage`, `StudioAppSurface`, `StudioPreviewProps`, `StudioSurfaceProps`, `PreviewZoom` and `RenderPdf`. `@elastic/isomer-studio` exports the same types with its runtime type filled in; see [The Studio's config](../studio/config.md#typing-the-config).
+The types of an `isomer-studio.config.ts`, so a pack types its config with only the SDK installed while the Studio runs through `npx`: `export default { … } satisfies StudioConfig`. `StudioConfig`, `StudioApp` and `StudioAppProps` take the runtime's type as an argument, defaulting to `StudioConfigRuntime`, the part of what `createIsomerRuntime` returns that the SDK can describe without the runtime. The rest are `StudioCompose`, `StudioTheme`, `StudioStylesheetFile`, `StudioAppPage`, `StudioAppSurface`, `StudioPreviewProps`, `StudioSurfaceProps`, `PreviewZoom` and `RenderPdf`. `@elastic/isomer-studio` exports the same types with its runtime type filled in; see [The Studio's config](../studio/config.md#typing-the-config).
 
 ## `./html`
 

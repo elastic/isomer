@@ -13,7 +13,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { join, relative, resolve, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 
 import { build } from 'esbuild';
 
@@ -23,6 +23,7 @@ import { compositionKey } from '../model/composition_key';
 import { imagesEnabled } from '../model/images';
 import type { PngManifest } from '../model/png_manifest';
 import { readExamples } from '../model/read_examples';
+import { stylesheetFileUrl } from '../model/stylesheet_files';
 
 import {
   APP_DIR,
@@ -34,6 +35,10 @@ import type { ConfigLoader } from './load_config';
 import { createStudioImporter, loadStudioConfig } from './load_config';
 import type { NodeRasterizer } from './rasterize';
 import { createRasterizer, imageFontsOf } from './rasterize';
+import {
+  readStylesheetFilesOnce,
+  resolveStylesheetFiles,
+} from './stylesheet_files';
 
 const THEMES: readonly StudioTheme[] = ['light', 'dark'];
 
@@ -88,6 +93,24 @@ export const prerenderPngs = async (
   return { manifest, failures };
 };
 
+/** Copies each `stylesheetFiles` file entry's CSS to its {@link stylesheetFileUrl} under `out`. */
+export const writeStylesheetFiles = (
+  config: Pick<StudioConfig, 'stylesheetFiles'>,
+  configPath: string,
+  out: string
+): void => {
+  resolveStylesheetFiles(config, configPath).forEach((files, index) => {
+    if (!files) {
+      return;
+    }
+    THEMES.forEach((theme) => {
+      const target = join(out, stylesheetFileUrl(index, theme));
+      mkdirSync(dirname(target), { recursive: true });
+      cpSync(files[theme], target);
+    });
+  });
+};
+
 /** Written into every build, so a later build only clears a directory a Studio build made. */
 export const BUILD_MARKER = '.isomer-studio-build';
 
@@ -136,6 +159,7 @@ export const buildSite = async ({
   });
   const { bundle, chunks } = appStylesheets(metafile);
   chunks.forEach((chunk) => rmSync(resolve(chunk)));
+  writeStylesheetFiles(config, configPath, out);
   writeFileSync(
     join(out, 'index.html'),
     renderIndexHtml({
@@ -152,7 +176,8 @@ export const buildSite = async ({
     imagesEnabled(config) &&
     createRasterizer(
       config.runtime,
-      imageFontsOf(config, configPath, importModule)
+      imageFontsOf(config, configPath, importModule),
+      readStylesheetFilesOnce(config, configPath)
     );
   if (!rasterize) {
     return { pngs: 0, failures: [] };

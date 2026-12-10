@@ -125,6 +125,7 @@ export {
   type StudioConfig,
   type StudioConfigRuntime,
   type StudioPreviewProps,
+  type StudioStylesheetFile,
   type StudioSurfaceProps,
   type StudioTheme,
 } from '../studio';

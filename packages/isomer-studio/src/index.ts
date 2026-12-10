@@ -14,6 +14,7 @@ export type {
   StudioConfig,
   StudioPreviewProps,
   StudioRuntime,
+  StudioStylesheetFile,
   StudioSurfaceProps,
   StudioTheme,
 } from './config';

@@ -45,7 +45,7 @@ Serves the Studio on `127.0.0.1` and prints its URL.
 | `--port <number>` | `5179`  | `0` picks a free port.                   |
 | `--open`          | Off     | Opens the Studio in the default browser. |
 
-The server runs on Vite. When the config or anything it imports changes, the Studio re-renders in place with the new config: the page does not reload, so the route, the editor's text and every panel's state survive. The server re-runs the same modules in Node before the page updates, so PNGs never show a stale pack. A syntax error shows Vite's error overlay, and the Studio picks up again once the file is fixed. The editor compiles JSX on the server, and the PNG preview rasterizes the composition being edited. Each of these requests, and a deck's PDF, takes a body of up to 8 MiB, and a larger one fails with an error that names the limit. With `images: false` or no snapshot surface, the PNG and PDF requests fail before reading the body, with an error that says why. That covers the source of any draft a link can carry, but not every composition a draft evaluates to, so a short draft whose props expand past 8 MiB compiles yet gets no PNG.
+The server runs on Vite. When the config or anything it imports changes, the Studio re-renders in place with the new config: the page does not reload, so the route, the editor's text and every panel's state survive. The server re-runs the same modules in Node before the page updates, so PNGs never show a stale pack. A syntax error shows Vite's error overlay, and the Studio picks up again once the file is fixed. The editor compiles JSX on the server, and the PNG preview rasterizes the composition being edited. Each of these requests, and a deck's PDF, takes a body of up to 8 MiB, and a larger one fails with an error that names the limit. With `images: false` or no snapshot surface, the PNG and PDF requests fail before reading the body, with an error that says why. That covers the source of any draft a link can carry, but not every composition a draft evaluates to, so a short draft whose props expand past 8 MiB compiles yet gets no PNG. The server reads each of the config's [`stylesheetFiles`](config.md#stylesheet-files) from disk when the page asks for it, so an edit to one shows on the next reload; under `--loader none` it serves the entries the config named at startup.
 
 ### Posting to Slack
 
@@ -93,6 +93,7 @@ Every URL in the site resolves against `--base`, so the same build works at a do
 <out>/assets/slack.css                  # the Slack preview's stylesheet
 <out>/assets/esbuild.wasm               # compiles JSX in the browser
 <out>/png/manifest.json, png/<key>.png  # with a snapshot surface, unless images: false
+<out>/stylesheets/<n>-light.css, <n>-dark.css  # each stylesheetFiles entry, by its index
 ```
 
 ### Static sites

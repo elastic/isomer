@@ -27,6 +27,7 @@ import {
   nearestTsconfig,
   resolveConfigPath,
 } from './load_config';
+import { resolveStylesheetFiles } from './stylesheet_files';
 
 let root: string;
 
@@ -231,6 +232,67 @@ export default { title: "Default", runtime: { surfaces: {} } };
       `${configPath}: images must be a boolean; PNGs and PDFs are off.`
     );
   });
+
+  it('loads stylesheet files that resolve from the config to CSS, through package exports too', async () => {
+    fakePackage('node_modules/charts', 'charts');
+    write(
+      'node_modules/charts/package.json',
+      JSON.stringify({
+        name: 'charts',
+        exports: {
+          '.': './index.js',
+          './theme_light.css': './dist/light.css',
+          './theme_dark.css': './dist/dark.css',
+        },
+      })
+    );
+    write('node_modules/charts/dist/light.css', '.light {}');
+    write('node_modules/charts/dist/dark.css', '.dark {}');
+    write('preview.css', '.preview {}');
+    const configPath = write(
+      'isomer-studio.config.mjs',
+      `export default { runtime: { surfaces: {} }, stylesheetFiles: [${JSON.stringify(
+        { light: 'charts/theme_light.css', dark: 'charts/theme_dark.css' }
+      )}, './preview.css'] };\n`
+    );
+    const config = await loadStudioConfig(configPath, { loader: 'none' });
+    const preview = join(root, 'preview.css');
+    expect(resolveStylesheetFiles(config, configPath)).toEqual([
+      {
+        light: join(root, 'node_modules/charts/dist/light.css'),
+        dark: join(root, 'node_modules/charts/dist/dark.css'),
+      },
+      { light: preview, dark: preview },
+    ]);
+  });
+
+  it.each([
+    [
+      '[3]',
+      'stylesheetFiles[0] must be a module path, { light, dark } module paths, or { css }.',
+    ],
+    [
+      '["./missing.css"]',
+      'stylesheetFiles[0] ("./missing.css") does not resolve from the config.',
+    ],
+    [
+      '[{ light: "./theme.css", dark: "./theme.js" }]',
+      'stylesheetFiles[0] ("./theme.js") resolves to',
+    ],
+  ])(
+    'rejects stylesheetFiles %s and names the entry',
+    async (files, message) => {
+      write('theme.css', '');
+      write('theme.js', '');
+      const configPath = write(
+        'isomer-studio.config.mjs',
+        `export default { runtime: { surfaces: {} }, stylesheetFiles: ${files} };\n`
+      );
+      await expect(
+        loadStudioConfig(configPath, { loader: 'none' })
+      ).rejects.toThrow(`${configPath}: ${message}`);
+    }
+  );
 });
 
 describe('studio apps', () => {

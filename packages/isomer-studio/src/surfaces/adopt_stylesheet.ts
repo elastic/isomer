@@ -69,6 +69,24 @@ export const adoptStylesheet = (root: ShadowRoot, css: string): void => {
   }
 };
 
+/**
+ * Puts each of `css` in a `style` element at the start of a shadow root or the document's `head`, ahead of every
+ * sheet there, adopted ones included, so those override it; returns what takes them out again.
+ */
+export const prependStylesheets = (
+  target: Document | ShadowRoot,
+  css: readonly string[]
+): (() => void) => {
+  const owner = 'host' in target ? target.ownerDocument : target;
+  const styles = css.map((text) => {
+    const style = owner.createElement('style');
+    style.textContent = text;
+    return style;
+  });
+  ('host' in target ? target : owner.head).prepend(...styles);
+  return () => styles.forEach((style) => style.remove());
+};
+
 /** Builds the React preview's render context for a shadow root and the color mode. */
 export type CreateReactContext = (
   root: ShadowRoot,
