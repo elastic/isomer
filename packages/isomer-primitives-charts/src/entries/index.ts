@@ -235,6 +235,7 @@ export type {
   ChartSelectEvent,
   SelectTarget,
 } from '../schema';
+export { chartsStudio, createChartsStudio } from '../studio';
 export { createVarsModule, varStyle } from '../styles';
 export { px } from '../theme';
 export type { LocalVarGroup, StyleHandle } from '@elastic/distillate';

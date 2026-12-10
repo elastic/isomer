@@ -10,6 +10,7 @@ import type {
   StudioApp as SdkStudioApp,
   StudioAppProps as SdkStudioAppProps,
   StudioConfig as SdkStudioConfig,
+  StudioPreset as SdkStudioPreset,
   StyledRenderContext,
 } from '@elastic/isomer-sdk';
 
@@ -17,6 +18,7 @@ export type {
   StudioAppPage,
   StudioAppSurface,
   StudioCompose,
+  StudioPresetFrame,
   StudioPreviewProps,
   StudioStylesheetFile,
   StudioSurfaceProps,
@@ -32,8 +34,14 @@ export type StudioAppProps = SdkStudioAppProps<StudioRuntime>;
 /** A page of the Studio that demonstrates the pack, under `#/app/<id>/`. */
 export type StudioApp = SdkStudioApp<StudioRuntime>;
 
+/** A package's part of a Studio config. */
+export type StudioPreset = SdkStudioPreset<StudioRuntime>;
+
 /** What a pack hands `isomer-studio`, as its config file's default export or its `studioConfig` export. */
 export type StudioConfig = SdkStudioConfig<StudioRuntime>;
+
+/** A config with its presets merged in, so it has a runtime. */
+export type LoadedStudioConfig = StudioConfig & { runtime: StudioRuntime };
 
 /** How many primitives Home features when the config names none. */
 export const FEATURED_COUNT = 6;

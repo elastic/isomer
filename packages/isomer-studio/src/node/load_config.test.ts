@@ -18,6 +18,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { parseCliArgs } from '../cli/args';
+import { componentsPack } from '../fixtures/components_pack';
 
 import {
   assertSingleEui,
@@ -26,6 +27,7 @@ import {
   loadStudioConfig,
   nearestTsconfig,
   resolveConfigPath,
+  studioConfigFrom,
 } from './load_config';
 import { resolveStylesheetFiles } from './stylesheet_files';
 
@@ -217,7 +219,7 @@ export default { title: "Default", runtime: { surfaces: {} } };
     await expect(
       loadStudioConfig(configPath, { loader: 'none' })
     ).rejects.toThrow(
-      `${configPath} must default-export, or export as \`studioConfig\`, a Studio config: { runtime, ... }.`
+      `${configPath} must default-export, or export as \`studioConfig\`, a Studio config: { runtime, ... } or { presets, ... }.`
     );
   });
 
@@ -293,6 +295,35 @@ export default { title: "Default", runtime: { surfaces: {} } };
       ).rejects.toThrow(`${configPath}: ${message}`);
     }
   );
+});
+
+describe('studioConfigFrom presets', () => {
+  it('loads a config of presets alone, with the runtime their packs make', () => {
+    const config = studioConfigFrom(
+      {
+        default: { presets: [{ name: 'Components', packs: [componentsPack] }] },
+      },
+      '/pack/isomer-studio.config.ts'
+    );
+    expect(config.runtime.primitives.map(({ type }) => type)).toContain(
+      'callout'
+    );
+  });
+
+  it('names the config and each preset problem', () => {
+    expect(() =>
+      studioConfigFrom(
+        { default: { presets: [{ name: 'Empty' }, { title: 'No name' }] } },
+        '/pack/isomer-studio.config.ts'
+      )
+    ).toThrow(
+      [
+        '/pack/isomer-studio.config.ts has invalid presets:',
+        '  presets[1] must be a Studio preset with a name.',
+        '  The config needs a runtime, or presets that bring packs.',
+      ].join('\n')
+    );
+  });
 });
 
 describe('studio apps', () => {

@@ -5,25 +5,37 @@
  * 2.0.
  */
 
+import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import type { Composition, PrimitiveNode } from '@elastic/isomer-sdk';
 import type { StudioTheme } from '@elastic/isomer-studio';
 
-import config from '../isomer-studio.config';
+import { slidesStudio } from '../studio/slides_studio';
+import { slideDeckFrame, slidesPack } from '.';
 
 import { example as frameExample } from './primitives/slide_frame/examples';
 import { example as headingExample } from './primitives/slide_heading/examples';
 
-const { runtime, previewExample } = config;
+const { previewExample } = slidesStudio;
+const runtime = createIsomerRuntime({
+  packs: [slidesPack],
+  frames: { slide: slideDeckFrame },
+});
 
-/** One example as the Studio shows it: through `previewExample`, at `theme`. */
+/** One example as the Studio shows it: through the preset's `previewExample`, at `theme`. */
 const preview = (node: PrimitiveNode, theme: StudioTheme): Composition => {
-  if (!previewExample) {
-    throw new Error('The slides config has a previewExample.');
+  const composition = previewExample?.(node);
+  if (!composition) {
+    throw new Error(`The slides preset previews ${node.type}.`);
   }
-  return { ...previewExample(node), theme };
+  return { ...composition, theme };
 };
 
-describe('the slides Studio config', () => {
+describe('the slides Studio preset', () => {
+  it('brings the pack and its deck frame', () => {
+    expect(slidesStudio.packs).toEqual([slidesPack]);
+    expect(slidesStudio.frames).toEqual({ slide: slideDeckFrame });
+  });
+
   it('previews a slideHeading example as one valid slide that every surface renders', () => {
     const composition = preview(headingExample, 'dark');
 
@@ -41,7 +53,7 @@ describe('the slides Studio config', () => {
     expect(JSON.stringify(surfaces.slack.render(composition).blocks)).toContain(
       title
     );
-    expect(surfaces.snapshot?.render(composition).html).toContain(title);
+    expect(surfaces.snapshot.render(composition).html).toContain(title);
   });
 
   it('passes a slideFrame example through without a second frame', () => {
@@ -49,5 +61,9 @@ describe('the slides Studio config', () => {
 
     expect(composition.body).toEqual([frameExample]);
     expect(runtime.validate(composition).errors).toEqual([]);
+  });
+
+  it('leaves a node of another pack to the next preset', () => {
+    expect(previewExample?.({ type: 'xyChart' })).toBeUndefined();
   });
 });

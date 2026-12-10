@@ -15,7 +15,7 @@ import { formatValidationError } from '@elastic/isomer-sdk';
 import { slackLimitProblems } from '@elastic/isomer-sdk/slack';
 import { assertPackIconsValid } from '@elastic/isomer-sdk/testing';
 
-import type { StudioConfig, StudioRuntime, StudioTheme } from '../config';
+import type { LoadedStudioConfig, StudioRuntime, StudioTheme } from '../config';
 import { composeExample, composeOf } from '../model/compose_example';
 import type { StudioSurface } from '../model/describe_runtime';
 import { runtimeSurfaces } from '../model/describe_runtime';
@@ -153,7 +153,7 @@ const summarize = (
  * the runtime has. Surfaces the runtime or a primitive lacks are skipped, not failed.
  */
 export const checkStudio = async (
-  config: StudioConfig,
+  config: LoadedStudioConfig,
   {
     renderToString,
     surfaces: only,

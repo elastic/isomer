@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { StudioConfig } from '../config';
+import type { LoadedStudioConfig } from '../config';
 import { imagesEnabled } from '../model/images';
 import type {
   JsxTransform,
@@ -69,7 +69,7 @@ const postSlack: PostSlack = async (message, destination) => {
 };
 
 /** `isomer-studio dev`: the server compiles JSX, rasterizes PNGs, writes PDFs and posts to Slack. */
-export const devHost = (config: StudioConfig): StudioHost => ({
+export const devHost = (config: LoadedStudioConfig): StudioHost => ({
   transformJsx,
   postSlack,
   ...(imagesEnabled(config) && config.runtime.surfaces.snapshot

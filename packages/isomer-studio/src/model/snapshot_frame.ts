@@ -7,10 +7,12 @@
 
 import type { Composition } from '@elastic/isomer-sdk';
 
-import type { StudioConfig } from '../config';
+import type { LoadedStudioConfig } from '../config';
 
-/** `config` with its runtime's `snapshot` renders drawn in the frame {@link StudioConfig.snapshotFrame} names, and pages in the first one's; a frame the caller passes wins. */
-export const withSnapshotFrame = (config: StudioConfig): StudioConfig => {
+/** `config` with its runtime's `snapshot` renders drawn in the frame {@link LoadedStudioConfig.snapshotFrame} names, and pages in the first one's; a frame the caller passes wins. */
+export const withSnapshotFrame = (
+  config: LoadedStudioConfig
+): LoadedStudioConfig => {
   const { snapshotFrame, runtime } = config;
   const { snapshot } = runtime.surfaces;
   if (!snapshotFrame || !snapshot) {

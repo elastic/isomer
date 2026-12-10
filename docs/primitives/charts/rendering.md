@@ -187,3 +187,7 @@ Its theme, `ChartsFrameTheme`, is `{ scheme, background, text }` per mode: the s
 ## `unsupported`
 
 An `unsupported` node draws a note with its title, reason and link, in the page's text color. Text and Markdown write the same three. A link that fails the SDK's navigation policy is dropped.
+
+## In Isomer Studio
+
+`chartsStudio` is the pack's [Studio preset](../../studio/config.md#presets): `chartsPack`, `chartsFrame` as `charts`, `chartsStylesheet`, a chart previewed in a `view` of its own, and a composition of charts alone drawn in `charts`. `createChartsStudio(pack)` is the same for a pack built with `createChartsPack`, which is how a chart engine's preset brings its renderers.

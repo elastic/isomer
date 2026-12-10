@@ -17,7 +17,7 @@ import type * as TsxCommonJsApi from 'tsx/cjs/api';
 import type * as TsxEsmApi from 'tsx/esm/api';
 import type { ScopedImport } from 'tsx/esm/api';
 
-import type { StudioConfig } from '../config';
+import type { LoadedStudioConfig } from '../config';
 import { appProblems } from '../model/app_problems';
 import {
   isStudioConfig,
@@ -27,6 +27,7 @@ import {
 import { featuredProblems, runtimePrimitiveTypes } from '../model/featured';
 import { imagesProblem } from '../model/images';
 import { isRecord } from '../model/is_record';
+import { applyPresets, presetProblems } from '../model/presets';
 import { withSnapshotFrame } from '../model/snapshot_frame';
 
 import { PACKAGE_DIR, RUNS_FROM_SOURCE } from './app_bundle';
@@ -229,11 +230,28 @@ const registerTsx = async (
 export const studioConfigFrom = (
   namespace: unknown,
   configPath: string
-): StudioConfig => {
-  const config = studioConfigExport(namespace);
-  if (!isStudioConfig(config)) {
+): LoadedStudioConfig => {
+  const exported = studioConfigExport(namespace);
+  if (!isStudioConfig(exported)) {
     throw new Error(
-      `${configPath} must default-export, or export as \`${STUDIO_CONFIG_EXPORT}\`, a Studio config: { runtime, ... }.`
+      `${configPath} must default-export, or export as \`${STUDIO_CONFIG_EXPORT}\`, a Studio config: { runtime, ... } or { presets, ... }.`
+    );
+  }
+  const presets = presetProblems(exported);
+  if (presets.length) {
+    throw new Error(
+      [
+        `${configPath} has invalid presets:`,
+        ...presets.map((line) => `  ${line}`),
+      ].join('\n')
+    );
+  }
+  let config: LoadedStudioConfig;
+  try {
+    config = applyPresets(exported);
+  } catch (error) {
+    throw new Error(
+      `${configPath}: ${error instanceof Error ? error.message : String(error)}`
     );
   }
   const images = imagesProblem(config);
@@ -337,7 +355,7 @@ export const loadStudioConfig = async (
     loader?: ConfigLoader | undefined;
     importModule?: StudioModuleImporter | undefined;
   } = {}
-): Promise<StudioConfig> => {
+): Promise<LoadedStudioConfig> => {
   assertSingleReact(configPath);
   return studioConfigFrom(await importModule(configPath), configPath);
 };

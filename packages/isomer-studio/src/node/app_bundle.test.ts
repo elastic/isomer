@@ -231,10 +231,10 @@ describe('appEntry', () => {
       'const config = studioConfigExport(configModule);'
     );
     expect(appEntry(configPath, 'build')).toContain(
-      'mountStudio(config, staticHost(config));'
+      'mountStudio(config, staticHost);'
     );
     expect(appEntry(configPath, 'dev')).toContain(
-      'mountStudio(config, devHost(config));'
+      'mountStudio(config, devHost);'
     );
   });
 

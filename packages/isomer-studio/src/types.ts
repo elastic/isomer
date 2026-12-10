@@ -7,7 +7,7 @@
 
 import type { Composition, RenderPdf } from '@elastic/isomer-sdk';
 
-import type { StudioConfig } from './config';
+import type { LoadedStudioConfig } from './config';
 
 export type { RenderPdf };
 
@@ -41,7 +41,7 @@ export type PostSlack = (
   destination?: SlackDestination
 ) => Promise<'posted' | 'needs-destination'>;
 
-export interface IsomerStudioProps extends StudioConfig {
+export interface IsomerStudioProps extends LoadedStudioConfig {
   /** Compiles edited JSX; without it the editor offers JSON only. */
   transformJsx?: JsxTransform | undefined;
   /** Adds a PNG preview beneath the `snapshot` surface; without it there is none. */
