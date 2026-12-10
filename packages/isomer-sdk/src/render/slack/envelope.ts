@@ -86,7 +86,7 @@ export interface SlackEnvelopeResult {
   blocks: SlackBlock[];
   /** Images referenced by `blocks` that the host must upload first. */
   assets: SlackAssetRequest[];
-  /** Present when the nodes render a block that carries a fallback, such as a native chart: the `blocks` and `assets` that `nativeBlocks: false` renders, to post with the same `text` when Slack refuses this message. */
+  /** Present when `nativeBlocks: false` posts other blocks, as when a posted block carries a fallback, such as a native chart: the `blocks` and `assets` it renders, to post with the same `text` when Slack refuses this message. */
   withoutNativeBlocks?: Pick<SlackEnvelopeResult, 'blocks' | 'assets'>;
 }
 
@@ -159,10 +159,10 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
     };
   };
 
-  const fallen = () => fit(body.flatMap(swapInFallbacks));
-  const fitted = nativeBlocks ? fit(body) : fallen();
-  const posted = payload(fitted);
-  const carriesFallback = nativeBlocks && body.some(holdsFallback);
+  const fallen = () => payload(fit(body.flatMap(swapInFallbacks)));
+  const posted = nativeBlocks ? payload(fit(body)) : fallen();
+  const withoutNativeBlocks =
+    nativeBlocks && body.some(holdsFallback) ? fallen() : undefined;
   return {
     text: clampMrkdwn(
       options.text ??
@@ -170,9 +170,18 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
       SLACK_LIMITS.fallbackTextChars
     ),
     ...posted,
-    ...(carriesFallback && { withoutNativeBlocks: payload(fallen()) }),
+    ...(withoutNativeBlocks &&
+      !postsSameBlocks(posted.blocks, withoutNativeBlocks.blocks) && {
+        withoutNativeBlocks,
+      }),
   };
 };
+
+// Compares the JSON Slack receives; `assets` follow from its file refs.
+const postsSameBlocks = (
+  blocks: readonly SlackBlock[],
+  others: readonly SlackBlock[]
+): boolean => JSON.stringify(blocks) === JSON.stringify(others);
 
 const collectSlackFileRefs = (
   blocks: readonly SlackBlock[]

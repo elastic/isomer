@@ -10,12 +10,13 @@ import { describe, expect, it } from 'vitest';
 import type { SlackAssetCollector } from './assets';
 import type {
   SlackBlock,
+  SlackDataTableBlock,
   SlackImageBlock,
   SlackSectionBlock,
   SlackTableBlock,
 } from './blocks';
 import { slackContainer } from './container';
-import { pie } from './data_visualization.fixtures';
+import { line, pie } from './data_visualization.fixtures';
 import { renderSlackEnvelope, type SlackEnvelopeOptions } from './envelope';
 import {
   capBlocksPerMessage,
@@ -57,6 +58,8 @@ const section = (text: string): SlackSectionBlock => ({
   type: 'section',
   text: { type: 'mrkdwn', text },
 });
+
+const spacer = section(' ');
 
 const table = (rows: SlackTableBlock['rows']): SlackTableBlock => ({
   type: 'table',
@@ -219,7 +222,7 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
     expect(render(fielded).withoutNativeBlocks).toEqual({ blocks, assets: [] });
   });
 
-  it('leaves withoutNativeBlocks out when no rendered block carries a fallback', () => {
+  it('leaves withoutNativeBlocks out when no posted block carries a fallback', () => {
     const plain = () => [section('Kept'), carousel('A')];
     expect(render(plain)).not.toHaveProperty('withoutNativeBlocks');
     const chart = () => [slackWithFallback(pie(), [section('as text')])];
@@ -229,6 +232,70 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
     const stoodDown = () =>
       slackContainer('Panel', [slackWithFallback(pie(), [section('as text')])]);
     expect(render(stoodDown)).not.toHaveProperty('withoutNativeBlocks');
+  });
+
+  it('leaves withoutNativeBlocks out when fitting stands a chart down past a limit', () => {
+    const labelled = () => [
+      slackWithFallback(
+        line(
+          ['a', 'b'],
+          [{ name: 'checkout-service-eu-west-1', values: [1, 2] }]
+        ),
+        [section('as text')]
+      ),
+    ];
+    const result = render(labelled);
+    expect(result.blocks).toEqual([section('as text')]);
+    expect(result).not.toHaveProperty('withoutNativeBlocks');
+  });
+
+  it('holds withoutNativeBlocks past dataVisualizationsPerMessage only while a chart that carries a fallback is posted', () => {
+    const carried = slackWithFallback(pie(), [section('as text')]);
+    const capped = () => [pie(), pie(), carried];
+    const posted = [pie(), spacer, pie(), spacer, section('as text')];
+    expect(render(capped).blocks).toEqual(posted);
+    expect(render(capped)).not.toHaveProperty('withoutNativeBlocks');
+    const charted = () => [carried, carried, carried];
+    const { blocks, withoutNativeBlocks } = render(charted);
+    expect(blocks).toEqual(posted);
+    expect(withoutNativeBlocks?.blocks).toEqual(
+      render(charted, { nativeBlocks: false }).blocks
+    );
+  });
+
+  it('leaves withoutNativeBlocks out when a data_table stands down past the cell budget', () => {
+    const sized = (chars: number): SlackDataTableBlock => ({
+      type: 'data_table',
+      caption: 'Errors',
+      rows: [
+        [{ type: 'raw_text', text: 'H' }],
+        [{ type: 'raw_text', text: 'x'.repeat(chars - 1) }],
+      ],
+    });
+    const tabled = () => [
+      sized(9_990),
+      slackWithFallback(sized(10_100), [section('as text')]),
+    ];
+    const result = render(tabled);
+    expect(result.blocks).toEqual([sized(9_990), spacer, section('as text')]);
+    expect(result).not.toHaveProperty('withoutNativeBlocks');
+  });
+
+  it('holds withoutNativeBlocks for a nativeFallback none node whose chart stood down, while its other blocks still post', () => {
+    const node = () =>
+      withNativeFallback(
+        [
+          slackWithFallback(
+            line(['a'], [{ name: 'checkout-service-eu-west-1', values: [1] }]),
+            [section('as text')]
+          ),
+          table([[{ type: 'raw_text', text: 'x'.repeat(10_001) }]]),
+        ],
+        'none'
+      ) as SlackBlock[];
+    const { blocks, withoutNativeBlocks } = render(node);
+    expect(blocks).toMatchObject([{ type: 'rich_text' }]);
+    expect(withoutNativeBlocks).toEqual({ blocks: [], assets: [] });
   });
 
   it.each([
