@@ -23,7 +23,25 @@ The page needs Elastic Charts' stylesheet for the Scene's scheme, `theme_light.c
 
 The few elements this engine draws beside Elastic Charts' own, a metric's secondary text without a badge and its tooltip, the legend's filter buttons, and an empty chart's note, take classes from the charts pack's distillery (`chartsElastic-*`), with what only the Scene knows in Distillate vars. Through the runtime, the pack's distillery emits their rules; a host that draws the `react` surface itself ships `chartsStylesheet()` and `elasticChartsStylesheet()` beside Elastic Charts' stylesheet. `elasticChartsStylesheet()` holds this engine's rules alone and needs nothing loaded first, so a host that builds its CSS before it loads the engine, such as one that code-splits it, still gets them.
 
+The root entry exports what a page or shadow root without Kibana's styles needs beside them: `ELASTIC_CHARTS_HOST_RULES`, what Elastic Charts' stylesheet expects of its page and EUI's global styles give it in Kibana, to load after it, and `ELASTIC_CHARTS_STYLESHEET_FILES`, the two in the form an Isomer Studio config's `stylesheetFiles` takes: the module paths of Elastic Charts' component styles for each color mode, `@elastic/charts/theme_only_light.css` and `theme_only_dark.css`, which leave the page's `html` and `body` alone, then the host rules as `{ css }`. A shadow root inherits neither EUI's global styles nor the page's stylesheets, so a chart drawn in one needs both inside it.
+
 `@elastic/charts`, React and React DOM are peer dependencies, so a host shares its own copy. `@elastic/charts` is supported from 74.0.0, and `ELASTIC_CHARTS_VERSION` is the release this engine is built and tested against. React and React DOM are peered at `^18.0.0`, narrower than the SDK's `>=18 <20`, because `@elastic/charts` itself peers React 18: a host on React 19 cannot use this engine until Elastic Charts accepts it. On Node the engine needs 22.13.0 or later.
+
+## In Isomer Studio
+
+`@elastic/isomer-charts-elastic/studio` exports `elasticChartsStudio`, a [Studio preset](../studio/config.md#presets): the charts pack's own preset, `chartsStudio`, with a charts pack that draws with this engine. A config lists it, and every chart preview draws with Elastic Charts:
+
+```ts
+import { elasticChartsStudio } from '@elastic/isomer-charts-elastic/studio';
+
+export default defineStudioConfig({ presets: [elasticChartsStudio] });
+```
+
+- **React previews** draw live, with the browser renderer, which the preset puts first in each preview's context, with the Studio's color mode as `scheme`.
+- **HTML and Snapshot previews, PNGs and `check`** draw with the static renderer, `createElasticChartsNodeRenderer` registered on the pack for the browser as well as Node, since `renderChart` needs no DOM. A tag cloud, which `renderChart` cannot draw, is its summary there. React's development build warns once per static chart that `useLayoutEffect` does nothing on the server; a static build is quiet.
+- **Styles**: `ELASTIC_CHARTS_STYLESHEET_FILES`, in every preview and on the page.
+
+The charts pack draws a Scene on the `html` surface for the light scheme, since that surface carries no color scheme to charts, so the HTML preview's charts are light in the dark color mode; React previews and Snapshot follow it. `src/studio.ts` is the one module of this package that imports the charts pack beyond `./scene`, to build the pack. Its tests draw the preset's HTML and snapshot charts on Node; the Studio's `e2e/studio.spec.ts` holds the Workbench's HTML previews, drawn in Chromium, to the words the same compositions draw on Node.
 
 ## Drawing on a server
 

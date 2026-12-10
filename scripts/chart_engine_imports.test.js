@@ -145,6 +145,22 @@ describe('chart engine imports', () => {
     ).toEqual([]);
   });
 
+  it('lets an engine’s Studio preset alone compose the pack', async () => {
+    const code =
+      "import { createChartsStudio } from '@elastic/isomer-primitives-charts';\nexport const preset = createChartsStudio();\n";
+    expect(
+      await restrictions(code, 'packages/isomer-charts-probe/src/studio.ts')
+    ).toEqual([]);
+    for (const filePath of [
+      'packages/isomer-charts-probe/src/charts/studio.ts',
+      'packages/isomer-charts-probe/src/studio_preset.ts',
+    ]) {
+      expect(await restrictions(code, filePath), filePath).toEqual([
+        'no-restricted-imports',
+      ]);
+    }
+  });
+
   it.each([
     'packages/isomer-charts-probe/src/engine.test.ts',
     'packages/isomer-charts-probe/src/engine.fixtures.ts',

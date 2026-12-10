@@ -363,10 +363,12 @@ export default tseslint.config(
   },
   {
     // Chart engines draw a Scene; they never validate or resolve one, and format only through `formatAxisValue`.
+    // An engine's `src/studio.ts`, its Studio preset, alone composes the pack with the engine.
     files: ['packages/isomer-charts-*/src/**/*.{ts,tsx}'],
     ignores: [
       'packages/isomer-charts-*/src/**/*.test.{ts,tsx}',
       'packages/isomer-charts-*/src/**/*.fixtures.ts',
+      'packages/isomer-charts-*/src/studio.ts',
     ],
     rules: {
       'no-restricted-imports': [
