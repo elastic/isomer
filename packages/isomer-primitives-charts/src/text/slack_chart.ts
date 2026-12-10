@@ -283,24 +283,28 @@ const xyChart = (
     return undefined;
   }
   const { length } = categories;
-  // Counted back from the last, so the latest category is always kept.
   const step = thinned
     ? Math.ceil(length / SLACK_LIMITS.dataVisualizationPoints)
     : 1;
-  const kept = (_: unknown, index: number) => (length - 1 - index) % step === 0;
+  const fitted = series.map(
+    (entry) => slackXyValues(scene, [entry]).values[0]!
+  );
+  const phase = extremesPhase(fitted, step);
+  if (phase === undefined) {
+    return undefined;
+  }
+  const kept = (_: unknown, index: number) =>
+    (length - 1 - index) % step === phase;
   const shown = categories.filter(kept);
   const { labels, shared } = categoryLabels({ ...scene, categories: shown });
   const scale = percentScale(axes.y);
-  // Series by series, so the first that Slack cannot chart ends the work.
-  const values: FittedValue[][] = [];
+  const values = fitted.map((entry) => entry.filter(kept));
   const data: SlackDataVisualizationDatum[][] = [];
-  for (const entry of series) {
-    const fitted = slackXyValues(scene, [entry]).values[0]!.filter(kept);
-    const points = valuesAt(fitted, shown);
+  for (const entry of values) {
+    const points = valuesAt(entry, shown);
     if (!points) {
       return undefined;
     }
-    values.push(fitted);
     data.push(
       points.map(({ value }, index) => ({
         label: labels[index]!,
@@ -335,6 +339,40 @@ const percentScale = (
   axis?.format.kind === 'percent' && axis.format.fractional !== false
     ? (value) => Number((value * 100).toPrecision(15))
     : (value) => value;
+
+/**
+ * Of the `step` evenly spaced subsets of the categories, numbered by how many
+ * categories before the last each ends, the first that keeps every series'
+ * highest and lowest value; none when no subset does.
+ */
+const extremesPhase = (
+  values: readonly (readonly FittedValue[])[],
+  step: number
+): number | undefined => {
+  const holders = values.flatMap((series) => {
+    const ys = series.flatMap(({ y }) =>
+      y !== null && Number.isFinite(y) ? [y] : []
+    );
+    if (ys.length === 0) {
+      return [];
+    }
+    const ends = [
+      ys.reduce((low, y) => Math.min(low, y)),
+      ys.reduce((high, y) => Math.max(high, y)),
+    ];
+    return ends.map(
+      (end) =>
+        new Set(
+          series.flatMap(({ y }, index) =>
+            y === end ? [(series.length - 1 - index) % step] : []
+          )
+        )
+    );
+  });
+  return Array.from({ length: step }, (_, phase) => phase).find((phase) =>
+    holders.every((phases) => phases.has(phase))
+  );
+};
 
 const SPACING_TOLERANCE = 1e-9;
 
