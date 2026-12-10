@@ -6,7 +6,7 @@
  */
 
 import type { ReactNode } from 'react';
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { EuiIcon, EuiText, useEuiTheme } from '@elastic/eui';
 import type { Composition, ValidationResult } from '@elastic/isomer-sdk';
 import { createChildNodeWalker } from '@elastic/isomer-sdk';

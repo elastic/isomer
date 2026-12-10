@@ -44,6 +44,7 @@ const compileComposition = (source: string, shim: JsxShim) => {
     ...shim,
     h: createElement,
     Fragment,
+    result: undefined,
   };
   runInNewContext(outputText, context);
   return shim.toComposition(
@@ -294,6 +295,7 @@ describe('printCompositionJsx', () => {
       ...shim,
       h: createElement,
       Fragment,
+      result: undefined,
     };
     runInNewContext(outputText, context);
     expect(context.pwned).toBeUndefined();
@@ -322,6 +324,7 @@ describe('printCompositionJsx', () => {
       ...shim,
       h: createElement,
       Fragment,
+      result: undefined,
     };
     runInNewContext(outputText, context);
     expect(

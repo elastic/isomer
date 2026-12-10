@@ -5,8 +5,6 @@
  * 2.0.
  */
 
-import React from 'react';
-
 import { HtmlSurface } from './html_surface';
 
 /** The `snapshot` surface's frame, laid out against its own stylesheet in a sandboxed frame. */

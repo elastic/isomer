@@ -6,7 +6,7 @@
  */
 
 import type { ComponentType, SVGProps } from 'react';
-import React, { useId } from 'react';
+import { useId } from 'react';
 import type { IconType } from '@elastic/eui';
 
 import type { StudioAppSurface } from '../config';

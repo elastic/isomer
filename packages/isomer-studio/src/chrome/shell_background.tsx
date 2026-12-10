@@ -5,7 +5,6 @@
  * 2.0.
  */
 
-import React from 'react';
 import type { UseEuiTheme } from '@elastic/eui';
 import { EuiThemeProvider, transparentize, useEuiTheme } from '@elastic/eui';
 import { css } from '@emotion/react';

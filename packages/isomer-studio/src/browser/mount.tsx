@@ -5,9 +5,8 @@
  * 2.0.
  */
 
-import React from 'react';
 import { createRoot } from 'react-dom/client';
-import type {} from 'monaco-editor/esm/vs/editor/editor.api';
+import type {} from 'monaco-editor/editor';
 
 import type { StudioConfig } from '../config';
 import { appProblems } from '../model/app_problems';

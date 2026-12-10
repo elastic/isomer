@@ -1412,7 +1412,7 @@ test.describe('static build', () => {
       'needs the repository slides pack'
     );
     await page.setViewportSize({ width: 1440, height: 720 });
-    await page.goto(`${site.url}#/dev/slidePipeline/0`);
+    await page.goto(`${site.url}#/dev/slideLayers/0`);
     await expectMonacoReady(page);
     await page
       .getByRole('group', { name: 'Source format' })
@@ -1426,8 +1426,12 @@ test.describe('static build', () => {
       });
     }).toPass();
     await page.keyboard.press('Backspace');
+    // Within every list bound, since an oversized list reports its size alone.
     await page.keyboard.insertText(
-      JSON.stringify({ type: 'slidePipeline', steps: Array(30).fill({}) })
+      JSON.stringify({
+        type: 'slideLayers',
+        layers: Array(6).fill({ chips: Array(6).fill({}) }),
+      })
     );
     // JSON mode auto-closes the leading brace and quote after the cursor.
     await page.keyboard.press('Control+Shift+End');
@@ -1452,14 +1456,14 @@ test.describe('static build', () => {
     });
     await expect(reference.getByRole('table')).toBeInViewport();
     await reference
-      .getByRole('tab', { name: 'SlidePipeline.Step', exact: true })
+      .getByRole('tab', { name: 'SlideLayers.Layer', exact: true })
       .click();
     await expect(
       reference.getByRole('tabpanel', {
-        name: 'SlidePipeline.Step',
+        name: 'SlideLayers.Layer',
         exact: true,
       })
-    ).toContainText('title');
+    ).toContainText('owner');
   });
 
   test('opens the gallery, the Workbench and the composer from Home, and returns from #/home and the mark', async ({

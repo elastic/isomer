@@ -34,8 +34,8 @@ export const CHART_CHROME: Readonly<Record<ColorScheme, SceneChrome>> = {
 
 /** The default categorical palette, EUI Borealis `euiColorVis0`–`euiColorVis9`, the same in both schemes. */
 export const CATEGORICAL_PALETTE: readonly SceneColor[] = [
-  '#16C5C0',
-  '#A6EDEA',
+  '#00BDA0',
+  '#93F0D9',
   '#61A2FF',
   '#BFDBFF',
   '#EE72A6',

@@ -985,6 +985,7 @@ describe('buildAuthoringDeclarations', () => {
             types: ['react'],
             allowUmdGlobalAccess: true,
             moduleResolution: ts.ModuleResolutionKind.Node10,
+            ignoreDeprecations: '6.0',
             jsxFactory: 'React.createElement',
           }
         )
@@ -1011,6 +1012,7 @@ describe('buildAuthoringDeclarations', () => {
             jsx,
             jsxImportSource: '@elastic/isomer-authoring',
             moduleResolution: ts.ModuleResolutionKind.Node10,
+            ignoreDeprecations: '6.0',
           }
         )
       ).toEqual([]);
@@ -1026,6 +1028,7 @@ describe('buildAuthoringDeclarations', () => {
             jsx,
             jsxImportSource: '@elastic/isomer-authoring',
             moduleResolution: ts.ModuleResolutionKind.Node10,
+            ignoreDeprecations: '6.0',
           }
         )
       ).toHaveLength(1);

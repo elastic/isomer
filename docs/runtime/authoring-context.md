@@ -39,10 +39,7 @@ const runtime = createIsomerRuntime({
   authoring: { jsx: true, moduleName: 'isomer:editor' },
 });
 const { declarations, bodySchema } = runtime.getAuthoringContext();
-monaco.languages.typescript.typescriptDefaults.addExtraLib(
-  declarations,
-  'isomer.d.ts'
-);
+monaco.typescript.typescriptDefaults.addExtraLib(declarations, 'isomer.d.ts');
 ```
 
 For classic JSX, configure the editor with `jsx: Preserve` and `jsxFactory: 'authorJsx'`. The editor's TypeScript source can then use:

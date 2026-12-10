@@ -27,7 +27,11 @@ import {
   type TakumiPdfOptions,
   type TakumiRenderOptions,
 } from './backend';
-import { PDF_ENGINE_CLOSED, RASTER_OVER_BUDGET } from './index';
+import {
+  type ImagesInput,
+  PDF_ENGINE_CLOSED,
+  RASTER_OVER_BUDGET,
+} from './index';
 
 const require = createRequire(import.meta.url);
 const execFileAsync = promisify(execFile);
@@ -774,7 +778,7 @@ describe('createTakumiImageBackend', () => {
       expectTypeOf<TakumiPdfOptions>().toEqualTypeOf<{
         metadata?: TakumiPdfMetadata;
         uncoveredText?: 'error' | 'placeholder' | 'blank';
-        images?: TakumiPdfOptions['images'];
+        images?: ImagesInput;
         outline?: boolean;
         lang?: string;
         backgroundColor?: string;

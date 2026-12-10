@@ -6,13 +6,7 @@
  */
 
 import type { CSSProperties, MouseEvent, ReactNode, RefObject } from 'react';
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   EuiButton,
   EuiButtonEmpty,

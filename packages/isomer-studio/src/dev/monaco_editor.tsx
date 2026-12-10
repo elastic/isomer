@@ -5,14 +5,18 @@
  * 2.0.
  */
 
-import 'monaco-editor/esm/vs/editor/edcore.main';
-import 'monaco-editor/esm/vs/language/json/monaco.contribution';
-import 'monaco-editor/esm/vs/language/typescript/monaco.contribution';
+import 'monaco-editor/features/register.all';
 
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { EuiText, useEuiTheme } from '@elastic/eui';
 import { css } from '@emotion/react';
-import { editor, languages, Uri } from 'monaco-editor/esm/vs/editor/editor.api';
+import { editor, Uri } from 'monaco-editor/editor';
+import { jsonDefaults } from 'monaco-editor/languages/features/json/register';
+import {
+  JsxEmit,
+  ScriptTarget,
+  typescriptDefaults,
+} from 'monaco-editor/languages/features/typescript/register';
 
 import type { AuthoringTypes } from '../model/authoring_types';
 import { AUTHORING_MODULE } from '../model/authoring_types';
@@ -53,7 +57,6 @@ const configureLanguages = ({
   bodySchema,
   compositionSchema,
 }: AuthoringTypes) => {
-  const { typescriptDefaults, JsxEmit, ScriptTarget } = languages.typescript;
   typescriptDefaults.setCompilerOptions({
     target: ScriptTarget.ESNext,
     jsx: JsxEmit.ReactJSX,
@@ -72,7 +75,7 @@ const configureLanguages = ({
     { content: declarations, filePath: `${ROOT}/runtime.d.ts` },
   ]);
 
-  languages.json.jsonDefaults.setDiagnosticsOptions({
+  jsonDefaults.setDiagnosticsOptions({
     validate: true,
     allowComments: false,
     enableSchemaRequest: false,
@@ -154,7 +157,7 @@ export const MonacoEditor = ({
       fixedOverflowWidgets: true,
       minimap: { enabled: false },
       scrollBeyondLastLine: false,
-      wordBasedSuggestions: false,
+      wordBasedSuggestions: 'off',
       wordWrap: 'on',
       tabSize: 2,
       fontSize: 12,

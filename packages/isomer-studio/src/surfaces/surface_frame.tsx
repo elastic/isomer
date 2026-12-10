@@ -6,7 +6,6 @@
  */
 
 import type { ReactNode } from 'react';
-import React from 'react';
 import type { SerializedStyles } from '@emotion/react';
 
 /** Holds a surface's render, apart from its diagnostics, so a clipping frame never hides them. */

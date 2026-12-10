@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EuiCodeBlock, EuiMarkdownFormat } from '@elastic/eui';
 
 import { formatSource } from './format_source';

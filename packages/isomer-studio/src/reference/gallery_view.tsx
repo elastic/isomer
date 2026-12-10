@@ -6,7 +6,7 @@
  */
 
 import type { ReactNode } from 'react';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   EuiButtonEmpty,
   EuiFlexGrid,

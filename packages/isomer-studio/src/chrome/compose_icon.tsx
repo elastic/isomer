@@ -6,7 +6,7 @@
  */
 
 import type { SVGProps } from 'react';
-import React, { useId } from 'react';
+import { useId } from 'react';
 
 // EUI has no document-with-pencil glyph, so this pairs its `document` outline with the pencil from `tablePencil`.
 const DOCUMENT =

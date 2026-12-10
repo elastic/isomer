@@ -5,7 +5,6 @@
  * 2.0.
  */
 
-import React from 'react';
 import { EuiCallOut } from '@elastic/eui';
 
 /** Why the latest config was rejected, or nothing when it loaded. */

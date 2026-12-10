@@ -6,7 +6,7 @@
  */
 
 import type { ReactElement, ReactNode, RefObject } from 'react';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { EuiListGroupItemProps, IconType } from '@elastic/eui';
 import {
   EuiButtonEmpty,

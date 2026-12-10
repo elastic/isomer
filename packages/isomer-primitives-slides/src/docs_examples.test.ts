@@ -42,7 +42,7 @@ const examples = readdirSync(docs)
   .filter((example): example is { name: string; jsx: string } => !!example.jsx);
 
 const evaluate = (jsx: string): unknown => {
-  const { outputText } = ts.transpileModule(`(<>${jsx}</>)`, {
+  const { outputText } = ts.transpileModule(`result = (<>${jsx}</>);`, {
     compilerOptions: {
       jsx: ts.JsxEmit.React,
       jsxFactory: 'createElement',
@@ -50,10 +50,11 @@ const evaluate = (jsx: string): unknown => {
     },
   });
   // The docs assume every `slideJsx` component is in scope by name.
-  const scope = { ...slideJsx, createElement, Fragment };
-  const run = compileFunction(`return ${outputText}`, Object.keys(scope)) as (
-    ...args: unknown[]
-  ) => unknown;
+  const scope = { ...slideJsx, createElement, Fragment, result: undefined };
+  const run = compileFunction(
+    `${outputText}\nreturn result;`,
+    Object.keys(scope)
+  ) as (...args: unknown[]) => unknown;
   return run(...Object.values(scope));
 };
 

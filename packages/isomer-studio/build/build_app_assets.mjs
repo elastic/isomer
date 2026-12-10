@@ -37,7 +37,14 @@ const INDEX_HTML = `<!doctype html>
 </html>
 `;
 
-const STUDIO_CSS = `@import '${require.resolve('monaco-editor/min/vs/editor/editor.main.css')}';
+// Monaco's `exports` hides its prebuilt CSS, which sits beside the `require` entry.
+const monacoCss = join(
+  dirname(require.resolve('monaco-editor')),
+  'editor',
+  'editor.main.css'
+);
+
+const STUDIO_CSS = `@import '${monacoCss}';
 
 html,
 body,
@@ -48,9 +55,9 @@ body,
 `;
 
 const WORKERS = {
-  'editor.worker': 'monaco-editor/esm/vs/editor/editor.worker.js',
-  'ts.worker': 'monaco-editor/esm/vs/language/typescript/ts.worker.js',
-  'json.worker': 'monaco-editor/esm/vs/language/json/json.worker.js',
+  'editor.worker': 'monaco-editor/editor/editor.worker.js',
+  'ts.worker': 'monaco-editor/languages/features/typescript/ts.worker.js',
+  'json.worker': 'monaco-editor/languages/features/json/json.worker.js',
 };
 
 rmSync(appDir, { force: true, recursive: true });
@@ -67,8 +74,6 @@ await build({
   outfile: join(assetsDir, 'studio.css'),
   bundle: true,
   minify: true,
-  loader: { '.ttf': 'file' },
-  assetNames: '[name]-[hash]',
   logLevel: 'warning',
 });
 

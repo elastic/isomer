@@ -5,13 +5,7 @@
  * 2.0.
  */
 
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   EuiCallOut,
   euiCanAnimate,
@@ -185,14 +179,14 @@ const Layout = ({
     display: grid;
     position: relative;
     grid-template-columns: ${
-      isPhone
-        ? 0
-        : isCompactNav
-          ? NAV_WIDTH.closed
-          : isNavOpen
-            ? NAV_WIDTH.open
-            : NAV_WIDTH.closed
-    }px minmax(0, 1fr);
+        isPhone
+          ? 0
+          : isCompactNav
+            ? NAV_WIDTH.closed
+            : isNavOpen
+              ? NAV_WIDTH.open
+              : NAV_WIDTH.closed
+      }px minmax(0, 1fr);
     ${euiCanAnimate} {
       transition: grid-template-columns ${euiTheme.animation.normal}
         ${euiTheme.animation.resistance};

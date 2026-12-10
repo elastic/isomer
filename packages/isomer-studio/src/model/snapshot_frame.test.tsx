@@ -5,7 +5,6 @@
  * 2.0.
  */
 
-import React from 'react';
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import type {
   Composition,

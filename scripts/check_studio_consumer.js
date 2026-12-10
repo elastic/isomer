@@ -42,6 +42,10 @@ const { devDependencies } = rootManifest;
 const studioManifest = JSON.parse(
   readFileSync(join(repoRoot, 'packages/isomer-studio/package.json'), 'utf-8')
 );
+/** The TypeScript an npm consumer of the Studio can install: its EUI's peer range. */
+const consumerTypescript = createRequire(
+  join(repoRoot, 'packages/isomer-studio/package.json')
+)('@elastic/eui/package.json').peerDependencies.typescript;
 /** EUI and the peers npm must resolve alike for the app to share the Studio's EUI. */
 const EUI_PACKAGES = [
   '@elastic/eui',
@@ -571,7 +575,9 @@ const checkKibanaPack = async (
     devDependencies: typed
       ? {
           '@types/react': devDependencies['@types/react'],
-          typescript: devDependencies.typescript,
+          typescript: installed
+            ? consumerTypescript
+            : devDependencies.typescript,
         }
       : {},
     overrides: packed,
@@ -721,7 +727,7 @@ try {
           '@types/react': devDependencies['@types/react'],
           '@types/node': devDependencies['@types/node'],
           '@types/react-dom': devDependencies['@types/react-dom'],
-          typescript: devDependencies.typescript,
+          typescript: consumerTypescript,
         },
         overrides: Object.fromEntries(
           Object.keys(packed).map((name) => [name, `$${name}`])

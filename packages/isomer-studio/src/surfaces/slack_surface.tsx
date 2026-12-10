@@ -5,7 +5,6 @@
  * 2.0.
  */
 
-import React from 'react';
 import { useEuiTheme } from '@elastic/eui';
 import type { SlackBlock } from '@elastic/isomer-sdk/slack';
 import { css } from '@emotion/react';

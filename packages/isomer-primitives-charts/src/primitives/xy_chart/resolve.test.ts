@@ -119,7 +119,7 @@ describe('xy series and categories', () => {
       seriesIn(resolveChart(node, { scheme: 'light' })).map(
         ({ color }) => color
       )
-    ).toEqual(['#16C5C0', '#A6EDEA']);
+    ).toEqual(['#00BDA0', '#93F0D9']);
   });
 
   it('indexes grouping for a large ordinal series', () => {

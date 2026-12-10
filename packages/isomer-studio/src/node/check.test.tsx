@@ -7,7 +7,6 @@
 
 // @vitest-environment node
 
-import React from 'react';
 import { renderToString } from 'react-dom/server';
 import type { IsomerRuntimeOptions } from '@elastic/isomer-runtime';
 import { createIsomerRuntime } from '@elastic/isomer-runtime';

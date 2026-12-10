@@ -22,7 +22,10 @@ export const encodeGate = {
 
 export const mockCompileJsx = (actual: typeof CompileJsx) => {
   const evaluate: CompiledEvaluator = (code, scope) => {
-    const context: Record<string, unknown> = { ...scope };
+    const context: Record<string, unknown> = {
+      ...scope,
+      [actual.COMPILED_RESULT]: undefined,
+    };
     runInNewContext(code, context);
     return context[actual.COMPILED_RESULT];
   };

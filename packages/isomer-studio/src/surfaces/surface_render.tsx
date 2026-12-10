@@ -5,8 +5,6 @@
  * 2.0.
  */
 
-import React from 'react';
-
 import type { StudioAppSurface } from '../config';
 import { useStudio } from '../studio_context';
 

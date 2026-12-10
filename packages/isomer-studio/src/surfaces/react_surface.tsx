@@ -6,7 +6,7 @@
  */
 
 import type { ReactNode } from 'react';
-import React, { Component, useLayoutEffect, useMemo } from 'react';
+import { Component, useLayoutEffect, useMemo } from 'react';
 import { EuiCallOut } from '@elastic/eui';
 import type { Composition } from '@elastic/isomer-sdk';
 
