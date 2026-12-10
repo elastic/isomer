@@ -7,7 +7,7 @@
 
 import type { StyledRenderContext } from '@elastic/isomer-sdk';
 
-import type { StudioConfig } from '../config';
+import type { StudioConfig, StudioTheme } from '../config';
 
 const sheetsByDocument = new WeakMap<Document, Map<string, CSSStyleSheet>>();
 
@@ -69,6 +69,12 @@ export const adoptStylesheet = (root: ShadowRoot, css: string): void => {
   }
 };
 
+/** Builds the React preview's render context for a shadow root and the color mode. */
+export type CreateReactContext = (
+  root: ShadowRoot,
+  options: { theme: StudioTheme }
+) => StyledRenderContext;
+
 /**
  * The React preview's context: the config's `createReactContext`, or else the
  * runtime's live context for the shadow root, with `stylesheet` adopted first.
@@ -80,15 +86,16 @@ export const reactContextOf = (
     stylesheet,
   }: Pick<StudioConfig, 'createReactContext' | 'stylesheet'>,
   createLiveRenderContext?: (root: ShadowRoot) => StyledRenderContext
-): ((root: ShadowRoot) => StyledRenderContext) | undefined => {
-  const create = createReactContext ?? createLiveRenderContext;
+): CreateReactContext | undefined => {
+  const create: CreateReactContext | undefined =
+    createReactContext ?? createLiveRenderContext;
   if (!stylesheet) {
     return create;
   }
   let css: string | undefined;
-  return (root) => {
+  return (root, options) => {
     css ??= stylesheet();
     adoptStylesheet(root, css);
-    return create?.(root) ?? {};
+    return create?.(root, options) ?? {};
   };
 };

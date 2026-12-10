@@ -8,10 +8,11 @@
 import type { ReactNode } from 'react';
 import React, { Component, useLayoutEffect, useMemo } from 'react';
 import { EuiCallOut } from '@elastic/eui';
-import type { Composition, StyledRenderContext } from '@elastic/isomer-sdk';
+import type { Composition } from '@elastic/isomer-sdk';
 
 import { useStudio } from '../studio_context';
 
+import type { CreateReactContext } from './adopt_stylesheet';
 import { HtmlSurface } from './html_surface';
 import { ShadowRootHost } from './shadow_root';
 
@@ -77,12 +78,12 @@ const ReactContent = ({
   createReactContext,
 }: ReactSurfaceProps & {
   root: ShadowRoot;
-  createReactContext: (root: ShadowRoot) => StyledRenderContext;
+  createReactContext: CreateReactContext;
 }) => {
-  const { runtime } = useStudio();
+  const { runtime, theme } = useStudio();
   const context = useMemo(
-    () => createReactContext(root),
-    [createReactContext, root]
+    () => createReactContext(root, { theme }),
+    [createReactContext, root, theme]
   );
   useLayoutEffect(() => {
     onCommit?.(root);

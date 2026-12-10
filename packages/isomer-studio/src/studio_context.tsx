@@ -6,13 +6,14 @@
  */
 
 import { createContext, useContext } from 'react';
-import type { PrimitiveNode, StyledRenderContext } from '@elastic/isomer-sdk';
+import type { PrimitiveNode } from '@elastic/isomer-sdk';
 import type { Composition } from '@elastic/isomer-sdk';
 import type { JsxShim } from '@elastic/isomer-sdk/author';
 import type { ZodType } from 'zod';
 
 import type { StudioApp, StudioRuntime, StudioTheme } from './config';
 import type { RuntimeDocs } from './model/describe_runtime';
+import type { CreateReactContext } from './surfaces/adopt_stylesheet';
 import type { JsxTransform, PostSlack, RasterizePng, RenderPdf } from './types';
 
 export type { StudioTheme } from './config';
@@ -28,7 +29,7 @@ export interface StudioContextValue {
   theme: StudioTheme;
   /** Wraps nodes in the pack's composition for the current theme, through `composeExample`. */
   compose: (nodes: readonly PrimitiveNode[]) => Composition;
-  createReactContext?: ((root: ShadowRoot) => StyledRenderContext) | undefined;
+  createReactContext?: CreateReactContext | undefined;
   transformJsx?: JsxTransform | undefined;
   rasterizePng?: RasterizePng | undefined;
   renderPdf?: RenderPdf | undefined;
