@@ -487,6 +487,59 @@ describe('time labels on Slack', () => {
     });
   });
 
+  it('keeps labels that fit and would lose no field they print', () => {
+    const years = [Date.UTC(2024, 0, 1), Date.UTC(2025, 0, 1)];
+    expect(
+      axisConfigOf(
+        timeSeries(years, { kind: 'date', year: 'numeric', timeZone: 'UTC' })
+      )
+    ).toEqual({ categories: ['2024', '2025'] });
+    const months = [Date.UTC(2026, 10, 1), Date.UTC(2026, 11, 1)];
+    expect(
+      axisConfigOf(
+        timeSeries(months, { kind: 'date', month: 'short', timeZone: 'UTC' })
+      )
+    ).toEqual({ categories: ['Nov', 'Dec'] });
+    const hours = [T0, T0 + HOUR];
+    expect(
+      axisConfigOf(
+        timeSeries(hours, {
+          kind: 'date',
+          hour: 'numeric',
+          minute: '2-digit',
+          timeZone: 'UTC',
+        })
+      )
+    ).toEqual({ categories: ['2:00 PM', '3:00 PM'] });
+  });
+
+  it('keeps fractional seconds that differ', () => {
+    const node = timeSeries([T0 + 100, T0 + 1_200, T0 + 2_300], {
+      kind: 'date',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      fractionalSecondDigits: 3,
+      hour12: false,
+      timeZone: 'UTC',
+    });
+    expect(axisConfigOf(node)).toEqual({
+      categories: ['14:00:00.100', '14:00:01.200', '14:00:02.300'],
+    });
+  });
+
+  it('keeps the zone a time style prints', () => {
+    const node = timeSeries([T0, T0 + FIVE_MINUTES], {
+      kind: 'date',
+      timeStyle: 'long',
+      hour12: false,
+      timeZone: 'UTC',
+    });
+    expect(axisConfigOf(node)).toEqual({
+      categories: ['14:00 UTC', '14:05 UTC'],
+    });
+  });
+
   it('keeps display strings that fit', () => {
     const node = timeSeries([T0, T0 + FIVE_MINUTES], DAY_AND_TIME);
     node.data.display = { x: ['Nov 3 at 14:00', 'Nov 3 at 14:05'] };
