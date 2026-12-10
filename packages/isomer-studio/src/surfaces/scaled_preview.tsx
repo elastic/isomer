@@ -18,6 +18,8 @@ export interface ScaledPreviewProps {
   zoom?: PreviewZoom | undefined;
   /** With `fit`, also scales content down to this height. */
   maxHeight?: number | undefined;
+  /** Told the width the content lays out in, in whole pixels, once measured and whenever it changes. */
+  onLayoutWidth?: ((width: number) => void) | undefined;
   children: ReactNode;
 }
 
@@ -58,6 +60,7 @@ const scaleFor = (
 export const ScaledPreview = ({
   zoom = 'fit',
   maxHeight,
+  onLayoutWidth,
   children,
 }: ScaledPreviewProps) => {
   const background = usePreviewBackground();
@@ -94,6 +97,11 @@ export const ScaledPreview = ({
 
   const isMeasured = available > 0 && content.width > 0;
   const layoutWidth = zoom === 'fit' ? available : available / zoom;
+  useLayoutEffect(() => {
+    if (available > 0) {
+      onLayoutWidth?.(Math.round(layoutWidth));
+    }
+  }, [available, layoutWidth, onLayoutWidth]);
   const scale = isMeasured ? scaleFor(zoom, available, content, maxHeight) : 1;
   const width = Math.max(content.width, layoutWidth);
 
