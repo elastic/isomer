@@ -7,6 +7,8 @@
 
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import { createIsomerRuntime } from '@elastic/isomer-runtime';
+import type { StyledRenderContext } from '@elastic/isomer-sdk';
 import type {} from 'monaco-editor/esm/vs/editor/editor.api';
 
 import type { LoadedStudioConfig, StudioConfig } from '../config';
@@ -80,7 +82,9 @@ export const mountStudio = (
   const update = (next: StudioConfig, source: StudioHostSource) => {
     const problems: string[] = [];
     try {
-      current = applyPresets(next);
+      current = applyPresets(next, (options) =>
+        createIsomerRuntime<unknown, StyledRenderContext>(options)
+      );
     } catch (error) {
       if (!current) {
         throw error;

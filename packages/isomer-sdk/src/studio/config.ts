@@ -133,12 +133,15 @@ export interface StudioPreset<TRuntime = StudioConfigRuntime> {
   stylesheet?: (() => string) | undefined;
   /** Joined, in preset order, before the config's own. */
   stylesheetFiles?: readonly StudioStylesheetFile[] | undefined;
-  /** Extends the React preview's context, in preset order, after the config's `createReactContext` or the runtime's live context. */
+  /**
+   * The fields to set on the React preview's context, in preset order, after the config's `createReactContext` or the
+   * runtime's live context. The Studio sets them over that context without copying it, so its methods and getters stay.
+   */
   reactContext?:
     | ((
         context: StyledRenderContext,
         options: { root: ShadowRoot; theme: StudioTheme }
-      ) => StyledRenderContext)
+      ) => Readonly<Record<string, unknown>>)
     | undefined;
   /** As {@link StudioConfig.previewExample}, for the nodes it knows; `undefined` leaves a node to the next preset. */
   previewExample?:

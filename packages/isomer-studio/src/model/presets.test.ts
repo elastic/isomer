@@ -13,10 +13,19 @@ import type {
   StyledRenderContext,
 } from '@elastic/isomer-sdk';
 
-import type { StudioPreset, StudioPresetFrame } from '../config';
+import type { StudioConfig, StudioPreset, StudioPresetFrame } from '../config';
 import { componentsPack } from '../fixtures/components_pack';
 
-import { applyPresets, presetProblems, withSharedThemes } from './presets';
+import {
+  applyPresets,
+  type CreateStudioRuntime,
+  presetProblems,
+  withSharedThemes,
+} from './presets';
+
+const create: CreateStudioRuntime = (options) =>
+  createIsomerRuntime<unknown, StyledRenderContext>(options);
+const apply = (config: StudioConfig) => applyPresets(config, create);
 
 const frame = (
   theme: StudioPresetFrame['theme'],
@@ -33,6 +42,9 @@ const frame = (
 const node = { type: 'callout', body: 'Hi.' } as PrimitiveNode;
 
 const base: StudioPreset = { name: 'Base', packs: [componentsPack] };
+
+const trailOf = (context: unknown) =>
+  (context as { trail?: unknown } | undefined)?.trail;
 
 describe('presetProblems', () => {
   it('asks for a runtime or presets that bring packs', () => {
@@ -86,6 +98,35 @@ describe('withSharedThemes', () => {
     expect(shared.bare?.theme.dark).toEqual({ ink: 'silver', scheme: 'dark' });
   });
 
+  it('keeps a class-backed frame’s methods and a theme’s getters', () => {
+    class Palette {
+      get ink() {
+        return 'black';
+      }
+    }
+    class Card {
+      readonly defaultWidth = 320;
+      readonly theme = { light: new Palette(), dark: new Palette() };
+      estimateHeight() {
+        return 100;
+      }
+      wrap(_header: unknown, body: unknown) {
+        return createElement('div', null, body as never);
+      }
+    }
+    const shared = withSharedThemes({
+      card: new Card(),
+      charts: frame({ light: { scheme: 'light' }, dark: { scheme: 'dark' } }),
+    });
+    const card = shared.card as unknown as Card;
+    expect(card).toBeInstanceOf(Card);
+    expect(card.estimateHeight()).toBe(100);
+    expect(card.theme.light.ink).toBe('black');
+    expect((card.theme.dark as unknown as { scheme: string }).scheme).toBe(
+      'dark'
+    );
+  });
+
   it('leaves themes alone where no frame has keys', () => {
     expect(
       withSharedThemes({ card: frame({ light: undefined, dark: undefined }) })
@@ -102,7 +143,7 @@ describe('applyPresets', () => {
         seen.push(theme);
         return createElement('div', null, body);
       });
-    const { runtime } = applyPresets({
+    const { runtime } = apply({
       presets: [
         { ...base, frames: { first: recording('first') } },
         { name: 'Second', frames: { second: recording('second') } },
@@ -118,6 +159,40 @@ describe('applyPresets', () => {
     expect(seen).toEqual([{ name: 'first' }, { name: 'second' }]);
   });
 
+  it('takes the default frame in preset order, whatever the frames are named', () => {
+    const seen: unknown[] = [];
+    const recording = (name: string) =>
+      frame({ light: { name }, dark: { name } }, (_header, body, { theme }) => {
+        seen.push(theme);
+        return createElement('div', null, body);
+      });
+    const { runtime } = apply({
+      presets: [
+        { ...base, frames: { slide: recording('slide') } },
+        { name: 'Numbered', frames: { '0': recording('zero') } },
+      ],
+    });
+    runtime.surfaces.snapshot?.render({ type: 'view', body: [node] });
+    expect(seen).toEqual([{ name: 'slide' }]);
+  });
+
+  it('sets a preset’s context fields without copying the context, so a class-backed one keeps its methods', () => {
+    class Context {
+      resolveClassName() {
+        return 'kept';
+      }
+    }
+    const context = apply({
+      presets: [{ ...base, reactContext: () => ({ scheme: 'dark' }) }],
+      createReactContext: () => new Context(),
+    }).createReactContext?.(
+      document.createElement('div').attachShadow({ mode: 'open' }),
+      { theme: 'dark' }
+    ) as (StyledRenderContext & { scheme?: string }) | undefined;
+    expect(context?.resolveClassName?.({} as never)).toBe('kept');
+    expect(context?.scheme).toBe('dark');
+  });
+
   it('passes a config without presets through as it is, reading none of its fields', () => {
     const runtime = createIsomerRuntime<unknown, StyledRenderContext>({
       packs: [componentsPack],
@@ -128,19 +203,19 @@ describe('applyPresets', () => {
         throw new Error('read');
       },
     };
-    expect(applyPresets(config)).toBe(config);
+    expect(apply(config)).toBe(config);
   });
 
   it('keeps the config’s runtime over the presets’ packs', () => {
     const runtime = createIsomerRuntime<unknown, StyledRenderContext>({
       packs: [componentsPack],
     });
-    expect(applyPresets({ runtime, presets: [base] }).runtime).toBe(runtime);
+    expect(apply({ runtime, presets: [base] }).runtime).toBe(runtime);
   });
 
   it('joins stylesheets, stylesheet files and apps in preset order, the config’s last', () => {
     const load = () => Promise.reject(new Error('not loaded'));
-    const config = applyPresets({
+    const config = apply({
       presets: [
         {
           ...base,
@@ -167,26 +242,25 @@ describe('applyPresets', () => {
     const root = document.createElement('div').attachShadow({ mode: 'open' });
     const trail =
       (name: string) =>
-      (context: StyledRenderContext, { theme }: { theme: string }) =>
-        ({
-          ...context,
-          trail: [
-            ...((context as { trail?: string[] }).trail ?? []),
-            name,
-            theme,
-          ],
-        }) as StyledRenderContext;
+      (context: StyledRenderContext, { theme }: { theme: string }) => ({
+        trail: [
+          ...((context as { trail?: string[] }).trail ?? []),
+          name,
+          theme,
+        ],
+      });
     const presets: StudioPreset[] = [
       { ...base, reactContext: trail('a') },
       { name: 'B', reactContext: trail('b') },
     ];
     const own = vi.fn(() => ({ trail: ['own'] }) as StyledRenderContext);
     expect(
-      applyPresets({ presets, createReactContext: own }).createReactContext?.(
-        root,
-        { theme: 'dark' }
+      trailOf(
+        apply({ presets, createReactContext: own }).createReactContext?.(root, {
+          theme: 'dark',
+        })
       )
-    ).toEqual({ trail: ['own', 'a', 'dark', 'b', 'dark'] });
+    ).toEqual(['own', 'a', 'dark', 'b', 'dark']);
     expect(own).toHaveBeenCalledWith(root, { theme: 'dark' });
 
     const runtime = createIsomerRuntime<unknown, StyledRenderContext>({
@@ -204,10 +278,12 @@ describe('applyPresets', () => {
       },
     };
     expect(
-      applyPresets({ runtime: withLive, presets }).createReactContext?.(root, {
-        theme: 'light',
-      })
-    ).toEqual({ trail: ['live', 'a', 'light', 'b', 'light'] });
+      trailOf(
+        apply({ runtime: withLive, presets }).createReactContext?.(root, {
+          theme: 'light',
+        })
+      )
+    ).toEqual(['live', 'a', 'light', 'b', 'light']);
   });
 
   it('previews a node through the first preset that knows it, else in a view, unless the config previews it', () => {
@@ -220,20 +296,18 @@ describe('applyPresets', () => {
       { ...base, previewExample: () => undefined },
       { name: 'Knows', previewExample: () => composition },
     ];
-    expect(applyPresets({ presets }).previewExample?.(node)).toBe(composition);
+    expect(apply({ presets }).previewExample?.(node)).toBe(composition);
     expect(
-      applyPresets({
+      apply({
         presets: [base, { name: 'None', previewExample: () => undefined }],
       }).previewExample?.(node)
     ).toEqual({ type: 'view', body: [node] });
     const own = (): Composition => ({ type: 'view', body: [] });
-    expect(applyPresets({ presets, previewExample: own }).previewExample).toBe(
-      own
-    );
+    expect(apply({ presets, previewExample: own }).previewExample).toBe(own);
   });
 
   it('draws in the first frame a preset names, and features the config’s own list over theirs', () => {
-    const config = applyPresets({
+    const config = apply({
       presets: [
         { ...base, snapshotFrame: () => undefined, featured: ['callout'] },
         {
@@ -246,7 +320,7 @@ describe('applyPresets', () => {
     expect(config.snapshotFrame?.({ type: 'view', body: [] })).toBe('charts');
     expect(config.featured).toEqual(['callout', 'statGroup']);
     expect(
-      applyPresets({
+      apply({
         presets: [{ ...base, featured: ['callout'] }],
         featured: [],
       }).featured
@@ -254,7 +328,7 @@ describe('applyPresets', () => {
   });
 
   it('throws what presetProblems finds', () => {
-    expect(() => applyPresets({ presets: [{ name: 'Empty' }] })).toThrow(
+    expect(() => apply({ presets: [{ name: 'Empty' }] })).toThrow(
       'The config needs a runtime, or presets that bring packs.'
     );
   });

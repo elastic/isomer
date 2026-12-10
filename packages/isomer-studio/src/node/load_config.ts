@@ -226,6 +226,17 @@ const registerTsx = async (
   }
 };
 
+/**
+ * `@elastic/isomer-runtime` as the config sees it, required when presets need it rather than when this module loads,
+ * so it and the `react-dom/server` it reaches resolve through the project's hooks to the project's React.
+ */
+const runtimeFrom = (
+  configPath: string
+): typeof import('@elastic/isomer-runtime') =>
+  createRequire(configPath)(
+    '@elastic/isomer-runtime'
+  ) as typeof import('@elastic/isomer-runtime');
+
 /** The Studio config a module namespace default-exports, or exports as `studioConfig`, or an error naming `configPath`. */
 export const studioConfigFrom = (
   namespace: unknown,
@@ -248,7 +259,9 @@ export const studioConfigFrom = (
   }
   let config: LoadedStudioConfig;
   try {
-    config = applyPresets(exported);
+    config = applyPresets(exported, (options) =>
+      runtimeFrom(configPath).createIsomerRuntime(options)
+    );
   } catch (error) {
     throw new Error(
       `${configPath}: ${error instanceof Error ? error.message : String(error)}`

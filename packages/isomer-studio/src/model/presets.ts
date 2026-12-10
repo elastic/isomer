@@ -5,11 +5,12 @@
  * 2.0.
  */
 
-import { createIsomerRuntime, type FrameMap } from '@elastic/isomer-runtime';
-import type {
-  Composition,
-  PrimitiveNode,
-  StyledRenderContext,
+import type { FrameMap, IsomerRuntimeOptions } from '@elastic/isomer-runtime';
+import {
+  type Composition,
+  contextWith,
+  type PrimitiveNode,
+  type StyledRenderContext,
 } from '@elastic/isomer-sdk';
 
 import type {
@@ -81,38 +82,74 @@ export const withSharedThemes = (
   const all = Object.values(frames);
   const shared = (own: unknown, mode: StudioTheme): unknown => {
     const others = all.map(({ theme }) => theme[mode]).filter(isRecord);
-    return others.length
-      ? Object.assign({}, ...others, isRecord(own) ? own : {})
-      : own;
+    if (!others.length) {
+      return own;
+    }
+    if (!isRecord(own)) {
+      return Object.assign({}, ...others);
+    }
+    const merged = cloneOf(own);
+    others.forEach((other) =>
+      Object.keys(other).forEach((key) => {
+        if (!(key in merged)) {
+          Object.defineProperty(merged, key, {
+            value: other[key],
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          });
+        }
+      })
+    );
+    return merged;
   };
   return Object.fromEntries(
-    Object.entries(frames).map(([name, frame]) => [
-      name,
-      {
-        ...frame,
-        theme: {
+    Object.entries(frames).map(([name, frame]) => {
+      const withTheme = cloneOf(frame);
+      Object.defineProperty(withTheme, 'theme', {
+        value: {
           light: shared(frame.theme.light, 'light'),
           dark: shared(frame.theme.dark, 'dark'),
         },
-      },
-    ])
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+      return [name, withTheme];
+    })
   );
 };
 
-const runtimeOf = (presets: readonly StudioPreset[]): StudioRuntime => {
+/** `value`'s own properties, getters included, on its own prototype, so a class instance keeps its methods. */
+const cloneOf = <T extends object>(value: T): T =>
+  Object.create(
+    Object.getPrototypeOf(value) as object | null,
+    Object.getOwnPropertyDescriptors(value)
+  ) as T;
+
+/** What builds the runtime presets describe, loaded by the caller so Node resolves it after the project's hooks. */
+export type CreateStudioRuntime = (
+  options: IsomerRuntimeOptions<unknown, StyledRenderContext, never>
+) => StudioRuntime;
+
+const runtimeOf = (
+  presets: readonly StudioPreset[],
+  createRuntime: CreateStudioRuntime
+): StudioRuntime => {
   const packs = presets.flatMap(({ packs = [] }) => packs);
-  const frames = Object.fromEntries(
-    presets.flatMap(({ frames = {} }) => Object.entries(frames))
-  );
-  const [defaultFrame] = Object.keys(frames);
-  if (defaultFrame === undefined) {
-    return createIsomerRuntime<unknown, StyledRenderContext>({ packs });
+  // In preset order: an object would enumerate a frame named like an integer first.
+  const entries = presets.flatMap(({ frames = {} }) => Object.entries(frames));
+  const [first] = entries;
+  if (first === undefined) {
+    return createRuntime({ packs });
   }
-  return createIsomerRuntime<unknown, StyledRenderContext>({
+  return createRuntime({
     packs,
     // Every frame now carries the theme keys of every other, which is all any `wrap` reads.
-    frames: withSharedThemes(frames) as unknown as FrameMap<never>,
-    defaultFrame,
+    frames: withSharedThemes(
+      Object.fromEntries(entries)
+    ) as unknown as FrameMap<never>,
+    defaultFrame: first[0],
   });
 };
 
@@ -146,7 +183,10 @@ const defined = <T>(items: readonly (T | undefined)[]): T[] =>
  * The config's own fields win: a function or list it sets replaces the presets', except `stylesheet`,
  * `stylesheetFiles` and `apps`, which add to theirs, and `createReactContext`, which the presets extend.
  */
-export const applyPresets = (config: StudioConfig): LoadedStudioConfig => {
+export const applyPresets = (
+  config: StudioConfig,
+  createRuntime: CreateStudioRuntime
+): LoadedStudioConfig => {
   const problems = presetProblems(config);
   if (problems.length) {
     throw new Error(problems.join('\n'));
@@ -155,7 +195,7 @@ export const applyPresets = (config: StudioConfig): LoadedStudioConfig => {
   if (!presets.length && hasRuntime(config)) {
     return config;
   }
-  const runtime = config.runtime ?? runtimeOf(presets);
+  const runtime = config.runtime ?? runtimeOf(presets, createRuntime);
 
   const stylesheets = defined([
     ...presets.map(({ stylesheet }) => stylesheet),
@@ -191,7 +231,11 @@ export const applyPresets = (config: StudioConfig): LoadedStudioConfig => {
             { theme }: { theme: StudioTheme }
           ) =>
             extensions.reduce(
-              (context, extend) => extend(context, { root, theme }),
+              (context, extend) =>
+                Object.entries(extend(context, { root, theme })).reduce(
+                  (extended, [key, value]) => contextWith(extended, key, value),
+                  context
+                ),
               (own
                 ? own(root, { theme })
                 : runtime.surfaces.react.createLiveRenderContext?.(root)) ?? {}

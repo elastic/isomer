@@ -16,6 +16,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { parseCliArgs } from '../cli/args';
 import { componentsPack } from '../fixtures/components_pack';
@@ -298,12 +299,13 @@ export default { title: "Default", runtime: { surfaces: {} } };
 });
 
 describe('studioConfigFrom presets', () => {
-  it('loads a config of presets alone, with the runtime their packs make', () => {
+  it('loads a config of presets alone, with the runtime their packs make, required from the config', () => {
     const config = studioConfigFrom(
       {
         default: { presets: [{ name: 'Components', packs: [componentsPack] }] },
       },
-      '/pack/isomer-studio.config.ts'
+      // Beside the Studio, where the workspace's runtime resolves.
+      fileURLToPath(new URL('../../isomer-studio.config.ts', import.meta.url))
     );
     expect(config.runtime.primitives.map(({ type }) => type)).toContain(
       'callout'
