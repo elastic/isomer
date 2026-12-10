@@ -54,13 +54,15 @@ export interface SurfaceOutputOptions {
   /** `false` leaves out the composition's leading title. Defaults to `true`. */
   heading?: boolean | undefined;
   enhancements?: readonly string[] | undefined;
+  /** The width the `html` surface lays out in. */
+  width?: number | undefined;
 }
 
 const render = (
   runtime: StudioRuntime,
   surface: StudioSurface,
   composition: Composition,
-  { heading, enhancements }: SurfaceOutputOptions
+  { heading, enhancements, width }: SurfaceOutputOptions
 ): RenderedOutput => {
   const { surfaces } = runtime;
   const lead = heading === false ? { heading } : {};
@@ -81,6 +83,7 @@ const render = (
       const result = surfaces.html.render(composition, {
         minify: false,
         ...lead,
+        ...(width ? { width } : {}),
         ...(enhancements ? { enhancements, scripts: 'host' as const } : {}),
       });
       return {

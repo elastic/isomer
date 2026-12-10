@@ -6,7 +6,7 @@
  */
 
 import type { ReactNode } from 'react';
-import React, { useMemo } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   EuiButton,
   EuiButtonGroup,
@@ -71,6 +71,24 @@ export const SurfaceViewToggle = ({
     ))}
   </EuiButtonGroup>
 );
+
+/** The width of the element `ref` lands on while `enabled`, once measured; the HTML preview lays out at it, as a host page would. */
+const useMeasuredWidth = (enabled: boolean) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState<number>();
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!enabled || !element || typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    const measure = () => setWidth(element.clientWidth || undefined);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [enabled]);
+  return [ref, enabled ? width : undefined] as const;
+};
 
 /** Pads surfaces that draw bare text to the inset a pack's boxed content (a callout) has. */
 const Inset = ({
@@ -179,18 +197,23 @@ export const SurfacePreview = ({
   enhancements,
 }: SurfacePreviewProps) => {
   const { runtime, postSlack } = useStudio();
+  const [measure, measured] = useMeasuredWidth(surface === 'html');
+  const width =
+    measured && Math.round(zoom === 'fit' ? measured : measured / zoom);
   const output = useMemo(
     () =>
       renderSurfaceOutput(runtime, surface, composition, validation, {
         heading,
         enhancements,
+        width,
       }),
-    [runtime, surface, composition, validation, heading, enhancements]
+    [runtime, surface, composition, validation, heading, enhancements, width]
   );
   const { error, warnings, slack } = output;
 
   return (
     <>
+      <div ref={measure} aria-hidden />
       {error ? (
         <EuiCallOut
           announceOnMount

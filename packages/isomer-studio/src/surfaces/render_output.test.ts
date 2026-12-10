@@ -55,6 +55,25 @@ const stubRuntime = (snapshot = true) => {
 };
 
 describe('renderSurfaceOutput', () => {
+  it('lays the HTML out at the width it is given, and leaves the React source fluid', () => {
+    const { surfaces, runtime } = stubRuntime();
+    renderSurfaceOutput(runtime, 'html', composition, validation, {
+      width: 512,
+    });
+    renderSurfaceOutput(runtime, 'html', composition, validation);
+    renderSurfaceOutput(runtime, 'react', composition, validation, {
+      width: 512,
+    });
+    const options = surfaces.html.render.mock.calls.map(
+      (call: unknown[]) => call[1] as { width?: number }
+    );
+    expect(options.map(({ width }) => width)).toEqual([
+      512,
+      undefined,
+      undefined,
+    ]);
+  });
+
   it('requests host-run enhancements for React and HTML', () => {
     const { surfaces, runtime } = stubRuntime();
     renderSurfaceOutput(runtime, 'react', composition, validation, {
