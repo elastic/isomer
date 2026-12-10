@@ -7,7 +7,7 @@
 
 import { SLACK_LIMITS } from '@elastic/isomer-sdk/slack';
 
-import { dateFormat, numberFormat } from '../format';
+import { dateFormat, dateFormatter, numberFormat } from '../format';
 import type { SceneAxis, XyScene } from '../primitives/xy_chart/scene';
 
 // Empty where the engine names no such unit, as older ones name no `microsecond` or `nanosecond`.
@@ -53,6 +53,17 @@ const unitOf = ({ format }: SceneAxis, locale: string): string | undefined => {
 const escapeRegExp = (text: string): string =>
   text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** `title` with `aside` in parentheses, unless that would pass Slack's limit; `aside` alone with no title. */
+const withAside = (title: string | undefined, aside: string): string => {
+  if (!title) {
+    return aside;
+  }
+  const labelled = `${title} (${aside})`;
+  return labelled.length > SLACK_LIMITS.dataVisualizationAxisLabelChars
+    ? title
+    : labelled;
+};
+
 /** The axis title with its unit in parentheses, unless the title already names it or would pass Slack's limit; the unit alone with no title. */
 export const withUnit = (
   axis: SceneAxis,
@@ -63,18 +74,19 @@ export const withUnit = (
   if (!unit) {
     return title;
   }
-  if (!title) {
-    return unit;
-  }
-  const named = new RegExp(
-    `(^|[^\\p{L}])${escapeRegExp(unit)}($|[^\\p{L}])`,
-    'iu'
-  ).test(title);
-  const labelled = `${title} (${unit})`;
-  return named || labelled.length > SLACK_LIMITS.dataVisualizationAxisLabelChars
-    ? title
-    : labelled;
+  const named =
+    title !== undefined &&
+    new RegExp(`(^|[^\\p{L}])${escapeRegExp(unit)}($|[^\\p{L}])`, 'iu').test(
+      title
+    );
+  return named ? title : withAside(title, unit);
 };
+
+/** The x axis title with the date every category shares in parentheses, as {@link withUnit} adds a unit. */
+export const withSharedDate = (
+  { title }: SceneAxis,
+  shared: string | undefined
+): string | undefined => (shared ? withAside(title, shared) : title);
 
 const DATE_FIELDS = [
   'year',
@@ -84,6 +96,8 @@ const DATE_FIELDS = [
   'minute',
   'second',
 ] as const;
+
+const SHARED_FIELDS = ['year', 'month', 'day'] as const;
 
 const TIME = { hour: '2-digit', minute: '2-digit' } as const;
 const SECONDS = { ...TIME, second: '2-digit' } as const;
@@ -107,18 +121,43 @@ const fits = (labels: readonly string[]): boolean =>
     ({ length }) => length <= SLACK_LIMITS.dataVisualizationLabelChars
   ) && new Set(labels).size === labels.length;
 
-/** On a time axis whose labels do not fit Slack, the fewest date and time fields that tell every category apart, with the format's time zone name. */
+export interface CategoryLabels {
+  readonly labels: string[];
+  /** The date the x format prints that `labels` leave out, the same at every category. */
+  readonly shared?: string;
+}
+
+/**
+ * On a time axis, the fewest date and time fields that tell every category
+ * apart, with the format's time zone name: always for labels in the x format,
+ * and for `display` strings only when they do not fit Slack.
+ */
 export const categoryLabels = ({
   axes: { x },
   categories,
   locale,
-}: XyScene): string[] => {
+  timeZone: sceneTimeZone,
+}: XyScene): CategoryLabels => {
   const labels = categories.map(({ label }) => label);
-  if (x.scale !== 'time' || fits(labels)) {
-    return labels;
+  if (x.scale !== 'time' || categories.length === 0) {
+    return { labels };
+  }
+  const epochs = categories.map((category) => Number(category.x));
+  const first = epochs[0]!;
+  const own =
+    x.format.kind === 'date'
+      ? dateFormatter(x.format, { locale, timeZone: sceneTimeZone })
+      : undefined;
+  const formatted =
+    own !== undefined &&
+    epochs.every(
+      (epoch, index) =>
+        Number.isFinite(epoch) && own.format(epoch) === labels[index]
+    );
+  if (!formatted && fits(labels)) {
+    return { labels };
   }
   const { timeZone } = x;
-  const epochs = categories.map((category) => Number(category.x));
   const fields = dateFormat('en', {
     ...DATE,
     ...SECONDS,
@@ -148,9 +187,24 @@ export const categoryLabels = ({
       ...(timeZoneName ? { timeZoneName } : {}),
     });
     const short = epochs.map((epoch) => format.format(epoch));
-    if (fits(short)) {
-      return short;
+    if (!fits(short)) {
+      continue;
     }
+    const shown = formatted
+      ? own.formatToParts(first).map(({ type }) => type)
+      : [];
+    const dropped = SHARED_FIELDS.filter(
+      (field) => shown.includes(field) && rung[field] === undefined
+    );
+    if (dropped.length === 0) {
+      return { labels: short };
+    }
+    const shared = dateFormat(locale, {
+      ...(dropped.some((field) => field !== 'year') ? DAY : {}),
+      ...(dropped.includes('year') ? { year: DATE.year } : {}),
+      timeZone,
+    }).format(first);
+    return { labels: short, shared };
   }
-  return labels;
+  return { labels };
 };

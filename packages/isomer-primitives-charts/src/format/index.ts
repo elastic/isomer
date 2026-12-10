@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-export { toEpoch } from './date';
+export { dateFormatter, toEpoch } from './date';
 export {
   DEFAULT_FORMATS,
   EMPTY_LABEL,

@@ -581,7 +581,7 @@ const sceneReading = (scene: Scene, slack: SlackChartOptions = {}) => {
     categories: categoryLabels({
       ...scene,
       categories: categories.filter(kept),
-    }),
+    }).labels,
     series: series.map(({ label, axis }, index) => ({
       name: label,
       values: values[index]!.filter(kept).map(({ y }) =>

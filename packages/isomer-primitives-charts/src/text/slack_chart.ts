@@ -26,7 +26,7 @@ import type { XyChartNode } from '../primitives/xy_chart/schema';
 import type { Scene } from '../scene';
 
 import { sceneEvents, sceneMarkdownParts, sceneToMarkdown } from './scene_text';
-import { categoryLabels, withUnit } from './slack_axis_labels';
+import { categoryLabels, withSharedDate, withUnit } from './slack_axis_labels';
 
 /** An `xyChart`'s `slack` options. */
 export type SlackChartOptions = NonNullable<XyChartNode['slack']>;
@@ -289,7 +289,7 @@ const xyChart = (
     : 1;
   const kept = (_: unknown, index: number) => (length - 1 - index) % step === 0;
   const shown = categories.filter(kept);
-  const labels = categoryLabels({ ...scene, categories: shown });
+  const { labels, shared } = categoryLabels({ ...scene, categories: shown });
   const scale = percentScale(axes.y);
   // Series by series, so the first that Slack cannot chart ends the work.
   const values: FittedValue[][] = [];
@@ -309,6 +309,7 @@ const xyChart = (
     );
   }
   const note = filledNote(values.flat());
+  const xLabel = withSharedDate(axes.x, shared);
   const yLabel = axes.y && withUnit(axes.y, scene.locale);
   return {
     chart: {
@@ -319,7 +320,7 @@ const xyChart = (
       })),
       axis_config: {
         categories: labels,
-        ...(axes.x.title ? { x_label: axes.x.title } : {}),
+        ...(xLabel ? { x_label: xLabel } : {}),
         ...(yLabel ? { y_label: yLabel } : {}),
       },
     },
