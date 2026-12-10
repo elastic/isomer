@@ -78,20 +78,24 @@ describe('elasticChartsStudio', () => {
     );
   });
 
-  it("puts the live renderer ahead of the context's own, in the Studio's color mode", () => {
+  it("sets the live renderer ahead of the context's own, and the Studio's color mode, and nothing else", () => {
     const own: NonNullable<ChartsRenderContext['sceneRenderers']>[number] = {
       id: 'own',
       environments: ['browser'],
       supports: () => true,
       render: () => null,
     };
-    const start: ChartsRenderContext = { sceneRenderers: [own] };
-    const context = elasticChartsStudio.reactContext?.(start, {
+    const start: ChartsRenderContext = {
+      sceneRenderers: [own],
+      locale: 'fr',
+    };
+    const fields = elasticChartsStudio.reactContext?.(start, {
       root: {} as ShadowRoot,
       theme: 'dark',
     }) as ChartsRenderContext;
-    expect(context.scheme).toBe('dark');
-    expect(context.sceneRenderers?.map(({ id }) => id)).toEqual([
+    expect(Object.keys(fields).sort()).toEqual(['sceneRenderers', 'scheme']);
+    expect(fields.scheme).toBe('dark');
+    expect(fields.sceneRenderers?.map(({ id }) => id)).toEqual([
       'elastic-charts',
       'own',
     ]);

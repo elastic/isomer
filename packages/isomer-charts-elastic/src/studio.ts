@@ -42,11 +42,10 @@ export const elasticChartsStudio: StudioPreset = {
   stylesheetFiles: ELASTIC_CHARTS_STYLESHEET_FILES,
   reactContext: (context, { theme }) => {
     const { sceneRenderers = [] } = context as ChartsRenderContext;
-    const charts: ChartsRenderContext = {
-      ...context,
+    const fields: Pick<ChartsRenderContext, 'scheme' | 'sceneRenderers'> = {
       scheme: theme,
       sceneRenderers: [live, ...sceneRenderers],
     };
-    return charts;
+    return fields;
   },
 };
