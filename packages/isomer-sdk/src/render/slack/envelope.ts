@@ -86,7 +86,7 @@ export interface SlackEnvelopeResult {
   blocks: SlackBlock[];
   /** Images referenced by `blocks` that the host must upload first. */
   assets: SlackAssetRequest[];
-  /** Present when the nodes render a block that carries a fallback, such as a native chart: the `blocks` and `assets` that `nativeBlocks: false` renders, to post with the same `text` when Slack refuses this message. */
+  /** Present when a posted block carries a fallback, such as a native chart: the `blocks` and `assets` that `nativeBlocks: false` renders, to post with the same `text` when Slack refuses this message. */
   withoutNativeBlocks?: Pick<SlackEnvelopeResult, 'blocks' | 'assets'>;
 }
 
@@ -129,7 +129,9 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
     dispatcher.renderSlack(node, collector, nodeOptions)
   );
 
-  const fit = (rendered: readonly SlackBlock[]): SlackBlock[] => {
+  const fit = (
+    rendered: readonly SlackBlock[]
+  ): { blocks: SlackBlock[]; carriesFallback: boolean } => {
     // In document order, each block is counted toward its type's cap and then
     // held to the table limits; a stand-in for a `data_table` past the cell
     // budget is fitted and placed the same way, where the `data_table` was.
@@ -142,7 +144,11 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
     const rhythm = applySectionRhythm(coalesceFieldSections(tabled)).flatMap(
       splitBlockCounts
     );
-    return enforceBlockBudget(rhythm);
+    return {
+      blocks: enforceBlockBudget(rhythm),
+      // Read before coalescing, which rebuilds a one-field section without its fallback.
+      carriesFallback: tabled.some(holdsFallback),
+    };
   };
   const payload = (
     fitted: readonly SlackBlock[]
@@ -159,10 +165,9 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
     };
   };
 
-  const fallen = () => fit(body.flatMap(swapInFallbacks));
-  const fitted = nativeBlocks ? fit(body) : fallen();
-  const posted = payload(fitted);
-  const carriesFallback = nativeBlocks && body.some(holdsFallback);
+  const fallen = () => fit(body.flatMap(swapInFallbacks)).blocks;
+  const native = nativeBlocks ? fit(body) : undefined;
+  const posted = payload(native?.blocks ?? fallen());
   return {
     text: clampMrkdwn(
       options.text ??
@@ -170,7 +175,7 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
       SLACK_LIMITS.fallbackTextChars
     ),
     ...posted,
-    ...(carriesFallback && { withoutNativeBlocks: payload(fallen()) }),
+    ...(native?.carriesFallback && { withoutNativeBlocks: payload(fallen()) }),
   };
 };
 
