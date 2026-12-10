@@ -33,6 +33,7 @@ import { ReactSurface } from './react_surface';
 import { ScaledPreview } from './scaled_preview';
 import { ShadowRootHost } from './shadow_root';
 import { SurfaceBoard } from './surface_board';
+import { SurfacePreview } from './surface_preview';
 import { MarkdownSurface } from './text_surfaces';
 
 class FakeResizeObserver {
@@ -150,6 +151,59 @@ const declaredOf = (element: Element, property: string) =>
     ])
     .map(([, value]) => value)
     .at(-1);
+
+describe('SurfacePreview', () => {
+  const marker = (container: HTMLElement) =>
+    container.querySelector<HTMLElement>('div[aria-hidden]:empty');
+  const htmlWidths = () =>
+    (htmlRender.mock.calls as unknown[][]).map(
+      ([, options]) => (options as { width?: number } | undefined)?.width
+    );
+
+  it('lays the HTML out at the width its frame leaves, and again when that changes', () => {
+    let available = 752;
+    getter('clientWidth', (element) =>
+      element.matches('div[aria-hidden]:empty') ? available : 800
+    );
+    const { container } = render(
+      <SurfacePreview
+        surface="html"
+        composition={composition('callout')}
+        validation={noWarnings}
+        view="render"
+        frameCss={css`
+          padding: 24px;
+        `}
+      />,
+      { wrapper: withStudio(studio()) }
+    );
+    expect(marker(container)?.parentElement?.dataset.testSubj).toBe(
+      'surfaceFrame'
+    );
+    expect(htmlWidths().at(-1)).toBe(752);
+
+    available = 600;
+    FakeResizeObserver.resize(marker(container)!);
+    expect(htmlWidths().at(-1)).toBe(600);
+  });
+
+  it('lays the HTML out wider at a fixed zoom below 1', () => {
+    getter('clientWidth', (element) =>
+      element.matches('div[aria-hidden]:empty') ? 752 : 800
+    );
+    render(
+      <SurfacePreview
+        surface="html"
+        composition={composition('callout')}
+        validation={noWarnings}
+        view="render"
+        zoom={0.5}
+      />,
+      { wrapper: withStudio(studio()) }
+    );
+    expect(htmlWidths().at(-1)).toBe(1504);
+  });
+});
 
 describe('ScaledPreview', () => {
   it('keeps the grid and shadow unscaled across fit and fixed zoom levels', () => {

@@ -213,7 +213,6 @@ export const SurfacePreview = ({
 
   return (
     <>
-      <div ref={measure} aria-hidden />
       {error ? (
         <EuiCallOut
           announceOnMount
@@ -234,6 +233,8 @@ export const SurfacePreview = ({
         />
       ) : (
         <SurfaceFrame {...{ frameCss }}>
+          {/* Inside the frame, so it measures the room its padding leaves. */}
+          <div ref={measure} aria-hidden />
           {view === 'source' ? (
             <>
               <SourceView {...{ output }} />
