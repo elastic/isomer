@@ -281,6 +281,23 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
     expect(result).not.toHaveProperty('withoutNativeBlocks');
   });
 
+  it('holds withoutNativeBlocks for a nativeFallback none node whose chart stood down, while its other blocks still post', () => {
+    const node = () =>
+      withNativeFallback(
+        [
+          slackWithFallback(
+            line(['a'], [{ name: 'checkout-service-eu-west-1', values: [1] }]),
+            [section('as text')]
+          ),
+          table([[{ type: 'raw_text', text: 'x'.repeat(10_001) }]]),
+        ],
+        'none'
+      ) as SlackBlock[];
+    const { blocks, withoutNativeBlocks } = render(node);
+    expect(blocks).toMatchObject([{ type: 'rich_text' }]);
+    expect(withoutNativeBlocks).toEqual({ blocks: [], assets: [] });
+  });
+
   it.each([
     ['summary', [section('Kept')]],
     ['none', []],
