@@ -25,6 +25,13 @@ const CHART_ENGINE_IMPORTS =
 const CHARTS_PACK_BEYOND_SCENE =
   '^(?!@elastic/isomer-primitives-charts/scene$)([^\\s]*/)?isomer-primitives-charts(/|$)';
 
+const CHART_PRESET_IMPORTS =
+  "A chart engine's Studio preset imports only @elastic/isomer-primitives-charts and its /scene entry.";
+
+// A specifier or path that reaches the charts pack other than as its root or `./scene` entry.
+const CHARTS_PACK_BEYOND_ENTRIES =
+  '^(?!@elastic/isomer-primitives-charts(/scene)?$)([^\\s]*/)?isomer-primitives-charts(/|$)';
+
 // `no-restricted-syntax` entries for each way to load `regex` other than a static import: `import()`, `import()` types and calls (all calls unless `call` narrows them).
 const loadsOf = (regex, message, call = 'CallExpression') =>
   [
@@ -363,10 +370,12 @@ export default tseslint.config(
   },
   {
     // Chart engines draw a Scene; they never validate or resolve one, and format only through `formatAxisValue`.
+    // An engine's `src/studio.ts`, its Studio preset, alone composes the pack with the engine.
     files: ['packages/isomer-charts-*/src/**/*.{ts,tsx}'],
     ignores: [
       'packages/isomer-charts-*/src/**/*.test.{ts,tsx}',
       'packages/isomer-charts-*/src/**/*.fixtures.ts',
+      'packages/isomer-charts-*/src/studio.ts',
     ],
     rules: {
       'no-restricted-imports': [
@@ -380,6 +389,26 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         ...loadsOf(CHARTS_PACK_BEYOND_SCENE, CHART_ENGINE_IMPORTS),
+      ],
+    },
+  },
+  {
+    files: ['packages/isomer-charts-*/src/studio.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: CHARTS_PACK_BEYOND_ENTRIES,
+              message: CHART_PRESET_IMPORTS,
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        ...loadsOf(CHARTS_PACK_BEYOND_ENTRIES, CHART_PRESET_IMPORTS),
       ],
     },
   },

@@ -15,7 +15,10 @@ export {
   type StudioCompose,
   type StudioConfig,
   type StudioConfigRuntime,
+  type StudioPreset,
+  type StudioPresetFrame,
   type StudioPreviewProps,
+  type StudioStylesheetFile,
   type StudioSurfaceProps,
   type StudioTheme,
 } from './config';

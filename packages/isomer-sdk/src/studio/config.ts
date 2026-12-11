@@ -8,7 +8,7 @@
 import type { ComponentType } from 'react';
 
 import type { Composition, PrimitiveNode, SurfaceName } from '../composition';
-import type { PrimitiveIcon, StyledRenderContext } from '../define';
+import type { Frame, PrimitiveIcon, StyledRenderContext } from '../define';
 import type { AnyPrimitivePack } from '../pack';
 
 /**
@@ -25,6 +25,10 @@ export interface StudioConfigRuntime {
 }
 
 export type StudioTheme = 'light' | 'dark';
+
+/** A CSS module path, such as `@elastic/charts/theme_only_light.css` or `./preview.css`, one per color mode, or CSS text as `{ css }`. */
+export type StudioStylesheetFile =
+  string | Readonly<Record<StudioTheme, string>> | { readonly css: string };
 
 /** Wraps example nodes in a composition the runtime's frame accepts. */
 export type StudioCompose = (
@@ -110,6 +114,47 @@ export interface StudioApp<TRuntime = StudioConfigRuntime> {
   pages?: readonly StudioAppPage[] | undefined;
 }
 
+/** A {@link Frame} of any theme, as a preset lists it: the Studio gives each frame the theme keys the others read. */
+export type StudioPresetFrame = Omit<Frame<unknown>, 'wrap'> &
+  Pick<Frame<never>, 'wrap'>;
+
+/**
+ * A package's part of a Studio config, such as a pack's packs, frames and previews, listed in
+ * {@link StudioConfig.presets} beside others. Types it with only the SDK installed.
+ */
+export interface StudioPreset<TRuntime = StudioConfigRuntime> {
+  /** Names the preset in the Studio's problems. */
+  name: string;
+  /** What the Studio builds the runtime from when the config gives none, in preset order. */
+  packs?: readonly AnyPrimitivePack[] | undefined;
+  /** Frames for that runtime; the first preset's first frame is its `defaultFrame`. */
+  frames?: Readonly<Record<string, StudioPresetFrame>> | undefined;
+  /** Joined, in preset order, before the config's own. */
+  stylesheet?: (() => string) | undefined;
+  /** Joined, in preset order, before the config's own. */
+  stylesheetFiles?: readonly StudioStylesheetFile[] | undefined;
+  /**
+   * The fields to set on the React preview's context, in preset order, after the config's `createReactContext` or the
+   * runtime's live context. The Studio sets them over that context without copying it, so its methods and getters stay.
+   */
+  reactContext?:
+    | ((
+        context: StyledRenderContext,
+        options: { root: ShadowRoot; theme: StudioTheme }
+      ) => Readonly<Record<string, unknown>>)
+    | undefined;
+  /** As {@link StudioConfig.previewExample}, for the nodes it knows; `undefined` leaves a node to the next preset. */
+  previewExample?:
+    ((node: PrimitiveNode) => Composition | undefined) | undefined;
+  /** As {@link StudioConfig.snapshotFrame}; the first preset that names a frame wins. */
+  snapshotFrame?:
+    ((composition: Composition) => string | undefined) | undefined;
+  /** Joined, in preset order, unless the config lists its own. */
+  featured?: readonly string[] | undefined;
+  /** Joined, in preset order, before the config's own. */
+  apps?: readonly StudioApp<TRuntime>[] | undefined;
+}
+
 /**
  * What a pack hands `isomer-studio`, as its config file's default export or its `studioConfig` export.
  * Types a config with only the SDK installed: `export default { ... } satisfies StudioConfig`.
@@ -120,7 +165,10 @@ export interface StudioConfig<TRuntime = StudioConfigRuntime> {
    * A pack's name belongs in the nav.
    */
   title?: string | undefined;
-  runtime: TRuntime;
+  /** Without it, the Studio builds one from the presets' packs and frames. */
+  runtime?: TRuntime | undefined;
+  /** Packages' parts of the config, merged in order; the config's own fields win where they conflict. */
+  presets?: readonly (StudioPreset<TRuntime> | StudioPreset)[] | undefined;
   /**
    * Host styling for the React surface inside a shadow root, called again when the color mode changes. Without it, the runtime's
    * `react.createLiveRenderContext` styles it; without either, or `stylesheet`, the React preview falls back to the `html` surface.
@@ -133,6 +181,11 @@ export interface StudioConfig<TRuntime = StudioConfigRuntime> {
     | undefined;
   /** The CSS the React surface needs, adopted into its shadow root before `createReactContext` runs. Called once per config. */
   stylesheet?: (() => string) | undefined;
+  /**
+   * CSS files the previews need, such as a chart library's, as module paths resolved from the config. Node reads them;
+   * the browser adopts the color mode's into each React, HTML and Snapshot preview, before `stylesheet`, and into the page.
+   */
+  stylesheetFiles?: readonly StudioStylesheetFile[] | undefined;
   /** Defaults to `{ type: 'view', body: nodes, theme }`. Return a node that is already a valid root as is. Wins over `previewExample`. */
   compose?: StudioCompose | undefined;
   /** The composition one node is shown in on its own; the Studio adds the theme, and puts several nodes in a `view`. */

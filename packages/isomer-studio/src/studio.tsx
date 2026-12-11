@@ -50,6 +50,10 @@ import { GalleryView } from './reference/gallery_view';
 import type { StudioContextValue, StudioTheme } from './studio_context';
 import { StudioContextProvider, useStudio } from './studio_context';
 import { reactContextOf } from './surfaces/adopt_stylesheet';
+import {
+  usePrependedStylesheets,
+  useStylesheetFiles,
+} from './surfaces/stylesheet_files';
 import type { IsomerStudioProps } from './types';
 
 const darkWrapper = {
@@ -429,13 +433,14 @@ const Studio = ({
   featured,
   createReactContext: configReactContext,
   stylesheet,
+  stylesheetFiles,
   compose: configCompose,
   previewExample,
   transformJsx,
   rasterizePng,
   renderPdf,
   postSlack,
-  configProblems,
+  configProblems: givenProblems,
   theme,
   colorMode,
   onColorModeChange,
@@ -471,6 +476,14 @@ const Studio = ({
       ),
     [configReactContext, stylesheet, runtime]
   );
+  const { css: stylesheetFileCss, problems: stylesheetProblems } =
+    useStylesheetFiles(stylesheetFiles, theme);
+  // Popovers such as chart tooltips portal to the page, outside any preview's shadow root.
+  usePrependedStylesheets(document, stylesheetFileCss);
+  const configProblems = useMemo(
+    () => [...(givenProblems ?? []), ...stylesheetProblems],
+    [givenProblems, stylesheetProblems]
+  );
 
   const value = useMemo(
     (): StudioContextValue => ({
@@ -483,6 +496,7 @@ const Studio = ({
       theme,
       compose,
       createReactContext,
+      stylesheetFileCss,
       transformJsx,
       rasterizePng,
       renderPdf,
@@ -498,6 +512,7 @@ const Studio = ({
       theme,
       compose,
       createReactContext,
+      stylesheetFileCss,
       transformJsx,
       rasterizePng,
       renderPdf,

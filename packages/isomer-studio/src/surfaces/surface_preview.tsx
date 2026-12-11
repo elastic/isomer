@@ -6,7 +6,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   EuiButton,
   EuiButtonGroup,
@@ -100,6 +100,7 @@ const Rendered = ({
   zoom,
   heading,
   enhancements,
+  onLayoutWidth,
 }: {
   surface: StudioSurface;
   composition: Composition;
@@ -107,8 +108,11 @@ const Rendered = ({
   zoom: PreviewZoom;
   heading: boolean | undefined;
   enhancements?: readonly string[] | undefined;
+  /** Told the width the HTML preview lays out in, which a host page would pass the `html` surface. */
+  onLayoutWidth: (width: number) => void;
 }) => {
   const { source, slack, snapshot } = output;
+  const { stylesheetFileCss: stylesheets } = useStudio();
   switch (surface) {
     case 'react':
       return (
@@ -118,11 +122,12 @@ const Rendered = ({
       );
     case 'html':
       return (
-        <ScaledPreview {...{ zoom }}>
+        <ScaledPreview {...{ zoom, onLayoutWidth }}>
           <ShadowHtmlSurface
             html={source}
             title={`${SURFACE_CATALOG.html.label} preview`}
             enhancementScript={output.enhancementScript}
+            {...{ stylesheets }}
           />
         </ScaledPreview>
       );
@@ -143,7 +148,11 @@ const Rendered = ({
     case 'snapshot':
       return snapshot ? (
         <ScaledPreview {...{ zoom }}>
-          <SnapshotSurface html={snapshot.html} stylesheet={snapshot.css} />
+          <SnapshotSurface
+            html={snapshot.html}
+            stylesheet={snapshot.css}
+            {...{ stylesheets }}
+          />
         </ScaledPreview>
       ) : null;
   }
@@ -179,13 +188,16 @@ export const SurfacePreview = ({
   enhancements,
 }: SurfacePreviewProps) => {
   const { runtime, postSlack } = useStudio();
+  const [layoutWidth, setLayoutWidth] = useState<number>();
+  const width = surface === 'html' ? layoutWidth : undefined;
   const output = useMemo(
     () =>
       renderSurfaceOutput(runtime, surface, composition, validation, {
         heading,
         enhancements,
+        width,
       }),
-    [runtime, surface, composition, validation, heading, enhancements]
+    [runtime, surface, composition, validation, heading, enhancements, width]
   );
   const { error, warnings, slack } = output;
 
@@ -232,6 +244,7 @@ export const SurfacePreview = ({
           ) : (
             <Rendered
               {...{ surface, composition, output, zoom, heading, enhancements }}
+              onLayoutWidth={setLayoutWidth}
             />
           )}
         </SurfaceFrame>

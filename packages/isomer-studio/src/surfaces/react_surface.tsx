@@ -13,8 +13,9 @@ import type { Composition } from '@elastic/isomer-sdk';
 import { useStudio } from '../studio_context';
 
 import type { CreateReactContext } from './adopt_stylesheet';
-import { HtmlSurface } from './html_surface';
+import { HtmlSurface, styleElements } from './html_surface';
 import { ShadowRootHost } from './shadow_root';
+import { usePrependedStylesheets } from './stylesheet_files';
 
 /** What a React preview with no context to render with shows instead. */
 export const REACT_FALLBACK_LABEL = 'HTML (no React context)';
@@ -80,11 +81,12 @@ const ReactContent = ({
   root: ShadowRoot;
   createReactContext: CreateReactContext;
 }) => {
-  const { runtime, theme } = useStudio();
+  const { runtime, stylesheetFileCss, theme } = useStudio();
   const context = useMemo(
     () => createReactContext(root, { theme }),
     [createReactContext, root, theme]
   );
+  usePrependedStylesheets(root, stylesheetFileCss);
   useLayoutEffect(() => {
     onCommit?.(root);
   });
@@ -105,14 +107,17 @@ const HtmlContent = ({
   heading,
   enhancements,
 }: Pick<ReactSurfaceProps, 'composition' | 'heading' | 'enhancements'>) => {
-  const { runtime } = useStudio();
+  const { runtime, stylesheetFileCss = [] } = useStudio();
   const { html } = runtime.surfaces.html.render(composition, {
     scripts: 'host',
     ...(heading === false ? { heading } : {}),
     ...(enhancements ? { enhancements } : {}),
   });
   return (
-    <HtmlSurface {...{ html }} title={`${REACT_FALLBACK_LABEL} preview`} />
+    <HtmlSurface
+      html={`${styleElements(stylesheetFileCss)}${html}`}
+      title={`${REACT_FALLBACK_LABEL} preview`}
+    />
   );
 };
 

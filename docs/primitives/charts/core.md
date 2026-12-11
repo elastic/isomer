@@ -23,7 +23,7 @@ A chart an engine draws does not draw its `title`. The Elastic Charts engine mak
 
 That accessible text is markup, on `react` and `html`. An image holds none of it: a PNG of a chart an engine drew shows no title, and whoever embeds it supplies the alt text, as Slack's image block takes the chart's `text` render.
 
-To show a title beside a drawn chart, title the [`grid`](grid.md) panel that holds it, or title the composition, which the `react` and `html` surfaces and [`chartsFrame`](rendering.md#chartsframe) draw.
+To show a title beside a drawn chart, title the [`grid`](grid.md) panel that holds it, put a heading node from another pack above it, such as a host's `header`, or title the composition, which the `react` and `html` surfaces and [`chartsFrame`](rendering.md#chartsframe) draw. The `title` field's description in the authoring schema says so, so an agent writing from the catalog alone labels a chart that needs a visible title; a `dataTable`'s own description says it draws its title.
 
 ## `data`
 

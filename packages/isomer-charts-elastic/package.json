@@ -41,6 +41,14 @@
       "require": "./lib/cjs/node.js",
       "default": "./lib/cjs/node.js"
     },
+    "./studio": {
+      "types": "./lib/cjs/studio.d.ts",
+      "module": "./lib/esm/studio.js",
+      "node": "./lib/cjs/studio.js",
+      "import": "./lib/esm/studio.js",
+      "require": "./lib/cjs/studio.js",
+      "default": "./lib/cjs/studio.js"
+    },
     "./testing": {
       "types": "./lib/cjs/testing/index.d.ts",
       "module": "./lib/esm/testing/index.js",
@@ -57,6 +65,9 @@
       ],
       "node": [
         "./lib/cjs/node.d.ts"
+      ],
+      "studio": [
+        "./lib/cjs/studio.d.ts"
       ],
       "testing": [
         "./lib/cjs/testing/index.d.ts"

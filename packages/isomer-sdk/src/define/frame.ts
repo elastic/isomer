@@ -51,8 +51,8 @@ export interface FrameDispatcher<TNode extends PrimitiveNode = PrimitiveNode> {
   /** Draws one node on the `snapshot` surface. `key` must be unique among its siblings. */
   renderSnapshotNode(node: TNode, key: string): ReactNode;
   /**
-   * The node's height in pixels, at the frame's {@link Frame.contentWidth}
-   * when it states one; `0` when the node is hidden from `snapshot` or its
+   * The node's height in pixels, at the frame's {@link Frame.contentWidth};
+   * `0` when the node is hidden from `snapshot` or its
    * primitive declares no `metrics.snapshotHeight`.
    */
   estimateSnapshotHeight(node: TNode): number;
@@ -122,7 +122,8 @@ export interface Frame<TTheme> {
    * The width the body is laid out in on a page `width` wide, such as the
    * page less its padding. The `snapshot` surface tells each node that width
    * as it draws it (`layoutWidthOf`) and as it estimates its height, so the
-   * two agree. Absent: nodes are told no width.
+   * two agree. Absent: the whole page width, so a frame with padding states
+   * it or its nodes lay out wider than the room they have.
    */
   contentWidth?: (width: number) => number;
   /**
@@ -198,8 +199,8 @@ export interface BoundFrame {
   readonly defaultWidth: number;
   /** See {@link Frame.sizing}; resolved, so `fixed` when the frame states none. */
   readonly sizing: FrameSizing;
-  /** See {@link Frame.contentWidth}; `undefined` when the frame states none. */
-  contentWidth(width: number): number | undefined;
+  /** See {@link Frame.contentWidth}; `width` when the frame states none. */
+  contentWidth(width: number): number;
   /** See {@link Frame.estimateHeight}. */
   estimateHeight(
     composition: FrameComposition,
@@ -235,7 +236,7 @@ export const bindFrame = <TTheme>(frame: Frame<TTheme>): BoundFrame => {
   return {
     defaultWidth: frame.defaultWidth,
     sizing: frame.sizing ?? 'fixed',
-    contentWidth: (width) => frame.contentWidth?.(width),
+    contentWidth: (width) => frame.contentWidth?.(width) ?? width,
     estimateHeight: (composition, dispatcher, viewport) =>
       frame.estimateHeight(composition, dispatcher, viewport),
     validateBody: (body) => frame.validateBody?.(body) ?? [],

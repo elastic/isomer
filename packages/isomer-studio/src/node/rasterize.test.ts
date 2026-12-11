@@ -156,3 +156,80 @@ describe('imageFontsOf', () => {
     );
   });
 });
+
+describe('withStylesheets', () => {
+  const stylesheets = () => ({
+    light: '.files-light {}',
+    dark: '.files-dark {}',
+  });
+  const snapshotOf = () => {
+    const result = { html: '<div/>', css: '.pack {}', width: 960, height: 540 };
+    return {
+      render: vi.fn(() => result),
+      renderPages: vi.fn(() => ({ ...result, pages: [] })),
+      renderNode: vi.fn(() => result),
+    };
+  };
+
+  it("puts the files' CSS for each PNG's color mode ahead of the pack's", async () => {
+    const snapshot = snapshotOf();
+    const runtime = { surfaces: { snapshot } } as unknown as StudioRuntime;
+    const rasterize = createRasterizer(runtime, undefined, stylesheets);
+
+    await rasterize?.({ type: 'view', body: [], theme: 'dark' });
+    await rasterize?.({ type: 'view', body: [] });
+
+    expect(png.mock.calls.map((call) => (call as unknown[])[0])).toEqual([
+      expect.objectContaining({ css: '.files-dark {}\n.pack {}' }),
+      expect.objectContaining({ css: '.files-light {}\n.pack {}' }),
+    ]);
+  });
+
+  it('reads the CSS again for each PNG, so an edited file draws at once', async () => {
+    let edited = '.before {}';
+    const runtime = {
+      surfaces: { snapshot: snapshotOf() },
+    } as unknown as StudioRuntime;
+    const rasterize = createRasterizer(runtime, undefined, () => ({
+      light: edited,
+      dark: edited,
+    }));
+
+    await rasterize?.({ type: 'view', body: [] });
+    edited = '.after {}';
+    await rasterize?.({ type: 'view', body: [] });
+
+    expect(
+      png.mock.calls.map(
+        (call) => ((call as unknown[])[0] as { css: string }).css
+      )
+    ).toEqual(['.before {}\n.pack {}', '.after {}\n.pack {}']);
+  });
+
+  it("gives a PDF the first page's color mode, and leaves the surface's other members alone", async () => {
+    const snapshot = snapshotOf();
+    const runtime = {
+      validate: () => ({ valid: true, errors: [], warnings: [] }),
+      surfaces: { snapshot },
+    } as unknown as StudioRuntime;
+    await createRenderers(runtime, undefined, stylesheets)?.pdf([
+      { type: 'view', body: [], theme: 'dark' },
+    ]);
+    const [drawable] = renderPdf.mock.calls[0] ?? [];
+    const drawn = (
+      drawable as {
+        surfaces: {
+          snapshot: {
+            renderPages: (compositions: Composition[]) => { css: string };
+            renderNode: unknown;
+          };
+        };
+      }
+    ).surfaces.snapshot;
+
+    expect(
+      drawn.renderPages([{ type: 'view', body: [], theme: 'dark' }]).css
+    ).toBe('.files-dark {}\n.pack {}');
+    expect(drawn.renderNode).toBe(snapshot.renderNode);
+  });
+});

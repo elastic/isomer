@@ -94,7 +94,7 @@ The config, the pack and React load from the pack's own `node_modules`. The Stud
 
 This repository's reference pack has a config at `packages/isomer-primitives-slides/isomer-studio.config.ts`. Its Studio is deployed with these docs at [elastic.github.io/isomer/studio-app/](https://elastic.github.io/isomer/studio-app/), PNGs included.
 
-The root `isomer-studio.config.ts` gathers every in-repo pack with `images: false`. `pnpm studio:dev` runs it, and each PR's CI uploads a build of it; see [Review a pull request](ci.md#review-a-pull-request).
+The root `isomer-studio.config.ts` gathers every in-repo pack, as the slides and Elastic Charts [presets](config.md#presets), with `images: false`, so its charts draw with Elastic Charts. `pnpm studio:dev` runs it, and each PR's CI uploads a build of it; see [Review a pull request](ci.md#review-a-pull-request).
 
 These docs build in two places, and the app only in one:
 

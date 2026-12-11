@@ -17,7 +17,7 @@ import type * as TsxCommonJsApi from 'tsx/cjs/api';
 import type * as TsxEsmApi from 'tsx/esm/api';
 import type { ScopedImport } from 'tsx/esm/api';
 
-import type { StudioConfig } from '../config';
+import type { LoadedStudioConfig } from '../config';
 import { appProblems } from '../model/app_problems';
 import {
   isStudioConfig,
@@ -27,6 +27,7 @@ import {
 import { featuredProblems, runtimePrimitiveTypes } from '../model/featured';
 import { imagesProblem } from '../model/images';
 import { isRecord } from '../model/is_record';
+import { applyPresets, presetProblems } from '../model/presets';
 import { withSnapshotFrame } from '../model/snapshot_frame';
 
 import { PACKAGE_DIR, RUNS_FROM_SOURCE } from './app_bundle';
@@ -34,6 +35,7 @@ import { importNative, moduleUrl } from './node_module.cjs';
 import { projectDirectory } from './project_resolution';
 import type { ResolveHooksData } from './resolve_hooks';
 import { patchRequire, resolveSync } from './resolve_hooks';
+import { resolveStylesheetFiles } from './stylesheet_files';
 
 export type ConfigLoader = 'none' | 'tsx';
 
@@ -224,15 +226,45 @@ const registerTsx = async (
   }
 };
 
+/**
+ * `@elastic/isomer-runtime` as the config sees it, required when presets need it rather than when this module loads,
+ * so it and the `react-dom/server` it reaches resolve through the project's hooks to the project's React.
+ */
+const runtimeFrom = (
+  configPath: string
+): typeof import('@elastic/isomer-runtime') =>
+  createRequire(configPath)(
+    '@elastic/isomer-runtime'
+  ) as typeof import('@elastic/isomer-runtime');
+
 /** The Studio config a module namespace default-exports, or exports as `studioConfig`, or an error naming `configPath`. */
 export const studioConfigFrom = (
   namespace: unknown,
   configPath: string
-): StudioConfig => {
-  const config = studioConfigExport(namespace);
-  if (!isStudioConfig(config)) {
+): LoadedStudioConfig => {
+  const exported = studioConfigExport(namespace);
+  if (!isStudioConfig(exported)) {
     throw new Error(
-      `${configPath} must default-export, or export as \`${STUDIO_CONFIG_EXPORT}\`, a Studio config: { runtime, ... }.`
+      `${configPath} must default-export, or export as \`${STUDIO_CONFIG_EXPORT}\`, a Studio config: { runtime, ... } or { presets, ... }.`
+    );
+  }
+  const presets = presetProblems(exported);
+  if (presets.length) {
+    throw new Error(
+      [
+        `${configPath} has invalid presets:`,
+        ...presets.map((line) => `  ${line}`),
+      ].join('\n')
+    );
+  }
+  let config: LoadedStudioConfig;
+  try {
+    config = applyPresets(exported, (options) =>
+      runtimeFrom(configPath).createIsomerRuntime(options)
+    );
+  } catch (error) {
+    throw new Error(
+      `${configPath}: ${error instanceof Error ? error.message : String(error)}`
     );
   }
   const images = imagesProblem(config);
@@ -258,6 +290,13 @@ export const studioConfigFrom = (
         `${configPath} has invalid featured primitives:`,
         ...featured.map((line) => `  ${line}`),
       ].join('\n')
+    );
+  }
+  try {
+    resolveStylesheetFiles(config, configPath);
+  } catch (error) {
+    throw new Error(
+      `${configPath}: ${error instanceof Error ? error.message : String(error)}`
     );
   }
   if (config.apps?.length) {
@@ -329,7 +368,7 @@ export const loadStudioConfig = async (
     loader?: ConfigLoader | undefined;
     importModule?: StudioModuleImporter | undefined;
   } = {}
-): Promise<StudioConfig> => {
+): Promise<LoadedStudioConfig> => {
   assertSingleReact(configPath);
   return studioConfigFrom(await importModule(configPath), configPath);
 };

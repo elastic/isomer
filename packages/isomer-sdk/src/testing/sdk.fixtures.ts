@@ -15,6 +15,7 @@ import {
 } from '../define/primitive_module';
 import { definePrimitivePack } from '../pack/primitive_pack';
 import { md } from '../render/markdown/builder';
+import { markdownContentToText } from '../render/markdown/text';
 
 const catalog = (type: string, example: object) => ({
   type,
@@ -199,6 +200,24 @@ export const fixturePack = definePrimitivePack({
 });
 
 export const fixtureDefinitions = fixturePack.primitives;
+
+export interface MarkdownNode {
+  type: 'markdown';
+  text: string;
+}
+
+/** Authored GFM, as a host's `markdown` primitive holds it; no `slack` renderer, so Slack reads its Markdown. */
+export const markdownPrimitive = definePrimitive<MarkdownNode>({
+  type: 'markdown',
+  catalog: catalog('markdown', { type: 'markdown', text: '**Hello**' }),
+  examples: [{ type: 'markdown', text: '**Hello**' }],
+  schema: z.object({ type: z.literal('markdown'), text: z.string() }),
+  renderers: {
+    react: () => null,
+    text: ({ text }) => markdownContentToText(md.authored(text)),
+    markdown: ({ text }) => md.authored(text),
+  },
+});
 
 // ---------------------------------------------------------------------------
 // Conformance subject

@@ -9,7 +9,7 @@ import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import type { StyledRenderContext } from '@elastic/isomer-sdk';
 import { act, screen, waitFor } from '@testing-library/react';
 
-import type { StudioApp, StudioConfig } from '../config';
+import type { LoadedStudioConfig, StudioApp, StudioConfig } from '../config';
 import { componentsPack } from '../fixtures/components_pack';
 
 import { mountStudio } from './mount';
@@ -65,6 +65,34 @@ describe('mountStudio', () => {
     expect(
       screen.queryByText('apps[0] ("second"): load must be a function.')
     ).toBeNull();
+  });
+
+  it('mounts presets alone, handing the host the runtime they make, and keeps it through presets that do not merge', async () => {
+    const host = vi.fn((config: LoadedStudioConfig) => {
+      expect(config.runtime.primitives.length).toBeGreaterThan(0);
+      return {};
+    });
+    let studio: ReturnType<typeof mountStudio> | undefined;
+    act(() => {
+      studio = mountStudio(
+        {
+          title: 'Presets',
+          presets: [{ name: 'Components', packs: [componentsPack] }],
+        },
+        host
+      );
+    });
+    expect(await screen.findAllByText('Callout')).not.toHaveLength(0);
+    expect(host).toHaveBeenCalledTimes(1);
+
+    act(() => studio?.update({ presets: [{ name: 'Empty' }] }, host));
+
+    expect(
+      await screen.findByText(
+        'The config needs a runtime, or presets that bring packs.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('Callout')).not.toHaveLength(0);
   });
 
   it("keeps the page's tab title across a hot update", async () => {

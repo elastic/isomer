@@ -17,6 +17,7 @@ export {
   type MarkdownEnvelopeDispatcher,
   type MarkdownEnvelopeOptions,
   exceedsParseBudget,
+  markdownContentToText,
   md,
   renderMarkdownEnvelope,
   serializeMarkdown,

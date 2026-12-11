@@ -199,10 +199,10 @@ export const createSnapshotSurface = <TRenderContext = unknown>(
     | HTMLStyleAdapter<PrimitiveNode, PrimitiveStyleCollector, TRenderContext>
     | undefined
 ): SnapshotSurface => {
-  /** A page's width, and the width its nodes are told; none under a frame that states no content width. */
+  /** A page's width, and the width its nodes are told. */
   interface PageWidths {
     width: number;
-    nodeWidth: number | undefined;
+    nodeWidth: number;
   }
 
   const walk = createChildNodeWalker(dispatcher.definitions);
@@ -234,7 +234,7 @@ export const createSnapshotSurface = <TRenderContext = unknown>(
     theme: unknown
   ): number =>
     dispatcher.estimateSnapshotHeight(node, {
-      ...(nodeWidth !== undefined && { width: nodeWidth }),
+      width: nodeWidth,
       ...(theme !== undefined && { theme }),
     });
 
@@ -244,13 +244,10 @@ export const createSnapshotSurface = <TRenderContext = unknown>(
     nodeWidth: frame.contentWidth(width),
   });
 
-  /** A node drawn with no surround has the whole page, under a frame that tells nodes a width at all. */
+  /** A node drawn with no surround has the whole page. */
   const bareWidths = (frame: BoundFrame): PageWidths => ({
     width: frame.defaultWidth,
-    nodeWidth:
-      frame.contentWidth(frame.defaultWidth) === undefined
-        ? undefined
-        : frame.defaultWidth,
+    nodeWidth: frame.defaultWidth,
   });
 
   /**
@@ -338,10 +335,7 @@ export const createSnapshotSurface = <TRenderContext = unknown>(
     anchors: boolean | undefined
   ): FrameDispatcher => {
     const anchored = anchors === true ? withNodeAnchors(context) : context;
-    const drawn =
-      widths.nodeWidth === undefined
-        ? anchored
-        : withLayoutWidth(anchored, widths.nodeWidth);
+    const drawn = withLayoutWidth(anchored, widths.nodeWidth);
     return {
       renderSnapshotNode: (node, key) =>
         dispatcher.renderSnapshot(node, drawn, theme, key),

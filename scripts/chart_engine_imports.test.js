@@ -145,6 +145,47 @@ describe('chart engine imports', () => {
     ).toEqual([]);
   });
 
+  it('lets an engine’s Studio preset alone compose the pack', async () => {
+    const code =
+      "import { createChartsStudio } from '@elastic/isomer-primitives-charts';\nexport const preset = createChartsStudio();\n";
+    const preset = 'packages/isomer-charts-probe/src/studio.ts';
+    expect(await restrictions(code, preset)).toEqual([]);
+    expect(
+      await restrictions(
+        "import type { Scene } from '@elastic/isomer-primitives-charts/scene';\nexport type Drawn = Scene;\n",
+        preset
+      )
+    ).toEqual([]);
+    for (const specifier of [
+      '@elastic/isomer-primitives-charts/schema',
+      '@elastic/isomer-primitives-charts/lib/cjs/pack.js',
+      '../../isomer-primitives-charts/src/pack',
+    ]) {
+      expect(
+        await restrictions(
+          `import { a } from '${specifier}';\nexport { a };\n`,
+          preset
+        ),
+        specifier
+      ).toEqual(['no-restricted-imports']);
+      expect(
+        await restrictions(
+          `export const load = () => import('${specifier}');\n`,
+          preset
+        ),
+        specifier
+      ).toEqual(['no-restricted-syntax']);
+    }
+    for (const filePath of [
+      'packages/isomer-charts-probe/src/charts/studio.ts',
+      'packages/isomer-charts-probe/src/studio_preset.ts',
+    ]) {
+      expect(await restrictions(code, filePath), filePath).toEqual([
+        'no-restricted-imports',
+      ]);
+    }
+  });
+
   it.each([
     'packages/isomer-charts-probe/src/engine.test.ts',
     'packages/isomer-charts-probe/src/engine.fixtures.ts',

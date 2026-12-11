@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { StudioConfig } from '../config';
+import type { LoadedStudioConfig } from '../config';
 import { compositionKey } from '../model/composition_key';
 import { imagesEnabled } from '../model/images';
 import {
@@ -68,7 +68,7 @@ const manifestRasterizer = (): RasterizePng => {
 };
 
 /** `isomer-studio build`: JSX compiles in the browser, and PNGs come from the build's manifest. */
-export const staticHost = (config: StudioConfig): StudioHost => ({
+export const staticHost = (config: LoadedStudioConfig): StudioHost => ({
   transformJsx,
   rasterizePng:
     imagesEnabled(config) && config.runtime.surfaces.snapshot

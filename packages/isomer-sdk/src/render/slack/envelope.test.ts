@@ -16,8 +16,12 @@ import type {
   CaptionNode,
   FixtureNode,
   GroupNode,
+  MarkdownNode,
 } from '../../testing/sdk.fixtures';
-import { fixtureDefinitions } from '../../testing/sdk.fixtures';
+import {
+  fixtureDefinitions,
+  markdownPrimitive,
+} from '../../testing/sdk.fixtures';
 import { md } from '../markdown/builder';
 import { createPrimitiveDispatcher } from '../primitive_dispatch';
 
@@ -1407,6 +1411,25 @@ describe('Slack envelope fallback text', () => {
       }
     );
     expect(text).toBe('*bold* <https://x.test|x>');
+  });
+
+  it('reads a markdown node as plain text, not CommonMark', () => {
+    const { text } = renderPostable(
+      {
+        type: 'view',
+        title: 'T',
+        body: [
+          {
+            type: 'markdown',
+            text: '**bold** and _it_ and [a <link>](https://x.co)',
+          },
+        ],
+      },
+      createPrimitiveDispatcher<MarkdownNode, SlackPackTypes>([
+        markdownPrimitive,
+      ])
+    );
+    expect(text).toBe('T\n\nbold and it and a &lt;link&gt; (https://x.co)');
   });
 });
 

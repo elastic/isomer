@@ -20,7 +20,10 @@ import type {
 import { EmptyChart } from './renderer';
 import { emptyTextOf } from './shared/empty';
 import type { ElasticChartsOptions } from './shared/options';
+import { ELASTIC_CHARTS_HOST_RULES } from './shared/page';
 import { sceneSpecs } from './specs';
+
+export { ELASTIC_CHARTS_HOST_RULES };
 
 /** Every kind the browser renderer draws but `tagCloud`: `renderChart` throws for a word cloud. */
 const KINDS: readonly SceneKind[] = [
@@ -119,27 +122,3 @@ export const createElasticChartsNodeRenderer = (
     return <StaticChart html={html} id={id} />;
   },
 });
-
-/**
- * What Elastic Charts' stylesheet expects of its page, which EUI's global
- * styles give it in Kibana: the rules `renderChart`'s docs list, for a page
- * without them. They go after Elastic Charts' stylesheet.
- */
-export const ELASTIC_CHARTS_HOST_RULES = `
-.echChart {
-  font: 400 14px/1.1428571429 Inter, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
-}
-:where(.echChart) *,
-:where(.echChart) *::before,
-:where(.echChart) *::after {
-  box-sizing: border-box;
-}
-:where(.echChart) :is(ul, li, h2, p, figure) {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.echChart :is(.echLegendItem__label, .echLegendItem__legendValue, .echLegendTable__cell, .echLegend__legendValue, .echReactiveChart_noResults) {
-  font-size: 12px;
-}
-`;
