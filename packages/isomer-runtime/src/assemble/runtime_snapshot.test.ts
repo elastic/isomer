@@ -564,11 +564,14 @@ describe('createIsomerRuntime', () => {
       expect(bare).toMatchObject({ width: 600, height: 600 + 40 });
     });
 
-    it('tells nodes no width under a frame that states none', () => {
+    it('tells nodes the whole page width under a frame that states none', () => {
       const { snapshot } = runtimeWith(testFrame).surfaces;
       const rendered = snapshot.render(spec, { width: 800 });
-      expect(rendered.html).toContain('<i>undefined</i>');
-      expect(rendered.height).toBe(-1 + 40);
+      expect(rendered.html).toContain('<i>800</i>');
+      expect(rendered.height).toBe(800 + 40);
+      const bare = snapshot.renderNode({ type: 'width' });
+      expect(bare.html).toContain('<i>600</i>');
+      expect(bare.height).toBe(600 + 40);
     });
 
     it('tells nodes the width an html render states', () => {

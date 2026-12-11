@@ -15,6 +15,7 @@ import { chartsFrame } from './frame';
 import { createChartsPack } from './pack';
 import { examples as gridExamples } from './primitives/grid/examples';
 import type { GridNode } from './primitives/grid/schema';
+import { xyTimeSeries } from './primitives/xy_chart/examples';
 import type { ChartNode, ReactSceneRenderer } from './render/context';
 import type { ResolveChartOptions } from './resolve/common';
 import { metricSingleValueScene, xyTimeSeriesScene } from './scene/examples';
@@ -279,6 +280,30 @@ describe('chartsFrame', () => {
         expect(boxes()).toEqual([{ width: 300, height: 160 }]);
         expect(drawnSizes(html)).toEqual([{ width: 300, height: 160 }]);
         expect(height).toBe(32 + 160);
+      });
+
+      it('fills the page under a frame that states no content width', () => {
+        const { contentWidth: _, ...unpadded } = chartsFrame;
+        const { snapshot: unpaddedSnapshot } = createIsomerRuntime({
+          packs: [
+            createChartsPack({
+              resolveScene: (_node, { size, scheme }) => {
+                sizes.push(size);
+                return { ...xyTimeSeriesScene, scheme, ...(size && { size }) };
+              },
+              sceneRenderers: [measuring],
+            }),
+          ],
+          frames: { card: unpadded },
+        }).surfaces;
+        sizes.length = 0;
+        const { html } = unpaddedSnapshot.render(
+          { type: 'view', body: [xyTimeSeries] },
+          { width: 760 }
+        );
+        // 760 × 9/16.
+        expect(boxes()).toEqual([{ width: 760, height: 428 }]);
+        expect(drawnSizes(html)).toEqual([{ width: 760, height: 428 }]);
       });
 
       it('takes the whole page with no surround', () => {

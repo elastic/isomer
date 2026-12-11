@@ -69,7 +69,7 @@ Catch it by `name` and `code`, or by import: `RegisteredViewInputError` is expor
 
 ## What an agent sees
 
-`list()` and `get(id)` return summaries — id, title, description, answers, and an `inputSchema` projected from the Zod input to draft-2020-12 JSON Schema. The projection runs once, at `register`; every read hands back that summary. That projection is why a view declares its input once: the same schema gates the request and describes it to a model, so the two can never drift.
+`list()` and `get(id)` return summaries — id, title, description, answers, and an `inputSchema` projected from the Zod input to draft-2020-12 JSON Schema. The projection describes what a caller sends: it carries each `.describe()` text, and a `.default()` field is optional and carries its `default`. The projection runs once, at `register`; every read hands back that summary. That projection is why a view declares its input once: the same schema gates the request and describes it to a model, so the two can never drift.
 
 A view with no input schema is legal; its input passes through unvalidated and its summary carries no `inputSchema`.
 

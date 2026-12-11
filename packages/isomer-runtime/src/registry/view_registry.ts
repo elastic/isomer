@@ -256,12 +256,13 @@ const toSummary = <THostContext, TInput>(
   return summary;
 };
 
-const inputIdRegistry = z.registry<{ id: string }>();
-
+// `z.globalRegistry` is where `.describe()` writes; `io: 'input'` keeps a
+// `.default()` field optional, as a caller may omit it.
 const toInputJsonSchema = (schema: ZodType<unknown>): JsonSchema =>
   z.toJSONSchema(schema, {
     target: 'draft-2020-12',
-    metadata: inputIdRegistry,
+    io: 'input',
+    metadata: z.globalRegistry,
     reused: 'inline',
     cycles: 'ref',
     unrepresentable: 'any',
