@@ -87,8 +87,13 @@ export interface HTMLRenderOptions {
   scripts?: 'embedded' | 'host';
   /** Defaults to collecting into {@link HTMLRenderResult.validationErrors}; `'throw'` raises instead. Input the budget or the schema refused raises in either mode. */
   onValidationError?: ValidationErrorMode;
-  /** Opt-in by {@link EnhancementDefinition.id}. One whose content gate does not match the body is dropped. */
-  enhancements?: readonly string[];
+  /**
+   * Opt-in by {@link EnhancementDefinition.id}, or `true` for every
+   * enhancement the loaded packs declare. One whose content gate does not
+   * match the body is dropped. Defaults to none: only the host knows whether
+   * it runs scripts.
+   */
+  enhancements?: readonly string[] | true;
   /** `true` renders node anchors whether or not an enhancement asks for them, e.g. for tests. `false` cannot turn off anchors an enhancement needs. */
   anchors?: boolean;
   /**

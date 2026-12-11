@@ -190,4 +190,4 @@ An `unsupported` node draws a note with its title, reason and link, in the page'
 
 ## In Isomer Studio
 
-`chartsStudio` is the pack's [Studio preset](../../studio/config.md#presets): `chartsPack`, `chartsFrame` as `charts`, `chartsStylesheet`, a chart previewed in a `view` of its own, and a composition of charts alone drawn in `charts`. `createChartsStudio(pack)` is the same for a pack built with `createChartsPack`, which is how a chart engine's preset brings its renderers.
+`chartsStudio` is the pack's [Studio preset](../../studio/config.md#presets): `chartsPack`, `chartsFrame` as `charts`, `chartsStylesheet`, a chart previewed in a `view` of its own, and a composition of charts alone drawn in `charts`. `createChartsStudio(pack)` is the same for a pack built with `createChartsPack`, which is how an engine's preset, such as the [Elastic Charts engine's](../../charts-elastic/index.md#in-isomer-studio), brings its renderers.
