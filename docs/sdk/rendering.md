@@ -293,7 +293,7 @@ Every `unmodeledSlackBlock` call has an issue asking Isomer to model its block, 
 
 ## Formatting helpers
 
-`./markdown` publishes the `md` builder and `serializeMarkdown`, both printed through one GFM serializer that escapes each value where it lands and prints `-` bullets, `_` emphasis, `**` strong, and tables whose columns are not padded to align; `./slack` the mrkdwn escaping and clamping. The structured-value formatters live on the root entry, since every surface needs them. `./text` publishes no formatters: line width, trend glyphs, and threshold copy are editorial choices a pack makes, not contract.
+`./markdown` publishes the `md` builder and `serializeMarkdown`, both printed through one GFM serializer that escapes each value where it lands and prints `-` bullets, `_` emphasis, `**` strong, and tables whose columns are not padded to align; `markdownContentToText` reads the same content as plain text for a `text` renderer: emphasis, strikethrough, and code marks dropped, a link as `label (url)` (once when the label is the URL), an image as its alt text, list items behind `-` or their number, quotes behind `>`, and table rows with cells joined by ` | `. `./slack` publishes the mrkdwn escaping and clamping. The structured-value formatters live on the root entry, since every surface needs them. `./text` publishes no formatters: line width, trend glyphs, and threshold copy are editorial choices a pack makes, not contract.
 
 ## Splitting authored Markdown at host elements
 

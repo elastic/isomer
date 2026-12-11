@@ -14,3 +14,4 @@ export {
 export { exceedsParseBudget } from './format';
 
 export { type AuthoredMarkdownSegment, splitAuthoredMarkdown } from './split';
+export { markdownContentToText } from './text';
