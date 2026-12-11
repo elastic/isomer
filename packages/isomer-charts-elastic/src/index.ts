@@ -10,4 +10,8 @@ export {
   createElasticChartsRenderer,
 } from './renderer';
 export type { ElasticChartsOptions } from './shared/options';
+export {
+  ELASTIC_CHARTS_HOST_RULES,
+  ELASTIC_CHARTS_STYLESHEET_FILES,
+} from './shared/page';
 export { elasticChartsStylesheet } from './shared/styles';

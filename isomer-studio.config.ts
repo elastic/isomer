@@ -5,14 +5,14 @@
  * 2.0.
  */
 
-import { chartsStudio } from '@elastic/isomer-primitives-charts';
+import { elasticChartsStudio } from '@elastic/isomer-charts-elastic/studio';
 import { defineStudioConfig } from '@elastic/isomer-studio';
 
 import { slidesStudio } from './packages/isomer-primitives-slides/studio/slides_studio';
 
 /** The repository's Studio: every in-repo pack, drawn in the browser alone. */
 export default defineStudioConfig({
-  presets: [slidesStudio, chartsStudio],
+  presets: [slidesStudio, elasticChartsStudio],
   images: false,
   imageFonts: './packages/isomer-primitives-slides/studio/image_fonts.ts',
 });
