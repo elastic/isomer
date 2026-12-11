@@ -16,8 +16,13 @@
 //
 // See https://api.slack.com/reference/surfaces/formatting
 
-import { IsomerError } from '../../composition/error';
-import { HAS_SCHEME_RE, sanitizeNavigationHref } from '../../validate/url';
+import {
+  assertBaseUrl,
+  DNS_NAME_RE,
+  HAS_SCHEME_RE,
+  IPV6_HOST_RE,
+  sanitizeNavigationHref,
+} from '../../validate/url';
 
 import { SLACK_LIMITS } from './blocks';
 
@@ -59,10 +64,6 @@ export const codeBlock = (text: string): string =>
   `\`\`\`\n${text.replace(/```/g, '``\u200d`')}\n\`\`\``;
 
 const URL_PARTS_RE = /^([a-z][a-z0-9+.-]*:(?:\/\/[^/?#]*)?)(.*)$/is;
-// Letter, digit, and hyphen labels, with an optional DNS root dot.
-const DNS_NAME_RE =
-  /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.?$/i;
-const IPV6_HOST_RE = /^\[[0-9a-f:.]+\]$/i;
 
 const MALFORMED_ESCAPE_RE = /%(?![0-9a-f]{2})/i;
 
@@ -140,35 +141,12 @@ export interface SlackLinkOptions {
   baseUrl?: string;
 }
 
-// Parsed rather than checked as written: a base is only resolved against, so
-// a default port or an uppercase host is fine.
-const isSlackBaseUrl = (baseUrl: string): boolean => {
-  let parsed: URL;
-  try {
-    parsed = new URL(baseUrl);
-  } catch {
-    return false;
-  }
-  return (
-    (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
-    parsed.username === '' &&
-    parsed.password === '' &&
-    (DNS_NAME_RE.test(parsed.hostname) || IPV6_HOST_RE.test(parsed.hostname))
-  );
-};
-
 /**
  * Throws `INVALID_BASE_URL` unless `baseUrl` is absent or an `http:` or
  * `https:` URL with a DNS or IPv6 host and no credentials.
  */
-export const assertSlackBaseUrl = (baseUrl: string | undefined): void => {
-  if (baseUrl !== undefined && !isSlackBaseUrl(baseUrl)) {
-    throw new IsomerError(
-      'INVALID_BASE_URL',
-      `Slack baseUrl must be an absolute http or https URL without credentials, got "${baseUrl}"`
-    );
-  }
-};
+export const assertSlackBaseUrl = (baseUrl: string | undefined): void =>
+  assertBaseUrl(baseUrl, 'Slack');
 
 // A relative path resolved onto the base's origin, or `null` when it would
 // leave that origin. A fragment, `BLOCKED_HREF` included, names a place in a

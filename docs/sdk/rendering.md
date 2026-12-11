@@ -8,7 +8,7 @@ Three of the four are small, and each takes a narrow dispatcher interface rather
 
 ```ts
 renderTextEnvelope(composition, dispatcher, { heading }); // title uppercased, subtitle, nodes, blank-line joined
-renderMarkdownEnvelope(composition, dispatcher, { heading }); // # title, _subtitle_, nodes
+renderMarkdownEnvelope(composition, dispatcher, { heading, baseUrl }); // # title, _subtitle_, nodes
 renderSlackEnvelope(composition, dispatcher, { heading, text, collectAssets, baseUrl, nativeBlocks, nativeFallback });
 ```
 

@@ -9,6 +9,7 @@ export { md, serializeMarkdown } from './builder';
 export {
   type MarkdownEnvelopeDispatcher,
   type MarkdownEnvelopeOptions,
+  type MarkdownNodeOptions,
   renderMarkdownEnvelope,
 } from './envelope';
 export { exceedsParseBudget } from './format';

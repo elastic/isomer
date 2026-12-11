@@ -16,6 +16,7 @@ export {
   type AuthoredMarkdownSegment,
   type MarkdownEnvelopeDispatcher,
   type MarkdownEnvelopeOptions,
+  type MarkdownNodeOptions,
   exceedsParseBudget,
   markdownContentToText,
   md,

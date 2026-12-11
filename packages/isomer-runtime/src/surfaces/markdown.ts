@@ -27,10 +27,7 @@ export interface MarkdownRenderOptions extends MarkdownEnvelopeOptions {
 }
 
 /** Options for {@link MarkdownSurface.renderNode}: a lone node has no heading to draw. */
-export type MarkdownRenderNodeOptions = Pick<
-  MarkdownRenderOptions,
-  'onValidationError'
->;
+export type MarkdownRenderNodeOptions = Omit<MarkdownRenderOptions, 'heading'>;
 
 /** Renders a composition or node to Markdown. */
 export interface MarkdownSurface {
@@ -55,8 +52,9 @@ export const createMarkdownSurface = (
     );
     return renderMarkdownEnvelope(checked, dispatcher, options);
   },
-  renderNode: (node, options = {}) =>
+  renderNode: (node, { onValidationError = 'throw', baseUrl } = {}) =>
     dispatcher.renderMarkdown(
-      checkNode(validate, node, options.onValidationError ?? 'throw').node
+      checkNode(validate, node, onValidationError).node,
+      baseUrl === undefined ? {} : { baseUrl }
     ),
 });

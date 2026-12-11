@@ -25,8 +25,10 @@ import {
   type SurfaceMap,
 } from '../define/primitive_module';
 import { createNodeIssueFormatter } from '../validate/node_issues';
+import { assertBaseUrl } from '../validate/url';
 
 import { serializeMarkdown } from './markdown/builder';
+import type { MarkdownNodeOptions } from './markdown/envelope';
 import type { SlackAssetCollector } from './slack/assets';
 import type { SlackBlock, SlackImageBlock } from './slack/blocks';
 import {
@@ -79,6 +81,13 @@ export interface PrimitiveDispatcher<
     collector?: T['slackCollector'],
     options?: SlackNodeOptions
   ): readonly T['slackBlock'][];
+  /** {@link RenderScope.renderMarkdown}, plus: `options.baseUrl` reaches the renderer's env and every child it renders through `scope`. */
+  renderMarkdown(node: TNode, options?: MarkdownNodeOptions): string;
+  /** {@link RenderScope.renderMarkdownContent}, with `options` as {@link renderMarkdown} takes them. */
+  renderMarkdownContent(
+    node: TNode,
+    options?: MarkdownNodeOptions
+  ): MarkdownContent;
 }
 
 /**
@@ -164,13 +173,38 @@ export const createPrimitiveDispatcher = <
   // eslint-disable-next-line prefer-const
   let self: PrimitiveDispatcher<TNode, T>;
 
+  // `parent` with `options` carried to every Markdown render reached through it.
+  const withMarkdownOptions = (
+    parent: RenderScope<T>,
+    options: MarkdownNodeOptions
+  ): RenderScope<T> =>
+    options.baseUrl === undefined
+      ? parent
+      : {
+          ...parent,
+          renderOn: (target, node, targetExtras) =>
+            parent.renderOn(
+              target,
+              node,
+              target === 'markdown'
+                ? { ...options, ...targetExtras }
+                : targetExtras
+            ),
+          renderMarkdown: (node) => self.renderMarkdown(node as TNode, options),
+          renderMarkdownContent: (node) =>
+            self.renderMarkdownContent(node as TNode, options),
+        };
+
   const scopeFor = <S extends SurfaceName>(
     surface: S,
     extras: Omit<SurfaceMap<T>[S]['env'], 'scope'>
   ): RenderScope<T> => {
-    const parent: RenderScope<T> = self;
+    if (surface === 'markdown') {
+      return withMarkdownOptions(self, markdownNodeOptions(extras));
+    }
     if (surface === 'slack') {
       const options = slackNodeOptions(extras);
+      const parent = withMarkdownOptions(self, markdownNodeOptions(options));
       return Object.keys(options).length === 0
         ? parent
         : {
@@ -196,6 +230,7 @@ export const createPrimitiveDispatcher = <
               self.renderSlack(node as TNode, collector, options),
           };
     }
+    const parent: RenderScope<T> = self;
     if (surface !== 'snapshot') {
       return parent;
     }
@@ -242,8 +277,13 @@ export const createPrimitiveDispatcher = <
     });
   };
 
-  const renderMarkdownContent = (node: TNode): MarkdownContent =>
-    renderOn('markdown', node, {}) ?? [];
+  const renderMarkdownContent = (
+    node: TNode,
+    options: MarkdownNodeOptions = {}
+  ): MarkdownContent => {
+    assertBaseUrl(options.baseUrl, 'Markdown');
+    return renderOn('markdown', node, markdownNodeOptions(options)) ?? [];
+  };
 
   const renderSlackAsset = (
     definition: AnyPrimitiveDefinition,
@@ -279,8 +319,8 @@ export const createPrimitiveDispatcher = <
     );
   };
 
-  const renderMarkdown = (node: TNode): string =>
-    serializeMarkdown(renderMarkdownContent(node));
+  const renderMarkdown = (node: TNode, options?: MarkdownNodeOptions): string =>
+    serializeMarkdown(renderMarkdownContent(node, options));
 
   self = {
     definitions,
@@ -347,7 +387,12 @@ export const createPrimitiveDispatcher = <
         // method, and the envelope only ever sees the container's own output.
         return asSlackPayload<T['slackBlock']>(
           markdownContentToEnvelopeBlocks(
-            renderOn('markdown', node, {}, definition) ?? [],
+            renderOn(
+              'markdown',
+              node,
+              markdownNodeOptions(options),
+              definition
+            ) ?? [],
             options
           )
         );
@@ -377,6 +422,12 @@ export const createPrimitiveDispatcher = <
   };
   return self;
 };
+
+/** `options`' own {@link MarkdownNodeOptions}, leaving out those unset. */
+const markdownNodeOptions = ({
+  baseUrl,
+}: MarkdownNodeOptions): MarkdownNodeOptions =>
+  baseUrl === undefined ? {} : { baseUrl };
 
 const isReadonlyArray = <T>(value: T | readonly T[]): value is readonly T[] =>
   Array.isArray(value);

@@ -203,6 +203,8 @@ export interface SurfaceMap<T extends PackTypes = DefaultPackTypes> {
   /** Content built with `md`, escaped where it lands; authored Markdown source goes through `md.authored`. */
   markdown: {
     env: {
+      /** The host's absolute `http(s)` base for links a renderer builds itself, such as a route in the host's app; Markdown keeps a relative href as written. `scope` already carries it to children. */
+      baseUrl?: string;
       scope: RenderScope<T>;
     };
     output: MarkdownContent;
