@@ -52,16 +52,16 @@ export interface EnhancementDefinition {
 
 /**
  * The `definitions` that apply to `body`, the first of each id, limited to
- * `requested` ids when given. The HTML and React surfaces both resolve through
- * it, so the two cannot disagree on which enhancements a render carries.
+ * `requested` ids when given as a list; `true` or absent requests every one.
+ * The HTML and React surfaces both resolve through it, so the two cannot disagree on which enhancements a render carries.
  */
 export const resolveEnhancements = (
   body: readonly PrimitiveNode[],
   walk: ChildNodeWalker,
   definitions: readonly EnhancementDefinition[],
-  requested?: readonly string[]
+  requested?: readonly string[] | true
 ): EnhancementDefinition[] => {
-  const wanted = requested && new Set(requested);
+  const wanted = Array.isArray(requested) ? new Set(requested) : undefined;
   const ids = new Set<string>();
   return definitions.filter((definition) => {
     if (
@@ -114,5 +114,29 @@ export const runEnhancementScript = (js: string, root: Element): void => {
     // eslint-disable-next-line @typescript-eslint/no-implied-eval -- compiling the render's script is the point.
     const run = new Function('root', js) as (root: Element) => void;
     run(root);
+  }
+};
+
+/**
+ * Inserts a `scripts: 'embedded'` render's `html` into `container`, replacing
+ * its children, and runs its enhancement script, which `innerHTML` alone never
+ * does.
+ *
+ * Only the render's own `<script>` is recreated. Like any embedded script it
+ * finds its section through `document.currentScript`, so `container` must sit
+ * in light DOM; inside a shadow root, render with `scripts: 'host'` and call
+ * {@link runEnhancementScript} instead.
+ */
+export const mountHtml = (container: Element, html: string): void => {
+  container.innerHTML = html;
+  for (const inert of Array.from(
+    container.querySelectorAll(`script[${EMBEDDED_SCRIPT_ATTRIBUTE}]`)
+  )) {
+    const script = inert.ownerDocument.createElement('script');
+    for (const { name, value } of Array.from(inert.attributes)) {
+      script.setAttribute(name, value);
+    }
+    script.textContent = inert.textContent;
+    inert.replaceWith(script);
   }
 };

@@ -75,10 +75,17 @@ Each applied enhancement's `script` runs against the wrapper section once it mou
 
 Isolation costs something. Inside a shadow root the composition no longer inherits the host's font stack or color scheme, so one that is *meant* to look like part of the surrounding page needs those passed in deliberately — through the render `theme` option, or as custom properties set on the host element, which do cross the boundary.
 
-If the host page is yours and its CSS is disciplined, render into an ordinary element with `css: 'inline'` and skip all of this. The default `scripts: 'embedded'` works there only if the page parses the HTML; a host that inserts it with `innerHTML` still uses `scripts: 'host'`.
+If the host page is yours and its CSS is disciplined, render into an ordinary element with `css: 'inline'` and skip all of this. Keep the default `scripts: 'embedded'` and insert the HTML with `mountHtml` rather than `innerHTML`, which never runs a `<script>`: `mountHtml` recreates the render's own so its enhancements run once. `enhancements: true` turns on every enhancement the packs declare that the composition has content for, without listing their ids.
+
+```ts
+import { mountHtml } from '@elastic/isomer-sdk/react';
+
+const { html } = runtime.surfaces.html.render(composition, { enhancements: true });
+mountHtml(container, html);
+```
 
 ## Why this is a recipe and not an API
 
 It is about twenty lines, it is entirely host DOM code, and the shape of it depends on decisions Isomer does not make — where the element lives, when it is torn down, how the framework around it wants to own that node. Isomer stops at `{ html, css, js }` for the same reason the `snapshot` surface stops at `{ element, css }` rather than returning PNG bytes: the boundary is what keeps the package isomorphic.
 
-If a host hits a case this recipe does not cover, that is worth reporting — it would be evidence for a real mount helper rather than a doc.
+If a host hits a case this recipe does not cover, that is worth reporting — it would be evidence for a fuller mount helper than `mountHtml`.

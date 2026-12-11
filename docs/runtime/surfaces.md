@@ -11,8 +11,8 @@ runtime.surfaces.slack.render(composition, { collectAssets: true });
 
 | Surface | `render` returns | Validates | Options |
 | --- | --- | --- | --- |
-| `react` | `ReactNode` | no | `context` (required only if the pack narrows it), `heading`, `wrapper`, `enhancements` (ids) |
-| `html` | `HTMLRenderResult` | yes | `theme`, `scheme`, `fluid`, `framed`, `heading`, `width`, `css`, `scripts`, `minify`, `enhancements` (ids), `anchors`, `onValidationError` |
+| `react` | `ReactNode` | no | `context` (required only if the pack narrows it), `heading`, `wrapper`, `enhancements` (ids or `true`) |
+| `html` | `HTMLRenderResult` | yes | `theme`, `scheme`, `fluid`, `framed`, `heading`, `width`, `css`, `scripts`, `minify`, `enhancements` (ids or `true`), `anchors`, `onValidationError` |
 | `text` | `string` | yes | `heading`, `onValidationError` |
 | `markdown` | `string` | yes | `heading`, `onValidationError` |
 | `slack` | `{ text, blocks, assets, withoutNativeBlocks? }` | yes | `heading`, `text`, `collectAssets`, `baseUrl`, `nativeBlocks`, `nativeFallback`, `onValidationError` |
@@ -52,7 +52,7 @@ Omit `wrapper` and the surface returns bare content. A host that wants the wrapp
 const runtime = createIsomerRuntime({ packs, react: { wrapper: true } });
 ```
 
-Pass `enhancements` to render with a pack's enhancements, by id, exactly as on the `html` surface: ids resolve against the enhancements the runtime's packs register, and an id none registers is ignored. Those whose `appliesTo` finds something in the body reach every renderer as `context.enhancements`, and turn node anchors on when one declares `anchors: true`. Each one's `script` runs once against the `wrapper` section when it mounts, and a new composition or node object mounts a fresh section, so a script never runs twice on the same elements. A script needs `wrapper`; without one the surface warns once for that composition and runs nothing. An enhancement the host drives, with no `script`, needs no wrapper: the host finds the parts it acts on with `findNodeElementPairs` after the render commits.
+Pass `enhancements` to render with a pack's enhancements, by id or `true` for all of them, exactly as on the `html` surface: ids resolve against the enhancements the runtime's packs register, and an id none registers is ignored. Those whose `appliesTo` finds something in the body reach every renderer as `context.enhancements`, and turn node anchors on when one declares `anchors: true`. Each one's `script` runs once against the `wrapper` section when it mounts, and a new composition or node object mounts a fresh section, so a script never runs twice on the same elements. A script needs `wrapper`; without one the surface warns once for that composition and runs nothing. An enhancement the host drives, with no `script`, needs no wrapper: the host finds the parts it acts on with `findNodeElementPairs` after the render commits.
 
 `renderNode` takes `ReactRenderNodeOptions`, which is `ReactRenderOptions` without `heading`: a lone node has no composition title to draw. `heading` still controls it on `render`. Slack's `SlackRenderNodeOptions` omits `heading` for the same reason.
 
