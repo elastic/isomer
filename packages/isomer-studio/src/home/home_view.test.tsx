@@ -5,7 +5,6 @@
  * 2.0.
  */
 
-import React from 'react';
 import { EuiProvider } from '@elastic/eui';
 import { createIsomerRuntime, defineView } from '@elastic/isomer-runtime';
 import type { StyledRenderContext } from '@elastic/isomer-sdk';

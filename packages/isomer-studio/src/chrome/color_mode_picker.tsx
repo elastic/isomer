@@ -5,7 +5,6 @@
  * 2.0.
  */
 
-import React from 'react';
 import { EuiButtonGroup, EuiButtonIcon } from '@elastic/eui';
 import { css } from '@emotion/react';
 

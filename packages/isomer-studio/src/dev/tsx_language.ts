@@ -5,8 +5,8 @@
  * 2.0.
  */
 
-import type { IDisposable } from 'monaco-editor/esm/vs/editor/editor.api';
-import { editor, languages } from 'monaco-editor/esm/vs/editor/editor.api';
+import type { IDisposable } from 'monaco-editor/editor';
+import { editor, languages } from 'monaco-editor/editor';
 
 const TAG_NAME = /[A-Za-z_$][\w$.:-]*/;
 

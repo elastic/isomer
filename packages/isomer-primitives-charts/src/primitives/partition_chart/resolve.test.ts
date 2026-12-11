@@ -20,8 +20,8 @@ import type { PartitionNode, PartitionScene } from './scene';
 import type { PartitionChartNode } from './schema';
 
 const VIS = [
-  '#16C5C0',
-  '#A6EDEA',
+  '#00BDA0',
+  '#93F0D9',
   '#61A2FF',
   '#BFDBFF',
   '#EE72A6',
@@ -187,10 +187,10 @@ describe('resolvePartition', () => {
     const node = named('Nested pie with values');
     const light = resolve(node);
     expect(light.nodes[0]!.color).toBe(VIS[0]);
-    // chroma.mix('#16C5C0', '#FFFFFF', 0.2, 'lch')
+    // chroma.mix('#00BDA0', '#FFFFFF', 0.2, 'lch')
     expect(light.nodes[0]!.children.map(({ color }) => color)).toEqual([
-      '#65D1CC',
-      '#65D1CC',
+      '#5DCBB2',
+      '#5DCBB2',
     ]);
     const dark = resolve(node, 'dark');
     // chroma.mix('#61A2FF', '#111C2C', 0.2, 'lch')
@@ -498,7 +498,7 @@ describe('resolvePartition', () => {
     const [region] = resolve(named('Nested pie with values')).nodes;
     expect(region!.children[0]!.tooltip.entries).toEqual([
       { label: 'us-east-1', value: '8 GB\u00A0(67.8%)', color: VIS[0] },
-      { label: 'web-01', value: '5 GB\u00A0(42.37%)', color: '#65D1CC' },
+      { label: 'web-01', value: '5 GB\u00A0(42.37%)', color: '#5DCBB2' },
     ]);
   });
 

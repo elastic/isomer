@@ -5,7 +5,6 @@
  * 2.0.
  */
 
-import React from 'react';
 import { EuiProvider } from '@elastic/eui';
 import { render, screen } from '@testing-library/react';
 import { z } from 'zod';

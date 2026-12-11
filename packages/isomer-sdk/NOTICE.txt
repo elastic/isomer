@@ -109,7 +109,7 @@ MIT License
 
 ---
 
-This product depends on acorn@8.18.0, licensed under MIT.
+This product depends on acorn@8.19.0, licensed under MIT.
 
 MIT License
 
@@ -388,7 +388,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ---
 
-This product depends on mdast-util-from-markdown@2.0.3, licensed under MIT.
+This product depends on mdast-util-from-markdown@2.1.0, licensed under MIT.
 
 (The MIT License)
 
@@ -605,7 +605,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ---
 
-This product depends on mdast-util-to-markdown@2.1.3, licensed under MIT.
+This product depends on mdast-util-to-markdown@2.2.6, licensed under MIT.
 
 (The MIT License)
 
@@ -659,7 +659,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ---
 
-This product depends on micromark@4.0.2, licensed under MIT.
+This product depends on micromark@4.0.3, licensed under MIT.
 
 (The MIT License)
 
@@ -686,7 +686,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ---
 
-This product depends on micromark-core-commonmark@2.0.3, licensed under MIT.
+This product depends on micromark-core-commonmark@2.0.4, licensed under MIT.
 
 (The MIT License)
 
@@ -821,7 +821,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ---
 
-This product depends on micromark-extension-gfm-table@2.1.1, licensed under MIT.
+This product depends on micromark-extension-gfm-table@2.1.2, licensed under MIT.
 
 (The MIT License)
 
@@ -956,7 +956,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ---
 
-This product depends on micromark-factory-space@2.0.1, licensed under MIT.
+This product depends on micromark-factory-space@2.1.0, licensed under MIT.
 
 (The MIT License)
 
@@ -1199,6 +1199,33 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ---
 
+This product depends on micromark-util-edit-map@1.0.0, licensed under MIT.
+
+(The MIT License)
+
+Copyright (c) Titus Wormer <tituswormer@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+'Software'), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+---
+
 This product depends on micromark-util-encode@2.0.1, licensed under MIT.
 
 (The MIT License)
@@ -1388,7 +1415,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ---
 
-This product depends on micromark-util-types@2.0.2, licensed under MIT.
+This product depends on micromark-util-types@2.0.3, licensed under MIT.
 
 (The MIT License)
 

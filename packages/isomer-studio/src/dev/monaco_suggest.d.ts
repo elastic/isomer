@@ -8,7 +8,7 @@
 // Monaco ships this suggest model as JavaScript. The completion test filters through it.
 // These signatures are internal to Monaco and copied by hand: recheck them when `monaco-editor` is upgraded.
 
-declare module 'monaco-editor/esm/vs/editor/contrib/suggest/browser/completionModel' {
+declare module 'monaco-editor/editor/contrib/suggest/browser/completionModel' {
   export class CompletionModel {
     constructor(
       items: readonly object[],
@@ -22,11 +22,8 @@ declare module 'monaco-editor/esm/vs/editor/contrib/suggest/browser/completionMo
   }
 }
 
-declare module 'monaco-editor/esm/vs/editor/contrib/suggest/browser/suggest' {
-  import type {
-    languages,
-    Position,
-  } from 'monaco-editor/esm/vs/editor/editor.api';
+declare module 'monaco-editor/editor/contrib/suggest/browser/suggest' {
+  import type { languages, Position } from 'monaco-editor/editor';
 
   export class CompletionItem {
     constructor(

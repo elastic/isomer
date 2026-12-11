@@ -61,6 +61,7 @@ export const checkDeclarations = (
         compilerOptions: {
           module,
           moduleResolution,
+          ...(moduleResolution === 'node10' && { ignoreDeprecations: '6.0' }),
           target: 'es2022',
           lib: ['es2023', 'dom'],
           strict: true,

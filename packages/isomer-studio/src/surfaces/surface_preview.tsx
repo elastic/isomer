@@ -6,7 +6,7 @@
  */
 
 import type { ReactNode } from 'react';
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   EuiButton,
   EuiButtonGroup,

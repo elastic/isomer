@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import React, { useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import {
   EuiButton,
   EuiButtonEmpty,

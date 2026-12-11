@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { EuiCallOut } from '@elastic/eui';
 import type { Composition } from '@elastic/isomer-sdk';
 

@@ -42,7 +42,6 @@ describe('missingPackedFiles', () => {
       expect.arrayContaining([
         'lib/app/index.html',
         'lib/app/assets/studio.css',
-        'lib/app/assets/codicon-*.ttf',
         'lib/app/assets/editor.worker.js',
         'lib/app/assets/ts.worker.js',
         'lib/app/assets/json.worker.js',

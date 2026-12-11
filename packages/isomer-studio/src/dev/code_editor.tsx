@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import React, { lazy, Suspense } from 'react';
+import { lazy, Suspense } from 'react';
 import { EuiFlexGroup, EuiLoadingSpinner } from '@elastic/eui';
 import { css } from '@emotion/react';
 

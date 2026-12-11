@@ -5,7 +5,6 @@
  * 2.0.
  */
 
-import React from 'react';
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import type { StyledRenderContext } from '@elastic/isomer-sdk';
 import { act, screen, waitFor } from '@testing-library/react';

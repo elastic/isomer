@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import type { EuiSelectableOption, IconType } from '@elastic/eui';
 import {
   EuiButton,

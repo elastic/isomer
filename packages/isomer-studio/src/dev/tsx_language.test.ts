@@ -5,13 +5,13 @@
  * 2.0.
  */
 
-import { CompletionModel } from 'monaco-editor/esm/vs/editor/contrib/suggest/browser/completionModel';
-import { CompletionItem } from 'monaco-editor/esm/vs/editor/contrib/suggest/browser/suggest';
 import {
   type CancellationToken,
   editor,
   languages,
-} from 'monaco-editor/esm/vs/editor/editor.api';
+} from 'monaco-editor/editor';
+import { CompletionModel } from 'monaco-editor/editor/contrib/suggest/browser/completionModel';
+import { CompletionItem } from 'monaco-editor/editor/contrib/suggest/browser/suggest';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import {

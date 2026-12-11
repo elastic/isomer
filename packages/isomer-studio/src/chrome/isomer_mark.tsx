@@ -5,8 +5,6 @@
  * 2.0.
  */
 
-import React from 'react';
-
 /** The four balls of the Isomer logo, in the logo's own colors. */
 export const ISOMER_MARK = {
   yellow: '#FEC514',

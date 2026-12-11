@@ -33,6 +33,7 @@ const compileJsx = (source: string): PrimitiveNode[] => {
     ...slideJsx,
     h: createElement,
     Fragment,
+    result: undefined,
   };
   runInNewContext(outputText, context);
   return slideJsx.toComposition(

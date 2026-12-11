@@ -8,32 +8,30 @@ Packages a consumer installs with these libraries. Their license texts are folde
 
 | Package | Version | SPDX | Path | Optional dependencies |
 | --- | --- | --- | --- | --- |
-| `@babel/code-frame` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+code-frame@7.29.7/node_modules/@babel/code-frame` |  |
-| `@babel/generator` | 7.29.8 | MIT | `node_modules/.pnpm/@babel+generator@7.29.8/node_modules/@babel/generator` |  |
-| `@babel/helper-globals` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-globals@7.29.7/node_modules/@babel/helper-globals` |  |
-| `@babel/helper-module-imports` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-module-imports@7.29.7/node_modules/@babel/helper-module-imports` |  |
-| `@babel/helper-string-parser` | 7.29.11 | MIT | `node_modules/.pnpm/@babel+helper-string-parser@7.29.11/node_modules/@babel/helper-string-parser` |  |
-| `@babel/helper-string-parser` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-string-parser@7.29.7/node_modules/@babel/helper-string-parser` |  |
-| `@babel/helper-validator-identifier` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+helper-validator-identifier@7.29.7/node_modules/@babel/helper-validator-identifier` |  |
-| `@babel/parser` | 7.29.9 | MIT | `node_modules/.pnpm/@babel+parser@7.29.9/node_modules/@babel/parser` |  |
+| `@babel/code-frame` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+code-frame@7.29.17/node_modules/@babel/code-frame` |  |
+| `@babel/generator` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+generator@7.29.17/node_modules/@babel/generator` |  |
+| `@babel/helper-globals` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-globals@7.29.17/node_modules/@babel/helper-globals` |  |
+| `@babel/helper-module-imports` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-module-imports@7.29.17/node_modules/@babel/helper-module-imports` |  |
+| `@babel/helper-string-parser` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-string-parser@7.29.17/node_modules/@babel/helper-string-parser` |  |
+| `@babel/helper-validator-identifier` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+helper-validator-identifier@7.29.17/node_modules/@babel/helper-validator-identifier` |  |
+| `@babel/parser` | 7.29.18 | MIT | `node_modules/.pnpm/@babel+parser@7.29.18/node_modules/@babel/parser` |  |
 | `@babel/runtime` | 7.29.10 | MIT | `node_modules/.pnpm/@babel+runtime@7.29.10/node_modules/@babel/runtime` |  |
-| `@babel/template` | 7.29.7 | MIT | `node_modules/.pnpm/@babel+template@7.29.7/node_modules/@babel/template` |  |
-| `@babel/traverse` | 7.29.10 | MIT | `node_modules/.pnpm/@babel+traverse@7.29.10/node_modules/@babel/traverse` |  |
-| `@babel/types` | 7.29.11 | MIT | `node_modules/.pnpm/@babel+types@7.29.11/node_modules/@babel/types` |  |
-| `@babel/types` | 7.29.8 | MIT | `node_modules/.pnpm/@babel+types@7.29.8/node_modules/@babel/types` |  |
+| `@babel/template` | 7.29.17 | MIT | `node_modules/.pnpm/@babel+template@7.29.17/node_modules/@babel/template` |  |
+| `@babel/traverse` | 7.29.18 | MIT | `node_modules/.pnpm/@babel+traverse@7.29.18/node_modules/@babel/traverse` |  |
+| `@babel/types` | 7.29.18 | MIT | `node_modules/.pnpm/@babel+types@7.29.18/node_modules/@babel/types` |  |
 | `@base2/pretty-print-object` | 1.0.1 | BSD-2-Clause | `node_modules/.pnpm/@base2+pretty-print-object@1.0.1/node_modules/@base2/pretty-print-object` |  |
 | `@elastic/datemath` | 5.0.3 | Apache-2.0 | `node_modules/.pnpm/@elastic+datemath@5.0.3_moment@2.31.0/node_modules/@elastic/datemath` |  |
 | `@elastic/esql-definitions` | 4.31.0 | Elastic-2.0 | `node_modules/.pnpm/@elastic+esql-definitions@4.31.0/node_modules/@elastic/esql-definitions` |  |
-| `@elastic/eui` | 123.1.0 | SEE LICENSE IN LICENSE.txt | `node_modules/.pnpm/@elastic+eui@123.1.0_@elastic+datemath@5.0.3_moment@2.31.0__@elastic+eui-theme-borealis_0545661ad584fdf73b0459b64f946f43/node_modules/@elastic/eui` |  |
-| `@elastic/eui-theme-borealis` | 8.1.0 | SEE LICENSE IN LICENSE.txt | `node_modules/.pnpm/@elastic+eui-theme-borealis@8.1.0_@emotion+react@11.14.0_@types+react@18.3.31_react@18._9b163b4f2fc10823334ba28c294bafcc/node_modules/@elastic/eui-theme-borealis` |  |
-| `@elastic/eui-theme-common` | 10.1.0 | SEE LICENSE IN LICENSE.txt | `node_modules/.pnpm/@elastic+eui-theme-common@10.1.0_@emotion+react@11.14.0_@types+react@18.3.31_react@18.3_fbe9488fb79dd10ae7c646de20371fd6/node_modules/@elastic/eui-theme-common` |  |
+| `@elastic/eui` | 124.0.0 | SEE LICENSE IN LICENSE.txt | `node_modules/.pnpm/@elastic+eui@124.0.0_@elastic+datemath@5.0.3_moment@2.31.0__@elastic+eui-theme-borealis_51e9df7a83e0403a2e39d14385605d48/node_modules/@elastic/eui` |  |
+| `@elastic/eui-theme-borealis` | 8.4.0 | SEE LICENSE IN LICENSE.txt | `node_modules/.pnpm/@elastic+eui-theme-borealis@8.4.0_@emotion+react@11.14.0_@types+react@18.3.32_react@18._fb25d3a7064e98a002b3ea8349d88310/node_modules/@elastic/eui-theme-borealis` |  |
+| `@elastic/eui-theme-common` | 10.3.0 | SEE LICENSE IN LICENSE.txt | `node_modules/.pnpm/@elastic+eui-theme-common@10.3.0_@emotion+react@11.14.0_@types+react@18.3.32_react@18.3_2f6d93a30f7a775b67945ff78d63f38a/node_modules/@elastic/eui-theme-common` |  |
 | `@elastic/prismjs-esql` | 4.31.0 | MIT | `node_modules/.pnpm/@elastic+prismjs-esql@4.31.0/node_modules/@elastic/prismjs-esql` |  |
 | `@emotion/babel-plugin` | 11.13.5 | MIT | `node_modules/.pnpm/@emotion+babel-plugin@11.13.5/node_modules/@emotion/babel-plugin` |  |
 | `@emotion/cache` | 11.14.0 | MIT | `node_modules/.pnpm/@emotion+cache@11.14.0/node_modules/@emotion/cache` |  |
 | `@emotion/css` | 11.13.5 | MIT | `node_modules/.pnpm/@emotion+css@11.13.5/node_modules/@emotion/css` |  |
 | `@emotion/hash` | 0.9.2 | MIT | `node_modules/.pnpm/@emotion+hash@0.9.2/node_modules/@emotion/hash` |  |
 | `@emotion/memoize` | 0.9.0 | MIT | `node_modules/.pnpm/@emotion+memoize@0.9.0/node_modules/@emotion/memoize` |  |
-| `@emotion/react` | 11.14.0 | MIT | `node_modules/.pnpm/@emotion+react@11.14.0_@types+react@18.3.31_react@18.3.1/node_modules/@emotion/react` |  |
+| `@emotion/react` | 11.14.0 | MIT | `node_modules/.pnpm/@emotion+react@11.14.0_@types+react@18.3.32_react@18.3.1/node_modules/@emotion/react` |  |
 | `@emotion/serialize` | 1.3.3 | MIT | `node_modules/.pnpm/@emotion+serialize@1.3.3/node_modules/@emotion/serialize` |  |
 | `@emotion/sheet` | 1.4.0 | MIT | `node_modules/.pnpm/@emotion+sheet@1.4.0/node_modules/@emotion/sheet` |  |
 | `@emotion/unitless` | 0.10.0 | MIT | `node_modules/.pnpm/@emotion+unitless@0.10.0/node_modules/@emotion/unitless` |  |
@@ -66,29 +64,30 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `@esbuild/win32-arm64` | 0.28.2 | MIT | `declared optional dependency` |  |
 | `@esbuild/win32-ia32` | 0.28.2 | MIT | `declared optional dependency` |  |
 | `@esbuild/win32-x64` | 0.28.2 | MIT | `declared optional dependency` |  |
-| `@hello-pangea/dnd` | 16.6.0 | Apache-2.0 | `node_modules/.pnpm/@hello-pangea+dnd@16.6.0_@types+react-dom@18.3.7_@types+react@18.3.31__@types+react@18._04da5c928e8855d69c703d0ee8ce0e96/node_modules/@hello-pangea/dnd` |  |
+| `@hello-pangea/dnd` | 16.6.0 | Apache-2.0 | `node_modules/.pnpm/@hello-pangea+dnd@16.6.0_@types+react-dom@18.3.7_@types+react@18.3.32__@types+react@18._6c44dae70fa4087a39b8c17b86b3a2c4/node_modules/@hello-pangea/dnd` |  |
 | `@jridgewell/gen-mapping` | 0.3.13 | MIT | `node_modules/.pnpm/@jridgewell+gen-mapping@0.3.13/node_modules/@jridgewell/gen-mapping` |  |
 | `@jridgewell/resolve-uri` | 3.1.2 | MIT | `node_modules/.pnpm/@jridgewell+resolve-uri@3.1.2/node_modules/@jridgewell/resolve-uri` |  |
 | `@jridgewell/sourcemap-codec` | 1.6.0 | MIT | `node_modules/.pnpm/@jridgewell+sourcemap-codec@1.6.0/node_modules/@jridgewell/sourcemap-codec` |  |
 | `@jridgewell/trace-mapping` | 0.3.31 | MIT | `node_modules/.pnpm/@jridgewell+trace-mapping@0.3.31/node_modules/@jridgewell/trace-mapping` |  |
 | `@mapbox/hast-util-table-cell-style` | 0.2.1 | BSD-2-Clause | `node_modules/.pnpm/@mapbox+hast-util-table-cell-style@0.2.1/node_modules/@mapbox/hast-util-table-cell-style` |  |
-| `@oxc-project/types` | 0.153.0 | MIT | `node_modules/.pnpm/@oxc-project+types@0.153.0/node_modules/@oxc-project/types` |  |
-| `@rolldown/binding-android-arm-eabi` | 1.2.13 | MIT | `declared optional dependency` |  |
-| `@rolldown/binding-android-arm64` | 1.2.13 | MIT | `declared optional dependency` |  |
-| `@rolldown/binding-darwin-arm64` | 1.2.13 | MIT | `declared optional dependency` |  |
-| `@rolldown/binding-darwin-x64` | 1.2.13 | MIT | `declared optional dependency` |  |
-| `@rolldown/binding-freebsd-x64` | 1.2.13 | MIT | `declared optional dependency` |  |
-| `@rolldown/binding-linux-arm-gnueabihf` | 1.2.13 | MIT | `declared optional dependency` |  |
-| `@rolldown/binding-linux-arm64-gnu` | 1.2.13 | MIT | `declared optional dependency` |  |
-| `@rolldown/binding-linux-arm64-musl` | 1.2.13 | MIT | `declared optional dependency` |  |
-| `@rolldown/binding-linux-ppc64-gnu` | 1.2.13 | MIT | `declared optional dependency` |  |
-| `@rolldown/binding-linux-s390x-gnu` | 1.2.13 | MIT | `declared optional dependency` |  |
-| `@rolldown/binding-linux-x64-gnu` | 1.2.13 | MIT | `declared optional dependency` |  |
-| `@rolldown/binding-linux-x64-musl` | 1.2.13 | MIT | `declared optional dependency` |  |
-| `@rolldown/binding-openharmony-arm64` | 1.2.13 | MIT | `declared optional dependency` |  |
-| `@rolldown/binding-win32-arm64-msvc` | 1.2.13 | MIT | `declared optional dependency` |  |
-| `@rolldown/binding-win32-x64-msvc` | 1.2.13 | MIT | `declared optional dependency` |  |
-| `@rolldown/pluginutils` | 1.0.1 | MIT | `node_modules/.pnpm/@rolldown+pluginutils@1.0.1/node_modules/@rolldown/pluginutils` |  |
+| `@oxc-project/types` | 0.161.0 | MIT | `node_modules/.pnpm/@oxc-project+types@0.161.0/node_modules/@oxc-project/types` |  |
+| `@rolldown/binding-android-arm-eabi` | 1.4.0 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-android-arm64` | 1.4.0 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-darwin-arm64` | 1.4.0 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-darwin-x64` | 1.4.0 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-freebsd-x64` | 1.4.0 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-linux-arm-gnueabihf` | 1.4.0 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-linux-arm64-gnu` | 1.4.0 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-linux-arm64-musl` | 1.4.0 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-linux-ppc64-gnu` | 1.4.0 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-linux-s390x-gnu` | 1.4.0 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-linux-x64-gnu` | 1.4.0 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-linux-x64-musl` | 1.4.0 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-openharmony-arm64` | 1.4.0 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-wasm32-wasi` | 1.4.0 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-win32-arm64-msvc` | 1.4.0 | MIT | `declared optional dependency` |  |
+| `@rolldown/binding-win32-x64-msvc` | 1.4.0 | MIT | `declared optional dependency` |  |
+| `@rolldown/pluginutils` | 1.1.2 | MIT | `node_modules/.pnpm/@rolldown+pluginutils@1.1.2/node_modules/@rolldown/pluginutils` |  |
 | `@sindresorhus/is` | 4.6.0 | MIT | `node_modules/.pnpm/@sindresorhus+is@4.6.0/node_modules/@sindresorhus/is` |  |
 | `@takumi-rs/core` | 2.22.1 | (MIT OR Apache-2.0) | `node_modules/.pnpm/@takumi-rs+core@2.22.1_csstype@3.2.3_react@18.3.1/node_modules/@takumi-rs/core` | `@takumi-rs/core-darwin-arm64`, `@takumi-rs/core-darwin-x64`, `@takumi-rs/core-linux-arm64-gnu`, `@takumi-rs/core-linux-arm64-musl`, `@takumi-rs/core-linux-x64-gnu`, `@takumi-rs/core-linux-x64-musl`, `@takumi-rs/core-win32-arm64-msvc`, `@takumi-rs/core-win32-x64-msvc` |
 | `@takumi-rs/core-darwin-arm64` | 2.22.1 | (MIT OR Apache-2.0) | `declared optional dependency` |  |
@@ -105,7 +104,7 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `@types/estree-jsx` | 1.0.5 | MIT | `node_modules/.pnpm/@types+estree-jsx@1.0.5/node_modules/@types/estree-jsx` |  |
 | `@types/hast` | 2.3.10 | MIT | `node_modules/.pnpm/@types+hast@2.3.10/node_modules/@types/hast` |  |
 | `@types/hast` | 3.0.5 | MIT | `node_modules/.pnpm/@types+hast@3.0.5/node_modules/@types/hast` |  |
-| `@types/hoist-non-react-statics` | 3.3.7 | MIT | `node_modules/.pnpm/@types+hoist-non-react-statics@3.3.7_@types+react@18.3.31/node_modules/@types/hoist-non-react-statics` |  |
+| `@types/hoist-non-react-statics` | 3.3.7 | MIT | `node_modules/.pnpm/@types+hoist-non-react-statics@3.3.7_@types+react@18.3.32/node_modules/@types/hoist-non-react-statics` |  |
 | `@types/lodash` | 4.17.26 | MIT | `node_modules/.pnpm/@types+lodash@4.17.26/node_modules/@types/lodash` |  |
 | `@types/mdast` | 3.0.15 | MIT | `node_modules/.pnpm/@types+mdast@3.0.15/node_modules/@types/mdast` |  |
 | `@types/mdast` | 4.0.4 | MIT | `node_modules/.pnpm/@types+mdast@4.0.4/node_modules/@types/mdast` |  |
@@ -115,15 +114,16 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `@types/parse5` | 5.0.3 | MIT | `node_modules/.pnpm/@types+parse5@5.0.3/node_modules/@types/parse5` |  |
 | `@types/prismjs` | 1.26.6 | MIT | `node_modules/.pnpm/@types+prismjs@1.26.6/node_modules/@types/prismjs` |  |
 | `@types/prop-types` | 15.7.15 | MIT | `node_modules/.pnpm/@types+prop-types@15.7.15/node_modules/@types/prop-types` |  |
-| `@types/react` | 18.3.31 | MIT | `node_modules/.pnpm/@types+react@18.3.31/node_modules/@types/react` |  |
+| `@types/react` | 18.3.32 | MIT | `node_modules/.pnpm/@types+react@18.3.32/node_modules/@types/react` |  |
 | `@types/react-window` | 1.8.8 | MIT | `node_modules/.pnpm/@types+react-window@1.8.8/node_modules/@types/react-window` |  |
 | `@types/refractor` | 3.4.1 | MIT | `node_modules/.pnpm/@types+refractor@3.4.1/node_modules/@types/refractor` |  |
+| `@types/trusted-types` | 2.0.7 | MIT | `node_modules/.pnpm/@types+trusted-types@2.0.7/node_modules/@types/trusted-types` |  |
 | `@types/unist` | 2.0.11 | MIT | `node_modules/.pnpm/@types+unist@2.0.11/node_modules/@types/unist` |  |
 | `@types/unist` | 3.0.3 | MIT | `node_modules/.pnpm/@types+unist@3.0.3/node_modules/@types/unist` |  |
 | `@types/use-sync-external-store` | 0.0.3 | MIT | `node_modules/.pnpm/@types+use-sync-external-store@0.0.3/node_modules/@types/use-sync-external-store` |  |
 | `@ungap/structured-clone` | 1.4.0 | ISC | `node_modules/.pnpm/@ungap+structured-clone@1.4.0/node_modules/@ungap/structured-clone` |  |
-| `@vitejs/plugin-react` | 6.1.2 | MIT | `node_modules/.pnpm/@vitejs+plugin-react@6.1.2_vite@8.3.3_@types+node@22.20.2_esbuild@0.28.2_jiti@2.6.1_tsx@4.23.15_yaml@2.9.1_/node_modules/@vitejs/plugin-react` |  |
-| `acorn` | 8.18.0 | MIT | `node_modules/.pnpm/acorn@8.18.0/node_modules/acorn` |  |
+| `@vitejs/plugin-react` | 6.3.1 | MIT | `node_modules/.pnpm/@vitejs+plugin-react@6.3.1_vite@8.4.2_@types+node@22.20.8_esbuild@0.28.2_jiti@2.6.1_tsx@4.23.15_yaml@2.9.1_/node_modules/@vitejs/plugin-react` |  |
+| `acorn` | 8.19.0 | MIT | `node_modules/.pnpm/acorn@8.19.0/node_modules/acorn` |  |
 | `aria-hidden` | 1.2.6 | MIT | `node_modules/.pnpm/aria-hidden@1.2.6/node_modules/aria-hidden` |  |
 | `attr-accept` | 2.2.5 | MIT | `node_modules/.pnpm/attr-accept@2.2.5/node_modules/attr-accept` |  |
 | `babel-plugin-macros` | 3.1.0 | MIT | `node_modules/.pnpm/babel-plugin-macros@3.1.0/node_modules/babel-plugin-macros` |  |
@@ -157,6 +157,7 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `detect-node-es` | 1.1.0 | MIT | `node_modules/.pnpm/detect-node-es@1.1.0/node_modules/detect-node-es` |  |
 | `devlop` | 1.1.0 | MIT | `node_modules/.pnpm/devlop@1.1.0/node_modules/devlop` |  |
 | `diff-match-patch` | 1.0.5 | Apache-2.0 | `node_modules/.pnpm/diff-match-patch@1.0.5/node_modules/diff-match-patch` |  |
+| `dompurify` | 3.4.15 | (MPL-2.0 OR Apache-2.0) | `node_modules/.pnpm/dompurify@3.4.15/node_modules/dompurify` | `@types/trusted-types` |
 | `emojilib` | 2.4.0 | MIT | `node_modules/.pnpm/emojilib@2.4.0/node_modules/emojilib` |  |
 | `emoticon` | 3.2.0 | MIT | `node_modules/.pnpm/emoticon@3.2.0/node_modules/emoticon` |  |
 | `error-ex` | 1.3.4 | MIT | `node_modules/.pnpm/error-ex@1.3.4/node_modules/error-ex` |  |
@@ -229,9 +230,10 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `loose-envify` | 1.4.0 | MIT | `node_modules/.pnpm/loose-envify@1.4.0/node_modules/loose-envify` |  |
 | `markdown-escapes` | 1.0.4 | MIT | `node_modules/.pnpm/markdown-escapes@1.0.4/node_modules/markdown-escapes` |  |
 | `markdown-table` | 3.0.4 | MIT | `node_modules/.pnpm/markdown-table@3.0.4/node_modules/markdown-table` |  |
+| `marked` | 14.0.0 | MIT | `node_modules/.pnpm/marked@14.0.0/node_modules/marked` |  |
 | `mdast-util-definitions` | 4.0.0 | MIT | `node_modules/.pnpm/mdast-util-definitions@4.0.0/node_modules/mdast-util-definitions` |  |
 | `mdast-util-find-and-replace` | 3.0.2 | MIT | `node_modules/.pnpm/mdast-util-find-and-replace@3.0.2/node_modules/mdast-util-find-and-replace` |  |
-| `mdast-util-from-markdown` | 2.0.3 | MIT | `node_modules/.pnpm/mdast-util-from-markdown@2.0.3/node_modules/mdast-util-from-markdown` |  |
+| `mdast-util-from-markdown` | 2.1.0 | MIT | `node_modules/.pnpm/mdast-util-from-markdown@2.1.0/node_modules/mdast-util-from-markdown` |  |
 | `mdast-util-gfm` | 3.1.0 | MIT | `node_modules/.pnpm/mdast-util-gfm@3.1.0/node_modules/mdast-util-gfm` |  |
 | `mdast-util-gfm-autolink-literal` | 2.0.1 | MIT | `node_modules/.pnpm/mdast-util-gfm-autolink-literal@2.0.1/node_modules/mdast-util-gfm-autolink-literal` |  |
 | `mdast-util-gfm-footnote` | 2.1.0 | MIT | `node_modules/.pnpm/mdast-util-gfm-footnote@2.1.0/node_modules/mdast-util-gfm-footnote` |  |
@@ -244,23 +246,23 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `mdast-util-phrasing` | 4.1.0 | MIT | `node_modules/.pnpm/mdast-util-phrasing@4.1.0/node_modules/mdast-util-phrasing` |  |
 | `mdast-util-to-hast` | 10.2.0 | MIT | `node_modules/.pnpm/mdast-util-to-hast@10.2.0/node_modules/mdast-util-to-hast` |  |
 | `mdast-util-to-hast` | 13.2.1 | MIT | `node_modules/.pnpm/mdast-util-to-hast@13.2.1/node_modules/mdast-util-to-hast` |  |
-| `mdast-util-to-markdown` | 2.1.3 | MIT | `node_modules/.pnpm/mdast-util-to-markdown@2.1.3/node_modules/mdast-util-to-markdown` |  |
+| `mdast-util-to-markdown` | 2.2.6 | MIT | `node_modules/.pnpm/mdast-util-to-markdown@2.2.6/node_modules/mdast-util-to-markdown` |  |
 | `mdast-util-to-string` | 4.0.0 | MIT | `node_modules/.pnpm/mdast-util-to-string@4.0.0/node_modules/mdast-util-to-string` |  |
 | `mdurl` | 1.0.1 | MIT | `node_modules/.pnpm/mdurl@1.0.1/node_modules/mdurl` |  |
 | `memoize-one` | 5.2.1 | MIT | `node_modules/.pnpm/memoize-one@5.2.1/node_modules/memoize-one` |  |
 | `memoize-one` | 6.0.0 | MIT | `node_modules/.pnpm/memoize-one@6.0.0/node_modules/memoize-one` |  |
-| `micromark` | 4.0.2 | MIT | `node_modules/.pnpm/micromark@4.0.2/node_modules/micromark` |  |
-| `micromark-core-commonmark` | 2.0.3 | MIT | `node_modules/.pnpm/micromark-core-commonmark@2.0.3/node_modules/micromark-core-commonmark` |  |
+| `micromark` | 4.0.3 | MIT | `node_modules/.pnpm/micromark@4.0.3/node_modules/micromark` |  |
+| `micromark-core-commonmark` | 2.0.4 | MIT | `node_modules/.pnpm/micromark-core-commonmark@2.0.4/node_modules/micromark-core-commonmark` |  |
 | `micromark-extension-gfm` | 3.0.0 | MIT | `node_modules/.pnpm/micromark-extension-gfm@3.0.0/node_modules/micromark-extension-gfm` |  |
 | `micromark-extension-gfm-autolink-literal` | 2.1.0 | MIT | `node_modules/.pnpm/micromark-extension-gfm-autolink-literal@2.1.0/node_modules/micromark-extension-gfm-autolink-literal` |  |
 | `micromark-extension-gfm-footnote` | 2.1.0 | MIT | `node_modules/.pnpm/micromark-extension-gfm-footnote@2.1.0/node_modules/micromark-extension-gfm-footnote` |  |
 | `micromark-extension-gfm-strikethrough` | 2.1.0 | MIT | `node_modules/.pnpm/micromark-extension-gfm-strikethrough@2.1.0/node_modules/micromark-extension-gfm-strikethrough` |  |
-| `micromark-extension-gfm-table` | 2.1.1 | MIT | `node_modules/.pnpm/micromark-extension-gfm-table@2.1.1/node_modules/micromark-extension-gfm-table` |  |
+| `micromark-extension-gfm-table` | 2.1.2 | MIT | `node_modules/.pnpm/micromark-extension-gfm-table@2.1.2/node_modules/micromark-extension-gfm-table` |  |
 | `micromark-extension-gfm-tagfilter` | 2.0.0 | MIT | `node_modules/.pnpm/micromark-extension-gfm-tagfilter@2.0.0/node_modules/micromark-extension-gfm-tagfilter` |  |
 | `micromark-extension-gfm-task-list-item` | 2.1.0 | MIT | `node_modules/.pnpm/micromark-extension-gfm-task-list-item@2.1.0/node_modules/micromark-extension-gfm-task-list-item` |  |
 | `micromark-factory-destination` | 2.0.1 | MIT | `node_modules/.pnpm/micromark-factory-destination@2.0.1/node_modules/micromark-factory-destination` |  |
 | `micromark-factory-label` | 2.0.1 | MIT | `node_modules/.pnpm/micromark-factory-label@2.0.1/node_modules/micromark-factory-label` |  |
-| `micromark-factory-space` | 2.0.1 | MIT | `node_modules/.pnpm/micromark-factory-space@2.0.1/node_modules/micromark-factory-space` |  |
+| `micromark-factory-space` | 2.1.0 | MIT | `node_modules/.pnpm/micromark-factory-space@2.1.0/node_modules/micromark-factory-space` |  |
 | `micromark-factory-title` | 2.0.1 | MIT | `node_modules/.pnpm/micromark-factory-title@2.0.1/node_modules/micromark-factory-title` |  |
 | `micromark-factory-whitespace` | 2.0.1 | MIT | `node_modules/.pnpm/micromark-factory-whitespace@2.0.1/node_modules/micromark-factory-whitespace` |  |
 | `micromark-util-character` | 2.1.1 | MIT | `node_modules/.pnpm/micromark-util-character@2.1.1/node_modules/micromark-util-character` |  |
@@ -269,6 +271,7 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `micromark-util-combine-extensions` | 2.0.1 | MIT | `node_modules/.pnpm/micromark-util-combine-extensions@2.0.1/node_modules/micromark-util-combine-extensions` |  |
 | `micromark-util-decode-numeric-character-reference` | 2.0.2 | MIT | `node_modules/.pnpm/micromark-util-decode-numeric-character-reference@2.0.2/node_modules/micromark-util-decode-numeric-character-reference` |  |
 | `micromark-util-decode-string` | 2.0.1 | MIT | `node_modules/.pnpm/micromark-util-decode-string@2.0.1/node_modules/micromark-util-decode-string` |  |
+| `micromark-util-edit-map` | 1.0.0 | MIT | `node_modules/.pnpm/micromark-util-edit-map@1.0.0/node_modules/micromark-util-edit-map` |  |
 | `micromark-util-encode` | 2.0.1 | MIT | `node_modules/.pnpm/micromark-util-encode@2.0.1/node_modules/micromark-util-encode` |  |
 | `micromark-util-html-tag-name` | 2.0.1 | MIT | `node_modules/.pnpm/micromark-util-html-tag-name@2.0.1/node_modules/micromark-util-html-tag-name` |  |
 | `micromark-util-normalize-identifier` | 2.0.1 | MIT | `node_modules/.pnpm/micromark-util-normalize-identifier@2.0.1/node_modules/micromark-util-normalize-identifier` |  |
@@ -276,9 +279,9 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `micromark-util-sanitize-uri` | 2.0.1 | MIT | `node_modules/.pnpm/micromark-util-sanitize-uri@2.0.1/node_modules/micromark-util-sanitize-uri` |  |
 | `micromark-util-subtokenize` | 2.1.0 | MIT | `node_modules/.pnpm/micromark-util-subtokenize@2.1.0/node_modules/micromark-util-subtokenize` |  |
 | `micromark-util-symbol` | 2.0.1 | MIT | `node_modules/.pnpm/micromark-util-symbol@2.0.1/node_modules/micromark-util-symbol` |  |
-| `micromark-util-types` | 2.0.2 | MIT | `node_modules/.pnpm/micromark-util-types@2.0.2/node_modules/micromark-util-types` |  |
+| `micromark-util-types` | 2.0.3 | MIT | `node_modules/.pnpm/micromark-util-types@2.0.3/node_modules/micromark-util-types` |  |
 | `moment` | 2.31.0 | MIT | `node_modules/.pnpm/moment@2.31.0/node_modules/moment` |  |
-| `monaco-editor` | 0.44.0 | MIT | `node_modules/.pnpm/monaco-editor@0.44.0/node_modules/monaco-editor` |  |
+| `monaco-editor` | 0.57.0 | MIT | `node_modules/.pnpm/monaco-editor@0.57.0/node_modules/monaco-editor` |  |
 | `ms` | 2.1.3 | MIT | `node_modules/.pnpm/ms@2.1.3/node_modules/ms` |  |
 | `nanoid` | 3.3.20 | MIT | `node_modules/.pnpm/nanoid@3.3.20/node_modules/nanoid` |  |
 | `node-emoji` | 1.11.0 | MIT | `node_modules/.pnpm/node-emoji@1.11.0/node_modules/node-emoji` |  |
@@ -294,8 +297,8 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `path-type` | 4.0.0 | MIT | `node_modules/.pnpm/path-type@4.0.0/node_modules/path-type` |  |
 | `picocolors` | 1.1.1 | ISC | `node_modules/.pnpm/picocolors@1.1.1/node_modules/picocolors` |  |
 | `picomatch` | 4.0.7 | MIT | `node_modules/.pnpm/picomatch@4.0.7/node_modules/picomatch` |  |
-| `postcss` | 8.5.29 | MIT | `node_modules/.pnpm/postcss@8.5.29/node_modules/postcss` |  |
-| `prettier` | 3.9.6 | MIT | `node_modules/.pnpm/prettier@3.9.6/node_modules/prettier` |  |
+| `postcss` | 8.5.34 | MIT | `node_modules/.pnpm/postcss@8.5.34/node_modules/postcss` |  |
+| `prettier` | 3.10.2 | MIT | `node_modules/.pnpm/prettier@3.10.2/node_modules/prettier` |  |
 | `prismjs` | 1.27.0 | MIT | `node_modules/.pnpm/prismjs@1.27.0/node_modules/prismjs` |  |
 | `prop-types` | 15.8.1 | MIT | `node_modules/.pnpm/prop-types@15.8.1/node_modules/prop-types` |  |
 | `property-information` | 5.6.0 | MIT | `node_modules/.pnpm/property-information@5.6.0/node_modules/property-information` |  |
@@ -307,17 +310,17 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `react-dom` | 18.3.1 | MIT | `node_modules/.pnpm/react-dom@18.3.1_react@18.3.1/node_modules/react-dom` |  |
 | `react-dropzone` | 11.7.1 | MIT | `node_modules/.pnpm/react-dropzone@11.7.1_react@18.3.1/node_modules/react-dropzone` |  |
 | `react-element-to-jsx-string` | 15.0.0 | MIT | `node_modules/.pnpm/react-element-to-jsx-string@15.0.0_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/react-element-to-jsx-string` |  |
-| `react-focus-lock` | 2.13.7 | MIT | `node_modules/.pnpm/react-focus-lock@2.13.7_@types+react@18.3.31_react@18.3.1/node_modules/react-focus-lock` |  |
-| `react-focus-on` | 3.10.2 | MIT | `node_modules/.pnpm/react-focus-on@3.10.2_@types+react@18.3.31_react@18.3.1/node_modules/react-focus-on` |  |
+| `react-focus-lock` | 2.13.7 | MIT | `node_modules/.pnpm/react-focus-lock@2.13.7_@types+react@18.3.32_react@18.3.1/node_modules/react-focus-lock` |  |
+| `react-focus-on` | 3.10.2 | MIT | `node_modules/.pnpm/react-focus-on@3.10.2_@types+react@18.3.32_react@18.3.1/node_modules/react-focus-on` |  |
 | `react-is` | 16.13.1 | MIT | `node_modules/.pnpm/react-is@16.13.1/node_modules/react-is` |  |
 | `react-is` | 17.0.2 | MIT | `node_modules/.pnpm/react-is@17.0.2/node_modules/react-is` |  |
 | `react-is` | 18.1.0 | MIT | `node_modules/.pnpm/react-is@18.1.0/node_modules/react-is` |  |
 | `react-is` | 18.3.1 | MIT | `node_modules/.pnpm/react-is@18.3.1/node_modules/react-is` |  |
-| `react-markdown` | 9.1.0 | MIT | `node_modules/.pnpm/react-markdown@9.1.0_@types+react@18.3.31_react@18.3.1/node_modules/react-markdown` |  |
-| `react-redux` | 8.1.3 | MIT | `node_modules/.pnpm/react-redux@8.1.3_@types+react-dom@18.3.7_@types+react@18.3.31__@types+react@18.3.31_re_200ec7b00437ba6d838f87a2aabb112b/node_modules/react-redux` |  |
-| `react-remove-scroll` | 2.7.2 | MIT | `node_modules/.pnpm/react-remove-scroll@2.7.2_@types+react@18.3.31_react@18.3.1/node_modules/react-remove-scroll` |  |
-| `react-remove-scroll-bar` | 2.3.8 | MIT | `node_modules/.pnpm/react-remove-scroll-bar@2.3.8_@types+react@18.3.31_react@18.3.1/node_modules/react-remove-scroll-bar` |  |
-| `react-style-singleton` | 2.2.3 | MIT | `node_modules/.pnpm/react-style-singleton@2.2.3_@types+react@18.3.31_react@18.3.1/node_modules/react-style-singleton` |  |
+| `react-markdown` | 10.1.0 | MIT | `node_modules/.pnpm/react-markdown@10.1.0_@types+react@18.3.32_react@18.3.1/node_modules/react-markdown` |  |
+| `react-redux` | 8.1.3 | MIT | `node_modules/.pnpm/react-redux@8.1.3_@types+react-dom@18.3.7_@types+react@18.3.32__@types+react@18.3.32_re_d95e0207135e7c2ce42e59c9b5037afe/node_modules/react-redux` |  |
+| `react-remove-scroll` | 2.7.2 | MIT | `node_modules/.pnpm/react-remove-scroll@2.7.2_@types+react@18.3.32_react@18.3.1/node_modules/react-remove-scroll` |  |
+| `react-remove-scroll-bar` | 2.3.8 | MIT | `node_modules/.pnpm/react-remove-scroll-bar@2.3.8_@types+react@18.3.32_react@18.3.1/node_modules/react-remove-scroll-bar` |  |
+| `react-style-singleton` | 2.2.3 | MIT | `node_modules/.pnpm/react-style-singleton@2.2.3_@types+react@18.3.32_react@18.3.1/node_modules/react-style-singleton` |  |
 | `react-virtualized-auto-sizer` | 1.0.26 | MIT | `node_modules/.pnpm/react-virtualized-auto-sizer@1.0.26_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/react-virtualized-auto-sizer` |  |
 | `react-window` | 1.8.11 | MIT | `node_modules/.pnpm/react-window@1.8.11_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/react-window` |  |
 | `redux` | 4.2.1 | MIT | `node_modules/.pnpm/redux@4.2.1/node_modules/redux` |  |
@@ -337,12 +340,12 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `requires-port` | 1.0.0 | MIT | `node_modules/.pnpm/requires-port@1.0.0/node_modules/requires-port` |  |
 | `resolve` | 1.22.13 | MIT | `node_modules/.pnpm/resolve@1.22.13/node_modules/resolve` |  |
 | `resolve-from` | 4.0.0 | MIT | `node_modules/.pnpm/resolve-from@4.0.0/node_modules/resolve-from` |  |
-| `rolldown` | 1.2.13 | MIT | `node_modules/.pnpm/rolldown@1.2.13/node_modules/rolldown` | `@rolldown/binding-android-arm-eabi`, `@rolldown/binding-android-arm64`, `@rolldown/binding-darwin-arm64`, `@rolldown/binding-darwin-x64`, `@rolldown/binding-freebsd-x64`, `@rolldown/binding-linux-arm-gnueabihf`, `@rolldown/binding-linux-arm64-gnu`, `@rolldown/binding-linux-arm64-musl`, `@rolldown/binding-linux-ppc64-gnu`, `@rolldown/binding-linux-s390x-gnu`, `@rolldown/binding-linux-x64-gnu`, `@rolldown/binding-linux-x64-musl`, `@rolldown/binding-openharmony-arm64`, `@rolldown/binding-win32-arm64-msvc`, `@rolldown/binding-win32-x64-msvc` |
+| `rolldown` | 1.4.0 | MIT | `node_modules/.pnpm/rolldown@1.4.0/node_modules/rolldown` | `@rolldown/binding-android-arm-eabi`, `@rolldown/binding-android-arm64`, `@rolldown/binding-darwin-arm64`, `@rolldown/binding-darwin-x64`, `@rolldown/binding-freebsd-x64`, `@rolldown/binding-linux-arm-gnueabihf`, `@rolldown/binding-linux-arm64-gnu`, `@rolldown/binding-linux-arm64-musl`, `@rolldown/binding-linux-ppc64-gnu`, `@rolldown/binding-linux-s390x-gnu`, `@rolldown/binding-linux-x64-gnu`, `@rolldown/binding-linux-x64-musl`, `@rolldown/binding-openharmony-arm64`, `@rolldown/binding-wasm32-wasi`, `@rolldown/binding-win32-arm64-msvc`, `@rolldown/binding-win32-x64-msvc` |
 | `scheduler` | 0.23.2 | MIT | `node_modules/.pnpm/scheduler@0.23.2/node_modules/scheduler` |  |
 | `skin-tone` | 2.0.0 | MIT | `node_modules/.pnpm/skin-tone@2.0.0/node_modules/skin-tone` |  |
-| `slack-blocks-to-jsx` | 1.1.2 | MIT | `node_modules/.pnpm/slack-blocks-to-jsx@1.1.2_@types+react@18.3.31_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/slack-blocks-to-jsx` |  |
+| `slack-blocks-to-jsx` | 1.6.3 | MIT | `node_modules/.pnpm/slack-blocks-to-jsx@1.6.3_@types+react@18.3.32_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/slack-blocks-to-jsx` |  |
 | `source-map` | 0.5.7 | BSD-3-Clause | `node_modules/.pnpm/source-map@0.5.7/node_modules/source-map` |  |
-| `source-map-js` | 1.2.2 | BSD-3-Clause | `node_modules/.pnpm/source-map-js@1.2.2/node_modules/source-map-js` |  |
+| `source-map-js` | 1.3.0 | BSD-3-Clause | `node_modules/.pnpm/source-map-js@1.3.0/node_modules/source-map-js` |  |
 | `space-separated-tokens` | 1.1.5 | MIT | `node_modules/.pnpm/space-separated-tokens@1.1.5/node_modules/space-separated-tokens` |  |
 | `space-separated-tokens` | 2.0.2 | MIT | `node_modules/.pnpm/space-separated-tokens@2.0.2/node_modules/space-separated-tokens` |  |
 | `state-toggle` | 1.0.3 | MIT | `node_modules/.pnpm/state-toggle@1.0.3/node_modules/state-toggle` |  |
@@ -385,9 +388,9 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `unist-util-visit-parents` | 3.1.1 | MIT | `node_modules/.pnpm/unist-util-visit-parents@3.1.1/node_modules/unist-util-visit-parents` |  |
 | `unist-util-visit-parents` | 6.0.2 | MIT | `node_modules/.pnpm/unist-util-visit-parents@6.0.2/node_modules/unist-util-visit-parents` |  |
 | `url-parse` | 1.5.10 | MIT | `node_modules/.pnpm/url-parse@1.5.10/node_modules/url-parse` |  |
-| `use-callback-ref` | 1.3.3 | MIT | `node_modules/.pnpm/use-callback-ref@1.3.3_@types+react@18.3.31_react@18.3.1/node_modules/use-callback-ref` |  |
+| `use-callback-ref` | 1.3.3 | MIT | `node_modules/.pnpm/use-callback-ref@1.3.3_@types+react@18.3.32_react@18.3.1/node_modules/use-callback-ref` |  |
 | `use-memo-one` | 1.1.3 | MIT | `node_modules/.pnpm/use-memo-one@1.1.3_react@18.3.1/node_modules/use-memo-one` |  |
-| `use-sidecar` | 1.1.3 | MIT | `node_modules/.pnpm/use-sidecar@1.1.3_@types+react@18.3.31_react@18.3.1/node_modules/use-sidecar` |  |
+| `use-sidecar` | 1.1.3 | MIT | `node_modules/.pnpm/use-sidecar@1.1.3_@types+react@18.3.32_react@18.3.1/node_modules/use-sidecar` |  |
 | `use-sync-external-store` | 1.7.0 | MIT | `node_modules/.pnpm/use-sync-external-store@1.7.0_react@18.3.1/node_modules/use-sync-external-store` |  |
 | `uuid` | 14.0.3 | MIT | `node_modules/.pnpm/uuid@14.0.3/node_modules/uuid` |  |
 | `vfile` | 4.2.1 | MIT | `node_modules/.pnpm/vfile@4.2.1/node_modules/vfile` |  |
@@ -395,7 +398,7 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `vfile-location` | 3.2.0 | MIT | `node_modules/.pnpm/vfile-location@3.2.0/node_modules/vfile-location` |  |
 | `vfile-message` | 2.0.4 | MIT | `node_modules/.pnpm/vfile-message@2.0.4/node_modules/vfile-message` |  |
 | `vfile-message` | 4.0.3 | MIT | `node_modules/.pnpm/vfile-message@4.0.3/node_modules/vfile-message` |  |
-| `vite` | 8.3.3 | MIT | `node_modules/.pnpm/vite@8.3.3_@types+node@22.20.2_esbuild@0.28.2_jiti@2.6.1_tsx@4.23.15_yaml@2.9.1/node_modules/vite` | `fsevents` |
+| `vite` | 8.4.2 | MIT | `node_modules/.pnpm/vite@8.4.2_@types+node@22.20.8_esbuild@0.28.2_jiti@2.6.1_tsx@4.23.15_yaml@2.9.1/node_modules/vite` | `fsevents`, `napi-windows-process-start-time` |
 | `web-namespaces` | 1.1.4 | MIT | `node_modules/.pnpm/web-namespaces@1.1.4/node_modules/web-namespaces` |  |
 | `xtend` | 4.0.2 | MIT | `node_modules/.pnpm/xtend@4.0.2/node_modules/xtend` |  |
 | `yaml` | 1.10.3 | ISC | `node_modules/.pnpm/yaml@1.10.3/node_modules/yaml` |  |

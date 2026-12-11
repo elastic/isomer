@@ -6,7 +6,7 @@
  */
 
 import type { ComponentType, ReactNode } from 'react';
-import React, {
+import {
   Component,
   useCallback,
   useEffect,

@@ -6,7 +6,7 @@
  */
 
 import type { ReactNode } from 'react';
-import React, { useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { EuiPanel, EuiResizableContainer, useEuiTheme } from '@elastic/eui';
 import { css } from '@emotion/react';
 

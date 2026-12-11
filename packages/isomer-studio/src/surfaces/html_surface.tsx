@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EuiCallOut } from '@elastic/eui';
 import { runEnhancementScript } from '@elastic/isomer-sdk/react';
 import { css } from '@emotion/react';

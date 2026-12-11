@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import React, {
+import {
   useCallback,
   useEffect,
   useMemo,

@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { EuiButtonEmpty, EuiText, useEuiTheme } from '@elastic/eui';
 import { css } from '@emotion/react';
 

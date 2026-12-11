@@ -96,6 +96,7 @@ const ROLLDOWN_PLATFORM_PACKAGE_NAMES = [
   'linux-x64-gnu',
   'linux-x64-musl',
   'openharmony-arm64',
+  'wasm32-wasi',
   'win32-arm64-msvc',
   'win32-x64-msvc',
 ].map((platform) => `@rolldown/binding-${platform}`);
@@ -131,8 +132,8 @@ const CURATED_LICENSES = [
   },
   {
     names: ROLLDOWN_PLATFORM_PACKAGE_NAMES,
-    version: '1.2.13',
-    text: curatedLicense('rolldown-1.2.13-MIT.txt'),
+    version: '1.4.0',
+    text: curatedLicense('rolldown-1.4.0-MIT.txt'),
   },
   {
     names: LIGHTNINGCSS_PLATFORM_PACKAGE_NAMES,
