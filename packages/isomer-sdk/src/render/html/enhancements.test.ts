@@ -87,6 +87,16 @@ describe('resolveEnhancements', () => {
     ).toEqual([tableSort]);
   });
 
+  it('applies every declared definition whose content matches when the host passes true', () => {
+    const idle: EnhancementDefinition = {
+      id: 'idle',
+      appliesTo: () => false,
+    };
+    expect(
+      resolveEnhancements([sortableTable], nestWalker, [tableSort, idle], true)
+    ).toEqual([tableSort]);
+  });
+
   it('keeps the first applying definition of an id when an earlier one does not apply', () => {
     const idle: EnhancementDefinition = {
       ...tableSort,

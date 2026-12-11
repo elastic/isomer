@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-export { runEnhancementScript } from '../pack/enhancements';
+export { mountHtml, runEnhancementScript } from '../pack/enhancements';
 export { findNodeElementPairs } from '../render/anchors';
 export {
   type DistilleryCollectors,

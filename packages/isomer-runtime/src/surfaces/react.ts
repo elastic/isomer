@@ -67,14 +67,15 @@ export type ReactRenderOptions<TRenderContext = PrimitiveRenderContext> = {
    */
   wrapper?: boolean | CompositionWrapperOptions;
   /**
-   * Ids of the packs' enhancements to render with, as on the `html` surface:
+   * Ids of the packs' enhancements to render with, or `true` for all of
+   * them, as on the `html` surface:
    * those that apply reach every renderer as `context.enhancements`, turn node
    * anchors on when one asks, and run their `script` against the `wrapper`
    * section once it mounts. An id no pack registers is ignored. A new
    * composition or node object mounts a fresh section, so keep it stable
    * across re-renders. A `script` needs `wrapper`.
    */
-  enhancements?: readonly string[];
+  enhancements?: readonly string[] | true;
 } & (Record<string, never> extends TRenderContext
   ? { context?: TRenderContext }
   : { context: TRenderContext });
