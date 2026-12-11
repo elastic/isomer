@@ -122,7 +122,9 @@ export interface Frame<TTheme> {
    * The width the body is laid out in on a page `width` wide, such as the
    * page less its padding. The `snapshot` surface tells each node that width
    * as it draws it (`layoutWidthOf`) and as it estimates its height, so the
-   * two agree. Absent: nodes are told no width.
+   * two agree. Absent: the page width is used, so a frame that only implements
+   * {@link Frame.wrap} and {@link Frame.estimateHeight} still fits its nodes
+   * to the page rather than to each node's own default.
    */
   contentWidth?: (width: number) => number;
   /**
