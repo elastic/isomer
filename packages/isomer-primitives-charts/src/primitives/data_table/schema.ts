@@ -135,6 +135,12 @@ const DATA_TABLE_DESCRIPTION = [
 const dataTableObjectSchema = z.object({
   type: z.literal('dataTable'),
   ...chartCoreShape,
+  title: z
+    .string()
+    .optional()
+    .describe(
+      'The table’s title, drawn above it, which opens its summary. Absent means none.'
+    ),
   ...interactionsCoreShape,
   interactions: interactionsSchemaFor(['cell'])
     .extend({

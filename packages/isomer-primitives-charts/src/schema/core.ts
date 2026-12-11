@@ -16,7 +16,9 @@ export const chartCoreShape = {
   title: z
     .string()
     .optional()
-    .describe('The chart’s title, which opens its summary. Absent means none.'),
+    .describe(
+      'The chart’s title, which opens its summary and its accessible text. A drawn chart (React, HTML, image) does not show it: to label one visibly, title the `grid` panel that holds it or put a heading node above it. Absent means none.'
+    ),
   description: z
     .string()
     .optional()
