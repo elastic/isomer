@@ -17,7 +17,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 
 import { build } from 'esbuild';
 
-import type { StudioConfig, StudioTheme } from '../config';
+import type { LoadedStudioConfig, StudioConfig, StudioTheme } from '../config';
 import { composeExample, composeOf } from '../model/compose_example';
 import { compositionKey } from '../model/composition_key';
 import { imagesEnabled } from '../model/images';
@@ -50,7 +50,7 @@ export interface PrerenderResult {
 
 /** Rasterizes every example in both themes into `dir`, keyed by `compositionKey`, plus `manifest.json`. */
 export const prerenderPngs = async (
-  config: StudioConfig,
+  config: LoadedStudioConfig,
   rasterize: NodeRasterizer,
   dir: string
 ): Promise<PrerenderResult> => {

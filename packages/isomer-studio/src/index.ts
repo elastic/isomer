@@ -12,6 +12,8 @@ export type {
   StudioAppSurface,
   StudioCompose,
   StudioConfig,
+  StudioPreset,
+  StudioPresetFrame,
   StudioPreviewProps,
   StudioRuntime,
   StudioStylesheetFile,

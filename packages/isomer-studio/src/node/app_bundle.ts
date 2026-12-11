@@ -55,14 +55,13 @@ export const appEntry = (configPath: string, mode: AppMode): string => {
     `import { mountStudio, studioConfigExport } from ${JSON.stringify(browserModule('mount'))};`,
     `import { ${name} } from ${JSON.stringify(browserModule(module))};`,
     'const config = studioConfigExport(configModule);',
-    `const studio = mountStudio(config, ${name}(config));`,
+    `const studio = mountStudio(config, ${name});`,
     ...(mode === 'dev'
       ? [
           'if (import.meta.hot) {',
           `  import.meta.hot.accept(${config}, (next) => {`,
           '    if (next) {',
-          '      const nextConfig = studioConfigExport(next);',
-          `      studio.update(nextConfig, ${name}(nextConfig));`,
+          `      studio.update(studioConfigExport(next), ${name});`,
           '    }',
           '  });',
           '}',

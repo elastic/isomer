@@ -14,7 +14,7 @@ import type {
 } from '@elastic/isomer-sdk';
 import { describe, expect, it } from 'vitest';
 
-import type { StudioConfig } from '../config';
+import type { LoadedStudioConfig } from '../config';
 import { type CalloutNode, componentsPack } from '../fixtures/components_pack';
 
 import { withSnapshotFrame } from './snapshot_frame';
@@ -51,12 +51,12 @@ const wideDividers = withSnapshotFrame({
     body.every(({ type }) => type === 'divider') ? 'wide' : undefined,
 });
 
-const widthOf = (config: StudioConfig, composition: Composition) =>
+const widthOf = (config: LoadedStudioConfig, composition: Composition) =>
   config.runtime.surfaces.snapshot?.render(composition).width;
 
 describe('withSnapshotFrame', () => {
   it('leaves a config without snapshotFrame as it is', () => {
-    const config: StudioConfig = { runtime };
+    const config: LoadedStudioConfig = { runtime };
     expect(withSnapshotFrame(config)).toBe(config);
   });
 

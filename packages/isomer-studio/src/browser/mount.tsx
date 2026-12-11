@@ -7,12 +7,15 @@
 
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import { createIsomerRuntime } from '@elastic/isomer-runtime';
+import type { StyledRenderContext } from '@elastic/isomer-sdk';
 import type {} from 'monaco-editor/esm/vs/editor/editor.api';
 
-import type { StudioConfig } from '../config';
+import type { LoadedStudioConfig, StudioConfig } from '../config';
 import { appProblems } from '../model/app_problems';
 import { featuredProblems, runtimePrimitiveTypes } from '../model/featured';
 import { imagesProblem } from '../model/images';
+import { applyPresets } from '../model/presets';
 import { withSnapshotFrame } from '../model/snapshot_frame';
 import { stylesheetFilesProblems } from '../model/stylesheet_files';
 import { IsomerStudio } from '../studio';
@@ -33,6 +36,10 @@ export interface StudioHost {
   postSlack?: PostSlack | undefined;
 }
 
+/** A host, or what builds one from the config once its presets are merged in. */
+export type StudioHostSource =
+  StudioHost | ((config: LoadedStudioConfig) => StudioHost);
+
 const WORKERS: Readonly<Record<string, string>> = {
   typescript: 'ts.worker',
   javascript: 'ts.worker',
@@ -43,14 +50,21 @@ const WORKERS: Readonly<Record<string, string>> = {
 export const assetUrl = (path: string): string =>
   new URL(path, document.baseURI).href;
 
+const describeError = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
 export interface MountedStudio {
-  /** Re-renders with a new config, keeping the route and every view's state. A config with invalid apps keeps the previous apps and shows why; invalid `featured` entries are reported and skipped. */
-  update: (config: StudioConfig, host: StudioHost) => void;
+  /**
+   * Re-renders with a new config, keeping the route and every view's state. A config whose presets do not merge
+   * keeps the previous config, and one with invalid apps the previous apps, and shows why; invalid `featured`
+   * entries are reported and skipped.
+   */
+  update: (config: StudioConfig, host: StudioHostSource) => void;
 }
 
 export const mountStudio = (
   config: StudioConfig,
-  host: StudioHost
+  host: StudioHostSource
 ): MountedStudio => {
   window.MonacoEnvironment = {
     getWorker: (_id, label) =>
@@ -64,25 +78,41 @@ export const mountStudio = (
   }
   const root = createRoot(container);
   let apps: StudioConfig['apps'];
-  const update = (
-    next: StudioConfig,
-    { transformJsx, rasterizePng, renderPdf, postSlack }: StudioHost
-  ) => {
-    const problems = appProblems(next.apps);
-    if (!problems.length) {
-      ({ apps } = next);
+  let current: LoadedStudioConfig | undefined;
+  const update = (next: StudioConfig, source: StudioHostSource) => {
+    const problems: string[] = [];
+    try {
+      current = applyPresets(next, (options) =>
+        createIsomerRuntime<unknown, StyledRenderContext>(options)
+      );
+    } catch (error) {
+      if (!current) {
+        throw error;
+      }
+      problems.push(describeError(error));
+    }
+    const loaded = current;
+    const { transformJsx, rasterizePng, renderPdf, postSlack } =
+      typeof source === 'function' ? source(loaded) : source;
+    const appIssues = appProblems(loaded.apps);
+    if (!appIssues.length) {
+      ({ apps } = loaded);
     }
     problems.push(
-      ...featuredProblems(next.featured, runtimePrimitiveTypes(next.runtime))
+      ...appIssues,
+      ...featuredProblems(
+        loaded.featured,
+        runtimePrimitiveTypes(loaded.runtime)
+      ),
+      ...stylesheetFilesProblems(loaded.stylesheetFiles)
     );
-    problems.push(...stylesheetFilesProblems(next.stylesheetFiles));
-    const images = imagesProblem(next);
+    const images = imagesProblem(loaded);
     if (images) {
       problems.push(images);
     }
     root.render(
       <IsomerStudio
-        {...withSnapshotFrame(next)}
+        {...withSnapshotFrame(loaded)}
         {...{ apps, transformJsx, rasterizePng, renderPdf, postSlack }}
         configProblems={problems}
       />

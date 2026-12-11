@@ -12,10 +12,14 @@ import { isRecord } from './is_record';
 /** The named export a config may use instead of a default export. */
 export const STUDIO_CONFIG_EXPORT = 'studioConfig';
 
-export const isStudioConfig = (value: unknown): value is StudioConfig =>
+const looksLikeStudioConfig = (value: unknown): boolean =>
   isRecord(value) &&
-  isRecord(value.runtime) &&
-  isRecord(value.runtime.surfaces);
+  (isRecord(value.runtime)
+    ? isRecord(value.runtime.surfaces)
+    : value.runtime === undefined && Array.isArray(value.presets));
+
+export const isStudioConfig = (value: unknown): value is StudioConfig =>
+  looksLikeStudioConfig(value);
 
 /**
  * The config a module namespace exports: its default export, unwrapping the extra `default` a CommonJS build
@@ -24,7 +28,7 @@ export const isStudioConfig = (value: unknown): value is StudioConfig =>
 export const studioConfigExport = (namespace: unknown): unknown => {
   const outer = isRecord(namespace) ? namespace.default : undefined;
   const fallback =
-    isRecord(outer) && !isStudioConfig(outer) ? outer.default : outer;
+    isRecord(outer) && !looksLikeStudioConfig(outer) ? outer.default : outer;
   if (isStudioConfig(fallback)) {
     return fallback;
   }
