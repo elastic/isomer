@@ -564,11 +564,14 @@ describe('createIsomerRuntime', () => {
       expect(bare).toMatchObject({ width: 600, height: 600 + 40 });
     });
 
-    it('tells nodes no width under a frame that states none', () => {
+    it('tells nodes the page width under a frame that states none', () => {
+      // A frame with only `wrap` and `estimateHeight` used to tell nodes no
+      // width, so a width-sensitive node fell back to its own default and
+      // drew narrower than the page (isomer#562).
       const { snapshot } = runtimeWith(testFrame).surfaces;
       const rendered = snapshot.render(spec, { width: 800 });
-      expect(rendered.html).toContain('<i>undefined</i>');
-      expect(rendered.height).toBe(-1 + 40);
+      expect(rendered.html).toContain('<i>800</i>');
+      expect(rendered.height).toBe(800 + 40);
     });
 
     it('tells nodes the width an html render states', () => {

@@ -238,10 +238,14 @@ export const createSnapshotSurface = <TRenderContext = unknown>(
       ...(theme !== undefined && { theme }),
     });
 
-  /** A page `width` wide: its nodes are laid out in the frame's content width. */
+  /**
+   * A page `width` wide: its nodes are laid out in the frame's content width,
+   * or in the page width when the frame states none, so a frame that only
+   * implements `wrap` and `estimateHeight` still tells every node a width.
+   */
   const pageWidths = (frame: BoundFrame, width: number): PageWidths => ({
     width,
-    nodeWidth: frame.contentWidth(width),
+    nodeWidth: frame.contentWidth(width) ?? width,
   });
 
   /** A node drawn with no surround has the whole page, under a frame that tells nodes a width at all. */
