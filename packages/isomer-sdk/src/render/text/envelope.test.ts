@@ -8,6 +8,11 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PrimitiveNode } from '../../define/primitive_module';
+import {
+  type MarkdownNode,
+  markdownPrimitive,
+} from '../../testing/sdk.fixtures';
+import { createPrimitiveDispatcher } from '../primitive_dispatch';
 
 import { renderTextEnvelope, type TextEnvelopeDispatcher } from './envelope';
 
@@ -67,5 +72,23 @@ describe('renderTextEnvelope', () => {
         { heading: false }
       )
     ).toBe('one');
+  });
+
+  it('writes a markdown node as plain text, without its marks', () => {
+    expect(
+      renderTextEnvelope(
+        {
+          type: 'view',
+          title: 'T',
+          body: [
+            {
+              type: 'markdown',
+              text: '**bold** and _it_ and [a link](https://x.co)',
+            },
+          ],
+        },
+        createPrimitiveDispatcher<MarkdownNode>([markdownPrimitive])
+      )
+    ).toBe('T\n\nbold and it and a link (https://x.co)');
   });
 });
