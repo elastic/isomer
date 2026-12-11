@@ -19,8 +19,8 @@ Duplicate types throw at construction, with the label in front of the message so
 | `renderReact(node, context?)`                     | `ReactNode`                                                                                  |
 | `renderSnapshot(node, context, theme, key)`       | `ReactNode` — the `react` renderer, gated on `snapshot` visibility and keyed                 |
 | `renderText(node)`                                | `string` — empty when nothing rendered                                                       |
-| `renderMarkdown(node)`                            | `string` — `md` content serialized; empty when nothing rendered                              |
-| `renderMarkdownContent(node)`                     | `MarkdownContent` — the child's content, empty when it is hidden                             |
+| `renderMarkdown(node, { baseUrl }?)`              | `string` — `md` content serialized; empty when nothing rendered                              |
+| `renderMarkdownContent(node, { baseUrl }?)`       | `MarkdownContent` — the child's content, empty when it is hidden                             |
 | `renderSlack(node, collector?, { baseUrl }?)`     | `readonly T['slackBlock'][]` — `SlackBlock` unless the pack binds it                         |
 | `collectStyles(node, styles, context)`            | nothing; the collector is mutated                                                            |
 | `estimateSnapshotHeight(node, { width, theme }?)` | `number` — `0` when hidden or unmeasured; `width` and `theme` reach `metrics.snapshotHeight` |
@@ -59,6 +59,8 @@ text: (node, { scope }) =>
 **Markdown fallback.** With no Slack renderer, the dispatcher converts the node's mandatory markdown to Block Kit. A missing renderer degrades; it does not disappear. An empty table cell in the fallback stays empty; [`renderSlackEnvelope`](rendering.md#how-slack-output-is-fitted) shows `—` in it when it keeps the table.
 
 **Relative links.** `renderSlack`'s `baseUrl` reaches the renderer as `env.baseUrl` and the markdown fallback as its base, and the `scope` a Slack renderer is handed carries it to every child it renders through `scope.renderSlack` or `scope.renderOn('slack', …)`, so a container forwards nothing. A leaf renderer that builds its own links passes it on: `link(href, label, baseUrl)` or `slackLinkUrl(href, baseUrl)`. [URL trust](url-trust.md#relative-links-on-slack) covers what resolves.
+
+**Links on Markdown.** `renderMarkdown` and `renderMarkdownContent` take a `baseUrl` too, and it reaches the renderer as `env.baseUrl` and every child it renders through `scope.renderMarkdown`, `scope.renderMarkdownContent`, or `scope.renderOn('markdown', …)`. A Slack render carries its `baseUrl` to the Markdown it renders as well, its fallback included. Markdown keeps a relative href as written either way; the base is for a link a renderer builds itself, such as a route in the host's app that has no URL without one. A base that is not an absolute `http` or `https` URL throws `INVALID_BASE_URL`, as on Slack ([Bases for Markdown](url-trust.md#bases-for-markdown)).
 
 **Native fallbacks.** `renderSlack`'s `nativeFallback` reaches the renderer as `env.nativeFallback` and every child through `scope`, as `baseUrl` does. The dispatcher applies it to what `renderSlack` returns for each node, after the picture swap: with `summary`, each block that carries a fallback falls back to nothing instead, and with `none`, so does every other block of the node. A renderer attaches its one fallback and need not read it ([Blocks with a fallback](rendering.md#blocks-with-a-fallback)).
 

@@ -5,7 +5,8 @@
  * 2.0.
  */
 
-import { definePrimitivePack } from '@elastic/isomer-sdk';
+import { definePrimitive, definePrimitivePack, z } from '@elastic/isomer-sdk';
+import { md } from '@elastic/isomer-sdk/markdown';
 import { describe, expect, it } from 'vitest';
 
 import { createIsomerRuntime } from './index';
@@ -33,6 +34,41 @@ describe('createIsomerRuntime', () => {
       ],
       assets: [],
     });
+  });
+
+  it('hands the markdown baseUrl to renderers on render and renderNode', () => {
+    const baseLink = definePrimitive<{ type: 'baseLink' }>({
+      type: 'baseLink',
+      catalog: {
+        type: 'baseLink',
+        purpose: 'Echo the base.',
+        useWhen: [],
+        avoidWhen: [],
+        example: { type: 'baseLink' },
+      },
+      examples: [],
+      schema: z.object({ type: z.literal('baseLink') }),
+      renderers: {
+        react: () => null,
+        text: () => '',
+        markdown: (_node, { baseUrl }) =>
+          baseUrl === undefined ? [] : md.paragraph(md.link('home', baseUrl)),
+      },
+    });
+    const runtime = createIsomerRuntime({ packs: [packOf(baseLink)] });
+    const node = { type: 'baseLink' as const };
+    const baseUrl = 'https://kibana.example/s/team';
+
+    expect(
+      runtime.surfaces.markdown.render(
+        { type: 'view', body: [node] },
+        { baseUrl }
+      )
+    ).toBe('[home](https://kibana.example/s/team)');
+    expect(runtime.surfaces.markdown.renderNode(node, { baseUrl })).toBe(
+      '[home](https://kibana.example/s/team)'
+    );
+    expect(runtime.surfaces.markdown.renderNode(node)).toBe('');
   });
 
   it("uploads a pack's picture types as Slack images rather than markdown", () => {

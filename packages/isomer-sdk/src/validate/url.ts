@@ -5,6 +5,7 @@
  * 2.0.
  */
 
+import { IsomerError } from '../composition/error';
 import { requiredString } from '../define/zod_helpers';
 
 // The one URL trust policy every URL-bearing field goes through, as a Zod
@@ -96,6 +97,45 @@ export const sanitizeParsedNavigationHref = (href: string): string | null => {
 export const sanitizeParsedAssetUrl = (url: string): string | null => {
   const normalized = stripControls(url);
   return passes(normalized, ASSET_SCHEME_RE) ? normalized : null;
+};
+
+// Letter, digit, and hyphen labels, with an optional DNS root dot.
+export const DNS_NAME_RE =
+  /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.?$/i;
+export const IPV6_HOST_RE = /^\[[0-9a-f:.]+\]$/i;
+
+// Parsed rather than checked as written: a base is only resolved against, so
+// a default port or an uppercase host is fine.
+const isBaseUrl = (baseUrl: string): boolean => {
+  let parsed: URL;
+  try {
+    parsed = new URL(baseUrl);
+  } catch {
+    return false;
+  }
+  return (
+    (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+    parsed.username === '' &&
+    parsed.password === '' &&
+    (DNS_NAME_RE.test(parsed.hostname) || IPV6_HOST_RE.test(parsed.hostname))
+  );
+};
+
+/**
+ * Throws `INVALID_BASE_URL` unless `baseUrl` is absent or an `http:` or
+ * `https:` URL with a DNS or IPv6 host and no credentials. `surface` names
+ * the render in the message.
+ */
+export const assertBaseUrl = (
+  baseUrl: string | undefined,
+  surface: string
+): void => {
+  if (baseUrl !== undefined && !isBaseUrl(baseUrl)) {
+    throw new IsomerError(
+      'INVALID_BASE_URL',
+      `${surface} baseUrl must be an absolute http or https URL without credentials, got "${baseUrl}"`
+    );
+  }
 };
 
 /**

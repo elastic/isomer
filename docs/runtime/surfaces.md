@@ -14,7 +14,7 @@ runtime.surfaces.slack.render(composition, { collectAssets: true });
 | `react` | `ReactNode` | no | `context` (required only if the pack narrows it), `heading`, `wrapper`, `enhancements` (ids) |
 | `html` | `HTMLRenderResult` | yes | `theme`, `scheme`, `fluid`, `framed`, `heading`, `width`, `css`, `scripts`, `minify`, `enhancements` (ids), `anchors`, `onValidationError` |
 | `text` | `string` | yes | `heading`, `onValidationError` |
-| `markdown` | `string` | yes | `heading`, `onValidationError` |
+| `markdown` | `string` | yes | `heading`, `baseUrl`, `onValidationError` |
 | `slack` | `{ text, blocks, assets, withoutNativeBlocks? }` | yes | `heading`, `text`, `collectAssets`, `baseUrl`, `nativeBlocks`, `nativeFallback`, `onValidationError` |
 | `snapshot` | `SnapshotRenderResult` | yes | `frame`, `width`, `height`, `theme`, `anchors`, `onValidationError` |
 
@@ -92,6 +92,8 @@ const { blocks, assets } = runtime.surfaces.slack.renderNode(chart, {
 ```
 
 Slack cannot resolve a relative link, so without a base one prints its label. A host whose content links to its own paths passes `baseUrl`, an absolute `http` or `https` URL, on either path, and each relative link resolves against it ([Relative links on Slack](../sdk/url-trust.md#relative-links-on-slack)).
+
+`markdown.render` and `markdown.renderNode` take the same `baseUrl`. Markdown keeps a relative link as written, so it changes only what a renderer builds from it, such as a link to a route in the host's app that is left out without one ([Bases for Markdown](../sdk/url-trust.md#bases-for-markdown)).
 
 ## A snapshot stops at markup and a stylesheet
 

@@ -11,6 +11,7 @@ import { z } from 'zod';
 import type { ValidationError } from '../composition/validation_error';
 import { definePrimitive } from '../define/primitive_module';
 import { md } from '../render/markdown/builder';
+import { renderMarkdownEnvelope } from '../render/markdown/envelope';
 import { createSlackAssetCollector } from '../render/slack/assets';
 import type { SlackBlock } from '../render/slack/blocks';
 import { slackContainer } from '../render/slack/container';
@@ -364,6 +365,87 @@ describe('slack baseUrl', () => {
 
   it('leaves relative links unlinked without a baseUrl', () => {
     expect(urls(linking().renderSlack(group))).toEqual([]);
+  });
+});
+
+describe('markdown baseUrl', () => {
+  interface AppLink {
+    type: 'appLink';
+    app: string;
+  }
+  // As a host pack resolves an app route: only against a base, else dropped.
+  const appLink = definePrimitive<AppLink>({
+    type: 'appLink',
+    catalog: linkCatalog('appLink'),
+    examples: [],
+    schema: z.object({ type: z.literal('appLink'), app: z.string() }),
+    renderers: {
+      react: () => null,
+      text: () => '',
+      markdown: ({ app }, { baseUrl }) =>
+        baseUrl === undefined
+          ? []
+          : md.paragraph(md.link(app, new URL(`app/${app}`, baseUrl).href)),
+    },
+  });
+  const viaRenderOn = definePrimitive<ViaRenderOn>({
+    type: 'viaRenderOn',
+    catalog: linkCatalog('viaRenderOn'),
+    examples: [],
+    schema: z.object({ type: z.literal('viaRenderOn') }),
+    renderers: {
+      react: () => null,
+      text: () => '',
+      markdown: ({ child }, { scope }) =>
+        scope.renderOn('markdown', child, {}) ?? [],
+    },
+  });
+  const baseUrl = 'https://kibana.example/s/team/';
+  const linking = () =>
+    createPrimitiveDispatcher<FixtureNode | AppLink | ViaRenderOn>([
+      ...fixtureDefinitions,
+      appLink,
+      viaRenderOn,
+    ]);
+  const group = {
+    type: 'group',
+    items: [
+      { type: 'appLink', app: 'security' },
+      {
+        type: 'viaRenderOn',
+        child: { type: 'appLink', app: 'discover' },
+      },
+    ],
+  } as unknown as FixtureNode;
+  const composition = { type: 'view' as const, body: [group] };
+
+  it('reaches a renderer and children rendered through scope', () => {
+    expect(renderMarkdownEnvelope(composition, linking(), { baseUrl })).toBe(
+      '[security](https://kibana.example/s/team/app/security)\n\n' +
+        '[discover](https://kibana.example/s/team/app/discover)'
+    );
+  });
+
+  it('reaches the markdown a node without a slack renderer degrades through', () => {
+    expect(
+      JSON.stringify(linking().renderSlack(group, undefined, { baseUrl }))
+    ).toContain('https://kibana.example/s/team/app/security');
+  });
+
+  it('leaves the renderer without a base when none is given', () => {
+    expect(renderMarkdownEnvelope(composition, linking())).toBe('');
+    expect(linking().renderMarkdown(group)).toBe('');
+  });
+
+  it('throws INVALID_BASE_URL for a base that is not an absolute http URL', () => {
+    expect(() =>
+      renderMarkdownEnvelope({ type: 'view', body: [] }, linking(), {
+        baseUrl: '/s/team',
+      })
+    ).toThrow('Markdown baseUrl must be an absolute http or https URL');
+    expect(() =>
+      linking().renderMarkdown(group, { baseUrl: 'javascript:alert(1)' })
+    ).toThrow(expect.objectContaining({ code: 'INVALID_BASE_URL' }));
   });
 });
 
