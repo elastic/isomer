@@ -219,6 +219,42 @@ describe('typed registered view inputs', () => {
     expect(schema?.required ?? []).not.toContain('limit');
   });
 
+  it('carries .describe() text and leaves defaulted fields optional in inputSchema', () => {
+    const registry = createViewRegistry(validateComposition);
+    registry.register(
+      defineView({
+        id: 'test.described',
+        title: 'Described view',
+        answers: [],
+        input: z
+          .object({
+            range: z
+              .enum(['24h', '7d', '30d'])
+              .default('7d')
+              .describe('How far back to look.'),
+            severity: z
+              .array(z.enum(['critical', 'high']))
+              .min(1)
+              .optional()
+              .describe('The severities to include.'),
+            service: z.string().describe('The service to inspect.'),
+          })
+          .describe('What to look at.'),
+        build: ({ input }) => textComposition(input.range),
+      })
+    );
+
+    expect(registry.get('test.described')?.inputSchema).toMatchObject({
+      description: 'What to look at.',
+      properties: {
+        range: { default: '7d', description: 'How far back to look.' },
+        severity: { description: 'The severities to include.' },
+        service: { description: 'The service to inspect.' },
+      },
+      required: ['service'],
+    });
+  });
+
   it('projects a summary once at register and hands out that instance', async () => {
     const registry = createViewRegistry(validateComposition);
     registry.register(typedView);
