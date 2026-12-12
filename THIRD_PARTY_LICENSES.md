@@ -1682,8 +1682,8 @@ Direct `devDependencies` and their installed dependency closure. These are not d
 | `yocto-queue` | 0.1.0 | MIT | `node_modules/.pnpm/yocto-queue@0.1.0/node_modules/yocto-queue` |  |
 | `yocto-queue` | 1.2.2 | MIT | `node_modules/.pnpm/yocto-queue@1.2.2/node_modules/yocto-queue` |  |
 | `yoctocolors` | 2.2.0 | MIT | `node_modules/.pnpm/yoctocolors@2.2.0/node_modules/yoctocolors` |  |
-| `zod` | 4.6.5 | MIT | `node_modules/.pnpm/zod@4.6.5/node_modules/zod` |  |
-| `zod-validation-error` | 4.0.2 | MIT | `node_modules/.pnpm/zod-validation-error@4.0.2_zod@4.6.5/node_modules/zod-validation-error` |  |
+| `zod` | 4.6.6 | MIT | `node_modules/.pnpm/zod@4.6.6/node_modules/zod` |  |
+| `zod-validation-error` | 4.0.2 | MIT | `node_modules/.pnpm/zod-validation-error@4.0.2_zod@4.6.6/node_modules/zod-validation-error` |  |
 | `zwitch` | 1.0.5 | MIT | `node_modules/.pnpm/zwitch@1.0.5/node_modules/zwitch` |  |
 | `zwitch` | 2.0.4 | MIT | `node_modules/.pnpm/zwitch@2.0.4/node_modules/zwitch` |  |
 

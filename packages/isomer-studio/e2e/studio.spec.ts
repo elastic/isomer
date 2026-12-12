@@ -1428,7 +1428,12 @@ test.describe('static build', () => {
     }).toPass();
     await page.keyboard.press('Backspace');
     await page.keyboard.insertText(
-      JSON.stringify({ type: 'slidePipeline', steps: Array(30).fill({}) })
+      // Within the array bounds: zod stops at an out-of-bounds length before checking items.
+      JSON.stringify({
+        type: 'slidePipeline',
+        steps: Array(6).fill({ body: 1 }),
+        spans: Array(3).fill({}),
+      })
     );
     // JSON mode auto-closes the leading brace and quote after the cursor.
     await page.keyboard.press('Control+Shift+End');
