@@ -55,6 +55,8 @@ export {
   markdownContentToEnvelopeBlocks,
   markdownContentToSlackBlocks,
 } from './markdown_content';
+
+export { type SlackBlockOf, type SlackElementOf } from './narrow';
 export {
   isModeledSlackBlockType,
   isUnmodeledSlackBlock,
