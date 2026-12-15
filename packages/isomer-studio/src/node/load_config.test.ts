@@ -149,6 +149,32 @@ export default config;
     }
   );
 
+  it('compiles a `.peggy` grammar a module requires, with its sibling config', async () => {
+    write('package.json', JSON.stringify({ name: 'consumer' }));
+    write('tsconfig.json', '{}');
+    write(
+      'src/grammar.peggy',
+      'start = as\nas = "a"+ { return text().length; }\n'
+    );
+    write(
+      'src/grammar.peggy.config.json',
+      JSON.stringify({ allowedStartRules: ['start', 'as'] })
+    );
+    write(
+      'src/count.ts',
+      "import { parse } from './grammar.peggy';\nexport const count: number = parse('aaa', { startRule: 'as' });\n"
+    );
+    const configPath = write(
+      'isomer-studio.config.ts',
+      `import { count } from './src/count';
+
+export default { title: String(count), runtime: { surfaces: {} } };
+`
+    );
+
+    expect((await loadStudioConfig(configPath)).title).toBe('3');
+  });
+
   it('imports the config and a module it names into one module graph', async () => {
     write('package.json', JSON.stringify({ name: 'consumer', type: 'module' }));
     write('tsconfig.json', '{}');

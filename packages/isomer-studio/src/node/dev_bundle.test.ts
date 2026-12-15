@@ -7,9 +7,15 @@
 
 // @vitest-environment node
 
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
-import { withImporters } from './dev_bundle';
+import { devViteConfig, withImporters } from './dev_bundle';
+import { loadVite } from './vite';
 
 interface FakeModule {
   file: string;
@@ -36,5 +42,47 @@ describe('withImporters', () => {
       ['config.ts', 'pack.ts', 'primitive.ts', 'theme.ts'].sort()
     );
     expect(files).not.toContain(unrelated.file);
+  });
+});
+
+describe('devViteConfig', () => {
+  it('loads a `.peggy` grammar as an ES module', async () => {
+    const root = realpathSync(
+      mkdtempSync(join(tmpdir(), 'isomer-studio-dev-'))
+    );
+    const modules = await loadVite();
+    const httpServer = createServer();
+    try {
+      writeFileSync(
+        join(root, 'grammar.peggy'),
+        'start = "a"+ { return text().length; }\n'
+      );
+      writeFileSync(
+        join(root, 'entry.js'),
+        "import { parse } from './grammar.peggy';\nexport const count = parse('aaaa');\n"
+      );
+      const configPath = join(root, 'isomer-studio.config.ts');
+      writeFileSync(configPath, '');
+      const vite = await modules.vite.createServer({
+        ...devViteConfig({
+          configPath,
+          server: httpServer,
+          onConfigChange: () => Promise.resolve(),
+          modules,
+        }),
+        logLevel: 'silent',
+      });
+      try {
+        expect(await vite.ssrLoadModule(join(root, 'entry.js'))).toHaveProperty(
+          'count',
+          4
+        );
+      } finally {
+        await vite.close();
+      }
+    } finally {
+      httpServer.close();
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

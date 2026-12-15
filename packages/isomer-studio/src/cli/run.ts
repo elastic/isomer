@@ -139,6 +139,21 @@ const displayPath = (cwd: string, path: string): string => {
   return inside.startsWith('..') || isAbsolute(inside) ? path : inside || '.';
 };
 
+/** JavaScript's own errors mean the config or a module it reaches failed to run, so their stack names the file. */
+const RUNTIME_ERRORS = new Set([
+  'SyntaxError',
+  'TypeError',
+  'ReferenceError',
+  'RangeError',
+]);
+
+const describeError = (error: unknown): string =>
+  error instanceof Error
+    ? RUNTIME_ERRORS.has(error.name)
+      ? (error.stack ?? error.message)
+      : error.message
+    : String(error);
+
 const isUsageError = (error: unknown): boolean =>
   error instanceof Error && error.name === 'UsageError';
 
@@ -161,7 +176,7 @@ export const runCli = async (
       );
       return 2;
     }
-    io.stderr(`${error instanceof Error ? error.message : String(error)}\n`);
+    io.stderr(`${describeError(error)}\n`);
     return 1;
   }
 };

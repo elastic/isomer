@@ -71,6 +71,7 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `@jridgewell/trace-mapping` | 0.3.31 | MIT | `node_modules/.pnpm/@jridgewell+trace-mapping@0.3.31/node_modules/@jridgewell/trace-mapping` |  |
 | `@mapbox/hast-util-table-cell-style` | 0.2.1 | BSD-2-Clause | `node_modules/.pnpm/@mapbox+hast-util-table-cell-style@0.2.1/node_modules/@mapbox/hast-util-table-cell-style` |  |
 | `@oxc-project/types` | 0.161.0 | MIT | `node_modules/.pnpm/@oxc-project+types@0.161.0/node_modules/@oxc-project/types` |  |
+| `@peggyjs/from-mem` | 4.0.0 | MIT | `node_modules/.pnpm/@peggyjs+from-mem@4.0.0/node_modules/@peggyjs/from-mem` |  |
 | `@rolldown/binding-android-arm-eabi` | 1.4.0 | MIT | `declared optional dependency` |  |
 | `@rolldown/binding-android-arm64` | 1.4.0 | MIT | `declared optional dependency` |  |
 | `@rolldown/binding-darwin-arm64` | 1.4.0 | MIT | `declared optional dependency` |  |
@@ -146,6 +147,7 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `collapse-white-space` | 1.0.6 | MIT | `node_modules/.pnpm/collapse-white-space@1.0.6/node_modules/collapse-white-space` |  |
 | `comma-separated-tokens` | 1.0.8 | MIT | `node_modules/.pnpm/comma-separated-tokens@1.0.8/node_modules/comma-separated-tokens` |  |
 | `comma-separated-tokens` | 2.0.3 | MIT | `node_modules/.pnpm/comma-separated-tokens@2.0.3/node_modules/comma-separated-tokens` |  |
+| `commander` | 14.0.3 | MIT | `node_modules/.pnpm/commander@14.0.3/node_modules/commander` |  |
 | `convert-source-map` | 1.9.0 | MIT | `node_modules/.pnpm/convert-source-map@1.9.0/node_modules/convert-source-map` |  |
 | `cosmiconfig` | 7.1.0 | MIT | `node_modules/.pnpm/cosmiconfig@7.1.0/node_modules/cosmiconfig` |  |
 | `css-box-model` | 1.2.1 | MIT | `node_modules/.pnpm/css-box-model@1.2.1/node_modules/css-box-model` |  |
@@ -295,6 +297,7 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `parse5` | 6.0.1 | MIT | `node_modules/.pnpm/parse5@6.0.1/node_modules/parse5` |  |
 | `path-parse` | 1.0.7 | MIT | `node_modules/.pnpm/path-parse@1.0.7/node_modules/path-parse` |  |
 | `path-type` | 4.0.0 | MIT | `node_modules/.pnpm/path-type@4.0.0/node_modules/path-type` |  |
+| `peggy` | 5.1.1 | MIT | `node_modules/.pnpm/peggy@5.1.1/node_modules/peggy` |  |
 | `picocolors` | 1.1.1 | ISC | `node_modules/.pnpm/picocolors@1.1.1/node_modules/picocolors` |  |
 | `picomatch` | 4.0.7 | MIT | `node_modules/.pnpm/picomatch@4.0.7/node_modules/picomatch` |  |
 | `postcss` | 8.5.34 | MIT | `node_modules/.pnpm/postcss@8.5.34/node_modules/postcss` |  |
@@ -342,9 +345,11 @@ Packages a consumer installs with these libraries. Their license texts are folde
 | `resolve-from` | 4.0.0 | MIT | `node_modules/.pnpm/resolve-from@4.0.0/node_modules/resolve-from` |  |
 | `rolldown` | 1.4.0 | MIT | `node_modules/.pnpm/rolldown@1.4.0/node_modules/rolldown` | `@rolldown/binding-android-arm-eabi`, `@rolldown/binding-android-arm64`, `@rolldown/binding-darwin-arm64`, `@rolldown/binding-darwin-x64`, `@rolldown/binding-freebsd-x64`, `@rolldown/binding-linux-arm-gnueabihf`, `@rolldown/binding-linux-arm64-gnu`, `@rolldown/binding-linux-arm64-musl`, `@rolldown/binding-linux-ppc64-gnu`, `@rolldown/binding-linux-s390x-gnu`, `@rolldown/binding-linux-x64-gnu`, `@rolldown/binding-linux-x64-musl`, `@rolldown/binding-openharmony-arm64`, `@rolldown/binding-wasm32-wasi`, `@rolldown/binding-win32-arm64-msvc`, `@rolldown/binding-win32-x64-msvc` |
 | `scheduler` | 0.23.2 | MIT | `node_modules/.pnpm/scheduler@0.23.2/node_modules/scheduler` |  |
+| `semver` | 7.8.6 | ISC | `node_modules/.pnpm/semver@7.8.6/node_modules/semver` |  |
 | `skin-tone` | 2.0.0 | MIT | `node_modules/.pnpm/skin-tone@2.0.0/node_modules/skin-tone` |  |
 | `slack-blocks-to-jsx` | 1.6.3 | MIT | `node_modules/.pnpm/slack-blocks-to-jsx@1.6.3_@types+react@18.3.32_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/slack-blocks-to-jsx` |  |
 | `source-map` | 0.5.7 | BSD-3-Clause | `node_modules/.pnpm/source-map@0.5.7/node_modules/source-map` |  |
+| `source-map-generator` | 2.0.7 | BSD-3-Clause | `node_modules/.pnpm/source-map-generator@2.0.7/node_modules/source-map-generator` |  |
 | `source-map-js` | 1.3.0 | BSD-3-Clause | `node_modules/.pnpm/source-map-js@1.3.0/node_modules/source-map-js` |  |
 | `space-separated-tokens` | 1.1.5 | MIT | `node_modules/.pnpm/space-separated-tokens@1.1.5/node_modules/space-separated-tokens` |  |
 | `space-separated-tokens` | 2.0.2 | MIT | `node_modules/.pnpm/space-separated-tokens@2.0.2/node_modules/space-separated-tokens` |  |

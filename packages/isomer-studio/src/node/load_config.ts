@@ -32,6 +32,7 @@ import { withSnapshotFrame } from '../model/snapshot_frame';
 
 import { PACKAGE_DIR, RUNS_FROM_SOURCE } from './app_bundle';
 import { importNative, moduleUrl } from './node_module.cjs';
+import { patchPeggyRequire } from './peggy';
 import { EUI_PACKAGES, isInside, projectDirectory } from './project_resolution';
 import type { ResolveHooksData } from './resolve_hooks';
 import { patchRequire, resolveSync } from './resolve_hooks';
@@ -220,6 +221,8 @@ export const nearestTsconfig = (configPath: string): string | undefined => {
 const registerTsx = async (
   tsconfig: string | undefined
 ): Promise<ScopedImport> => {
+  // Before tsx, whose `.js` handler passes files it does not compile to the one it replaces.
+  patchPeggyRequire();
   // Both as ESM: on a Node that lacks CommonJS reload for `registerHooks`, tsx's CommonJS build of `tsx/esm/api` registers its loader at a path that does not exist.
   const [{ register: registerCommonJs }, { register: registerEsm }] =
     (await Promise.all([

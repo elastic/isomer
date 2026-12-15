@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import type { BuildOptions, Metafile, Plugin } from 'esbuild';
 
 import { moduleUrl } from './node_module.cjs';
+import { compilePeggy, PEGGY_FILE } from './peggy';
 import {
   isStudioSpecifier,
   projectDirectory,
@@ -194,6 +195,16 @@ const monacoCssEmpty: Plugin = {
   },
 };
 
+const peggyGrammars: Plugin = {
+  name: 'isomer-studio-peggy',
+  setup: (build) => {
+    build.onLoad({ filter: PEGGY_FILE }, ({ path }) => ({
+      contents: compilePeggy(path, 'es'),
+      loader: 'js',
+    }));
+  },
+};
+
 /** esbuild options for a static build's `assets/app.js` and its chunks, written to `assetsDir`. */
 export const appBuildOptions = ({
   configPath,
@@ -229,6 +240,7 @@ export const appBuildOptions = ({
     reactFromConfig(configPath),
     projectResolution(configPath),
     monacoCssEmpty,
+    peggyGrammars,
     ...plugins,
   ],
 });

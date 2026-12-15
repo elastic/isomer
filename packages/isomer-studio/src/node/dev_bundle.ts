@@ -16,6 +16,7 @@ import {
   PACKAGE_DIR,
   RUNS_FROM_SOURCE,
 } from './app_bundle';
+import { compilePeggy, PEGGY_FILE } from './peggy';
 import {
   installDirectory,
   isStudioSpecifier,
@@ -114,6 +115,16 @@ export const projectResolutionPlugin = (configPath: string): Plugin => {
   };
 };
 
+const peggyGrammars: Plugin = {
+  name: 'isomer-studio-peggy',
+  load: (id) => {
+    const [path = id] = id.split('?');
+    return PEGGY_FILE.test(path)
+      ? { code: compilePeggy(path, 'es'), moduleType: 'js' }
+      : undefined;
+  },
+};
+
 /** Vite options for `isomer-studio dev`: HMR over `server`, React Fast Refresh, and `onConfigChange` before the browser receives an update that re-runs the config. */
 export const devViteConfig = ({
   configPath,
@@ -169,6 +180,7 @@ export const devViteConfig = ({
     },
     plugins: [
       projectResolutionPlugin(configPath),
+      peggyGrammars,
       studioEntry(configPath, onConfigChange, reloadsWith, modules),
       modules.react(),
     ],

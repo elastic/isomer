@@ -7,7 +7,7 @@
 
 // @vitest-environment node
 
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -48,6 +48,42 @@ describe('runCli', () => {
         join(dir, 'package.json')
       );
       expect(calls[0]).toBe(`onConfig ${join(dir, 'package.json')}`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('prints the stack of a config that fails to run, naming the file', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'isomer-studio-check-'));
+    try {
+      writeFileSync(join(dir, 'package.json'), '{"name":"pack"}');
+      for (const [name, version] of [
+        ['react', '18.3.1'],
+        ['@elastic/isomer-runtime', '1.0.0'],
+      ] as const) {
+        mkdirSync(join(dir, 'node_modules', name), { recursive: true });
+        writeFileSync(
+          join(dir, 'node_modules', name, 'package.json'),
+          JSON.stringify({ name, version, main: 'index.js' })
+        );
+        writeFileSync(join(dir, 'node_modules', name, 'index.js'), '');
+      }
+      const configPath = join(dir, 'isomer-studio.config.js');
+      writeFileSync(configPath, 'module.exports = undefinedValue;\n');
+      let printed = '';
+
+      const code = await runCli(['check', '--cwd', dir, '--loader', 'none'], {
+        cwd: dir,
+        stdout: () => undefined,
+        stderr: (text) => (printed += text),
+        onConfig: () => undefined,
+      });
+
+      expect(code).toBe(1);
+      expect(printed).toContain(
+        'ReferenceError: undefinedValue is not defined'
+      );
+      expect(printed).toContain(configPath);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
