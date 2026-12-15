@@ -32,7 +32,7 @@ import { withSnapshotFrame } from '../model/snapshot_frame';
 
 import { PACKAGE_DIR, RUNS_FROM_SOURCE } from './app_bundle';
 import { importNative, moduleUrl } from './node_module.cjs';
-import { EUI_PACKAGES, projectDirectory } from './project_resolution';
+import { EUI_PACKAGES, isInside, projectDirectory } from './project_resolution';
 import type { ResolveHooksData } from './resolve_hooks';
 import { patchRequire, resolveSync } from './resolve_hooks';
 import { resolveStylesheetFiles } from './stylesheet_files';
@@ -156,18 +156,33 @@ const packageVersion = (dir: string): unknown =>
     }
   ).version;
 
-/** Throws when the config resolves a version of EUI, its theme or Emotion other than the Studio's, which the Studio then loads in place of its own; one it cannot resolve at all is fine. */
+/**
+ * Throws when the config resolves EUI, its theme or Emotion at a version other than the Studio's; one it cannot resolve at all is fine.
+ * A Studio installed inside the project resolves its own imports there, so it must reach the config's very copy.
+ */
 export const assertSingleEui = (
   configPath: string,
   studioDir: string = PACKAGE_DIR
 ): void => {
   const versions = studioVersions(studioDir);
+  const studioPackage = join(studioDir, 'package.json');
+  const studioInProject = isInside(
+    projectDirectory(configPath),
+    realpathSync(studioDir)
+  );
   const mismatched = EUI_PACKAGES.flatMap((name) => {
     const config = packageDirectory(name, configPath);
-    const version = config === undefined ? undefined : packageVersion(config);
-    return config === undefined || version === versions[name]
+    if (config === undefined) {
+      return [];
+    }
+    const version = packageVersion(config);
+    const studioCopy = studioInProject
+      ? packageDirectory(name, studioPackage)
+      : undefined;
+    return version === versions[name] &&
+      (!studioInProject || studioCopy === config)
       ? []
-      : [{ name, config, version, studio: versions[name] }];
+      : [{ name, config, version, studio: versions[name], studioCopy }];
   });
   if (!mismatched.length) {
     return;
@@ -177,11 +192,11 @@ export const assertSingleEui = (
   );
   throw new Error(
     [
-      "The Studio config resolves versions of packages the Studio shares with it that differ from the Studio's:",
-      ...mismatched.flatMap(({ name, config, version, studio }) => [
+      "The Studio config resolves packages the Studio shares with it at a version or copy other than the Studio's:",
+      ...mismatched.flatMap(({ name, config, version, studio, studioCopy }) => [
         `  ${name}`,
         `    config: ${String(version)} at ${config}`,
-        `    studio: ${studio ?? '(not a dependency)'}`,
+        `    studio: ${studio ?? '(not a dependency)'}${studioCopy === undefined ? '' : ` at ${studioCopy}`}`,
       ]),
       `Install the Studio's versions beside the config, then deduplicate your lockfile: ${wanted.join(', ')}.`,
     ].join('\n')

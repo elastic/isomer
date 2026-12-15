@@ -430,6 +430,33 @@ describe('assertSingleEui', () => {
     ).not.toThrow();
   });
 
+  it('needs one copy when the Studio is installed inside the project', () => {
+    const studio = studioDir();
+    write('package.json', '{}');
+    fakePackage('node_modules/@elastic/eui', '@elastic/eui');
+    fakePackage('node_modules/@emotion/react', '@emotion/react');
+    fakePackage('studio/node_modules/@elastic/eui', '@elastic/eui');
+    const configPath = write('isomer-studio.config.ts', '');
+
+    expect(() => assertSingleEui(configPath, studio)).toThrow(
+      [
+        '  @elastic/eui',
+        `    config: 1.0.0 at ${join(root, 'node_modules/@elastic/eui')}`,
+        `    studio: 1.0.0 at ${join(root, 'studio/node_modules/@elastic/eui')}`,
+      ].join('\n')
+    );
+  });
+
+  it("passes when a Studio inside the project reaches the config's copies", () => {
+    const studio = studioDir();
+    write('package.json', '{}');
+    fakePackage('node_modules/@elastic/eui', '@elastic/eui');
+    fakePackage('node_modules/@emotion/react', '@emotion/react');
+    expect(() =>
+      assertSingleEui(write('isomer-studio.config.ts', ''), studio)
+    ).not.toThrow();
+  });
+
   it('names each version that differs, and the versions to install', () => {
     const studio = studioDir();
     fakePackage('node_modules/@emotion/react', '@emotion/react');
@@ -442,7 +469,7 @@ describe('assertSingleEui', () => {
 
     expect(() => assertSingleEui(configPath, studio)).toThrow(
       [
-        "The Studio config resolves versions of packages the Studio shares with it that differ from the Studio's:",
+        "The Studio config resolves packages the Studio shares with it at a version or copy other than the Studio's:",
         '  @elastic/eui',
         `    config: 2.0.0 at ${join(root, 'app/node_modules/@elastic/eui')}`,
         '    studio: 1.0.0',
