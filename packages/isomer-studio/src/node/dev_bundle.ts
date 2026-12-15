@@ -25,7 +25,7 @@ import {
   STUDIO_PACKAGES,
 } from './project_resolution';
 import type { StudioSetup } from './setup';
-import { studioViteTransforms } from './setup';
+import { nativeCommonJs, studioViteTransforms } from './setup';
 import type { ViteModules } from './vite';
 
 const ENTRY = 'virtual:isomer-studio/app';
@@ -160,7 +160,7 @@ export const devViteConfig = ({
         ...[...SHARED_PACKAGES, ...STUDIO_PACKAGES].filter((name) =>
           name.startsWith('@elastic/isomer-')
         ),
-        ...(setup?.ssrNoExternal ?? []),
+        ...(setup?.transformPackages ?? []),
       ],
     },
     define: { global: 'globalThis' },
@@ -176,10 +176,13 @@ export const devViteConfig = ({
           include: RUNS_FROM_SOURCE
             ? ['@elastic/isomer-studio > @emotion/react/jsx-dev-runtime']
             : [],
+          // Prebundling reads their transformed files as JavaScript; served unbundled, they pass through the transforms.
+          exclude: [...(setup?.transformPackages ?? [])],
         }
       : { noDiscovery: true, include: [] },
     plugins: [
       projectResolutionPlugin(configPath),
+      nativeCommonJs(),
       ...(setup === undefined ? [] : [studioViteTransforms(setup)]),
       studioEntry(configPath, onConfigChange, reloadsWith, modules),
       modules.react(),

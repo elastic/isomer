@@ -299,7 +299,20 @@ export default {
 
 Each transform receives the absolute `path` and UTF-8 `source`. It returns ES module source as a string or `{ code, watchFiles }`, synchronously or asynchronously. List any extra inputs the transform reads in `watchFiles`, using absolute paths or paths relative to the transformed file. Vite reloads modules that depend on those inputs when they change. Restart `dev` after editing the setup module itself.
 
-With setup enabled, server-side config modules in all three commands load through Vite's SSR module runner. Studio also applies the transforms to Vite's browser graph in `dev` and esbuild's browser bundle in `build`. Use static ES module imports for transformed files. Modules left to native Node loading, including externalized dependencies, do not pass through the transforms. Add packages with ESM sources that need a transform to the setup export's `ssrNoExternal` list so Vite processes them. Studio does not combine `--setup` with `--loader none`.
+Extensions Vite or esbuild already load, such as `.js`, `.cjs`, `.json`, `.css`, `.svg` or `.txt`, cannot be transformed, and a setup that registers one stops with an error, since the two bundlers would give different values for it.
+
+With setup enabled, server-side config modules in all three commands load through Vite's SSR module runner. Studio also applies the transforms to Vite's browser graph in `dev` and esbuild's browser bundle in `build`. Use static ES module imports for transformed files.
+
+Modules left to native Node loading do not pass through the transforms. These include installed dependencies, which Vite externalizes, and `.cjs` files, which Studio loads with Node's `require` as the default loader does. List an installed package whose ESM sources import transformed files in the setup export's `transformPackages`. Vite then compiles it for the server and serves it to the browser without prebundling it:
+
+```js
+export default {
+  transforms: { '.text': ({ source }) => `export default ${JSON.stringify(source)};` },
+  transformPackages: ['@kbn/tinymath'],
+};
+```
+
+A `.js` file that uses CommonJS loads as an ES module through Vite and fails. Rename it to `.cjs`, or leave out `--setup`. Studio does not combine `--setup` with `--loader none`.
 
 ## One React
 

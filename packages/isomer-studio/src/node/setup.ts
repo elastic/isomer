@@ -6,6 +6,7 @@
  */
 
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { dirname, extname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -15,6 +16,7 @@ import type { Plugin as VitePlugin } from 'vite';
 import { isRecord } from '../model/is_record';
 
 import { importNative } from './node_module.cjs';
+import { loadVite } from './vite';
 
 interface SetupTransformInput {
   path: string;
@@ -32,7 +34,8 @@ type SetupTransform = (
 
 export interface StudioSetup {
   transforms: Readonly<Record<string, SetupTransform>>;
-  ssrNoExternal?: readonly string[] | undefined;
+  /** Installed packages whose sources import transformed files: Vite compiles them for the server and serves them unbundled to the browser. */
+  transformPackages?: readonly string[] | undefined;
 }
 
 const isStudioSetup = (value: unknown): value is StudioSetup =>
@@ -43,9 +46,44 @@ const isStudioSetup = (value: unknown): value is StudioSetup =>
     ([ext, transform]) =>
       /^\.[\w-]+$/.test(ext) && typeof transform === 'function'
   ) &&
-  (value.ssrNoExternal === undefined ||
-    (Array.isArray(value.ssrNoExternal) &&
-      value.ssrNoExternal.every((name: unknown) => typeof name === 'string')));
+  (value.transformPackages === undefined ||
+    (Array.isArray(value.transformPackages) &&
+      value.transformPackages.every(
+        (name: unknown) => typeof name === 'string'
+      )));
+
+/** Modules and data Vite and esbuild load themselves; CSS and Vite's asset types are asked of Vite. */
+const BUNDLER_EXTENSIONS = new Set([
+  '.cjs',
+  '.cts',
+  '.js',
+  '.json',
+  '.jsx',
+  '.mjs',
+  '.mts',
+  '.ts',
+  '.tsx',
+  '.wasm',
+]);
+
+/** Extensions Studio's bundlers already load, where a transform would give a different value in Vite than in esbuild. */
+const bundlerOwnedExtensions = async (
+  extensions: readonly string[]
+): Promise<string[]> => {
+  const { vite } = await loadVite();
+  const { assetsInclude } = await vite.resolveConfig(
+    { configFile: false, logLevel: 'silent' },
+    'serve'
+  );
+  return extensions.filter((extension) => {
+    const file = `file${extension}`;
+    return (
+      BUNDLER_EXTENSIONS.has(extension.toLowerCase()) ||
+      vite.isCSSRequest(file) ||
+      assetsInclude(file)
+    );
+  });
+};
 
 export const loadStudioSetup = async (
   path: string | undefined
@@ -58,7 +96,13 @@ export const loadStudioSetup = async (
     const setup = isRecord(module) ? module.default : undefined;
     if (!isStudioSetup(setup)) {
       throw new Error(
-        'Expected a default export with transforms keyed by extension and optional ssrNoExternal package names.'
+        'Expected a default export with transforms keyed by extension and optional transformPackages package names.'
+      );
+    }
+    const owned = await bundlerOwnedExtensions(Object.keys(setup.transforms));
+    if (owned.length > 0) {
+      throw new Error(
+        `Studio already loads ${owned.join(', ')} files, so a setup cannot transform them.`
       );
     }
     return setup;
@@ -133,5 +177,45 @@ export const studioEsbuildTransforms = (setup: StudioSetup): EsbuildPlugin => ({
         }
       );
     });
+  },
+});
+
+const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
+
+/**
+ * Loads `.cjs` files in the server-side graph with Node's own `require`, as the default loader does, since Vite's module runner evaluates every local file as ESM.
+ * Named exports are the CommonJS module's keys when Vite loads it.
+ */
+export const nativeCommonJs = (): VitePlugin => ({
+  name: 'isomer-studio-native-commonjs',
+  enforce: 'pre',
+  applyToEnvironment: (environment) => environment.name === 'ssr',
+  load(id) {
+    if (id.includes('?') || id.startsWith('\0') || !id.endsWith('.cjs')) {
+      return undefined;
+    }
+    const require = createRequire(id);
+    // Vite reloads this wrapper when the file changes, so the module must not come from Node's cache.
+    delete require.cache[id];
+    const exported: unknown = require(id);
+    const names =
+      exported !== null &&
+      (typeof exported === 'object' || typeof exported === 'function')
+        ? Object.keys(exported).filter(
+            (name) => name !== 'default' && IDENTIFIER.test(name)
+          )
+        : [];
+    const path = JSON.stringify(id);
+    return {
+      code: [
+        "import { createRequire } from 'node:module';",
+        `const exported = createRequire(${path})(${path});`,
+        'export default exported;',
+        ...names.map(
+          (name) => `export const ${name} = exported[${JSON.stringify(name)}];`
+        ),
+      ].join('\n'),
+      moduleType: 'js',
+    };
   },
 });
