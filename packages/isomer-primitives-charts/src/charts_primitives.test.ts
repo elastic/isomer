@@ -44,8 +44,6 @@ describe('chartsPrimitives', () => {
     expect(shim.XyChart({ mark: 'nonsense' })).toBeDefined();
     // @ts-expect-error `panels` must be an array of positioned panels.
     expect(shim.Grid({ panels: 'bad' })).toBeDefined();
-    // @ts-expect-error `panels` is required.
-    expect(shim.Grid({})).toBeDefined();
     expect(shim.Grid({ panels: [] })).toBeDefined();
     const [{ node: board }] = gridExamples as [(typeof gridExamples)[number]];
     expect(board.panels.length).toBeGreaterThan(0);
@@ -60,5 +58,99 @@ describe('chartsPrimitives', () => {
       createElement(Composition, null, createElement(XyChart, props))
     );
     expect(body).toEqual([node]);
+  });
+
+  describe('<Grid.Panel>', () => {
+    const [{ node: chart }] = xyChartExamples as [
+      (typeof xyChartExamples)[number],
+    ];
+    const { type: _type, ...chartProps } = chart;
+    const { Composition, Grid, XyChart, toComposition } = shim;
+    const place = { x: 0, y: 0, w: 24, h: 8 };
+    const author = (grid: ReturnType<typeof createElement>) =>
+      toComposition(createElement(Composition, null, grid)).body;
+
+    it('takes a chart element as its node, in panels and sections', () => {
+      expect(
+        author(
+          createElement(
+            Grid,
+            null,
+            createElement(
+              Grid.Panel,
+              { ...place, title: 'Latency' },
+              createElement(XyChart, chartProps)
+            ),
+            createElement(
+              Grid.Section,
+              { title: 'More', y: 8 },
+              createElement(
+                Grid.Panel,
+                place,
+                createElement(XyChart, chartProps)
+              )
+            )
+          )
+        )
+      ).toEqual([
+        {
+          type: 'grid',
+          panels: [{ ...place, title: 'Latency', node: chart }],
+          sections: [
+            { title: 'More', y: 8, panels: [{ ...place, node: chart }] },
+          ],
+        },
+      ]);
+    });
+
+    it('takes its node as a prop', () => {
+      expect(
+        author(
+          createElement(
+            Grid,
+            null,
+            createElement(Grid.Panel, { ...place, node: chart })
+          )
+        )
+      ).toEqual([{ type: 'grid', panels: [{ ...place, node: chart }] }]);
+    });
+
+    it('rejects a panel without exactly one node', () => {
+      for (const children of [
+        [],
+        [
+          createElement(XyChart, chartProps),
+          createElement(XyChart, chartProps),
+        ],
+      ]) {
+        expect(() =>
+          author(
+            createElement(
+              Grid,
+              null,
+              createElement(Grid.Panel, place, ...children)
+            )
+          )
+        ).toThrow(
+          expect.objectContaining({
+            code: 'UNEXPECTED_CHILDREN',
+            message: `<Grid.Panel> takes one node, not ${children.length}.`,
+          })
+        );
+      }
+    });
+
+    it('rejects a chart directly under <Grid>', () => {
+      expect(() =>
+        author(createElement(Grid, null, createElement(XyChart, chartProps)))
+      ).toThrow(expect.objectContaining({ code: 'UNEXPECTED_CHILDREN' }));
+    });
+
+    it('types its props', () => {
+      // @ts-expect-error `w` must be a number.
+      expect(Grid.Panel({ ...place, w: 'wide' })).toBeDefined();
+      // @ts-expect-error `x` is required.
+      expect(Grid.Panel({ y: 0, w: 1, h: 1 })).toBeDefined();
+    });
   });
 });

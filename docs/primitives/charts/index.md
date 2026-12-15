@@ -60,7 +60,7 @@ toComposition(
 );
 ```
 
-Combine packs with `buildJsxShim([...componentsPrimitives, ...chartsPrimitives] as const)`. `ChartsNode` is the union of the nodes the list authors. `<Grid>` takes its panels as props; chart elements as panel children are not supported yet.
+Combine packs with `buildJsxShim([...componentsPrimitives, ...chartsPrimitives] as const)`. `ChartsNode` is the union of the nodes the list authors. `<Grid>` takes chart elements in `<Grid.Panel>` children; see [`grid`](grid.md#author-in-tsx).
 
 ## Validate a node
 

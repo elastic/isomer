@@ -5,6 +5,12 @@
  * 2.0.
  */
 
+import type { ReactNode } from 'react';
+import { IsomerError } from '@elastic/isomer-sdk';
+import {
+  type AuthorChildContext,
+  fromChildren,
+} from '@elastic/isomer-sdk/author';
 import {
   type PrimitiveNode,
   requiredString,
@@ -111,16 +117,43 @@ const gridCheck = crossSuperRefine<GridInput>(
   [GRID_RULES.width, GRID_RULES.ids]
 );
 
+// `<Grid.Panel>` takes its node as its one child element, or as the `node` prop.
+const panelItem = (
+  { children, node, ...panel }: { children?: ReactNode; node?: unknown },
+  { parseChildren }: AuthorChildContext
+): unknown => {
+  if (node !== undefined) {
+    return { ...panel, node };
+  }
+  const nodes = parseChildren(children);
+  if (nodes.length !== 1) {
+    throw new IsomerError(
+      'UNEXPECTED_CHILDREN',
+      `<Grid.Panel> takes one node, not ${nodes.length}.`
+    );
+  }
+  return { ...panel, node: nodes[0] };
+};
+
 const gridObject = <TNode extends ZodType>(node: TNode) => {
-  const panel = z.strictObject(panelShape(node));
+  const shape = panelShape(node);
+  const panel = z.strictObject(shape);
+  // Sections share one `Panel` member, so both fields share its brand.
+  const propsSchema = z.strictObject({ ...shape, node: node.optional() });
+  const panelChildren = (description: string) =>
+    fromChildren('panel', z.array(panel).describe(description), {
+      propsSchema,
+      toItem: panelItem,
+    });
   return z
     .object({
       type: z.literal('grid'),
       title: z.string().optional(),
       description: z.string().optional(),
-      panels: z.array(panel).describe('Panels outside any section.'),
-      sections: z
-        .array(
+      panels: panelChildren('Panels outside any section.'),
+      sections: fromChildren(
+        'section',
+        z.array(
           z.strictObject({
             id: z.string().min(1).optional(),
             title: requiredString(),
@@ -129,12 +162,12 @@ const gridObject = <TNode extends ZodType>(node: TNode) => {
               .optional()
               .describe('A collapsed section shows its title alone.'),
             y: z.int().min(0),
-            panels: z
-              .array(panel)
-              .describe("Panels with `y` relative to the section's top."),
+            panels: panelChildren(
+              "Panels with `y` relative to the section's top."
+            ),
           })
         )
-        .optional(),
+      ).optional(),
     })
     .describe(GRID_DESCRIPTION)
     .check(gridCheck);

@@ -42,6 +42,25 @@ A panel's title and description live on the panel, not inside its node, so a ren
 
 A panel `w` columns wide in a grid `width` wide is `(width - (GRID_COLUMNS - 1) * gap) * (w / GRID_COLUMNS) + (w - 1) * gap` wide, with the tracks no narrower than zero; in the one-column layout every panel is `width` wide, whatever its `w`. A panel `h` rows tall is `h * rowHeight + (h - 1) * gap` tall, and its node draws in what its title and description leave: that height less `headerHeight` with a title and `descriptionHeight` with a description, and never less than zero, so a one-row panel with a title leaves its node no height.
 
+## Author in TSX
+
+With [`chartsPrimitives`](index.md#author-in-tsx), each panel is a `<Grid.Panel>` whose one child element is its node, and each section a `<Grid.Section>` holding its panels. A panel may take its node as the `node` prop instead.
+
+```tsx
+<Grid title="Web traffic">
+  <Grid.Panel x={0} y={0} w={24} h={8} title="Latency">
+    <XyChart {...latency} />
+  </Grid.Panel>
+  <Grid.Section title="Errors" y={8}>
+    <Grid.Panel x={0} y={0} w={48} h={6}>
+      <Metric {...errorRate} />
+    </Grid.Panel>
+  </Grid.Section>
+</Grid>
+```
+
+A `<Grid.Panel>` without exactly one node throws `UNEXPECTED_CHILDREN`, as does a chart placed directly under `<Grid>`.
+
 ## Example
 
 The fewest fields that validate and draw, one full-width panel. A panel's `node` is declared on its own, typed as its primitive:
