@@ -101,30 +101,36 @@ export const XY_HEIGHT_RANGE = { min: 120, max: 1200 } as const;
 /** The least and greatest `size.aspectRatio`, width over height. */
 export const XY_ASPECT_RATIO_RANGE = { min: 0.5, max: 8 } as const;
 
+/** What a valid `size` is, which a rejected one reports. */
+export const XY_SIZE_RULE = `A \`size\` is \`{ height }\`, a whole number of pixels from ${XY_HEIGHT_RANGE.min} to ${XY_HEIGHT_RANGE.max}, or \`{ aspectRatio }\`, width over height from ${XY_ASPECT_RATIO_RANGE.min} to ${XY_ASPECT_RATIO_RANGE.max}, never both.`;
+
 const xySizeSchema = z
-  .union([
-    z.strictObject({
-      height: z
-        .number()
-        .int()
-        .min(XY_HEIGHT_RANGE.min)
-        .max(XY_HEIGHT_RANGE.max)
-        .describe(
-          `The chart's height in pixels, at any width, from ${XY_HEIGHT_RANGE.min} to ${XY_HEIGHT_RANGE.max}.`
-        ),
-    }),
-    z.strictObject({
-      aspectRatio: z
-        .number()
-        .min(XY_ASPECT_RATIO_RANGE.min)
-        .max(XY_ASPECT_RATIO_RANGE.max)
-        .describe(
-          `The chart's width over its height, from ${XY_ASPECT_RATIO_RANGE.min} to ${XY_ASPECT_RATIO_RANGE.max}, so \`2\` is twice as wide as tall.`
-        ),
-    }),
-  ])
+  .union(
+    [
+      z.strictObject({
+        height: z
+          .number()
+          .int()
+          .min(XY_HEIGHT_RANGE.min)
+          .max(XY_HEIGHT_RANGE.max)
+          .describe(
+            `The chart's height in pixels, at any width, from ${XY_HEIGHT_RANGE.min} to ${XY_HEIGHT_RANGE.max}.`
+          ),
+      }),
+      z.strictObject({
+        aspectRatio: z
+          .number()
+          .min(XY_ASPECT_RATIO_RANGE.min)
+          .max(XY_ASPECT_RATIO_RANGE.max)
+          .describe(
+            `The chart's width over its height, from ${XY_ASPECT_RATIO_RANGE.min} to ${XY_ASPECT_RATIO_RANGE.max}, so \`2\` is twice as wide as tall.`
+          ),
+      }),
+    ],
+    { error: () => XY_SIZE_RULE }
+  )
   .describe(
-    "The box a drawn chart (React, HTML, image) takes: a `height`, or an `aspectRatio` of the width the page lays out, never both. Absent means 16:9, at least 300 px tall over time. A `grid` panel's size or a host's still wins, and text, Markdown and Slack ignore it, so a chart at the top level stays a native Slack chart. A way to make a chart shorter without a `grid`."
+    `The box a drawn chart (React, HTML, image) takes. ${XY_SIZE_RULE} An \`aspectRatio\` applies to the width the page lays out. Absent means 16:9, at least 300 px tall over time. A \`grid\` panel's size or a host's still wins, and text, Markdown and Slack ignore it, so a chart at the top level stays a native Slack chart. A way to make a chart shorter without a \`grid\`.`
   );
 
 const strokeDashSchema = z.enum(['solid', 'dashed', 'dotted']);

@@ -18,7 +18,7 @@ import {
   string,
 } from '../../schema/rules.fixtures';
 
-import { XY_RULES } from './schema';
+import { XY_RULES, XY_SIZE_RULE } from './schema';
 
 describe('xyChart', () => {
   const xy = (overrides: Record<string, unknown> = {}) => ({
@@ -483,16 +483,20 @@ describe('xyChart', () => {
     expect(issuesOf('xyChart', xy({ size }))).toEqual([]);
   });
 
+  it.each([[{ height: 200.5 }], [{ height: 200, aspectRatio: 2 }], [{}]])(
+    'rejects a size of %j, stating the rule',
+    (size) => {
+      expectRule('xyChart', xy({ size }), XY_SIZE_RULE, 'size');
+    }
+  );
+
   it.each([
-    [{ height: 119 }],
-    [{ height: 1201 }],
-    [{ height: 200.5 }],
-    [{ aspectRatio: 0.4 }],
-    [{ aspectRatio: 9 }],
-    [{ height: 200, aspectRatio: 2 }],
-    [{}],
-  ])('rejects a size of %j', (size) => {
-    expect(issuesOf('xyChart', xy({ size })).length).toBeGreaterThan(0);
+    [{ height: 119 }, 'size.height', '>=120'],
+    [{ height: 1201 }, 'size.height', '<=1200'],
+    [{ aspectRatio: 0.4 }, 'size.aspectRatio', '>=0.5'],
+    [{ aspectRatio: 9 }, 'size.aspectRatio', '<=8'],
+  ])('rejects a size of %j at its bound', (size, path, bound) => {
+    expectRule('xyChart', xy({ size }), bound, path);
   });
 
   it('accepts a custom log domain above zero', () => {
