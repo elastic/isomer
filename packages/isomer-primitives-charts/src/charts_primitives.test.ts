@@ -38,9 +38,14 @@ describe('chartsPrimitives', () => {
     ]).toHaveLength(10);
   });
 
-  it('rejects a wrong prop on <XyChart>', () => {
+  it('rejects wrong props on <XyChart> and <Grid>', () => {
     // @ts-expect-error `mark` is not a valid `xyChart` prop value.
     expect(shim.XyChart({ mark: 'nonsense' })).toBeDefined();
+    // @ts-expect-error `panels` must be an array of positioned panels.
+    expect(shim.Grid({ panels: 'bad' })).toBeDefined();
+    // @ts-expect-error `panels` is required.
+    expect(shim.Grid({})).toBeDefined();
+    expect(shim.Grid({ panels: [] })).toBeDefined();
   });
 
   it('authors a chart as an element', () => {

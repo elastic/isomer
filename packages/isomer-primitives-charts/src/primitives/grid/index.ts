@@ -114,7 +114,7 @@ const slack = (
 ];
 
 /** Panels on a 48-column grid; one column, in reading order, below the threshold width. */
-export const gridPrimitive = definePrimitive<GridNode>({
+export const gridPrimitive = definePrimitive<GridNode, typeof schema>({
   type: 'grid',
   catalog,
   icon,
