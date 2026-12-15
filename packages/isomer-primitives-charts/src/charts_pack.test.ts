@@ -511,7 +511,11 @@ CLOSED`);
       resolved.length = 0;
       html(narrow(nested));
       // The nested grid gets (928 − 47 × 8) × 12/48 + 11 × 8 = 226 px, under its 376 px of gaps.
-      expect(resolved.map(({ size }) => size?.width)).toEqual([0, 11 * 8]);
+      expect(
+        resolved.flatMap(({ scheme, size }) =>
+          scheme === 'dark' ? [] : [size?.width]
+        )
+      ).toEqual([0, 11 * 8]);
     });
 
     it('stacks in one column when a host size leaves its panel under 768 px', () => {

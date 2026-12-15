@@ -98,12 +98,13 @@ const resolveForReact = (
   node: ChartNode,
   { context, theme }: Pick<ChartsReactEnv, 'context' | 'theme'>,
   { cache, resolveScene }: SceneShim,
-  size: SceneSize | undefined = context?.size
+  size: SceneSize | undefined = context?.size,
+  scheme: ColorScheme | undefined = context?.scheme ?? schemeOfTheme(theme)
 ): Scene =>
   cache.resolve(
     node,
     {
-      scheme: context?.scheme ?? schemeOfTheme(theme) ?? 'light',
+      scheme: scheme ?? 'light',
       ...(size && { size }),
       ...(context?.locale && { locale: context.locale }),
       ...(context?.timeZone && { timeZone: context.timeZone }),
@@ -126,10 +127,12 @@ const pickSceneRenderer = (
 const renderEnv = (
   node: ChartNode,
   environment: SceneEnvironment,
-  context: ChartsReactEnv['context']
+  context: ChartsReactEnv['context'],
+  dark: Scene | undefined
 ): SceneRenderEnv => {
   return {
     environment,
+    ...(dark && { dark }),
     ...(isNominalSize(context?.size) && { fillWidth: true }),
     ...(node.id !== undefined && { nodeId: node.id }),
     ...(context?.onEvent && {
@@ -195,10 +198,17 @@ const drawSceneNode = (
     !context?.size && !box && environment === 'browser' && renderer.fluid
       ? chartSizeSpecAt(unsized, width)
       : undefined;
+  // A static drawing bakes its colours in, so an open scheme is drawn for both.
+  const open =
+    environment === 'node' &&
+    (context?.scheme ?? schemeOfTheme(env.theme)) === undefined;
+  const dark = open
+    ? resolveForReact(node, env, config, box, 'dark')
+    : undefined;
   const drawn = config.cache.draw(
     scene,
     renderer,
-    renderEnv(node, environment, context),
+    renderEnv(node, environment, context, dark),
     {
       styles: styleScopeOf(context) ?? context?.resolveClassName,
       events: context?.onEvent && context,

@@ -198,6 +198,51 @@ describe('createElasticChartsNodeRenderer', () => {
     expect(html.split('class="echChart"')).toHaveLength(2);
   });
 
+  describe('on the html surface', () => {
+    const bars = {
+      type: 'xyChart' as const,
+      title: 'Error rate',
+      data: {
+        columns: [
+          { id: 'time', label: '@timestamp', type: 'date', role: 'dimension' },
+          { id: 'errors', label: 'Errors', type: 'number', role: 'metric' },
+        ],
+        rows: [
+          ['2026-11-03T00:00:00Z', 12],
+          ['2026-11-03T01:00:00Z', 87],
+        ],
+      },
+      layers: [
+        { kind: 'data', mark: 'bar', x: 'time', y: [{ column: 'errors' }] },
+      ],
+    };
+    const htmlOf = (theme: 'light' | 'dark' | 'auto') =>
+      createIsomerRuntime({
+        packs: [createChartsPack({ sceneRenderers: [renderer] })],
+        frames: { charts: chartsFrame },
+      }).surfaces.html.render({ type: 'view', body: [bars] } as never, {
+        theme,
+      }).body;
+
+    it('draws a stated theme in its own colors', () => {
+      expect(htmlOf('light')).toContain('background-color:#FFFFFF');
+      expect(htmlOf('light')).toContain('stroke="#E3E8F2"');
+      expect(htmlOf('dark')).toContain('background-color:#111C2C');
+      expect(htmlOf('dark')).toContain('stroke="#2B394F"');
+      expect(htmlOf('dark')).not.toContain('#FFFFFF');
+    });
+
+    it('lets the page choose when the theme is auto', () => {
+      const auto = htmlOf('auto');
+      expect(auto).toContain('background-color:#FFFFFF');
+      expect(auto).toContain('background-color:light-dark(#FFFFFF,#111C2C)');
+      expect(auto).toContain(
+        'stroke:light-dark(rgb(227,232,242),rgb(43,57,79))'
+      );
+      expect(auto).toContain('fill:light-dark(#516381,#8E9FBC)');
+    });
+  });
+
   it('draws the same markup for the same page', () => {
     const { node } = xyChartExamples[0]!;
     expect(snapshotOf([node, node])).toBe(snapshotOf([node, node]));

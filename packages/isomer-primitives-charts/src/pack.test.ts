@@ -194,9 +194,31 @@ describe('the charts pack', () => {
     });
   });
 
+  describe('an open scheme', () => {
+    const schemes = (options: ChartsRenderContext) => {
+      resolved.length = 0;
+      draw(pack, options);
+      return [...new Set(resolved.map(({ scheme }) => scheme))];
+    };
+
+    it('also resolves the dark Scene on Node', () => {
+      expect(schemes({ environment: 'node' })).toEqual(['light', 'dark']);
+    });
+
+    it('resolves one Scene when the host states the scheme or draws in a browser', () => {
+      expect(schemes({ environment: 'node', scheme: 'dark' })).toEqual([
+        'dark',
+      ]);
+      expect(schemes({ environment: 'browser' })).toEqual(['light']);
+    });
+  });
+
   describe('without a host size', () => {
     const sizes = () =>
-      resolved.flatMap(({ size }) => (size === undefined ? [] : [size]));
+      resolved.flatMap(({ scheme, size }) =>
+        // An open scheme also resolves the `dark` twin, which the size tests leave out.
+        size === undefined || scheme === 'dark' ? [] : [size]
+      );
 
     it('resolves each chart on Node for its size spec at the theme width', () => {
       resolved.length = 0;

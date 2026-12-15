@@ -19,6 +19,7 @@ import type {
 
 import { EmptyChart } from './renderer';
 import { emptyTextOf } from './shared/empty';
+import { mergeLightDark } from './shared/light_dark';
 import type { ElasticChartsOptions } from './shared/options';
 import { ELASTIC_CHARTS_HOST_RULES } from './shared/page';
 import { sceneSpecs } from './specs';
@@ -114,11 +115,15 @@ export const createElasticChartsNodeRenderer = (
       throw new Error('The Elastic Charts Node renderer needs a Scene size.');
     }
     const id = sceneId(scene);
-    const html = renderChart(
-      <Chart id={id} size={size}>
-        {sceneSpecs(scene, env, options)}
-      </Chart>
-    );
+    const draw = (drawn: Scene) =>
+      renderChart(
+        <Chart id={id} size={size}>
+          {sceneSpecs(drawn, env, options)}
+        </Chart>
+      );
+    const light = draw(scene);
+    const html =
+      env.dark === undefined ? light : mergeLightDark(light, draw(env.dark));
     return <StaticChart html={html} id={id} />;
   },
 });

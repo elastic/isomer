@@ -53,6 +53,7 @@ interface Drawing extends DrawingReceivers {
   readonly environment: SceneRenderEnv['environment'];
   readonly fillWidth: boolean;
   readonly nodeId: string | undefined;
+  readonly dark: Scene | undefined;
   readonly drawn: ReactNode;
 }
 
@@ -200,6 +201,7 @@ export const createSceneCache = (): SceneCache => {
           drawing.environment === env.environment &&
           drawing.fillWidth === Boolean(env.fillWidth) &&
           drawing.nodeId === env.nodeId &&
+          drawing.dark === env.dark &&
           drawing.styles === styles &&
           drawing.events === events
       );
@@ -212,6 +214,7 @@ export const createSceneCache = (): SceneCache => {
         environment: env.environment,
         fillWidth: Boolean(env.fillWidth),
         nodeId: env.nodeId,
+        dark: env.dark,
         styles,
         events,
         drawn: output,

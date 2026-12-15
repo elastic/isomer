@@ -42,6 +42,12 @@ export interface SceneRenderEnv {
   readonly environment: SceneEnvironment;
   /** True when the Scene's `size.width` is a layout estimate and the container's width is the drawn one, which a renderer that can fills. */
   readonly fillWidth?: boolean;
+  /**
+   * The same Scene resolved for `dark`, set when the host leaves the scheme open (`auto`) and the
+   * Scene, drawn for `light`, is fixed on Node. A renderer that bakes colours into its output can
+   * emit `light-dark(…)` pairs instead, so the output follows the scheme the page ends up in.
+   */
+  readonly dark?: Scene;
   /** The node's `id`, which events name. A renderer raises no event for a node without one. */
   readonly nodeId?: string;
   /** Receives every raised event. Absent means the chart offers no interaction. */
