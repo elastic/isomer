@@ -5,10 +5,12 @@
  * 2.0.
  */
 
+import { createElement } from 'react';
 import { buildJsxShim } from '@elastic/isomer-sdk/author';
 import { describe, expect, it } from 'vitest';
 
 import { chartsPack, chartsPrimitives } from './pack';
+import { xyChartExamples } from './primitives/xy_chart';
 
 const shim = buildJsxShim(chartsPrimitives);
 
@@ -39,5 +41,15 @@ describe('chartsPrimitives', () => {
   it('rejects a wrong prop on <XyChart>', () => {
     // @ts-expect-error `mark` is not a valid `xyChart` prop value.
     expect(shim.XyChart({ mark: 'nonsense' })).toBeDefined();
+  });
+
+  it('authors a chart as an element', () => {
+    const [{ node }] = xyChartExamples as [(typeof xyChartExamples)[number]];
+    const { type: _type, ...props } = node;
+    const { Composition, XyChart, toComposition } = shim;
+    const { body } = toComposition(
+      createElement(Composition, null, createElement(XyChart, props))
+    );
+    expect(body).toEqual([node]);
   });
 });

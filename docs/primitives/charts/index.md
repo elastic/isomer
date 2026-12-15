@@ -43,6 +43,25 @@ import {
 
 The schemas are object schemas for `definePrimitive`, which adds `id` and `surfaces` and closes each node to unknown keys; `grid` is a container and is bound to a composition's body-node union through `gridSchemaFor`. Validate a node inside a composition with a runtime that registers the pack, so nested nodes are checked against every pack the composition holds.
 
+## Author in TSX
+
+`chartsPrimitives` is the default primitive list as a `const` tuple, so `buildJsxShim` types a component for each chart. A host that draws with `createChartsPack(config)` authors against the same list.
+
+```tsx
+import { chartsPrimitives } from '@elastic/isomer-primitives-charts';
+import { buildJsxShim } from '@elastic/isomer-sdk/author';
+
+const { Composition, XyChart, toComposition } = buildJsxShim(chartsPrimitives);
+
+toComposition(
+  <Composition title="Latency">
+    <XyChart {...latencyChartProps} />
+  </Composition>
+);
+```
+
+Combine packs with `buildJsxShim([...componentsPrimitives, ...chartsPrimitives] as const)`. `ChartsNode` is the union of the nodes the list authors. `<Grid>` takes its panels as props; chart elements as panel children are not supported yet.
+
 ## Validate a node
 
 Validate a node as the body of a composition, through a runtime that registers the pack:
