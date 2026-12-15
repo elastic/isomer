@@ -7,15 +7,9 @@
 
 // @vitest-environment node
 
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
 
-import { describe, expect, it, vi } from 'vitest';
-
-import { devViteConfig, withImporters } from './dev_bundle';
-import { loadVite } from './vite';
+import { withImporters } from './dev_bundle';
 
 interface FakeModule {
   file: string;
@@ -42,63 +36,5 @@ describe('withImporters', () => {
       ['config.ts', 'pack.ts', 'primitive.ts', 'theme.ts'].sort()
     );
     expect(files).not.toContain(unrelated.file);
-  });
-});
-
-describe('devViteConfig', () => {
-  it('loads a `.peggy` grammar as an ES module, reloading it when its config changes', async () => {
-    const root = realpathSync(
-      mkdtempSync(join(tmpdir(), 'isomer-studio-dev-'))
-    );
-    const modules = await loadVite();
-    const httpServer = createServer();
-    try {
-      writeFileSync(
-        join(root, 'grammar.peggy'),
-        'start = "a"+ { return text().length; }\nb = "b" { return "b"; }\n'
-      );
-      writeFileSync(
-        join(root, 'entry.js'),
-        "import { parse } from './grammar.peggy';\nexport const count = parse('aaaa');\nexport const parseB = () => parse('b', { startRule: 'b' });\n"
-      );
-      const configPath = join(root, 'isomer-studio.config.ts');
-      writeFileSync(configPath, '');
-      const vite = await modules.vite.createServer({
-        ...devViteConfig({
-          configPath,
-          server: httpServer,
-          onConfigChange: () => Promise.resolve(),
-          modules,
-        }),
-        logLevel: 'silent',
-      });
-      try {
-        const entry = join(root, 'entry.js');
-        const before = (await vite.ssrLoadModule(entry)) as {
-          count: number;
-          parseB: () => string;
-        };
-        expect(before.count).toBe(4);
-        expect(before.parseB).toThrow();
-
-        const grammarConfig = join(root, 'grammar.peggy.config.json');
-        writeFileSync(
-          grammarConfig,
-          JSON.stringify({ allowedStartRules: ['start', 'b'] })
-        );
-        vite.watcher.emit('change', grammarConfig);
-        await vi.waitFor(async () => {
-          const after = (await vite.ssrLoadModule(entry)) as {
-            parseB: () => string;
-          };
-          expect(after.parseB()).toBe('b');
-        });
-      } finally {
-        await vite.close();
-      }
-    } finally {
-      httpServer.close();
-      rmSync(root, { recursive: true, force: true });
-    }
   });
 });

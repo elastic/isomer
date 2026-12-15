@@ -18,7 +18,6 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 import type { Plugin } from 'esbuild';
 import { build } from 'esbuild';
@@ -347,27 +346,6 @@ describe('appBuildOptions', () => {
       chunks.every((chunk) => chunk.startsWith('out/assets/chunks/'))
     ).toBe(true);
     expect(existsSync(join(root, chunks[0] ?? ''))).toBe(true);
-  });
-
-  it('bundles a `.peggy` grammar as an ES module', async () => {
-    write('consumer/grammar.peggy', 'start = "a"+ { return text().length; }\n');
-    const entry = write(
-      'consumer/entry.js',
-      "import { parse } from './grammar.peggy';\nexport const count = parse('aa');\n"
-    );
-    const configPath = write('consumer/isomer-studio.config.ts', '');
-
-    await build({
-      ...appBuildOptions({ configPath, assetsDir: join(root, 'out/assets') }),
-      entryPoints: { app: entry },
-      absWorkingDir: root,
-      splitting: false,
-    });
-    const { count } = (await import(
-      pathToFileURL(join(root, 'out/assets/app.js')).href
-    )) as { count: number };
-
-    expect(count).toBe(2);
   });
 
   it('minifies for production', () => {

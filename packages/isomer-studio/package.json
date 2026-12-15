@@ -77,7 +77,6 @@
     "esbuild-wasm": "0.28.2",
     "moment": "2.31.0",
     "monaco-editor": "0.57.0",
-    "peggy": "5.1.1",
     "prettier": "3.10.2",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
