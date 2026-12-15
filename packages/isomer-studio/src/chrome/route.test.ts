@@ -28,6 +28,17 @@ const docs = describeRuntime(
 const first = parseRoute('', docs);
 
 describe('parseLocation', () => {
+  it('reads a view route for a registered id, and round-trips an encoded one', () => {
+    expect(parseLocation('#/view/a%20b', docs, [], ['a b'])).toEqual({
+      view: 'a b',
+    });
+    expect(formatLocation({ view: 'a b' })).toBe('#/view/a%20b');
+    expect(parseLocation('#/view/gone', docs, [], ['a b'])).toEqual({
+      home: true,
+      missing: '#/view/gone',
+    });
+  });
+
   it('reads an app route, keeping slashes in its path', () => {
     expect(parseLocation('#/app/deck/a/b/3', docs, ['deck'])).toEqual({
       app: 'deck',

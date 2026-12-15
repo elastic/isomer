@@ -1,0 +1,228 @@
+/*
+ * Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V. under one
+ * or more contributor license agreements. Licensed under the Elastic License
+ * 2.0; you may not use this file except in compliance with the Elastic License
+ * 2.0.
+ */
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  EuiButton,
+  EuiCallOut,
+  EuiCodeBlock,
+  EuiFlexGroup,
+  EuiFlexItem,
+  EuiFormRow,
+  EuiLoadingSpinner,
+  EuiSpacer,
+  EuiText,
+  EuiTextArea,
+  EuiTitle,
+  useEuiTheme,
+} from '@elastic/eui';
+import type { ValidationResult } from '@elastic/isomer-sdk';
+import { css } from '@emotion/react';
+
+import { isRecord } from '../model/is_record';
+import { useStudio } from '../studio_context';
+import { SurfaceBoard } from '../surfaces/surface_board';
+import { previewSurfaces } from '../surfaces/surface_select';
+
+import { seedInput } from './seed_input';
+
+type Outcome =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | {
+      status: 'built';
+      composition: Parameters<typeof SurfaceBoard>[0]['composition'];
+      validation: ValidationResult;
+    };
+
+const parseInput = (text: string): Record<string, unknown> | string => {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return isRecord(parsed) ? parsed : 'The input must be a JSON object.';
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+};
+
+const Findings = ({
+  color,
+  title,
+  items,
+}: {
+  color: 'danger' | 'warning';
+  title: string;
+  items: readonly { message: string; path?: string | undefined }[];
+}) =>
+  items.length ? (
+    <EuiCallOut
+      announceOnMount
+      {...{ color, title }}
+      iconType={color === 'danger' ? 'error' : 'warning'}
+      size="s">
+      <ul>
+        {items.map(({ message, path }, index) => (
+          <li key={index}>
+            {path ? <code>{path}</code> : null} {message}
+          </li>
+        ))}
+      </ul>
+    </EuiCallOut>
+  ) : null;
+
+/** A registered view: its description, an input editor, and the composition `request` builds on every surface. */
+export const ViewPage = ({ id }: { id: string }) => {
+  const { euiTheme } = useEuiTheme();
+  const {
+    runtime,
+    rasterizePng,
+    docs: { surfaces: supported },
+  } = useStudio();
+  const view = useMemo(() => runtime.viewRegistry.get(id), [runtime, id]);
+  const seed = useMemo(
+    () => JSON.stringify(seedInput(view?.inputSchema), null, 2),
+    [view]
+  );
+  const [text, setText] = useState(seed);
+  const [outcome, setOutcome] = useState<Outcome>({ status: 'loading' });
+  const surfaces = previewSurfaces(supported, Boolean(rasterizePng), true);
+
+  const request = useCallback(
+    async (source: string) => {
+      const input = parseInput(source);
+      if (typeof input === 'string') {
+        setOutcome({ status: 'error', message: input });
+        return;
+      }
+      setOutcome({ status: 'loading' });
+      try {
+        const { composition, validation } = await runtime.viewRegistry.request(
+          id,
+          undefined,
+          input
+        );
+        setOutcome({ status: 'built', composition, validation });
+      } catch (error) {
+        setOutcome({
+          status: 'error',
+          message: error instanceof Error ? error.message : String(error),
+        });
+      }
+    },
+    [runtime, id]
+  );
+
+  useEffect(() => {
+    void request(seed);
+  }, [request, seed]);
+
+  if (!view) {
+    return (
+      <EuiCallOut color="warning" title={`No view “${id}” is registered`} />
+    );
+  }
+
+  const { title, description, answers, inputSchema } = view;
+  return (
+    <div
+      css={css`
+        padding: ${euiTheme.size.l};
+        overflow: auto;
+        height: 100%;
+      `}>
+      <EuiTitle size="m">
+        <h1>{title}</h1>
+      </EuiTitle>
+      <EuiText size="s" color="subdued">
+        <p>
+          <code>{id}</code> · {description}
+        </p>
+        {answers.length ? (
+          <ul aria-label="Answers">
+            {answers.map((answer) => (
+              <li key={answer}>{answer}</li>
+            ))}
+          </ul>
+        ) : null}
+      </EuiText>
+      <EuiSpacer size="m" />
+      <EuiFlexGroup alignItems="flexStart" gutterSize="l" wrap>
+        <EuiFlexItem
+          grow={1}
+          css={css`
+            min-inline-size: 280px;
+          `}>
+          <EuiFormRow label="Input (JSON)" fullWidth>
+            <EuiTextArea
+              fullWidth
+              rows={14}
+              spellCheck={false}
+              value={text}
+              onChange={({ target: { value } }) => setText(value)}
+              css={css`
+                font-family: ${euiTheme.font.familyCode};
+              `}
+            />
+          </EuiFormRow>
+          <EuiSpacer size="s" />
+          <EuiButton size="s" fill onClick={() => void request(text)}>
+            Request view
+          </EuiButton>
+          {inputSchema ? (
+            <>
+              <EuiSpacer size="m" />
+              <EuiText size="xs" color="subdued">
+                Input schema
+              </EuiText>
+              <EuiCodeBlock language="json" fontSize="s" paddingSize="s">
+                {JSON.stringify(inputSchema, null, 2)}
+              </EuiCodeBlock>
+            </>
+          ) : null}
+        </EuiFlexItem>
+        <EuiFlexItem
+          grow={3}
+          css={css`
+            min-inline-size: 320px;
+          `}>
+          {outcome.status === 'loading' ? (
+            <EuiLoadingSpinner size="l" />
+          ) : outcome.status === 'error' ? (
+            <EuiCallOut
+              announceOnMount
+              color="danger"
+              iconType="error"
+              title="The view could not be built">
+              <p>{outcome.message}</p>
+            </EuiCallOut>
+          ) : (
+            <>
+              <Findings
+                color="danger"
+                title="Validation errors"
+                items={outcome.validation.errors}
+              />
+              <Findings
+                color="warning"
+                title="Validation warnings"
+                items={outcome.validation.warnings}
+              />
+              <EuiSpacer size="m" />
+              <SurfaceBoard
+                surfaces={surfaces}
+                headingLevel={2}
+                composition={outcome.composition}
+                validation={outcome.validation}
+                view="render"
+                zoom="fit"
+              />
+            </>
+          )}
+        </EuiFlexItem>
+      </EuiFlexGroup>
+    </div>
+  );
+};

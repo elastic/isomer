@@ -34,6 +34,7 @@ import {
   isComposeRoute,
   isHomeRoute,
   isPrimitiveRoute,
+  isViewRoute,
   useStudioRoute,
 } from './chrome/route';
 import { ShellBackdrop } from './chrome/shell_background';
@@ -55,6 +56,7 @@ import {
   useStylesheetFiles,
 } from './surfaces/stylesheet_files';
 import type { IsomerStudioProps } from './types';
+import { ViewPage } from './views/view_page';
 
 const darkWrapper = {
   css: css`
@@ -118,6 +120,7 @@ const Layout = ({
     composeParams,
     navigate,
     openApp,
+    openView,
     goHome,
     openComposer,
     replaceComposer,
@@ -125,15 +128,21 @@ const Layout = ({
   const { euiTheme } = useEuiTheme();
   const {
     apps,
-    docs: { primitives },
+    docs: { primitives, views },
   } = useStudio();
   const home = isHomeRoute(location);
   const app = isAppRoute(location)
     ? apps.find(({ id }) => id === location.app)
     : undefined;
+  const view = isViewRoute(location) ? location.view : undefined;
   const { page } = route;
   const composing = isComposeRoute(location);
-  const mode = app || home ? undefined : composing ? 'dev' : route.mode;
+  const mode =
+    app || home || view !== undefined
+      ? undefined
+      : composing
+        ? 'dev'
+        : route.mode;
   const look = mode ?? 'docs';
   const accent = useAccent(look);
   const [isCompactNav, setCompactNav] = useState(
@@ -230,22 +239,26 @@ const Layout = ({
       : undefined;
   const pageKey = home
     ? 'home'
-    : composing
-      ? 'compose'
-      : app
-        ? `app:${app.id}/${appPage?.path ?? ''}`
-        : `${route.mode}:${page}`;
+    : view !== undefined
+      ? `view:${view}`
+      : composing
+        ? 'compose'
+        : app
+          ? `app:${app.id}/${appPage?.path ?? ''}`
+          : `${route.mode}:${page}`;
   const documentTitle = [
     ...(home
       ? []
-      : composing
-        ? ['Composition']
-        : app
-          ? [appPage?.title, app.title]
-          : [
-              page === GALLERY ? 'Gallery' : primitiveLabel,
-              route.mode === 'dev' ? 'Workbench' : 'Reference',
-            ]),
+      : view !== undefined
+        ? [views.find(({ id }) => id === view)?.title ?? view, 'Views']
+        : composing
+          ? ['Composition']
+          : app
+            ? [appPage?.title, app.title]
+            : [
+                page === GALLERY ? 'Gallery' : primitiveLabel,
+                route.mode === 'dev' ? 'Workbench' : 'Reference',
+              ]),
     title,
   ]
     .filter(Boolean)
@@ -342,7 +355,7 @@ const Layout = ({
       <div css={body}>
         <EuiThemeProvider colorMode="dark" wrapperProps={darkWrapper}>
           <StudioNav
-            {...{ page }}
+            {...{ page, view }}
             app={app?.id}
             isComposing={composing}
             // Reopens the draft the composer last wrote, so the URL keeps sharing it.
@@ -369,6 +382,10 @@ const Layout = ({
               openApp(id, path);
               closeOnPhone();
             }}
+            onSelectView={(id) => {
+              openView(id);
+              closeOnPhone();
+            }}
           />
         </EuiThemeProvider>
         <main id={MAIN_ID} tabIndex={-1} css={[panel, main]}>
@@ -393,6 +410,7 @@ const Layout = ({
           {app && isAppRoute(location) ? (
             <AppHost key={app.id} path={location.path} {...{ app, openApp }} />
           ) : null}
+          {view !== undefined ? <ViewPage key={view} id={view} /> : null}
           {!primitives.length ? null : (
             <>
               {composeParams ? (
@@ -458,7 +476,8 @@ const Studio = ({
     [runtime]
   );
   const appIds = useMemo(() => apps.map(({ id }) => id), [apps]);
-  const router = useStudioRoute(docs, appIds);
+  const viewIds = useMemo(() => docs.views.map(({ id }) => id), [docs]);
+  const router = useStudioRoute(docs, appIds, viewIds);
   const composeNodes = useMemo(
     () => composeOf({ compose: configCompose, previewExample }),
     [configCompose, previewExample]
@@ -525,6 +544,7 @@ const Studio = ({
     isComposeRoute(location) ||
     (!isAppRoute(location) &&
       !isHomeRoute(location) &&
+      !isViewRoute(location) &&
       router.route.mode === 'dev');
 
   return (

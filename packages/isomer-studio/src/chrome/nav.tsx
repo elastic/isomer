@@ -58,6 +58,8 @@ export interface StudioNavProps {
   app?: string | undefined;
   /** The open app's `path`, which picks its active page. */
   appPath?: string | undefined;
+  /** The open registered view's id; no primitive is active then. */
+  view?: string | undefined;
   /** True while the composition editor is open; no primitive is active then. */
   isComposing?: boolean | undefined;
   isOpen: boolean;
@@ -72,6 +74,7 @@ export interface StudioNavProps {
   onCompose: () => void;
   onSelect: (page: string) => void;
   onSelectApp: (id: string, path?: string) => void;
+  onSelectView: (id: string) => void;
 }
 
 interface NavItem {
@@ -275,23 +278,31 @@ const Group = ({
   onToggle: () => void;
   children: ReactNode;
 }) => {
+  const { euiTheme } = useEuiTheme();
   const id = useGeneratedHtmlId({ prefix: 'navGroup' });
   return (
-    <div role="group" aria-label={title}>
-      <EuiTitle size="xxxs">
-        <div>
-          <EuiButtonEmpty
-            size="xs"
-            color="text"
-            flush="left"
-            iconType={isOpen ? 'chevronSingleDown' : 'chevronSingleRight'}
-            aria-expanded={isOpen}
-            {...(isOpen ? { 'aria-controls': id } : {})}
-            onClick={onToggle}>
-            {title}
-          </EuiButtonEmpty>
-        </div>
-      </EuiTitle>
+    <div
+      role="group"
+      aria-label={title}
+      css={css`
+        display: flex;
+        flex-direction: column;
+        gap: ${euiTheme.size.xs};
+      `}>
+      <EuiButtonEmpty
+        size="s"
+        color="text"
+        flush="left"
+        css={css`
+          align-self: flex-start;
+          font-weight: ${euiTheme.font.weight.semiBold};
+        `}
+        iconType={isOpen ? 'chevronSingleDown' : 'chevronSingleRight'}
+        aria-expanded={isOpen}
+        {...(isOpen ? { 'aria-controls': id } : {})}
+        onClick={onToggle}>
+        {title}
+      </EuiButtonEmpty>
       {isOpen ? <div {...{ id }}>{children}</div> : null}
     </div>
   );
@@ -305,6 +316,7 @@ export const StudioNav = ({
   page,
   app,
   appPath = '',
+  view,
   isComposing = false,
   isOpen,
   isCompact = false,
@@ -315,6 +327,7 @@ export const StudioNav = ({
   onCompose,
   onSelect,
   onSelectApp,
+  onSelectView,
 }: StudioNavProps) => {
   const { euiTheme } = useEuiTheme();
   const scrollbar = useEuiScrollBar();
@@ -322,7 +335,7 @@ export const StudioNav = ({
   const {
     runtime,
     apps,
-    docs: { primitives },
+    docs: { primitives, views },
   } = useStudio();
   const appItems = useMemo(() => apps.map(appItem), [apps]);
   const [filter, setFilter] = useState('');
@@ -359,6 +372,23 @@ export const StudioNav = ({
       })),
     }));
   }, [packs, primitives]);
+
+  const viewItems = useMemo(() => {
+    const needle = filter.trim().toLowerCase();
+    return views
+      .filter(
+        ({ id, title }) =>
+          !needle ||
+          id.toLowerCase().includes(needle) ||
+          title.toLowerCase().includes(needle)
+      )
+      .map(({ id, title }): NavItem => ({
+        id,
+        label: title,
+        iconType: 'eye',
+        isPrimitive: false,
+      }));
+  }, [views, filter]);
 
   const isGroupOpen = (key: string) => Boolean(filter) || !closed.has(key);
   const toggleGroup = (key: string) => {
@@ -415,7 +445,7 @@ export const StudioNav = ({
     min-block-size: 0;
     display: flex;
     flex-direction: column;
-    gap: ${euiTheme.size.s};
+    gap: ${euiTheme.size.m};
     padding-inline: ${isOpen ? euiTheme.size.s : 0};
     overflow: hidden auto;
     ${scrollbar}
@@ -428,7 +458,8 @@ export const StudioNav = ({
     align-items: center;
     gap: ${euiTheme.size.xs};
   `;
-  const activePage = app === undefined && !isComposing ? page : undefined;
+  const activePage =
+    app === undefined && view === undefined && !isComposing ? page : undefined;
   const toggleLabel = `${isOpen ? 'Collapse' : 'Expand'} primitive navigation`;
 
   const isModal = isPhone && isOpen;
@@ -505,6 +536,23 @@ export const StudioNav = ({
                 {...{ onSelect }}
               />
             </NavList>
+            {viewItems.length ? (
+              <Group
+                title="Views"
+                isOpen={isGroupOpen('views')}
+                onToggle={() => toggleGroup('views')}>
+                <NavList indent={euiTheme.size.s}>
+                  {viewItems.map((item) => (
+                    <Entry
+                      key={item.id}
+                      {...{ item }}
+                      isActive={item.id === view}
+                      onSelect={onSelectView}
+                    />
+                  ))}
+                </NavList>
+              </Group>
+            ) : null}
             {listed.map((pack) => (
               <div
                 key={pack.id}
@@ -515,9 +563,10 @@ export const StudioNav = ({
                   display: flex;
                   flex-direction: column;
                   gap: ${euiTheme.size.s};
+                  padding-block-start: ${euiTheme.size.s};
                 `}>
                 {separatePacks ? (
-                  <EuiTitle size="xxxs" textTransform="uppercase">
+                  <EuiTitle size="xxs" textTransform="uppercase">
                     <div aria-hidden={true}>{pack.label}</div>
                   </EuiTitle>
                 ) : null}

@@ -51,13 +51,20 @@ export interface ComposeRoute {
   params: ComposeParams;
 }
 
-export type StudioLocation = StudioRoute | AppRoute | HomeRoute | ComposeRoute;
+/** A registered view's page, at `#/view/<id>`. */
+export interface ViewRoute {
+  view: string;
+}
+
+export type StudioLocation =
+  StudioRoute | AppRoute | HomeRoute | ComposeRoute | ViewRoute;
 
 export const GALLERY = 'gallery';
 
 const APP_SEGMENT = 'app';
 const HOME_SEGMENT = 'home';
 const COMPOSE_SEGMENT = 'compose';
+const VIEW_SEGMENT = 'view';
 
 export const HOME: HomeRoute = { home: true };
 
@@ -72,6 +79,9 @@ const decodeSegment = (segment: string): string => {
 
 export const isAppRoute = (location: StudioLocation): location is AppRoute =>
   'app' in location;
+
+export const isViewRoute = (location: StudioLocation): location is ViewRoute =>
+  'view' in location;
 
 export const isHomeRoute = (location: StudioLocation): location is HomeRoute =>
   'home' in location;
@@ -121,14 +131,15 @@ export const parseRoute = (
 
 /**
  * {@link parseRoute} for `#/dev/...` and `#/docs/...`, `#/app/<id>/<path>` for an id in `appIds`,
- * `#/compose?<query>` for the composition editor, {@link HOME} for an empty hash or `#/home`, and
+ * `#/view/<id>` for an id in `viewIds`, `#/compose?<query>` for the composition editor, {@link HOME} for an empty hash or `#/home`, and
  * Home with {@link HomeRoute.missing} for an unknown app or any other first segment. An unknown
  * primitive opens the first one, with {@link StudioRoute.missing} set.
  */
 export const parseLocation = (
   hash: string,
   docs: RuntimeDocs,
-  appIds: readonly string[]
+  appIds: readonly string[],
+  viewIds: readonly string[] = []
 ): StudioLocation => {
   const path = hash.replace(/^#\/?/, '');
   const query = path.indexOf('?');
@@ -147,6 +158,10 @@ export const parseLocation = (
     return id !== undefined && appIds.includes(id)
       ? { app: id, path: rest.map(decodeSegment).join('/') }
       : missing;
+  }
+  if (segment === VIEW_SEGMENT) {
+    const view = id === undefined ? undefined : decodeSegment(id);
+    return view !== undefined && viewIds.includes(view) ? { view } : missing;
   }
   if (segment === 'dev' || segment === 'docs') {
     const route = parseRoute(hash, docs);
@@ -176,9 +191,11 @@ export const formatLocation = (location: StudioLocation): string =>
     ? `#/${COMPOSE_SEGMENT}${formatComposeQuery(location.params)}`
     : isHomeRoute(location)
       ? `#/${HOME_SEGMENT}`
-      : isAppRoute(location)
-        ? `#/${APP_SEGMENT}/${location.app}/${location.path.split('/').map(encodeURIComponent).join('/')}`
-        : formatRoute(location);
+      : isViewRoute(location)
+        ? `#/${VIEW_SEGMENT}/${encodeURIComponent(location.view)}`
+        : isAppRoute(location)
+          ? `#/${APP_SEGMENT}/${location.app}/${location.path.split('/').map(encodeURIComponent).join('/')}`
+          : formatRoute(location);
 
 /** What the Studio shows, and what each page it keeps mounted last showed. */
 export interface Navigation {
@@ -220,6 +237,8 @@ export interface StudioRouter extends Navigation {
   navigate: (next: Partial<StudioRoute>) => void;
   /** `path` is percent-encoded in the hash, segment by segment, and decoded when read back. */
   openApp: (id: string, path?: string) => void;
+  /** Opens `#/view/<id>`. */
+  openView: (id: string) => void;
   /** Opens `#/home`. */
   goHome: () => void;
   /** Opens the composition editor, loading what `params` names. */
@@ -248,10 +267,11 @@ const missingOf = (location: StudioLocation) =>
 /** The location in the URL hash, re-checked whenever the primitives or apps change. */
 export const useStudioRoute = (
   docs: RuntimeDocs,
-  appIds: readonly string[]
+  appIds: readonly string[],
+  viewIds: readonly string[] = []
 ): StudioRouter => {
   const [store] = useState(() => {
-    const location = parseLocation(window.location.hash, docs, appIds);
+    const location = parseLocation(window.location.hash, docs, appIds, viewIds);
     const route = isPrimitiveRoute(location) ? location : parseRoute('', docs);
     return createStore(showLocation({ location, route }, location));
   });
@@ -265,7 +285,7 @@ export const useStudioRoute = (
     if (formatRoute(remembered) !== formatRoute(route)) {
       store.set({ ...store.get(), route: remembered });
     }
-    const parsed = parseLocation(window.location.hash, docs, appIds);
+    const parsed = parseLocation(window.location.hash, docs, appIds, viewIds);
     // A link that was already missing stays named; a primitive that just went away does not.
     const next =
       missingOf(parsed) === missingOf(location)
@@ -282,10 +302,10 @@ export const useStudioRoute = (
       show(next);
     }
     const onHashChange = () =>
-      show(parseLocation(window.location.hash, docs, appIds));
+      show(parseLocation(window.location.hash, docs, appIds, viewIds));
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [docs, appIds, store]);
+  }, [docs, appIds, viewIds, store]);
 
   const actions = useMemo(() => {
     const go = (next: StudioLocation) => {
@@ -311,6 +331,7 @@ export const useStudioRoute = (
         );
       },
       openApp: (id: string, path = '') => go({ app: id, path }),
+      openView: (view: string) => go({ view }),
       goHome: () => go(HOME),
       openComposer: (params: ComposeParams = {}) =>
         go({ compose: true, params }),

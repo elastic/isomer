@@ -484,7 +484,11 @@ export const HomeView = ({
             {views.length ? (
               <EuiDescriptionList
                 listItems={views.map(({ id, title: name, description }) => ({
-                  title: <code>{id}</code>,
+                  title: (
+                    <EuiLink href={formatLocation({ view: id })}>
+                      <code>{id}</code>
+                    </EuiLink>
+                  ),
                   description: description || name,
                 }))}
               />

@@ -60,6 +60,7 @@ const renderNav = (props: Partial<StudioNavProps> = {}) => {
           onClose={() => undefined}
           onSelect={() => undefined}
           {...{ onSelectApp }}
+          onSelectView={() => undefined}
           {...props}
         />
       </StudioContextProvider>
