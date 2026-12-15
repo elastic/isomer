@@ -673,6 +673,9 @@ const yAxisOf = (
         : 'right',
     scale,
     format: yFormatOf(context, id),
+    ...(config?.tickFormat === undefined
+      ? {}
+      : { tickFormat: config.tickFormat }),
     domain: yDomainOf(domain, {
       scale,
       rounding: config?.rounding ?? true,

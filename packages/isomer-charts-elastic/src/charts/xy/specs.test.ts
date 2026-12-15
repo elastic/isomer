@@ -440,6 +440,21 @@ describe('sceneSpecs', () => {
     });
   });
 
+  it('labels ticks through `tickFormat` when the axis states one', () => {
+    const { y } = xyInteractiveScene.axes;
+    const scene: XyScene = {
+      ...xyInteractiveScene,
+      axes: {
+        ...xyInteractiveScene.axes,
+        y: { ...y!, tickFormat: { kind: 'number', notation: 'compact' } },
+      },
+    };
+    const yFormat = specProps(scene, 'y').tickFormat as (
+      value: unknown
+    ) => string;
+    expect(yFormat(4000)).toBe('4K');
+  });
+
   it('labels value ticks through formatAxisValue and categories by their label', () => {
     const { y } = xyInteractiveScene.axes;
     const yFormat = specProps(xyInteractiveScene, 'y').tickFormat as (

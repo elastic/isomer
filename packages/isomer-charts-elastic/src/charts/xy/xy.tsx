@@ -164,7 +164,10 @@ export const tickLabeler = (
     if (typeof value !== 'number') {
       return '';
     }
-    return categories.get(value) ?? formatAxisValue(scene, axis, value);
+    return (
+      categories.get(value) ??
+      formatAxisValue(scene, { format: axis.tickFormat ?? axis.format }, value)
+    );
   };
 };
 
