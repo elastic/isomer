@@ -125,6 +125,22 @@ describe('chartsFrame', () => {
     );
   });
 
+  it('draws a body node that renders 0', () => {
+    const out = renderToStaticMarkup(
+      createElement(
+        Fragment,
+        null,
+        chartsFrame.wrap({}, [0], {
+          width: 960,
+          height: 0,
+          theme: chartsFrame.theme.light,
+          mode: 'light',
+        })
+      )
+    );
+    expect(out).toContain('<div>0</div>');
+  });
+
   describe('on snapshot', () => {
     const resolved: ResolveChartOptions[] = [];
     const resolveScene = (

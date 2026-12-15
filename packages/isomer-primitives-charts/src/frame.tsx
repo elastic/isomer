@@ -56,10 +56,12 @@ export const chartsFrame: Frame<ChartsFrameTheme> = {
   },
   wrap: (header, body, { width: pageWidth, theme }) => {
     const items = [
-      header.title && <h1 style={line(title)}>{header.title}</h1>,
-      header.subtitle && <p style={line(subtitle)}>{header.subtitle}</p>,
+      ...(header.title ? [<h1 style={line(title)}>{header.title}</h1>] : []),
+      ...(header.subtitle
+        ? [<p style={line(subtitle)}>{header.subtitle}</p>]
+        : []),
       ...body,
-    ].filter(Boolean);
+    ];
     return (
       <div
         style={{
