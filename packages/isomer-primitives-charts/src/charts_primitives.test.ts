@@ -10,6 +10,7 @@ import { buildJsxShim } from '@elastic/isomer-sdk/author';
 import { describe, expect, it } from 'vitest';
 
 import { chartsPack, chartsPrimitives } from './pack';
+import { gridExamples } from './primitives/grid';
 import { xyChartExamples } from './primitives/xy_chart';
 
 const shim = buildJsxShim(chartsPrimitives);
@@ -46,6 +47,9 @@ describe('chartsPrimitives', () => {
     // @ts-expect-error `panels` is required.
     expect(shim.Grid({})).toBeDefined();
     expect(shim.Grid({ panels: [] })).toBeDefined();
+    const [{ node: board }] = gridExamples as [(typeof gridExamples)[number]];
+    expect(board.panels.length).toBeGreaterThan(0);
+    expect(shim.Grid({ panels: board.panels })).toBeDefined();
   });
 
   it('authors a chart as an element', () => {

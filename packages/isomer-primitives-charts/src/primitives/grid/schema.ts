@@ -141,7 +141,9 @@ const gridObject = <TNode extends ZodType>(node: TNode) => {
 };
 
 /** The `grid` schema with its panel nodes unresolved, for standalone validation. */
-export const schema = gridObject(unresolvedBodyNodeSchema);
+export const schema = gridObject<ZodType<PrimitiveNode>>(
+  unresolvedBodyNodeSchema
+);
 
 /** The `grid` schema bound to a composition's body-node union. */
 export const gridSchemaFor = (bodyNode: ZodType<unknown>) =>
