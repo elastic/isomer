@@ -31,6 +31,7 @@ import {
 } from './load_config';
 import type { NodeRenderers } from './rasterize';
 import { createRenderers, imageFontsOf } from './rasterize';
+import type { StudioSetup } from './setup';
 import { postSlackMessage } from './slack_post';
 import {
   readStylesheetFiles,
@@ -153,6 +154,7 @@ export interface DevServerOptions {
   configPath: string;
   port: number;
   loader?: ConfigLoader | undefined;
+  setup?: StudioSetup | undefined;
   log?: ((line: string) => void) | undefined;
 }
 
@@ -176,6 +178,7 @@ export const startDevServer = async ({
   configPath: givenConfigPath,
   port,
   loader,
+  setup,
   log = (line) => process.stdout.write(`${line}\n`),
 }: DevServerOptions): Promise<DevServer> => {
   // Vite's module ids and serving allow list compare real paths.
@@ -194,6 +197,7 @@ export const startDevServer = async ({
     devViteConfig({
       configPath,
       server,
+      setup,
       onConfigChange: (stale) => reloadConfig(stale),
       reloadsWith: () => fontFiles,
       modules,

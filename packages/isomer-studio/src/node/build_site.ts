@@ -32,9 +32,12 @@ import {
   renderIndexHtml,
 } from './app_bundle';
 import type { ConfigLoader } from './load_config';
-import { createStudioImporter, loadStudioConfig } from './load_config';
+import { loadStudioConfig } from './load_config';
 import type { NodeRasterizer } from './rasterize';
 import { createRasterizer, imageFontsOf } from './rasterize';
+import type { StudioSetup } from './setup';
+import { studioEsbuildTransforms } from './setup';
+import { withStudioImporter } from './setup_importer';
 import {
   readStylesheetFilesOnce,
   resolveStylesheetFiles,
@@ -135,6 +138,7 @@ export interface BuildSiteOptions {
   out: string;
   base: string;
   loader?: ConfigLoader | undefined;
+  setup?: StudioSetup | undefined;
 }
 
 export interface BuildSiteResult {
@@ -148,44 +152,49 @@ export const buildSite = async ({
   out,
   base,
   loader,
-}: BuildSiteOptions): Promise<BuildSiteResult> => {
-  const importModule = createStudioImporter(configPath, { loader });
-  const config = await loadStudioConfig(configPath, { importModule });
-  prepareOut(out);
-  cpSync(APP_DIR, out, { recursive: true });
-  const { metafile } = await build({
-    ...appBuildOptions({ configPath, assetsDir: join(out, 'assets') }),
-    metafile: true,
-  });
-  const { bundle, chunks } = appStylesheets(metafile);
-  chunks.forEach((chunk) => rmSync(resolve(chunk)));
-  writeStylesheetFiles(config, configPath, out);
-  writeFileSync(
-    join(out, 'index.html'),
-    renderIndexHtml({
-      base,
-      title: config.title,
-      stylesheets:
-        bundle === undefined
-          ? []
-          : [relative(out, resolve(bundle)).split(sep).join('/')],
-    })
-  );
-
-  const rasterize =
-    imagesEnabled(config) &&
-    createRasterizer(
-      config.runtime,
-      imageFontsOf(config, configPath, importModule),
-      readStylesheetFilesOnce(config, configPath)
+  setup,
+}: BuildSiteOptions): Promise<BuildSiteResult> =>
+  withStudioImporter(configPath, { loader, setup }, async (importModule) => {
+    const config = await loadStudioConfig(configPath, { importModule });
+    prepareOut(out);
+    cpSync(APP_DIR, out, { recursive: true });
+    const { metafile } = await build({
+      ...appBuildOptions({
+        configPath,
+        assetsDir: join(out, 'assets'),
+        plugins: setup === undefined ? [] : [studioEsbuildTransforms(setup)],
+      }),
+      metafile: true,
+    });
+    const { bundle, chunks } = appStylesheets(metafile);
+    chunks.forEach((chunk) => rmSync(resolve(chunk)));
+    writeStylesheetFiles(config, configPath, out);
+    writeFileSync(
+      join(out, 'index.html'),
+      renderIndexHtml({
+        base,
+        title: config.title,
+        stylesheets:
+          bundle === undefined
+            ? []
+            : [relative(out, resolve(bundle)).split(sep).join('/')],
+      })
     );
-  if (!rasterize) {
-    return { pngs: 0, failures: [] };
-  }
-  const { manifest, failures } = await prerenderPngs(
-    config,
-    rasterize,
-    join(out, 'png')
-  );
-  return { pngs: Object.keys(manifest.entries).length, failures };
-};
+
+    const rasterize =
+      imagesEnabled(config) &&
+      createRasterizer(
+        config.runtime,
+        imageFontsOf(config, configPath, importModule),
+        readStylesheetFilesOnce(config, configPath)
+      );
+    if (!rasterize) {
+      return { pngs: 0, failures: [] };
+    }
+    const { manifest, failures } = await prerenderPngs(
+      config,
+      rasterize,
+      join(out, 'png')
+    );
+    return { pngs: Object.keys(manifest.entries).length, failures };
+  });

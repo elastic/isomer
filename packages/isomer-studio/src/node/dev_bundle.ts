@@ -24,6 +24,8 @@ import {
   sharedResolveDir,
   STUDIO_PACKAGES,
 } from './project_resolution';
+import type { StudioSetup } from './setup';
+import { studioViteTransforms } from './setup';
 import type { ViteModules } from './vite';
 
 const ENTRY = 'virtual:isomer-studio/app';
@@ -118,13 +120,15 @@ export const projectResolutionPlugin = (configPath: string): Plugin => {
 export const devViteConfig = ({
   configPath,
   server,
-  onConfigChange,
+  onConfigChange = () => Promise.resolve(),
+  setup,
   reloadsWith = () => [],
   modules,
 }: {
   configPath: string;
-  server: Server;
-  onConfigChange: ConfigChangeHandler;
+  server?: Server | undefined;
+  onConfigChange?: ConfigChangeHandler | undefined;
+  setup?: StudioSetup | undefined;
   /** Server-side entries other than the config, such as its `imageFonts` module, whose changes also re-run it. */
   reloadsWith?: (() => Iterable<string>) | undefined;
   modules: ViteModules;
@@ -138,7 +142,9 @@ export const devViteConfig = ({
     logLevel: 'info',
     server: {
       middlewareMode: true,
-      hmr: { server },
+      ...(server
+        ? { hmr: { server } }
+        : { hmr: false, watch: null, ws: false }),
       fs: {
         allow: [
           modules.vite.searchForWorkspaceRoot(root),
@@ -150,9 +156,12 @@ export const devViteConfig = ({
     resolve: { dedupe: ['react', 'react-dom'] },
     // Their ESM builds are for bundlers, which Node cannot import, so Vite compiles them for the config.
     ssr: {
-      noExternal: [...SHARED_PACKAGES, ...STUDIO_PACKAGES].filter((name) =>
-        name.startsWith('@elastic/isomer-')
-      ),
+      noExternal: [
+        ...[...SHARED_PACKAGES, ...STUDIO_PACKAGES].filter((name) =>
+          name.startsWith('@elastic/isomer-')
+        ),
+        ...(setup?.ssrNoExternal ?? []),
+      ],
     },
     define: { global: 'globalThis' },
     // The dependency scanner crawls these when `optimizeDeps.entries` is unset; the virtual entry itself is not on disk.
@@ -161,14 +170,17 @@ export const devViteConfig = ({
         input: [configPath, browserModule('mount'), browserModule('dev_host')],
       },
     },
-    optimizeDeps: {
-      // The scanner ignores tsconfig, so it misses the Emotion JSX runtime the Studio's own `.tsx` compiles to.
-      include: RUNS_FROM_SOURCE
-        ? ['@elastic/isomer-studio > @emotion/react/jsx-dev-runtime']
-        : [],
-    },
+    optimizeDeps: server
+      ? {
+          // The scanner ignores tsconfig, so it misses the Emotion JSX runtime the Studio's own `.tsx` compiles to.
+          include: RUNS_FROM_SOURCE
+            ? ['@elastic/isomer-studio > @emotion/react/jsx-dev-runtime']
+            : [],
+        }
+      : { noDiscovery: true, include: [] },
     plugins: [
       projectResolutionPlugin(configPath),
+      ...(setup === undefined ? [] : [studioViteTransforms(setup)]),
       studioEntry(configPath, onConfigChange, reloadsWith, modules),
       modules.react(),
     ],

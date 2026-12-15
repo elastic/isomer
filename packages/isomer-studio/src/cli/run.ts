@@ -16,13 +16,14 @@ import type { DevServer } from '../node/dev_server';
 import { startDevServer } from '../node/dev_server';
 import { writeInitConfig } from '../node/init_config';
 import {
-  createStudioImporter,
   loadRenderToString,
   loadStudioConfig,
   resolveConfigPath,
 } from '../node/load_config';
 import { createRasterizer, imageFontsOf } from '../node/rasterize';
 import { formatReport, summarizeReport } from '../node/report';
+import { loadStudioSetup } from '../node/setup';
+import { withStudioImporter } from '../node/setup_importer';
 import { readStylesheetFilesOnce } from '../node/stylesheet_files';
 
 import type { CliArgs } from './args';
@@ -70,6 +71,7 @@ const runCommand = async (
   }
   const configPath = resolveConfigPath(args.cwd, args.config);
   io.onConfig?.(configPath);
+  const setup = await loadStudioSetup(args.setup);
 
   switch (args.command) {
     case 'dev': {
@@ -77,6 +79,7 @@ const runCommand = async (
         configPath,
         port: args.port,
         loader,
+        setup,
         log: (line) => stdout(`${line}\n`),
       });
       stdout(`Isomer Studio: ${server.url}\n`);
@@ -95,6 +98,7 @@ const runCommand = async (
         out,
         base,
         loader,
+        setup,
       });
       failures.forEach((failure) => stderr(`PNG skipped: ${failure}\n`));
       stdout(
@@ -102,34 +106,40 @@ const runCommand = async (
       );
       return 0;
     }
-    case 'check': {
-      const importModule = createStudioImporter(configPath, { loader });
-      const config = await loadStudioConfig(configPath, { importModule });
-      if (args.png && !imagesEnabled(config)) {
-        throw new Error('--png conflicts with images: false in the config.');
-      }
-      const rasterizePng = args.png
-        ? createRasterizer(
-            config.runtime,
-            imageFontsOf(config, configPath, importModule),
-            readStylesheetFilesOnce(config, configPath)
-          )
-        : undefined;
-      if (args.png && !rasterizePng) {
-        stderr('--png: the runtime has no snapshot surface, so no PNGs.\n');
-      }
-      const report = await checkStudio(config, {
-        renderToString: loadRenderToString(configPath),
-        surfaces: args.surfaces,
-        rasterizePng,
-      });
-      if (args.report !== undefined) {
-        mkdirSync(dirname(args.report), { recursive: true });
-        writeFileSync(args.report, formatReport(report, args.format));
-      }
-      (report.failed ? stderr : stdout)(summarizeReport(report));
-      return report.failed ? 1 : 0;
-    }
+    case 'check':
+      return withStudioImporter(
+        configPath,
+        { loader, setup },
+        async (importModule) => {
+          const config = await loadStudioConfig(configPath, { importModule });
+          if (args.png && !imagesEnabled(config)) {
+            throw new Error(
+              '--png conflicts with images: false in the config.'
+            );
+          }
+          const rasterizePng = args.png
+            ? createRasterizer(
+                config.runtime,
+                imageFontsOf(config, configPath, importModule),
+                readStylesheetFilesOnce(config, configPath)
+              )
+            : undefined;
+          if (args.png && !rasterizePng) {
+            stderr('--png: the runtime has no snapshot surface, so no PNGs.\n');
+          }
+          const report = await checkStudio(config, {
+            renderToString: loadRenderToString(configPath),
+            surfaces: args.surfaces,
+            rasterizePng,
+          });
+          if (args.report !== undefined) {
+            mkdirSync(dirname(args.report), { recursive: true });
+            writeFileSync(args.report, formatReport(report, args.format));
+          }
+          (report.failed ? stderr : stdout)(summarizeReport(report));
+          return report.failed ? 1 : 0;
+        }
+      );
   }
 };
 

@@ -16,10 +16,11 @@ import type { ReportFormat } from '../node/report';
 export const DEFAULT_PORT = 5179;
 
 interface SharedArgs {
-  /** Absolute; `--config` and `--out` resolve against it. */
+  /** Absolute; project-relative options resolve against it. */
   cwd: string;
   config?: string | undefined;
   loader: ConfigLoader;
+  setup?: string | undefined;
 }
 
 export type CliArgs =
@@ -45,11 +46,12 @@ Commands:
           beside a tsconfig.json, isomer-studio.config.js otherwise.
 
 Options for every command:
-  --cwd <dir>            The project; resolves --config, --out and --report. Default: the current directory.
+  --cwd <dir>            The project; resolves --config, --setup, --out and --report. Default: the current directory.
   --loader tsx|none      How the config is imported in Node. Default: tsx.
 
 dev, build and check:
   --config <file>        Default: isomer-studio.config.{ts,tsx,js} in --cwd.
+  --setup <file>         JavaScript setup module with file transforms, relative to --cwd.
 
 dev:
   --port <number>        Default: ${DEFAULT_PORT}.
@@ -130,6 +132,7 @@ export const normalizeBase = (base: string): string =>
 
 const OPTIONS = {
   config: { type: 'string' },
+  setup: { type: 'string' },
   cwd: { type: 'string' },
   loader: { type: 'string' },
   port: { type: 'string' },
@@ -145,6 +148,7 @@ const OPTIONS = {
 
 const ONLY: Readonly<Record<string, readonly string[]>> = {
   config: ['dev', 'build', 'check'],
+  setup: ['dev', 'build', 'check'],
   port: ['dev'],
   open: ['dev'],
   out: ['build'],
@@ -196,6 +200,12 @@ export const parseCliArgs = (
     config: values.config,
     loader: oneOf('loader', values.loader, ['tsx', 'none'], 'tsx'),
   };
+  if (values.setup !== undefined) {
+    if (shared.loader === 'none') {
+      throw new UsageError('--setup cannot be used with --loader none.');
+    }
+    shared.setup = resolve(shared.cwd, values.setup);
+  }
   switch (command) {
     case 'init':
       return { ...shared, command };

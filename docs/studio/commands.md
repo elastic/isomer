@@ -16,7 +16,7 @@ With no command, `isomer-studio` runs `dev`. Every command takes these options:
 | `--cwd <dir>`        | The current directory | The project. Resolves `--config`, `--out` and `--report`.                                       |
 | `--loader tsx\|none` | `tsx`                 | How the config is imported in Node. See [How the config loads](config.md#how-the-config-loads). |
 
-`dev`, `build` and `check` also take `--config <file>`, which defaults to `isomer-studio.config.ts`, `.tsx` or `.js` in `--cwd`. Without a config they stop and say to run `init`.
+`dev`, `build` and `check` also take `--config <file>`, which defaults to `isomer-studio.config.ts`, `.tsx` or `.js` in `--cwd`. Without a config they stop and say to run `init`. These commands accept `--setup <file>` for [host file transforms](config.md#host-file-transforms).
 
 The exit code is 0 on success, 1 when a command fails or `check` finds a failure, and 2 on bad usage, which also prints the usage text. `isomer-studio help` and `-h` print it too.
 

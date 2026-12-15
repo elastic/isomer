@@ -285,6 +285,22 @@ The Studio depends on the SDK and runtime at its own version rather than as peer
 
 The project is the directory of the `package.json` nearest the config. In Node the rules cover `import` and `require`, which a `.ts` config in a project that is not `"type": "module"` loads through.
 
+### Host file transforms
+
+Pass `--setup ./studio-setup.mjs` to `dev`, `build`, or `check` when the config or a module it imports needs a host transform. Studio imports this JavaScript module in Node before loading the config. Its default export supplies `transforms`, keyed by file extension.
+
+```js
+export default {
+  transforms: {
+    '.text': ({ source }) => `export default ${JSON.stringify(source)};`,
+  },
+};
+```
+
+Each transform receives the absolute `path` and UTF-8 `source`. It returns ES module source as a string or `{ code, watchFiles }`, synchronously or asynchronously. List any extra inputs the transform reads in `watchFiles`, using absolute paths or paths relative to the transformed file. Vite reloads modules that depend on those inputs when they change. Restart `dev` after editing the setup module itself.
+
+With setup enabled, server-side config modules in all three commands load through Vite's SSR module runner. Studio also applies the transforms to Vite's browser graph in `dev` and esbuild's browser bundle in `build`. Use static ES module imports for transformed files. Modules left to native Node loading, including externalized dependencies, do not pass through the transforms. Add packages with ESM sources that need a transform to the setup export's `ssrNoExternal` list so Vite processes them. Studio does not combine `--setup` with `--loader none`.
+
 ## One React
 
 The Studio, the pack and the runtime must use one copy of React, and it must be React 18, which EUI requires. Before loading the config, the Studio resolves `react` from the config, stops when it is not 18, then resolves `react` from the `@elastic/isomer-runtime` the config sees, and stops when they differ:
