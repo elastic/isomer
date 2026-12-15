@@ -15,7 +15,35 @@ const colorsIn = (text: string): string[] =>
 const maskColors = (text: string): string =>
   text.replace(new RegExp(COLOR, 'g'), '#');
 
-/** One start tag drawn in both schemes, or `undefined` when they differ by more than colour. */
+const ONE_COLOR = new RegExp(`^(?:${COLOR})$`);
+
+/** `style` values paired declaration by declaration, or `undefined` when a color sits anywhere but after a property's colon. */
+const mergeStyle = (light: string, dark: string): string | undefined => {
+  const lightDeclared = [...light.matchAll(STYLE_COLOR)];
+  const darkDeclared = [...dark.matchAll(STYLE_COLOR)];
+  const complete =
+    lightDeclared.length === colorsIn(light).length &&
+    darkDeclared.length === colorsIn(dark).length &&
+    lightDeclared.length === darkDeclared.length &&
+    lightDeclared.every(
+      ([, property], at) => property === darkDeclared[at]![1]
+    );
+  if (!complete) {
+    return undefined;
+  }
+  let at = 0;
+  return light.replace(
+    STYLE_COLOR,
+    (declaration, property: string, color: string) => {
+      const darkColor = darkDeclared[at++]![2]!;
+      return darkColor === color
+        ? declaration
+        : `${declaration};${property}:light-dark(${color},${darkColor})`;
+    }
+  );
+};
+
+/** One start tag drawn in both schemes, or `undefined` when they differ by more than a lone color per attribute. */
 const mergeTag = (light: string, dark: string): string | undefined => {
   if (maskColors(light) !== maskColors(dark)) {
     return undefined;
@@ -24,6 +52,7 @@ const mergeTag = (light: string, dark: string): string | undefined => {
     [...dark.matchAll(ATTRIBUTE)].map(([, name, value]) => [name, value])
   );
   const declarations: string[] = [];
+  let mergeable = true;
   const merged = light.replace(
     ATTRIBUTE,
     (attribute, name: string, value: string) => {
@@ -32,18 +61,21 @@ const mergeTag = (light: string, dark: string): string | undefined => {
         return attribute;
       }
       if (name === 'style') {
-        let at = 0;
-        const darkColors = colorsIn(darkValue);
-        return `style="${value.replace(
-          STYLE_COLOR,
-          (declaration, property: string, color: string) =>
-            `${declaration};${property}:light-dark(${color},${darkColors[at++] ?? color})`
-        )}"`;
+        const style = mergeStyle(value, darkValue);
+        mergeable &&= style !== undefined;
+        return `style="${style ?? value}"`;
+      }
+      if (!ONE_COLOR.test(value) || !ONE_COLOR.test(darkValue)) {
+        mergeable = false;
+        return attribute;
       }
       declarations.push(`${name}:light-dark(${value},${darkValue})`);
       return attribute;
     }
   );
+  if (!mergeable) {
+    return undefined;
+  }
   if (declarations.length === 0) {
     return merged;
   }

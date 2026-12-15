@@ -54,6 +54,12 @@ export const EmptyChart = ({
 }) => {
   const id = useId();
   const { size, chrome } = scene;
+  const { dark } = env;
+  // A static drawing for an open scheme follows the page's `color-scheme`.
+  const adapt = (light: string, other: string | undefined): string =>
+    other === undefined || other === light
+      ? light
+      : `light-dark(${light}, ${other})`;
   return (
     <div
       role="img"
@@ -63,8 +69,8 @@ export const EmptyChart = ({
       style={varStyle(elasticModule.vars.empty, {
         width: size && px(size.width),
         height: size && px(size.height),
-        ink: chrome.textSubdued,
-        fill: chrome.background,
+        ink: adapt(chrome.textSubdued, dark?.chrome.textSubdued),
+        fill: adapt(chrome.background, dark?.chrome.background),
       })}>
       <span id={id}>{text}</span>
     </div>

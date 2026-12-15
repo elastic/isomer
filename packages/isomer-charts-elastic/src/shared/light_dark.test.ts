@@ -43,6 +43,34 @@ describe('mergeLightDark', () => {
     );
   });
 
+  it('pairs each declaration with its own dark color', () => {
+    expect(
+      mergeLightDark(
+        '<i style="background-color:#111111;color:#222222">',
+        '<i style="background-color:#AAAAAA;color:#BBBBBB">'
+      )
+    ).toBe(
+      '<i style="background-color:#111111;background-color:light-dark(#111111,#AAAAAA);color:#222222;color:light-dark(#222222,#BBBBBB)">'
+    );
+  });
+
+  it('falls back when a style holds a color that follows no property colon', () => {
+    const light = '<i style="border:1px solid #111111;color:#222222">';
+    expect(
+      mergeLightDark(
+        light,
+        '<i style="border:1px solid #AAAAAA;color:#BBBBBB">'
+      )
+    ).toBe(light);
+  });
+
+  it('falls back when an attribute holds more than one color', () => {
+    const light = '<i filter="a #111111 b #222222">';
+    expect(mergeLightDark(light, '<i filter="a #AAAAAA b #BBBBBB">')).toBe(
+      light
+    );
+  });
+
   it('leaves a color both schemes share as it is', () => {
     const markup = '<rect fill="rgb(0,189,160)"></rect>';
     expect(mergeLightDark(markup, markup)).toBe(markup);
