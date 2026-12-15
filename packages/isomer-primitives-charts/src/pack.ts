@@ -17,7 +17,7 @@ import {
 } from './primitives/data_table';
 import { PACK_SCENE_RENDERERS } from './primitives/defaults';
 import { defineGaugePrimitive, gaugePrimitive } from './primitives/gauge';
-import { gridPrimitive } from './primitives/grid';
+import { type GridNode, gridPrimitive } from './primitives/grid';
 import { defineHeatmapPrimitive, heatmapPrimitive } from './primitives/heatmap';
 import {
   defineLegacyMetricPrimitive,
@@ -28,12 +28,15 @@ import {
   definePartitionChartPrimitive,
   partitionChartPrimitive,
 } from './primitives/partition_chart';
-import { resolveChart } from './primitives/resolve_chart';
+import { type ChartNode, resolveChart } from './primitives/resolve_chart';
 import {
   defineTagCloudPrimitive,
   tagCloudPrimitive,
 } from './primitives/tag_cloud';
-import { unsupportedPrimitive } from './primitives/unsupported';
+import {
+  type UnsupportedNode,
+  unsupportedPrimitive,
+} from './primitives/unsupported';
 import {
   defineXyChartPrimitive,
   xyChartPrimitive,
@@ -146,11 +149,9 @@ export const createChartsPack = ({
   ]);
 
 /**
- * The charts pack with its defaults: `resolveChart`, then the summary
- * fallback. A host registers an engine through {@link createChartsPack} or the
- * render context's `sceneRenderers`.
+ * The default primitive definitions, as a `const` tuple with literal `type`s for `buildJsxShim`. A host drawing with {@link createChartsPack} authors against the same list.
  */
-export const chartsPack: PrimitivePack = definePack([
+export const chartsPrimitives = [
   metricPrimitive,
   legacyMetricPrimitive,
   dataTablePrimitive,
@@ -161,7 +162,17 @@ export const chartsPack: PrimitivePack = definePack([
   tagCloudPrimitive,
   gridPrimitive,
   unsupportedPrimitive,
-]);
+] as const;
+
+/** Every node {@link chartsPrimitives} authors. */
+export type ChartsNode = ChartNode | GridNode | UnsupportedNode;
+
+/**
+ * The charts pack with its defaults: `resolveChart`, then the summary
+ * fallback. A host registers an engine through {@link createChartsPack} or the
+ * render context's `sceneRenderers`.
+ */
+export const chartsPack: PrimitivePack = definePack(chartsPrimitives);
 
 /** Every rule the pack draws with, for a host that draws the `react` surface and ships the CSS itself. */
 export const chartsStylesheet = (): string =>

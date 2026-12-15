@@ -8,8 +8,10 @@
 export { type ChartsFrameTheme, chartsFrame } from '../frame';
 export { type ChartGlyph, CHART_GLYPHS } from '../glyphs';
 export {
+  type ChartsNode,
   type ChartsPackOptions,
   chartsPack,
+  chartsPrimitives,
   chartsStylesheet,
   createChartsPack,
 } from '../pack';
