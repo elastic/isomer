@@ -194,6 +194,63 @@ describe('renderHTMLWithDispatcher enhancements', () => {
   });
 });
 
+describe('renderHTMLWithDispatcher scheme', () => {
+  interface SchemeNode extends PrimitiveNode {
+    type: 'scheme-probe';
+  }
+  const schemeProbe = definePrimitive<SchemeNode>({
+    type: 'scheme-probe',
+    catalog: {
+      type: 'scheme-probe',
+      purpose: 'probe',
+      useWhen: [],
+      avoidWhen: [],
+      example: { type: 'scheme-probe' },
+    },
+    examples: [{ type: 'scheme-probe' }],
+    schema: z.object({ type: z.literal('scheme-probe') }),
+    renderers: {
+      react: (_node, { context }) =>
+        createElement(
+          'i',
+          null,
+          (context as { scheme?: string }).scheme ?? 'none'
+        ),
+      text: () => '',
+      markdown: () => [],
+    },
+  });
+  const renderScheme = (options: HTMLRenderOptions, theme?: 'light' | 'dark') =>
+    renderHTMLWithDispatcher<SchemeNode>(
+      {
+        type: 'view',
+        body: [{ type: 'scheme-probe' }],
+        ...(theme && { theme }),
+      },
+      {
+        dispatcher: createPrimitiveDispatcher<SchemeNode>([schemeProbe]),
+        validate: valid,
+        options,
+      }
+    ).body;
+
+  it('hands renderers the host-stated theme as the scheme', () => {
+    expect(renderScheme({ theme: 'dark' })).toBe('<i>dark</i>');
+    expect(renderScheme({}, 'light')).toBe('<i>light</i>');
+  });
+
+  it('prefers an explicit scheme over the theme', () => {
+    expect(renderScheme({ theme: 'dark', scheme: 'light' })).toBe(
+      '<i>light</i>'
+    );
+  });
+
+  it('leaves the scheme absent for auto', () => {
+    expect(renderScheme({})).toBe('<i>none</i>');
+    expect(renderScheme({ theme: 'auto' })).toBe('<i>none</i>');
+  });
+});
+
 describe('renderHTMLWithDispatcher', () => {
   it('wraps the body in a div inside the section, with a heading by default', () => {
     const { html, body, css } = render(view('<p>x</p>'));

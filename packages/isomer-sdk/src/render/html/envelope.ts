@@ -99,7 +99,8 @@ export interface HTMLRenderOptions {
   /**
    * Resolves `light-dark(…)` in the stylesheet to one scheme's value. A browser
    * resolves it itself; an image is one static frame, so the `snapshot` surface sets
-   * it.
+   * it. Also reaches renderers as `context.scheme`, defaulting to a non-`auto` `theme`,
+   * so a chart drawn on the server picks that scheme's colours.
    */
   scheme?: 'light' | 'dark';
 }
@@ -397,8 +398,14 @@ export const renderHTMLWithDispatcher = <
   );
   const anchors =
     options.anchors === true || applied.some(({ anchors }) => anchors);
+  // Absent for `auto`, so browser drawing keeps reading the scheme from CSS.
+  const scheme = options.scheme ?? (theme === 'auto' ? undefined : theme);
   const enhanced = (context: TContext): TContext => {
-    const view = contextWith(context, 'enhancements', enhancements);
+    const withEnhancements = contextWith(context, 'enhancements', enhancements);
+    const view =
+      scheme === undefined
+        ? withEnhancements
+        : contextWith(withEnhancements, 'scheme', scheme);
     return options.width === undefined
       ? view
       : withLayoutWidth(view, options.width);
