@@ -39,6 +39,10 @@ import {
   wrapPrimitive,
 } from './runtime.fixtures';
 
+/** The frame's root, inside the `.isomer` scope the surface wraps every page in. */
+const frameOf = <TProps>(element: ReactNode): ReactElement<TProps> =>
+  (element as ReactElement<{ children: ReactElement<TProps> }>).props.children;
+
 describe('createIsomerRuntime', () => {
   it('reports a missing height from the frame a render measures with', () => {
     // `bold` declares no `metrics.snapshotHeight`, so the measuring frame sizes it
@@ -371,12 +375,11 @@ describe('createIsomerRuntime', () => {
     const rendered = runtime.surfaces.snapshot.render(view('Framed'), {
       theme: 'dark',
     });
-    const element = rendered.element as ReactElement<{
+    const element = frameOf<{
       width: number;
       height: number;
       theme: string;
-      children: ReactNode;
-    }>;
+    }>(rendered.element);
 
     // Width and height come from the frame's own defaults and estimate.
     expect(rendered.width).toBe(600);
@@ -436,10 +439,9 @@ describe('createIsomerRuntime', () => {
       width: 800,
       height: 120,
     });
-    const element = rendered.element as ReactElement<{
-      width: number;
-      height: number;
-    }>;
+    const element = frameOf<{ width: number; height: number }>(
+      rendered.element
+    );
     expect(rendered).toMatchObject({ width: 800, height: 120 });
     expect(element.props).toMatchObject({ width: 800, height: 120 });
   });
@@ -654,13 +656,8 @@ describe('createIsomerRuntime', () => {
     const rendered = runtime.surfaces.snapshot.renderPages([view('one'), two], {
       theme: 'dark',
     });
-    const [first, second] = rendered.pages.map(
-      ({ element }) =>
-        element as ReactElement<{
-          width: number;
-          height: number;
-          theme: string;
-        }>
+    const [first, second] = rendered.pages.map(({ element }) =>
+      frameOf<{ width: number; height: number; theme: string }>(element)
     );
 
     expect(rendered.css).toBe('.isomer{}.one{}.two{}');
@@ -672,7 +669,9 @@ describe('createIsomerRuntime', () => {
       theme: 'dark-theme',
     });
     expect(renderToStaticMarkup(second)).toContain('more');
-    expect(rendered.pages[1]?.html).toBe(renderToStaticMarkup(second));
+    expect(rendered.pages[1]?.html).toBe(
+      renderToStaticMarkup(rendered.pages[1]?.element)
+    );
   });
 
   it("draws every page in the first composition's theme", () => {
@@ -684,7 +683,7 @@ describe('createIsomerRuntime', () => {
     ]);
 
     for (const { element } of pages) {
-      expect((element as ReactElement<{ theme: string }>).props.theme).toBe(
+      expect(frameOf<{ theme: string }>(element).props.theme).toBe(
         'dark-theme'
       );
     }
@@ -702,6 +701,23 @@ describe('createIsomerRuntime', () => {
       height: single.height,
     });
     expect(paged.pages[0]?.html).toBe(single.html);
+  });
+
+  it("encloses every page and node in the `.isomer` root a pack's stylesheet is scoped to", () => {
+    const { snapshot } = drawingRuntime(notePrimitive).surfaces;
+    const note = { type: 'note', text: 'n' } as NoteNode;
+    const scopedAround = (html: string, inner: ReactNode) =>
+      expect(html).toBe(
+        `<div class="isomer">${renderToStaticMarkup(inner)}</div>`
+      );
+
+    const rendered = snapshot.render(view('page'));
+    scopedAround(rendered.html, frameOf(rendered.element));
+    for (const page of snapshot.renderPages([view('a'), view('b')]).pages) {
+      scopedAround(page.html, frameOf(page.element));
+    }
+    const node = snapshot.renderNode(note);
+    scopedAround(node.html, frameOf(node.element));
   });
 
   it('pairs every snapshot with the static markup of its own tree', () => {
@@ -943,8 +959,9 @@ describe('createIsomerRuntime', () => {
       },
     });
 
-    const rendered = runtime.surfaces.snapshot.render(view('themed'))
-      .element as ReactElement<{ theme: string }>;
+    const rendered = frameOf<{ theme: string }>(
+      runtime.surfaces.snapshot.render(view('themed')).element
+    );
     expect(rendered.props.theme).toBe('brand-light');
   });
 
@@ -967,8 +984,9 @@ describe('createIsomerRuntime', () => {
       },
     });
 
-    const rendered = runtime.surfaces.snapshot.render(view('framed'))
-      .element as ReactElement<{ title?: string; theme: string }>;
+    const rendered = frameOf<{ title?: string; theme: string }>(
+      runtime.surfaces.snapshot.render(view('framed')).element
+    );
 
     expect(rendered.type).toBe('host-frame');
     expect(rendered.props.theme).toBe('light-theme');

@@ -181,6 +181,10 @@ export interface NamedFrame {
 const schemeFor = (mode: RenderTheme | undefined): 'light' | 'dark' =>
   mode === 'dark' ? 'dark' : 'light';
 
+/** The root a style adapter's stylesheet is scoped to, outside the frame so the frame's own inline styles still win. */
+const scoped = (page: ReactNode): ReactNode =>
+  createElement('div', { className: 'isomer' }, page);
+
 /**
  * Creates the `snapshot` {@link RuntimeSurfaces} entry.
  *
@@ -419,14 +423,16 @@ export const createSnapshotSurface = <TRenderContext = unknown>(
     const page = (composition: CheckedComposition): StyledPage => ({
       composition,
       build: (context) =>
-        named.frame.render(
-          composition,
-          { ...size, mode },
-          frameDispatcherFor(
-            pageWidths(named.frame, size.width),
-            context,
-            theme,
-            options.anchors
+        scoped(
+          named.frame.render(
+            composition,
+            { ...size, mode },
+            frameDispatcherFor(
+              pageWidths(named.frame, size.width),
+              context,
+              theme,
+              options.anchors
+            )
           )
         ),
     });
@@ -490,9 +496,11 @@ export const createSnapshotSurface = <TRenderContext = unknown>(
           {
             composition,
             build: (context) =>
-              frame.renderNode(
-                checked,
-                frameDispatcherFor(widths, context, theme, options.anchors)
+              scoped(
+                frame.renderNode(
+                  checked,
+                  frameDispatcherFor(widths, context, theme, options.anchors)
+                )
               ),
           },
         ],
