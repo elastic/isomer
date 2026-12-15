@@ -5,12 +5,6 @@
  * 2.0.
  */
 
-import type { ReactNode } from 'react';
-import { IsomerError } from '@elastic/isomer-sdk';
-import {
-  type AuthorChildContext,
-  fromChildren,
-} from '@elastic/isomer-sdk/author';
 import {
   type PrimitiveNode,
   requiredString,
@@ -77,7 +71,7 @@ interface GridInput {
     { id?: string | undefined; panels: GridPanelInput[] }[] | undefined;
 }
 
-const gridCheck = crossSuperRefine<GridInput>(
+export const gridCheck = crossSuperRefine<GridInput>(
   ({ panels, sections }, context) => {
     const ids = new Set<string>();
     const claim = (id: string | undefined, path: (string | number)[]) => {
@@ -117,60 +111,55 @@ const gridCheck = crossSuperRefine<GridInput>(
   [GRID_RULES.width, GRID_RULES.ids]
 );
 
-// `<Grid.Panel>` takes its node as its one child element, or as the `node` prop.
-const panelItem = (
-  { children, node, ...panel }: { children?: ReactNode; node?: unknown },
-  { parseChildren }: AuthorChildContext
-): unknown => {
-  if (node !== undefined) {
-    return { ...panel, node };
-  }
-  const nodes = parseChildren(children);
-  if (nodes.length !== 1) {
-    throw new IsomerError(
-      'UNEXPECTED_CHILDREN',
-      `<Grid.Panel> takes one node, not ${nodes.length}.`
-    );
-  }
-  return { ...panel, node: nodes[0] };
-};
+/** A panel holding a `node`, positioned in grid units. */
+export const gridPanelSchema = <TNode extends ZodType>(node: TNode) =>
+  z.strictObject(panelShape(node));
 
-const gridObject = <TNode extends ZodType>(node: TNode) => {
-  const shape = panelShape(node);
-  const panel = z.strictObject(shape);
-  // Sections share one `Panel` member, so both fields share its brand.
-  const propsSchema = z.strictObject({ ...shape, node: node.optional() });
-  const panelChildren = (description: string) =>
-    fromChildren('panel', z.array(panel).describe(description), {
-      propsSchema,
-      toItem: panelItem,
-    });
-  return z
+export const GRID_PANELS_DESCRIPTION = 'Panels outside any section.';
+export const GRID_SECTION_PANELS_DESCRIPTION =
+  "Panels with `y` relative to the section's top.";
+
+/** A titled section holding `panels`. */
+export const gridSectionSchema = <TPanels extends ZodType>(panels: TPanels) =>
+  z.strictObject({
+    id: z.string().min(1).optional(),
+    title: requiredString(),
+    collapsed: z
+      .boolean()
+      .optional()
+      .describe('A collapsed section shows its title alone.'),
+    y: z.int().min(0),
+    panels,
+  });
+
+/** The `grid` object around its panel and section lists, so the primitive can brand them for JSX children. Apply {@link gridCheck} to the result. */
+export const gridObjectWith = <
+  TPanels extends ZodType<GridInput['panels']>,
+  TSections extends ZodType<NonNullable<GridInput['sections']>>,
+>(
+  panels: TPanels,
+  sections: TSections
+) =>
+  z
     .object({
       type: z.literal('grid'),
       title: z.string().optional(),
       description: z.string().optional(),
-      panels: panelChildren('Panels outside any section.'),
-      sections: fromChildren(
-        'section',
-        z.array(
-          z.strictObject({
-            id: z.string().min(1).optional(),
-            title: requiredString(),
-            collapsed: z
-              .boolean()
-              .optional()
-              .describe('A collapsed section shows its title alone.'),
-            y: z.int().min(0),
-            panels: panelChildren(
-              "Panels with `y` relative to the section's top."
-            ),
-          })
-        )
-      ).optional(),
+      panels,
+      sections: sections.optional(),
     })
-    .describe(GRID_DESCRIPTION)
-    .check(gridCheck);
+    .describe(GRID_DESCRIPTION);
+
+const gridObject = <TNode extends ZodType>(node: TNode) => {
+  const panel = gridPanelSchema(node);
+  return gridObjectWith(
+    z.array(panel).describe(GRID_PANELS_DESCRIPTION),
+    z.array(
+      gridSectionSchema(
+        z.array(panel).describe(GRID_SECTION_PANELS_DESCRIPTION)
+      )
+    )
+  ).check(gridCheck);
 };
 
 /** The `grid` schema with its panel nodes unresolved, for standalone validation. */

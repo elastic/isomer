@@ -5,7 +5,17 @@
  * 2.0.
  */
 
-import type { PrimitiveNode, z } from '@elastic/isomer-sdk';
+import type { ReactNode } from 'react';
+import {
+  IsomerError,
+  type PrimitiveNode,
+  unresolvedBodyNodeSchema,
+  z,
+} from '@elastic/isomer-sdk';
+import {
+  type AuthorChildContext,
+  fromChildren,
+} from '@elastic/isomer-sdk/author';
 import { type MarkdownContent, md } from '@elastic/isomer-sdk/markdown';
 import {
   markdownContentToSlackBlocks,
@@ -21,10 +31,15 @@ import { icon } from './icon';
 import { blocksOf, gridSnapshotHeight, shown } from './layout';
 import { react } from './react';
 import {
+  GRID_PANELS_DESCRIPTION,
+  GRID_SECTION_PANELS_DESCRIPTION,
+  gridCheck,
   type GridNode,
+  gridObjectWith,
+  gridPanelSchema,
   gridReadingOrder,
   gridSchemaFor,
-  schema,
+  gridSectionSchema,
 } from './schema';
 
 export { catalog as gridCatalog } from './catalog';
@@ -113,13 +128,51 @@ const slack = (
   }),
 ];
 
+// `<Grid.Panel>` takes its node as its one child element, or as the `node` prop.
+const panelItem = (
+  { children, node, ...panel }: { children?: ReactNode; node?: unknown },
+  { parseChildren }: AuthorChildContext
+): unknown => {
+  if (node !== undefined) {
+    return { ...panel, node };
+  }
+  const nodes = parseChildren(children);
+  if (nodes.length !== 1) {
+    throw new IsomerError(
+      'UNEXPECTED_CHILDREN',
+      `<Grid.Panel> takes one node, not ${nodes.length}.`
+    );
+  }
+  return { ...panel, node: nodes[0] };
+};
+
+const authoredSchema = (() => {
+  const panel = gridPanelSchema<z.ZodType<PrimitiveNode>>(
+    unresolvedBodyNodeSchema
+  );
+  // Sections share one `Panel` member, so both lists share its brand.
+  const propsSchema = panel.partial({ node: true });
+  const panels = (description: string) =>
+    fromChildren('panel', z.array(panel).describe(description), {
+      propsSchema,
+      toItem: panelItem,
+    });
+  return gridObjectWith(
+    panels(GRID_PANELS_DESCRIPTION),
+    fromChildren(
+      'section',
+      z.array(gridSectionSchema(panels(GRID_SECTION_PANELS_DESCRIPTION)))
+    )
+  ).check(gridCheck);
+})();
+
 /** Panels on a 48-column grid; one column, in reading order, below the threshold width. */
-export const gridPrimitive = definePrimitive<GridNode, typeof schema>({
+export const gridPrimitive = definePrimitive<GridNode, typeof authoredSchema>({
   type: 'grid',
   catalog,
   icon,
   examples,
-  schema,
+  schema: authoredSchema,
   schemaFor: (bodyNode: z.ZodType<unknown>) => gridSchemaFor(bodyNode),
   children: (node) =>
     gridReadingOrder(node).map(({ panel, path }) => ({
