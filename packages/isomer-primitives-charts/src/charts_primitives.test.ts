@@ -103,6 +103,36 @@ describe('chartsPrimitives', () => {
       ]);
     });
 
+    it('empties the panel lists that sections-only and empty sections leave', () => {
+      expect(
+        author(
+          createElement(
+            Grid,
+            null,
+            createElement(
+              Grid.Section,
+              { title: 'Errors', y: 0 },
+              createElement(
+                Grid.Panel,
+                place,
+                createElement(XyChart, chartProps)
+              )
+            ),
+            createElement(Grid.Section, { title: 'Empty', y: 8 })
+          )
+        )
+      ).toEqual([
+        {
+          type: 'grid',
+          panels: [],
+          sections: [
+            { title: 'Errors', y: 0, panels: [{ ...place, node: chart }] },
+            { title: 'Empty', y: 8, panels: [] },
+          ],
+        },
+      ]);
+    });
+
     it('takes its node as a prop', () => {
       expect(
         author(

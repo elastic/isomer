@@ -539,6 +539,48 @@ describe('buildJsxShim', () => {
     ).toEqual([{ type: 'closing', links: [] }]);
   });
 
+  it('empties a required list no child element fills, at any depth', () => {
+    const tag = z.object({ label: z.string() });
+    const schema = z.object({
+      type: z.literal('closing'),
+      links: fromChildren(
+        'link',
+        z.array(
+          z.object({
+            label: z.string(),
+            tags: fromChildren('tag', z.array(tag)),
+          })
+        )
+      ),
+      badges: fromChildren('badge', z.array(tag)),
+      notes: fromChildren('note', z.array(tag)).optional(),
+    });
+    const {
+      Closing,
+      Composition: Root,
+      toComposition: convert,
+    } = buildJsxShim([{ type: 'closing' as const, schema }]);
+
+    expect(
+      convert(createElement(Root, null, createElement(Closing))).body
+    ).toEqual([{ type: 'closing', links: [], badges: [] }]);
+    expect(
+      convert(
+        createElement(
+          Root,
+          null,
+          createElement(
+            Closing,
+            null,
+            createElement(Closing.Link, { label: 'Docs' })
+          )
+        )
+      ).body
+    ).toEqual([
+      { type: 'closing', links: [{ label: 'Docs', tags: [] }], badges: [] },
+    ]);
+  });
+
   it('ignores whitespace between branded children, but not text or a non-breaking space', () => {
     const schema = z.object({
       type: z.literal('closing'),

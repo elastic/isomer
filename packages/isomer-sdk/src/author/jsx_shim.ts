@@ -389,6 +389,18 @@ const bodyNodeFromElement = <TNode extends PrimitiveNode>(
   return omitUndefined({ ...converted, type }) as TNode;
 };
 
+/** A required list no child element fills is empty. */
+const emptyRequiredLists = (
+  fields: readonly AuthoredChildField[],
+  values: Record<string, unknown>
+): void => {
+  for (const { field, array, optional } of fields) {
+    if (array && !optional && values[field] === undefined) {
+      values[field] = [];
+    }
+  }
+};
+
 const fillAuthoredFields = (
   converted: Record<string, unknown>,
   authored: AuthoredSpec,
@@ -412,6 +424,7 @@ const fillAuthoredFields = (
     rawChildren === undefined ||
     (unsetChildren.length === 0 && unsetText.length === 0 && !slotOpen)
   ) {
+    emptyRequiredLists(unsetChildren, converted);
     for (const field of unsetText) {
       if (!field.optional) {
         throw new IsomerError(
@@ -432,9 +445,6 @@ const fillAuthoredFields = (
       (child) => getAuthorType(child) === memberType(parentType, field)
     );
     if (matching.length === 0) {
-      if (flat.length === 0 && field.array && !field.optional) {
-        converted[field.field] = [];
-      }
       continue;
     }
     for (const child of matching) {
@@ -477,6 +487,8 @@ const fillAuthoredFields = (
       `<${capitalize(childType)}> is not a child of <${capitalize(parentType)}>.`
     );
   }
+
+  emptyRequiredLists(unsetChildren, converted);
 
   if (unsetText.length === 0) {
     if (textNodes.some((child) => !isBlankText(child))) {
@@ -599,9 +611,6 @@ const fillNestedBrands = (
   owner: string,
   parent: string
 ): void => {
-  if (elements.length === 0) {
-    return;
-  }
   const fields = readAuthoredSpec(itemSchema).children;
   const claimed = new Set<ReactElement>();
   for (const field of fields) {
@@ -616,6 +625,7 @@ const fillNestedBrands = (
       props[field.field] = valueFromBrand(matching, field, env, owner);
     }
   }
+  emptyRequiredLists(fields, props);
   const [stray] = elements.filter((child) => !claimed.has(child));
   if (stray) {
     const strayType = getAuthorType(stray);
