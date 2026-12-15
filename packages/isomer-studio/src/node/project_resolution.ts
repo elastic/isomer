@@ -8,12 +8,20 @@
 import { existsSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative } from 'node:path';
 
+/** Packages whose theme context and Emotion cache the Studio shares with apps; a project's copy must be the Studio's version. */
+export const EUI_PACKAGES = [
+  '@elastic/eui',
+  '@elastic/eui-theme-borealis',
+  '@emotion/react',
+] as const;
+
 /** Packages a project and the Studio must load one copy of: imported from outside the project, they resolve from it. */
 export const SHARED_PACKAGES = [
   'react',
   'react-dom',
   '@elastic/isomer-sdk',
   'zod',
+  ...EUI_PACKAGES,
 ] as const;
 
 /** Packages a config may import without installing: when the project lacks them, they resolve from the Studio's install. */

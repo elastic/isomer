@@ -32,7 +32,7 @@ import { withSnapshotFrame } from '../model/snapshot_frame';
 
 import { PACKAGE_DIR, RUNS_FROM_SOURCE } from './app_bundle';
 import { importNative, moduleUrl } from './node_module.cjs';
-import { projectDirectory } from './project_resolution';
+import { EUI_PACKAGES, projectDirectory } from './project_resolution';
 import type { ResolveHooksData } from './resolve_hooks';
 import { patchRequire, resolveSync } from './resolve_hooks';
 import { resolveStylesheetFiles } from './stylesheet_files';
@@ -118,9 +118,6 @@ export const assertSingleReact = (configPath: string): void => {
   }
 };
 
-/** Packages an app must share with the Studio for EUI's theme context and Emotion's cache to reach it. */
-const SHARED_WITH_APPS = ['@elastic/eui', '@emotion/react'] as const;
-
 /** `@elastic/eui`'s peers, which pnpm must resolve alike for the config and the Studio to share one EUI. */
 const EUI_PEERS = [
   'react',
@@ -152,31 +149,39 @@ const studioVersions = (studioDir: string): Record<string, string> => {
   return { ...peerDependencies, ...dependencies };
 };
 
-/** Throws when the config would load a different EUI or Emotion from the Studio's, which its apps share; one it cannot resolve at all is fine. */
+const packageVersion = (dir: string): unknown =>
+  (
+    JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
+      version?: unknown;
+    }
+  ).version;
+
+/** Throws when the config resolves a version of EUI, its theme or Emotion other than the Studio's, which the Studio then loads in place of its own; one it cannot resolve at all is fine. */
 export const assertSingleEui = (
   configPath: string,
   studioDir: string = PACKAGE_DIR
 ): void => {
-  const studioPackage = join(studioDir, 'package.json');
-  const mismatched = SHARED_WITH_APPS.map((name) => ({
-    name,
-    config: packageDirectory(name, configPath),
-    studio: packageDirectory(name, studioPackage),
-  })).filter(({ config, studio }) => config !== undefined && config !== studio);
+  const versions = studioVersions(studioDir);
+  const mismatched = EUI_PACKAGES.flatMap((name) => {
+    const config = packageDirectory(name, configPath);
+    const version = config === undefined ? undefined : packageVersion(config);
+    return config === undefined || version === versions[name]
+      ? []
+      : [{ name, config, version, studio: versions[name] }];
+  });
   if (!mismatched.length) {
     return;
   }
-  const versions = studioVersions(studioDir);
   const wanted = ['@elastic/eui', ...EUI_PEERS].map((name) =>
     versions[name] === undefined ? name : `${name}@${versions[name]}`
   );
   throw new Error(
     [
-      'The Studio config and @elastic/isomer-studio resolve different copies of packages that Studio apps share:',
-      ...mismatched.flatMap(({ name, config, studio }) => [
+      "The Studio config resolves versions of packages the Studio shares with it that differ from the Studio's:",
+      ...mismatched.flatMap(({ name, config, version, studio }) => [
         `  ${name}`,
-        `    config: ${config}`,
-        `    studio: ${studio ?? '(not installed)'}`,
+        `    config: ${String(version)} at ${config}`,
+        `    studio: ${studio ?? '(not a dependency)'}`,
       ]),
       `Install the Studio's versions beside the config, then deduplicate your lockfile: ${wanted.join(', ')}.`,
     ].join('\n')
@@ -299,9 +304,7 @@ export const studioConfigFrom = (
       `${configPath}: ${error instanceof Error ? error.message : String(error)}`
     );
   }
-  if (config.apps?.length) {
-    assertSingleEui(configPath);
-  }
+  assertSingleEui(configPath);
   return withSnapshotFrame(config);
 };
 
