@@ -232,6 +232,23 @@ describe('createElasticChartsNodeRenderer', () => {
       expect(htmlOf('dark')).not.toContain('#FFFFFF');
     });
 
+    it('keeps an empty note\u2019s light literals beside its adaptive colors', () => {
+      const empty = createIsomerRuntime({
+        packs: [createChartsPack({ sceneRenderers: [renderer] })],
+        frames: { charts: chartsFrame },
+      }).surfaces.html.render(
+        {
+          type: 'view',
+          body: [{ ...bars, data: { ...bars.data, rows: [] } }],
+        } as never,
+        { theme: 'auto' }
+      ).body;
+      expect(empty).toMatch(/-ink:#[0-9A-Fa-f]{6}/);
+      expect(empty).toMatch(/-fill:#[0-9A-Fa-f]{6}/);
+      expect(empty).toContain('color:light-dark(');
+      expect(empty).toContain('background-color:light-dark(');
+    });
+
     it('lets the page choose when the theme is auto', () => {
       const auto = htmlOf('auto');
       expect(auto).toContain('background-color:#FFFFFF');
