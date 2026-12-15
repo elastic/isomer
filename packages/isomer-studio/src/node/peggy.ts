@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-import { generate } from 'peggy';
+import { generate, GrammarError, parser } from 'peggy';
 
 import { moduleUrl } from './node_module.cjs';
 
@@ -20,14 +20,30 @@ export const compilePeggy = (
   format: 'commonjs' | 'es'
 ): string => {
   const configPath = `${path}.config.json`;
-  const options: object = existsSync(configPath)
-    ? (JSON.parse(readFileSync(configPath, 'utf8')) as object)
-    : {};
-  return generate(readFileSync(path, 'utf8'), {
-    ...options,
-    format,
-    output: 'source',
-  });
+  const text = readFileSync(path, 'utf8');
+  let options: object = {};
+  if (existsSync(configPath)) {
+    try {
+      options = JSON.parse(readFileSync(configPath, 'utf8')) as object;
+    } catch (error) {
+      throw new Error(`${configPath}: ${String(error)}`, { cause: error });
+    }
+  }
+  try {
+    return generate(text, {
+      ...options,
+      format,
+      grammarSource: path,
+      output: 'source',
+    });
+  } catch (error) {
+    throw new Error(
+      error instanceof GrammarError || error instanceof parser.SyntaxError
+        ? error.format([{ source: path, text }])
+        : `${path}: ${String(error)}`,
+      { cause: error }
+    );
+  }
 };
 
 interface CommonJsModule {

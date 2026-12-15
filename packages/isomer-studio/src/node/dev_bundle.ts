@@ -117,11 +117,13 @@ export const projectResolutionPlugin = (configPath: string): Plugin => {
 
 const peggyGrammars: Plugin = {
   name: 'isomer-studio-peggy',
-  load: (id) => {
+  load: function (id) {
     const [path = id] = id.split('?');
-    return PEGGY_FILE.test(path)
-      ? { code: compilePeggy(path, 'es'), moduleType: 'js' }
-      : undefined;
+    if (!PEGGY_FILE.test(path)) {
+      return undefined;
+    }
+    this.addWatchFile(`${path}.config.json`);
+    return { code: compilePeggy(path, 'es'), moduleType: 'js' };
   },
 };
 

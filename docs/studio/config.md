@@ -272,7 +272,7 @@ The config runs in two places: in Node, for `check` and for the dev server's PNG
 
 `dev` loads the config through Vite's server-side module graph instead, with the same nearest-`tsconfig.json` JSX settings. Packages in `node_modules` load once through Node, except the SDK, the runtime and the Studio, whose ESM builds Vite compiles because Node cannot; an edit re-runs only the files that changed and the modules that import them.
 
-In Node, Vite and esbuild alike, the Studio compiles `.peggy` grammars to JavaScript with `peggy`, as Kibana's `@kbn/peggy` does, reading options from a `<grammar>.peggy.config.json` beside one. `--loader none` leaves `.peggy` to the loader you bring in Node.
+In Node, Vite and esbuild alike, the Studio compiles `.peggy` grammars to JavaScript with `peggy`, as Kibana's `@kbn/peggy` does, reading options from a `<grammar>.peggy.config.json` beside one. In Node the Studio compiles a grammar only when it is `require`d, as in a CommonJS project; an `import` of one from a `"type": "module"` project fails, and so, under `dev`, does a package Vite leaves to Node rather than compiling. `--loader none` leaves `.peggy` to the loader you bring in Node.
 
 `--loader none` skips both and imports the config with a plain `import()`. Use it for a JavaScript config, or to bring another loader through `NODE_OPTIONS=--import ...`. Node caches that import, so under `dev` the browser picks up edits but PNGs keep the config and pack as they were at startup; restart `dev` to refresh them.
 
