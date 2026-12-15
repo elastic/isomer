@@ -96,6 +96,37 @@ const dateOrNumberSchema = z
     `Epoch milliseconds within the \`Date\` range, ±8.64e15, or an ISO 8601 date-time. ${XY_RULES.time}`
   );
 
+/** The least and greatest `size.height`, in pixels. */
+export const XY_HEIGHT_RANGE = { min: 120, max: 1200 } as const;
+/** The least and greatest `size.aspectRatio`, width over height. */
+export const XY_ASPECT_RATIO_RANGE = { min: 0.5, max: 8 } as const;
+
+const xySizeSchema = z
+  .union([
+    z.strictObject({
+      height: z
+        .number()
+        .int()
+        .min(XY_HEIGHT_RANGE.min)
+        .max(XY_HEIGHT_RANGE.max)
+        .describe(
+          `The chart's height in pixels, at any width, from ${XY_HEIGHT_RANGE.min} to ${XY_HEIGHT_RANGE.max}.`
+        ),
+    }),
+    z.strictObject({
+      aspectRatio: z
+        .number()
+        .min(XY_ASPECT_RATIO_RANGE.min)
+        .max(XY_ASPECT_RATIO_RANGE.max)
+        .describe(
+          `The chart's width over its height, from ${XY_ASPECT_RATIO_RANGE.min} to ${XY_ASPECT_RATIO_RANGE.max}, so \`2\` is twice as wide as tall.`
+        ),
+    }),
+  ])
+  .describe(
+    "The box a drawn chart (React, HTML, image) takes: a `height`, or an `aspectRatio` of the width the page lays out, never both. Absent means 16:9, at least 300 px tall over time. A `grid` panel's size or a host's still wins, and text, Markdown and Slack ignore it, so a chart at the top level stays a native Slack chart. A way to make a chart shorter without a `grid`."
+  );
+
 const strokeDashSchema = z.enum(['solid', 'dashed', 'dotted']);
 
 const dataLayerSchema = z
@@ -391,6 +422,7 @@ const xyChartObjectSchema = z.object({
         .describe('Series keys hidden until the reader shows them.'),
     }
   ).optional(),
+  size: xySizeSchema.optional(),
   orientation: z
     .enum(['vertical', 'horizontal'])
     .optional()

@@ -29,7 +29,7 @@ import {
   type SceneShimConfig,
   schemeOfTheme,
 } from './scene_node';
-import { chartSize, chartSizeSpecAt } from './size';
+import { chartSize, chartSizeSpecOf } from './size';
 
 export type { SceneShim as ChartPrimitiveConfig } from './scene_node';
 
@@ -120,7 +120,7 @@ const snapshotHeight =
           { scheme: schemeOfTheme(theme) ?? 'light' },
           config.resolveScene
         );
-        const spec = chartSizeSpecAt(scene, width);
+        const spec = chartSizeSpecOf(node, scene, width);
         return (
           (spec ? chartSize(spec, width).height : 0) + linkLineHeight(scene)
         );

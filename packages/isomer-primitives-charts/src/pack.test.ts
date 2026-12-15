@@ -240,10 +240,11 @@ describe('the charts pack', () => {
       expect(html).toContain(
         `class="chartsScene-sized" style="${size.aspectRatio.propName}:16 / 9;${size.minHeight.propName}:300px"`
       );
+      expect(html).not.toContain(size.height.propName + ':');
       const [, rule] =
         /\.chartsScene-sized\{([^}]*)\}/.exec(chartsStylesheet()) ?? [];
       expect(rule).toContain(
-        `width:100%;aspect-ratio:var(${size.aspectRatio.propName});min-height:var(${size.minHeight.propName});max-width:var(${size.maxWidth.propName})`
+        `width:100%;aspect-ratio:var(${size.aspectRatio.propName});height:var(${size.height.propName});min-height:var(${size.minHeight.propName});max-width:var(${size.maxWidth.propName})`
       );
     });
 
@@ -361,6 +362,50 @@ describe('the charts pack', () => {
       expect(seen.map(({ size }) => size)).toEqual([
         { width: CHARTS_THEME.chart.width, height },
       ]);
+    });
+
+    it('reports a stated xyChart size to snapshot frames at any width', () => {
+      const snapshotHeight = pack.primitives.find(
+        ({ type }) => type === 'xyChart'
+      )!.metrics?.snapshotHeight as (
+        node: ChartNode,
+        options: { width: number }
+      ) => number;
+      const sized = (size: XyChartNode['size']): XyChartNode => ({
+        ...xyTimeSeries,
+        size,
+      });
+      expect(snapshotHeight(sized({ height: 200 }), { width: 480 })).toBe(200);
+      expect(snapshotHeight(sized({ height: 200 }), { width: 928 })).toBe(200);
+      expect(snapshotHeight(sized({ aspectRatio: 4 }), { width: 800 })).toBe(
+        200
+      );
+    });
+
+    it('draws a stated xyChart size as CSS in a browser when the renderer fills it', () => {
+      const html = (size: XyChartNode['size']) =>
+        renderToStaticMarkup(
+          createElement(
+            'div',
+            null,
+            createIsomerRuntime<unknown, ChartsRenderContext>({
+              packs: [fluidPack],
+            }).surfaces.react.render(
+              {
+                type: 'view',
+                body: [{ ...xyTimeSeries, size } as XyChartNode],
+              },
+              { context: { environment: 'browser' }, heading: false }
+            )
+          )
+        );
+      const { size } = sceneModule.vars;
+      expect(html({ height: 200 })).toContain(
+        `style="${size.aspectRatio.propName}:auto;${size.height.propName}:200px"`
+      );
+      expect(html({ aspectRatio: 4 })).toContain(
+        `style="${size.aspectRatio.propName}:4 / 1"`
+      );
     });
 
     it('reports the spec box height to snapshot frames', () => {

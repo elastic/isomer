@@ -11,6 +11,7 @@
 // container to fill, turns it into a box at the width the surface lays out
 // in, else the theme's.
 
+import type { ChartNode } from '../primitives/resolve_chart';
 import { wrappedHeight } from '../resolve';
 import type { Scene, SceneSize } from '../scene';
 import { sceneNotes } from '../text';
@@ -24,6 +25,8 @@ export interface ChartSizeSpec {
   readonly minHeight?: number;
   /** The greatest width, in pixels. */
   readonly maxWidth?: number;
+  /** A fixed height, in pixels, that a browser draws in place of `aspectRatio`. */
+  readonly height?: number;
 }
 
 const { chart } = CHARTS_THEME;
@@ -89,12 +92,30 @@ export const chartSizeSpecAt = (
 export const chartSizeSpec = (scene: Scene): ChartSizeSpec | undefined =>
   chartSizeSpecAt(scene, chart.width);
 
+/** A node's stated `size` as a spec at `width`, over its kind's: only an `xyChart` states one. */
+export const chartSizeSpecOf = (
+  node: ChartNode,
+  scene: Scene,
+  width: number
+): ChartSizeSpec | undefined => {
+  const size = node.type === 'xyChart' ? node.size : undefined;
+  if (size === undefined) {
+    return chartSizeSpecAt(scene, width);
+  }
+  return 'height' in size
+    ? { aspectRatio: { x: width, y: size.height }, height: size.height }
+    : { aspectRatio: { x: size.aspectRatio, y: 1 } };
+};
+
 /** The box a spec takes at `width`. */
 export const chartSize = (
-  { aspectRatio, minHeight = 0, maxWidth = Infinity }: ChartSizeSpec,
+  { aspectRatio, minHeight = 0, maxWidth = Infinity, height }: ChartSizeSpec,
   width: number = chart.width
 ): SceneSize => {
   const fitted = Math.min(width, maxWidth);
+  if (height !== undefined) {
+    return { width: fitted, height };
+  }
   return {
     width: fitted,
     height: Math.max(
@@ -109,8 +130,11 @@ export const chartSizeVars = ({
   aspectRatio,
   minHeight,
   maxWidth,
+  height,
 }: ChartSizeSpec) => ({
-  aspectRatio: `${aspectRatio.x} / ${aspectRatio.y}`,
+  aspectRatio:
+    height === undefined ? `${aspectRatio.x} / ${aspectRatio.y}` : 'auto',
+  ...(height === undefined ? {} : { height: `${height}px` }),
   ...(minHeight === undefined ? {} : { minHeight: `${minHeight}px` }),
   ...(maxWidth === undefined ? {} : { maxWidth: `${maxWidth}px` }),
 });

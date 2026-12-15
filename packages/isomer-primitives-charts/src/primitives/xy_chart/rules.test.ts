@@ -474,6 +474,27 @@ describe('xyChart', () => {
     );
   });
 
+  it.each([
+    [{ height: 200 }],
+    [{ height: 120 }],
+    [{ height: 1200 }],
+    [{ aspectRatio: 2 }],
+  ])('accepts a size of %j', (size) => {
+    expect(issuesOf('xyChart', xy({ size }))).toEqual([]);
+  });
+
+  it.each([
+    [{ height: 119 }],
+    [{ height: 1201 }],
+    [{ height: 200.5 }],
+    [{ aspectRatio: 0.4 }],
+    [{ aspectRatio: 9 }],
+    [{ height: 200, aspectRatio: 2 }],
+    [{}],
+  ])('rejects a size of %j', (size) => {
+    expect(issuesOf('xyChart', xy({ size })).length).toBeGreaterThan(0);
+  });
+
   it('accepts a custom log domain above zero', () => {
     expect(
       issuesOf(

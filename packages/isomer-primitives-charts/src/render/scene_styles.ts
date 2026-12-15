@@ -15,6 +15,7 @@ export const sceneModule = createVarsModule(
   (vars) => ({
     size: vars('size', {
       aspectRatio: 'auto',
+      height: 'auto',
       minHeight: 'auto',
       maxWidth: 'none',
     }),
@@ -26,6 +27,7 @@ export const sceneModule = createVarsModule(
       ${size}
       width: 100%;
       aspect-ratio: ${size.aspectRatio};
+      height: ${size.height};
       min-height: ${size.minHeight};
       max-width: ${size.maxWidth};
     `,

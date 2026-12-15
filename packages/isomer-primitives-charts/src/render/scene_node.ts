@@ -46,7 +46,7 @@ import type { SceneCache } from './scene_cache';
 import { sceneModule } from './scene_styles';
 import {
   chartSize,
-  chartSizeSpecAt,
+  chartSizeSpecOf,
   chartSizeVars,
   isNominalSize,
 } from './size';
@@ -146,6 +146,7 @@ const renderEnv = (
 
 /** The box a chart resolves for without a host size, `width` wide at most; none where its container sizes it. */
 const fixedBox = (
+  node: ChartNode,
   scene: Scene,
   environment: SceneEnvironment,
   { sized }: ReactSceneRenderer,
@@ -154,7 +155,7 @@ const fixedBox = (
   if (sized === true && scene.kind === 'table') {
     return { width, height: tableHeight(scene) };
   }
-  const spec = chartSizeSpecAt(scene, width);
+  const spec = chartSizeSpecOf(node, scene, width);
   return spec && (environment === 'node' || sized === true)
     ? chartSize(spec, width)
     : undefined;
@@ -188,6 +189,7 @@ const drawSceneNode = (
         height: Math.max(0, context.size.height - linkHeight),
       }
     : fixedBox(
+        node,
         unsized,
         environment,
         renderer,
@@ -196,7 +198,7 @@ const drawSceneNode = (
   const scene = box ? resolveForReact(node, env, config, box) : unsized;
   const spec =
     !context?.size && !box && environment === 'browser' && renderer.fluid
-      ? chartSizeSpecAt(unsized, width)
+      ? chartSizeSpecOf(node, unsized, width)
       : undefined;
   // A static drawing bakes its colours in, so an open scheme is drawn for both.
   const open =
