@@ -23,7 +23,7 @@ import { useStudio } from '../studio_context';
 
 import { applicableEnhancements } from './applicable_enhancements';
 import { EnhancementSelect } from './enhancement_select';
-import { usePreviewBackground } from './preview_background';
+import { PaintedCanvas, usePreviewBackground } from './preview_background';
 import { REACT_FALLBACK_LABEL } from './react_surface';
 import type { PreviewZoom } from './scaled_preview';
 import { SURFACE_ICONS } from './surface_logos';
@@ -78,7 +78,7 @@ const SurfaceCard = ({
         border: ${euiTheme.border.thin};
         border-radius: ${euiTheme.border.radius.medium};
         overflow: hidden;
-        ${clipsRender ? background : ''};
+        ${clipsRender && fullSize ? background : ''};
       `}>
       <div
         css={css`
@@ -124,56 +124,58 @@ const SurfaceCard = ({
           </div>
         ) : null}
       </div>
-      <SurfaceRender
-        key={`${surface}-${enhancements?.join(',') ?? ''}`}
-        {...{
-          surface,
-          composition,
-          validation,
-          view,
-          enhancements,
-          zoom,
-          errorHref,
-        }}
-        frameCss={
-          fullSize
-            ? undefined
-            : css`
-                ${
-                  // The ratio holds inside any padding, so a fitted slide fills
-                  // the inset area exactly.
-                  isVisualSurface(surface)
-                    ? css`
-                        box-sizing: content-box;
-                        aspect-ratio: 16 / 9;
-                      `
-                    : css`
-                        min-height: 16rem;
-                        max-height: 30rem;
-                      `
-                }
-                ${
-                  // A render sits in the middle of its card, whatever size its
-                  // frame or content gives it. `safe` keeps the top of a render
-                  // taller than the card in view. Visual renders are also inset
-                  // from the edges; the text surfaces pad themselves.
-                  view === 'render'
-                    ? css`
-                        display: flex;
-                        flex-direction: column;
-                        justify-content: safe center;
-                        padding: ${
-                          isVisualSurface(surface) ? euiTheme.size.l : 0
-                        };
-                      `
-                    : ''
-                }
+      <PaintedCanvas.Provider value={clipsRender}>
+        <SurfaceRender
+          key={`${surface}-${enhancements?.join(',') ?? ''}`}
+          {...{
+            surface,
+            composition,
+            validation,
+            view,
+            enhancements,
+            zoom,
+            errorHref,
+          }}
+          frameCss={
+            fullSize
+              ? undefined
+              : css`
+                  ${
+                    // The ratio holds inside any padding, so a fitted slide fills
+                    // the inset area exactly.
+                    isVisualSurface(surface)
+                      ? css`
+                          box-sizing: content-box;
+                          aspect-ratio: 16 / 9;
+                        `
+                      : css`
+                          min-height: 16rem;
+                          max-height: 30rem;
+                        `
+                  }
+                  ${
+                    // A render sits in the middle of its card, whatever size its
+                    // frame or content gives it. `safe` keeps the top of a render
+                    // taller than the card in view. Visual renders are also inset
+                    // from the edges; the text surfaces pad themselves.
+                    view === 'render'
+                      ? css`
+                          display: flex;
+                          flex-direction: column;
+                          justify-content: safe center;
+                          padding: ${
+                            isVisualSurface(surface) ? euiTheme.size.l : 0
+                          };
+                        `
+                      : ''
+                  }
                 overflow: ${clipsRender ? 'hidden' : 'auto'};
-                background: ${euiTheme.colors.backgroundBaseSubdued};
-                ${clipsRender ? background : ''};
-              `
-        }
-      />
+                  background: ${euiTheme.colors.backgroundBaseSubdued};
+                  ${clipsRender ? background : ''};
+                `
+          }
+        />
+      </PaintedCanvas.Provider>
     </section>
   );
 };

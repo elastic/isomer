@@ -252,7 +252,7 @@ describe('ScaledPreview', () => {
     const spacing = declaredOf(outer, 'background-size');
     const shadow = declaredOf(bounds, 'box-shadow');
     expect(grid).toContain('radial-gradient(');
-    expect(spacing).toBe('16px 16px');
+    expect(spacing).toMatch(/^16px 16px,/);
     expect(shadow).toContain('12px');
 
     for (const zoom of ['fit', 0.5, 1, 2, 'fit'] as const) {
@@ -895,6 +895,29 @@ describe('SurfaceBoard', () => {
     expect(
       pngCard.querySelector('[data-test-subj="surfaceFrame"]')
     ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [['snapshot', 'png'], 'Snapshot preview'],
+    [['html'], 'Web preview'],
+  ] as const)('paints the preview canvas once in %j', (surfaces, card) => {
+    render(
+      <SurfaceBoard
+        surfaces={surfaces}
+        headingLevel={2}
+        composition={composition('first')}
+        validation={noWarnings}
+        view="render"
+        zoom="fit"
+      />,
+      { wrapper: withStudio(studio()) }
+    );
+    const section = screen.getByRole('region', { name: card });
+    const canvases = [section, ...section.querySelectorAll('*')].filter(
+      (element) =>
+        declaredOf(element, 'background-image')?.includes('radial-gradient(')
+    );
+    expect(canvases).toHaveLength(1);
   });
 
   it('groups visual previews without redundant group headings or kind badges', () => {

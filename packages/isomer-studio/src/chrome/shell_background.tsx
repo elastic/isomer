@@ -12,15 +12,8 @@ import { css } from '@emotion/react';
 /** Which shell the Studio shows: Workbench, or Reference and everything else. */
 export type ShellLook = 'dev' | 'docs';
 
-/**
- * The shell's color under three glows in the logo's hues: one in the top corner, one in the bottom
- * corner and a fainter one along the top.
- */
-export const shellBackground = (
-  { colors }: UseEuiTheme['euiTheme'],
-  look: ShellLook
-) => {
-  const { base, corner, foot, top } = {
+const palette = ({ colors }: UseEuiTheme['euiTheme'], look: ShellLook) =>
+  ({
     docs: {
       base: colors.backgroundBasePrimary,
       corner: colors.primary,
@@ -33,27 +26,32 @@ export const shellBackground = (
       foot: colors.warning,
       top: colors.primary,
     },
-  }[look];
-  return css`
-    background-color: ${base};
-    background-image:
-      radial-gradient(
-        circle at 0% 0%,
-        ${transparentize(corner, 0.3)},
-        transparent 24%
-      ),
-      radial-gradient(
-        circle at 4% 100%,
-        ${transparentize(foot, 0.2)},
-        transparent 22%
-      ),
-      radial-gradient(
-        circle at 40% 0%,
-        ${transparentize(top, 0.14)},
-        transparent 18%
-      );
-  `;
+  })[look];
+
+/**
+ * Three glows in the logo's hues, as `background-image` layers: one in the top corner, one in the
+ * bottom corner and a fainter one along the top.
+ */
+export const shellGlows = (
+  euiTheme: UseEuiTheme['euiTheme'],
+  look: ShellLook
+): string[] => {
+  const { corner, foot, top } = palette(euiTheme, look);
+  return [
+    `radial-gradient(circle at 0% 0%, ${transparentize(corner, 0.3)}, transparent 24%)`,
+    `radial-gradient(circle at 4% 100%, ${transparentize(foot, 0.2)}, transparent 22%)`,
+    `radial-gradient(circle at 40% 0%, ${transparentize(top, 0.14)}, transparent 18%)`,
+  ];
 };
+
+/** The shell's color under {@link shellGlows}. */
+export const shellBackground = (
+  euiTheme: UseEuiTheme['euiTheme'],
+  look: ShellLook
+) => css`
+  background-color: ${palette(euiTheme, look).base};
+  background-image: ${shellGlows(euiTheme, look).join(', ')};
+`;
 
 const Backdrop = ({ look }: { look: ShellLook }) => {
   const { euiTheme } = useEuiTheme();

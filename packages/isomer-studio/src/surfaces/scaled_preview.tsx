@@ -6,11 +6,15 @@
  */
 
 import type { ReactNode } from 'react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { PreviewZoom } from '@elastic/isomer-sdk';
 import { css } from '@emotion/react';
 
-import { usePreviewBackground } from './preview_background';
+import {
+  PaintedCanvas,
+  usePreviewBackground,
+  usePreviewFrame,
+} from './preview_background';
 
 export type { PreviewZoom };
 
@@ -64,6 +68,8 @@ export const ScaledPreview = ({
   children,
 }: ScaledPreviewProps) => {
   const background = usePreviewBackground();
+  const painted = useContext(PaintedCanvas);
+  const frame = usePreviewFrame();
   const outer = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   const contentBox = useRef<HTMLDivElement>(null);
@@ -113,7 +119,7 @@ export const ScaledPreview = ({
     <div
       ref={outer}
       css={css`
-        ${background};
+        ${painted ? '' : background};
         overflow-x: ${zoom === 'fit' ? 'clip' : 'auto'};
         overflow-y: ${zoom === 'fit' ? 'clip' : 'auto'};
         overflow-clip-margin: 16px;
@@ -127,7 +133,7 @@ export const ScaledPreview = ({
                 margin-inline: auto;
                 width: ${width * scale}px;
                 height: ${content.height * scale}px;
-                box-shadow: 0 0 12px rgb(0 0 0 / 9%);
+                ${frame};
               `
             : undefined
         }>
