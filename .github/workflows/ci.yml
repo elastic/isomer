@@ -9,9 +9,6 @@ on:
   push:
     branches: [main]
   pull_request:
-  # A pull request opened by a workflow's token starts no `pull_request` run, so backport.yml starts this on its
-  # branch, and **Run workflow** reruns it. Its job checks count toward no ruleset, so `statuses` reports them.
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -187,51 +184,3 @@ jobs:
       - uses: actions/checkout@v5
       - name: Build documentation
         uses: elastic/docs-builder@main
-
-  # Checks from a `workflow_dispatch` run's jobs neither show on a pull request nor satisfy a ruleset's required
-  # checks; commit statuses do. So a dispatched run reports each job's result as a status of the same name on the
-  # commit it ran. List every job in `needs`: a required job left out gets no status and blocks the merge.
-  statuses:
-    name: statuses
-    if: ${{ always() && github.event_name == 'workflow_dispatch' }}
-    needs:
-      [
-        static,
-        test,
-        browser,
-        studio,
-        studio-consumer,
-        memory,
-        peers,
-        verify,
-        docs,
-      ]
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      statuses: write
-    steps:
-      # `shell: bash` adds `pipefail`, so a failed jobs query or status post fails the step.
-      - shell: bash
-        env:
-          GH_REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.run_id }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          SHA: ${{ github.sha }}
-        run: |
-          jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --paginate \
-            --jq '.jobs[] | select(.name != "statuses") | [.name, .conclusion // "pending"] | @tsv')
-          if [ -z "$jobs" ]; then
-            echo "::error::Run $RUN_ID lists no jobs to report."
-            exit 1
-          fi
-          printf '%s\n' "$jobs" |
-            while IFS=$'\t' read -r name conclusion; do
-              # Only a job that ran and passed counts: no job here is skipped in a run that finished, and `verify`
-              # is skipped when the run is cancelled.
-              if [ "$conclusion" = success ]; then state=success; else state=failure; fi
-              gh api "repos/$GH_REPO/statuses/$SHA" -f state="$state" -f context="$name" \
-                -f description="Dispatched run: $conclusion" -f target_url="$RUN_URL" > /dev/null
-              echo "$name: $state"
-            done

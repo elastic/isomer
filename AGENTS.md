@@ -71,6 +71,15 @@ The runtime lives in `packages/isomer-runtime` under `assemble/`, `registry/`, a
 
 Every package under `packages/` without `"private": true` publishes, at one version, through the release workflow: `@elastic/isomer-sdk` and `@elastic/isomer-runtime` are what a host installs, takumi is a host-side rasterizer, the Elastic Charts engine is what browser hosts draw charts with, the charts pack is what Kibana and the render service share, and the Studio is the CLI a pack installs to browse and check its primitives. The slides pack is an exemplar to copy and stays private; evals and benchmarks are harnesses run from this repository and stay private; agent-tools is private until its API settles. A package marked `isomer.unseeded` is private only until npm seeds its name, and the packed checks and license files treat it as published. A package that publishes now never lists a private one, unseeded included, in `dependencies` or `peerDependencies`, and an unseeded package lists none that never publishes, which `scripts/check_pack_consumer.js` enforces. Do not raise publication, registry access, or dependency licensing as a constraint when planning work in this repository.
 
+## Release operations
+
+To prepare a release, open a maintenance branch and its label, or backport a fix, follow [Prepare a release](RELEASING.md#prepare-a-release) and [Ship a fix to an earlier minor](RELEASING.md#ship-a-fix-to-an-earlier-minor). They are runbooks of `git` and `gh` commands, run with the maintainer's `gh` login so that the pull requests they open start `ci`.
+
+- When asked, run dry runs, open `N.N` branches at their line's latest release tag, create `backport:N.N` labels, and open backport pull requests without further confirmation. Run **Publish a Release** with `dry_run: false` only when a maintainer asks to publish that release.
+- Push nothing to `main` or an `N.N` branch except the push that creates the branch; everything else lands by pull request.
+- Backport only `fix:` and `perf:` changes, under the original commit's subject. When a pick depends on a feature the branch lacks, abort and report it rather than backporting the feature.
+- End with what the dry run reported, what is still pending, and every branch, label, and pull request you created.
+
 ## Where work happens
 
 This repository is the source of truth for Isomer. Earlier prototypes and host-side integrations are references, not destinations: when they disagree with the code and docs here, this repository wins.

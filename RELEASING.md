@@ -6,7 +6,7 @@ How a release of the workspace packages is cut, and the follow-through once the 
 
 A release never commits to `main`. Git tags track released versions, `scripts/semantic_release_workspace.js` writes the version into the workspace manifests when it publishes, and the notes land on the GitHub Releases page. That is why `package.json` says `0.0.0-development` and `CHANGELOG.md` is a pointer rather than a generated file — see the [semantic-release FAQ](https://semantic-release.org/support/faq/). It also sidesteps the org `Require a PR` ruleset, which rejects any push to `main` and covers `release/*` branch names too.
 
-1. Confirm `main` is green and the release-driving commits since the last tag are the ones you intend to ship.
+1. Confirm `main` is green and the release-driving commits since the last tag are the ones you intend to ship. [Prepare a release](#prepare-a-release) covers this and the next step, and opens the maintenance branch a minor release leaves behind.
 2. Run **Publish a Release** (`release.yml`) with **dry_run** enabled. Releases are `workflow_dispatch` only; a push to `main` publishes only the snapshot below, never a release. This exercises `pnpm verify` and semantic-release without tagging or publishing, and prints the notes. Read them: this is the checkpoint before anything is public. A counted commit that changes nothing a consumer installs, such as benchmark wiring in a package folder, still gets an entry; note it here and delete it from the GitHub Release body once step 4 creates the release. This dry run is safe before a Trusted Publisher exists: this repo publishes through `scripts/semantic_release_workspace.js` (`pnpm publish`), not `@semantic-release/npm`, so `prepare` and `publish` are skipped under `--dry-run` and nothing talks to the npm registry.
 3. On npmjs.com, configure a Trusted Publisher for every non-private package under `packages/` (`@elastic/isomer-sdk`, `@elastic/isomer-runtime`, `@elastic/isomer-image-takumi`, `@elastic/isomer-primitives-charts`, `@elastic/isomer-charts-elastic`, `@elastic/isomer-studio`): GitHub Actions, repository `elastic/isomer`, workflow `release.yml`. Do this before a non-dry run, and before merging a change that makes a package public: that merge publishes the package in a `next` snapshot, and without a Trusted Publisher the publish fails with `E404` after the others are out. Publishing uses npm [trusted publishing](https://docs.npmjs.com/trusted-publishers) (OIDC) only (`id-token: write`); there is no `NPM_TOKEN` fallback. Provenance is emitted automatically under trusted publishing. The workflow installs `npm@^11.5.1` because pnpm 10 still shells out to that CLI.
 4. Run it again with `dry_run: false`. That tags the version, publishes every non-private package under `packages/` to the npm registry under `latest`, creates the GitHub Release carrying the notes, and comments on and labels `released` each pull request in it, so `is:pr is:merged -label:released` lists what is still waiting.
@@ -25,37 +25,96 @@ A package waiting for npm to seed its name stays `private` and carries `"isomer"
 
 Releases come from `main`, and patches to an earlier minor from its maintenance branch (below). A `feat:` commit releases the next minor; while the package is pre-1.0, a `BREAKING CHANGE` footer or a `!` after the type (`feat!:`) also releases a minor and is listed under breaking changes in the notes. To cut `1.0.0`, change the `breaking` rule in `.releaserc.json` back to `major` and update `scripts/releaserc.test.js` to match. Only a commit that changes the folder of a package published now or at the last release, or a root build input in `BUILD_INPUTS` in `scripts/semantic_release_workspace.js`, counts toward the version or appears in the notes. A package's `THIRD_PARTY_LICENSES.md`, `isomer-bench.config.cjs` and `bench/` never count: the first is rewritten in every package by any dependency change, and the package neither builds nor packs the other two. For the root `package.json`, only the `build` scripts count; a `feat:` or `fix:` confined to the slides pack, docs, or tooling does not cut a release. The supported consumer install is `npm install @elastic/isomer-sdk` (and `@elastic/isomer-runtime`) from registry.npmjs.org. All published packages ship at the same version.
 
+## Prepare a release
+
+Run this before any release, from `main` or from a [maintenance branch](#ship-a-fix-to-an-earlier-minor). It ends in a report, not a publish, and each step is a command an agent can run with a maintainer's `gh` login.
+
+1. **Dry-run the branch.** `gh workflow run release.yml --ref <branch> -f dry_run=true`, then `gh run watch <id>` on the run `gh run list --workflow release.yml --branch <branch> --limit 1` lists. `gh run view <id> --log | grep -E 'The next release version is|no relevant changes'` gives the version, or says there is nothing to release, and the log carries the notes [Cut a release](#cut-a-release) asks you to read.
+2. **When `main` reports a minor,** the line of its last release (`git describe --tags --abbrev=0 --match 'v[0-9]*' origin/main`) needs a home for later patches: [open its maintenance branch and label](#open-a-maintenance-branch) if they do not exist. `main` reporting `0.8.0` after `v0.7.3` opens `0.7` at `v0.7.3`.
+3. **When a maintenance branch reports a patch,** check that the branch has [the release setup](#the-release-setup) and holds its line's latest tag, and that every pull request labeled for it is on it or has an open backport ([find pending backports](#find-pending-backports)). List the `fix:` and `perf:` commits on `main` since the line's latest tag that carry no label too, so a maintainer can decide whether they ship.
+4. **Report** the version, the notes, and anything outstanding from steps 2 and 3. Run the release with `dry_run: false` only when a maintainer asks to publish it.
+
 ## Ship a fix to an earlier minor
 
-Each minor has a maintenance branch named for it: `0.6` takes the patches to `0.6.x` once `main` holds features for the next minor. It is `0.6`, not `0.6.x`: semantic-release treats a branch named like a range as a maintenance branch only, and before `main` releases past it the branch must release as a release branch. The org rules that protect `main` cover `N.N` branches too, so everything on one lands by pull request.
+Each minor has a maintenance branch named for it: `0.6` takes the patches to `0.6.x` once `main` holds features for the next minor. It is `0.6`, not `0.6.x`: semantic-release treats a branch named like a range as a maintenance branch only, and before `main` releases past it the branch must release as a release branch. The org rules that protect `main` cover `N.N` branches too, so everything on one lands by pull request, and the `Required checks for default branch` repository ruleset requires `verify`, `docs-builder`, and `peers (floor, node 22.13.0)` before it merges.
 
-### Branches open when they are first needed
+Backports are made by hand, by a maintainer or by an agent with a maintainer's `gh` login. Open every backport pull request with a person's token: one opened with a workflow's `GITHUB_TOKEN` starts no `ci` run, so its required checks never report.
 
-`backport.yml` opens a line's branch the first time it has a patch to backport to it, at the line's latest release: `0.7` opens at `v0.7.3` if `main` released `0.7.1` to `0.7.3` before taking a feature. Opening it at `v0.7.0` instead would leave it without those releases, which the branch rules give no way to add later: they forbid pushing to it, and a squash merge would not bring the tags into its history. For the same reason, open one by hand only at its line's latest release tag. The backport stops with an error on a branch that lacks one. That can still happen when a branch opens for a backport and `main` then reverts its only feature and releases a patch on that line itself: the branch lacks that release, and the next backport to it stops. Release the line from `main` again, or open a new minor, rather than backporting onto that branch.
+### Open a maintenance branch
 
-`0.6` predates this. It was opened at `v0.6.1` by hand, and takes this setup once, in a pull request to `0.6` that cherry-picks the commit that added it to `main`. A release tag from before it lacks every part: `release.yml`, which runs `scripts/release_branches.js`; the `N.N` branches in `.releaserc.json`; `verifyRelease` and the dist-tag choice in `publish` in `scripts/semantic_release_workspace.js`; and `ci`'s `workflow_dispatch` trigger and `statuses` job. Without them the branch can neither release nor pass checks on a backport.
+Open `X.Y` once `main`'s next release is a minor past it, at the line's latest release tag: `0.7` opens at `v0.7.3` if `main` released `0.7.1` to `0.7.3` before taking a feature. A branch opened at an earlier tag lacks those releases, and the branch rules give no way to add them later: they forbid pushing to it, and a squash merge would not bring the tags into its history. Opening the branch also creates its `backport:X.Y` label.
 
-### Patches backport themselves
+```sh
+line=0.7
+git fetch origin --tags
+tag=$(git tag --list "v$line.*" --sort=-v:refname | head -1)
+git ls-remote --exit-code --heads origin "$line" > /dev/null ||
+  git push origin "$tag^{commit}:refs/heads/$line"
+gh label create "backport:$line" --color 0052cc \
+  --description "Backport to the $line maintenance branch" --force
+```
 
-On every push to `main`, `backport.yml` runs `node scripts/maintenance.js backport`. It finds the line of `main`'s last release (`v0.6.1` is on `0.6`) and does nothing while `main`'s next release would be a patch on that line, since `main` releases it itself. Once `main` holds a `feat:` or breaking change past it, it backports every patch since that release: each commit the release plugin counts as a `patch`, so a `fix:` or `perf:` that changes a published package, and not one confined to docs or tooling. Reverts count by their effect on `main`: reverting a revert restores the patch. A patch whose revert is in effect is never picked. If the branch already has it, the revert is backported. If its backport pull request is still open, that pull request is closed, and it reopens if `main` restores the patch. Otherwise both drop out. The job runs on every push, so fixes that landed before the first feature catch up then. For each patch not yet on the branch, it:
+An existing branch must hold its line's latest tag: `git fetch origin "$line" && git merge-base --is-ancestor "$tag" "origin/$line"`. One that does not, because `main` reverted its only feature and released a patch on that line itself after the branch opened, takes no more backports: release the line from `main` again, or open a new minor.
 
-- cherry-picks it with `-x` onto `backport/0.6/pr-<number>`, pushes that, and opens a pull request against `0.6` titled with the original commit's subject;
-- starts `ci` on that branch, since a pull request opened with the workflow's token starts no `pull_request` run;
-- or, when the pick conflicts, comments on the original pull request with the commands to backport it by hand.
+#### The release setup
 
-A patch is left alone when a branch commit carries its `cherry picked from commit` trailer or its `(#number)`, so a hand backport made with `git cherry-pick -x`, or squash-merged under the original title, is not opened again. It is also left alone when its backport branch has a pull request in any state, so to drop a backport, close its pull request, and when `github-actions[bot]` reported a conflict for it. Only pull requests from this repository count, not from forks. When a backport branch has several pull requests, the open one counts, else a merged one, else the newest. A backport branch an earlier run pushed but opened no pull request for gets its pull request on the next run, and an open backport pull request whose head commit `ci` has not run on gets a run, so a failed start recovers. Review and merge each backport pull request like any other.
+A maintenance branch releases only with this setup: `release.yml`, which runs `scripts/release_branches.js`; the `N.N` branches in `.releaserc.json`; and `verifyRelease` and the dist-tag choice in `publish` in `scripts/semantic_release_workspace.js`. A branch opened at a tag cut after the setup reached `main` has it, and `git cat-file -e origin/X.Y:scripts/release_branches.js` succeeds. `0.6` predates it, so it takes the setup once, in a pull request to `0.6` that cherry-picks the commit that added it, merged before any backport:
 
-`main`'s next release is unaffected: the patch's tag is not reachable from `main`, so `main` still releases `0.7.0` from `v0.6.1`, and that release's notes list the fix again.
+```sh
+setup=$(git log --diff-filter=A --format=%H origin/main -- scripts/release_branches.js | tail -1)
+git switch -c backport/0.6/release-setup origin/0.6
+git cherry-pick -x "$setup"
+```
 
-### Checks on a backport
+Resolve any conflict toward `main`'s version of the release files, then push and open the pull request as in [Backport a fix](#backport-a-fix).
 
-The `Required checks for default branch` repository ruleset requires `verify`, `docs-builder`, and `peers (floor, node 22.13.0)` on `main` and on every `N.N` branch, so a backport cannot merge until they pass. Checks from a `workflow_dispatch` run's jobs do not count toward a ruleset, and do not show on the pull request, so the `statuses` job of a dispatched `ci` run reports each job's result as a commit status of the same name on the commit it ran, and those count. Only a job that passed reports `success`: a skipped or cancelled one reports `failure`, so a cancelled run cannot pass. To rerun them, use **Run workflow** on `ci` with the backport branch. A push to the branch by anyone but the workflow starts an ordinary `pull_request` run as well.
+### Backport a fix
+
+Label a pull request to `main` `backport:X.Y` to ask for its backport to `X.Y`, before or after it merges. Only a `fix:` or `perf:` belongs on a maintenance branch: a `feat:` or breaking commit stops its release. When a backported fix is reverted on `main`, label the revert too.
+
+Once it has merged, cherry-pick its squash commit onto `backport/X.Y/pr-<number>` and open a pull request against `X.Y` under the original commit's subject:
+
+```sh
+line=0.6 pr=599
+sha=$(gh pr view "$pr" --json mergeCommit -q .mergeCommit.oid)
+git fetch origin main "$line"
+git switch -c "backport/$line/pr-$pr" "origin/$line"
+git cherry-pick -x "$sha"
+git push -u origin HEAD
+gh pr create --base "$line" --title "$(git log -1 --format=%s "$sha")" \
+  --body "Backport of #$pr to \`$line\`."
+```
+
+Keep that subject. Squash-merging the backport appends its own number, `fix(charts): … (#599) (#610)`, and the original `(#599)` is what matches a branch commit to its pull request: squash merges here keep no commit body, so the trailer `-x` adds does not survive the merge.
+
+If the pick conflicts, resolve it only when the fix still means the same thing on the branch. When it depends on a feature the branch lacks, `git cherry-pick --abort`, comment on the original pull request, and leave its label, rather than backporting the feature. Review and merge a backport like any other pull request.
+
+#### Find pending backports
+
+A labeled pull request is pending until a commit on the branch carries its `(#number)`. This lists each one, with its backport pull request when one is open:
+
+```sh
+line=0.6
+git fetch origin "$line"
+gh pr list --base main --state merged --label "backport:$line" --limit 200 \
+  --json number,title --jq '.[] | "\(.number)\t\(.title)"' |
+  while IFS=$'\t' read -r pr title; do
+    git log "origin/$line" --format=%s | grep -qF "(#$pr)" && continue
+    open=$(gh pr list --base "$line" --head "backport/$line/pr-$pr" --state open \
+      --json number --jq '.[0].number // empty')
+    echo "#$pr ${open:+(backport #$open open) }$title"
+  done
+```
+
+Fixes nobody labeled are `git log --format='%h %s' "$tag..origin/main" | grep -E '^[0-9a-f]+ (fix|perf)(\([^)]*\))?: '`, from the line's latest tag. Each is a candidate, not a verdict: only one that changes a published package, by the rule in [Cut a release](#cut-a-release), releases anything.
 
 ### Release a patch
 
-Unreleased patches on a maintenance branch are `git log v0.6.1..origin/0.6` (from the branch's latest tag), or the merged pull requests based on it that lack the `released` label. Run **Publish a Release** with **Use workflow from** set to `0.6`, as a dry run first, then for real, as in [Cut a release](#cut-a-release); the dry run reports the version, or that there is nothing to release. Releases run one at a time across branches, so a patch release and a release from `main` never race for `latest`.
+Unreleased patches on a maintenance branch are `git log v0.6.1..origin/0.6` (from the branch's latest tag), or the merged pull requests based on it that lack the `released` label. [Prepare the release](#prepare-a-release), then run **Publish a Release** with **Use workflow from** set to `0.6`, as a dry run first, then for real, as in [Cut a release](#cut-a-release). Releases run one at a time across branches, so a patch release and a release from `main` never race for `latest`.
 
 `scripts/release_branches.js` picks how semantic-release runs on the branch. semantic-release caps a maintenance branch below `main`'s first release that the branch lacks, so until `main` releases past `0.6`, a maintenance branch could release nothing. Until then the branch runs as the only release branch: its patch is the newest release, published under `latest` and marked latest on GitHub. Once `main` has released `0.7.0`, the branch runs as a semantic-release maintenance branch: its patches publish under the `maintenance-0.6` dist-tag, not `latest`, and are not marked latest on GitHub. Either way a `feat:` or breaking commit stops the release: semantic-release rejects it once `main` has moved on, and `verifyRelease` does before that.
+
+`main`'s next release is unaffected: the patch's tag is not reachable from `main`, so `main` still releases `0.7.0` from `v0.6.1`, and that release's notes list the fix again.
 
 ## Snapshots under `next`
 
