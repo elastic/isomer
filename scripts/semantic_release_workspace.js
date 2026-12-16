@@ -150,7 +150,7 @@ const releasableCommits = ({ commits, cwd, lastRelease }) => {
 
 /**
  * Merges `fields` into the JSON file `RELEASE_RESULT` names, when it names one. `release.yml` uploads it as the
- * `release-result` artifact, which `scripts/release_run.js` reads rather than the run's log, where a commit body could
+ * `release-result-<attempt>` artifact, which `scripts/release_run.js` reads rather than the run's log, where a commit body could
  * quote another release's output.
  */
 export const recordResult = (fields, path = process.env.RELEASE_RESULT) => {

@@ -13,7 +13,7 @@
  *   node scripts/release_run.js --run <id> [--publish]       follow a run already dispatched
  *
  * It follows only the run `gh workflow run` reports creating, and exits non-zero unless the outcome is certain: the
- * run passed, its `release-result` artifact shows the mode asked for and what semantic-release did, and the version's
+ * run passed, its latest attempt's `release-result-<attempt>` artifact shows the mode asked for and what semantic-release did, and the version's
  * tag agrees.
  */
 
@@ -35,7 +35,7 @@ export const hasTag = (stdout, tag) =>
   stdout.split('\n').some((line) => line.split('\t')[1] === `refs/tags/${tag}`);
 
 /**
- * What a run did, from the `release-result` artifact the workspace plugin writes: `{ dryRun, version, published }`,
+ * What a run did, from the `release-result-<attempt>` artifact the workspace plugin writes: `{ dryRun, version, published }`,
  * with `version` null when nothing releases. Throws unless it has that shape.
  */
 export const resultOf = (json, id) => {
@@ -53,11 +53,19 @@ export const resultOf = (json, id) => {
   return result;
 };
 
-/** Downloads run `id`'s `release-result` artifact and returns its contents. */
-const downloadResult = (id, gh) => {
+/** Downloads the `release-result-<attempt>` artifact of run `id` and returns its contents. */
+const downloadResult = (id, attempt, gh) => {
   const dir = mkdtempSync(join(tmpdir(), 'release-result-'));
   try {
-    gh(['run', 'download', id, '--name', ARTIFACT, '--dir', dir]);
+    gh([
+      'run',
+      'download',
+      id,
+      '--name',
+      `${ARTIFACT}-${attempt}`,
+      '--dir',
+      dir,
+    ]);
     return readFileSync(join(dir, 'release-result.json'), 'utf8');
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -86,10 +94,23 @@ export const dispatch = ({ ref, dryRun }, { gh }) => {
 export const report = (
   id,
   { dryRun },
-  { gh, git, readResult = (run) => downloadResult(run, gh) }
+  { gh, git, readResult = (run, attempt) => downloadResult(run, attempt, gh) }
 ) => {
   gh(['run', 'watch', id, '--exit-status'], { inherit: true });
-  const outcome = resultOf(readResult(id), id);
+  // The attempt just watched: `gh run watch` follows the latest one.
+  const attempt = gh([
+    'run',
+    'view',
+    id,
+    '--json',
+    'attempt',
+    '--jq',
+    '.attempt',
+  ]).trim();
+  if (!/^\d+$/.test(attempt)) {
+    throw new Error(`Run ${id} reports no attempt number: ${attempt}`);
+  }
+  const outcome = resultOf(readResult(id, attempt), id);
   if (outcome.dryRun !== dryRun) {
     throw new Error(
       `Run ${id} was ${outcome.dryRun ? 'a dry run' : 'a real release'}. Follow it with \`${resume(id, outcome.dryRun)}\`.`

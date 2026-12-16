@@ -72,7 +72,8 @@ jobs:
       # fails here rather than look like it released nothing.
       - uses: actions/upload-artifact@v4
         with:
-          name: release-result
+          # One per attempt: a rerun keeps the run ID, and its result must not be confused with an earlier attempt's.
+          name: release-result-${{ github.run_attempt }}
           path: ${{ runner.temp }}/release-result.json
           if-no-files-found: error
 

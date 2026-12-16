@@ -50,7 +50,7 @@ const run = (json, { dryRun, remote = '' }) =>
     '987654',
     { dryRun },
     {
-      gh: () => '',
+      gh: (args) => (args[1] === 'view' ? '1\n' : ''),
       git: () => remote,
       readResult: () => {
         if (json instanceof Error) {
@@ -100,7 +100,8 @@ describe('report', () => {
 
   it('reads the version from the result, not a log that quotes another release', () => {
     const { calls, gh } = fakeGh({
-      'run view': 'The next release version is 0.6.2\n',
+      'run view 987654 --log': 'The next release version is 0.6.2\n',
+      'run view': '1\n',
     });
     expect(
       report(
@@ -114,7 +115,26 @@ describe('report', () => {
         }
       )
     ).toBe('Next release: 0.6.3');
-    expect(calls).toEqual(['run watch 987654 --exit-status']);
+    expect(calls).not.toContain('run view 987654 --log');
+  });
+
+  it('reads the result of the attempt it watched, not an earlier one', () => {
+    const results = {
+      1: REAL,
+      2: result({ dryRun: false, version: null }),
+    };
+    const { gh } = fakeGh({ 'run view': '2\n' });
+    expect(
+      report(
+        '987654',
+        { dryRun: false },
+        {
+          gh,
+          git: () => TAG_REF,
+          readResult: (_run, attempt) => results[attempt],
+        }
+      )
+    ).toBe('Nothing was released.');
   });
 
   it('reports nothing to release only when the result says so', () => {
