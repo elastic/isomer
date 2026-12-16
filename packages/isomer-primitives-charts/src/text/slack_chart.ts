@@ -27,6 +27,7 @@ import type { Scene } from '../scene';
 
 import { sceneEvents, sceneMarkdownParts, sceneToMarkdown } from './scene_text';
 import { categoryLabels, withSharedDate, withUnit } from './slack_axis_labels';
+import { shortenedNote, shortLabels } from './slack_short_labels';
 
 /** An `xyChart`'s `slack` options. */
 export type SlackChartOptions = NonNullable<XyChartNode['slack']>;
@@ -228,7 +229,25 @@ interface SlackChart {
   readonly chart: SlackDataVisualizationChart;
   /** How many values are missing, and how the chart fills them. */
   readonly note?: string;
+  /** The labels the chart shortens to fit Slack, in full. */
+  readonly shortened?: string;
 }
+
+/**
+ * Each group of `groups`, such as the series names and the categories,
+ * shortened to fit Slack, and the note naming those it shortens in full; none
+ * when two labels of a group would read alike, or the note would not fit.
+ */
+const fittedLabels = (
+  ...groups: (readonly string[])[]
+): { groups: string[][]; shortened?: string } | undefined => {
+  const short = groups.map(shortLabels);
+  const shortened = shortenedNote(groups.flat());
+  if (short.some((group) => !group) || shortened === false) {
+    return undefined;
+  }
+  return { groups: short as string[][], ...(shortened ? { shortened } : {}) };
+};
 
 // Annotations and reference lines are left out: the chart's sentences or caption state them.
 const xyChart = (
@@ -296,7 +315,23 @@ const xyChart = (
   const kept = (_: unknown, index: number) =>
     (length - 1 - index) % step === phase;
   const shown = categories.filter(kept);
-  const { labels, shared } = categoryLabels({ ...scene, categories: shown });
+  const { labels: axisLabels, shared } = categoryLabels({
+    ...scene,
+    categories: shown,
+  });
+  const names = series.map(({ label }) => label);
+  const short = fittedLabels(
+    names,
+    // A time axis's labels are dates, which an ellipsis would misstate.
+    ...(axes.x.scale === 'time' ? [] : [axisLabels])
+  );
+  if (!short) {
+    return undefined;
+  }
+  const [seriesNames, labels = axisLabels] = short.groups as [
+    string[],
+    string[]?,
+  ];
   const scale = percentScale(axes.y);
   const values = fitted.map((entry) => entry.filter(kept));
   const data: SlackDataVisualizationDatum[][] = [];
@@ -318,8 +353,8 @@ const xyChart = (
   return {
     chart: {
       type: mark,
-      series: series.map(({ label }, index) => ({
-        name: label,
+      series: seriesNames.map((name, index) => ({
+        name,
         data: data[index]!,
       })),
       axis_config: {
@@ -329,6 +364,7 @@ const xyChart = (
       },
     },
     ...(note ? { note } : {}),
+    ...(short.shortened ? { shortened: short.shortened } : {}),
   };
 };
 
@@ -414,23 +450,35 @@ const valuesAt = (
 
 const pieChart = (scene: PartitionScene): SlackChart | undefined => {
   const { layers, nodes, shape } = scene;
-  return !scene.empty &&
-    (shape === 'pie' || shape === 'donut') &&
-    layers.length === 1
-    ? {
-        chart: {
-          type: 'pie',
-          segments: nodes.map(({ label, value }) => ({ label, value })),
-        },
-      }
-    : undefined;
+  if (
+    scene.empty ||
+    (shape !== 'pie' && shape !== 'donut') ||
+    layers.length !== 1
+  ) {
+    return undefined;
+  }
+  const short = fittedLabels(nodes.map(({ label }) => label));
+  return (
+    short && {
+      chart: {
+        type: 'pie',
+        segments: nodes.map(({ value }, index) => ({
+          label: short.groups[0]![index]!,
+          value,
+        })),
+      },
+      ...(short.shortened ? { shortened: short.shortened } : {}),
+    }
+  );
 };
 
-/** The Slack-drawn chart for `scene`, when Slack can draw what it shows, and the note on any values it fills in. */
+/** The Slack-drawn chart for `scene`, when Slack can draw what it shows, the note on any values it fills in, and the one on any labels it shortens. */
 const sceneToSlackChart = (
   scene: Scene,
   options: SlackChartOptions
-): { block: SlackDataVisualizationBlock; note?: string } | undefined => {
+):
+  | { block: SlackDataVisualizationBlock; note?: string; shortened?: string }
+  | undefined => {
   if (!scene.title) {
     return undefined;
   }
@@ -448,13 +496,15 @@ const sceneToSlackChart = (
         chart: drawn.chart,
       },
       ...(drawn.note ? { note: drawn.note } : {}),
+      ...(drawn.shortened ? { shortened: drawn.shortened } : {}),
     }
   );
 };
 
 /**
  * A chart Scene on Slack: its sentences, then the chart Slack draws, carrying
- * its table as the fallback, a line counting any values it fills in, and with
+ * its table as the fallback, a line counting any values it fills in, a line
+ * naming in full any labels it shortens to fit Slack, and with
  * `summary` or `annotations` `'below'` those as captions, then its link; or its
  * Markdown as Block Kit when Slack cannot draw it.
  */
@@ -508,6 +558,7 @@ export const chartSceneToSlack = (
     ),
     ...context(placement === 'below' ? [scene.summary] : []),
     ...context(drawn.note ? [drawn.note] : []),
+    ...context(drawn.shortened ? [drawn.shortened] : []),
     ...context(caption),
     ...markdownContentToEnvelopeBlocks(link, options),
   ];

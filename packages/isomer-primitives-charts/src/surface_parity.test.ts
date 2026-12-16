@@ -611,7 +611,7 @@ const sceneReading = (scene: Scene, slack: SlackChartOptions = {}) => {
 };
 
 /**
- * A chart Slack draws itself shows the Scene's categories, series and values, or its slices, under its title, and stands for this Scene alone: a matched chart leaves `read.charts`.
+ * A chart Slack draws itself shows the Scene's categories, series and values, or its slices, under its title, each label it shortens ({@link readsAs}) in full in its text, and stands for this Scene alone: a matched chart leaves `read.charts`.
  * Any other Scene carries its table, as {@link expectSlackTable} states.
  */
 const expectSlackChartOrTable = (
@@ -621,13 +621,75 @@ const expectSlackChartOrTable = (
   const reading = sceneReading(scene, 'slack' in node ? node.slack : {});
   const index = read.charts.findIndex(
     ({ title, chart }) =>
-      title === scene.title && isDeepStrictEqual(chartReading(chart), reading)
+      title === scene.title && readsAs(chartReading(chart), reading)
   );
   if (index === -1) {
     expectSlackTable(read, scene);
     return;
   }
+  const shortened: string[] = [];
+  readsAs(chartReading(read.charts[index]!.chart), reading, shortened);
+  for (const label of shortened) {
+    expect(read.text).toContain(label);
+  }
   read.charts.splice(index, 1);
+};
+
+/**
+ * Whether a chart's `drawn` reading shows the Scene's `full` one: equal, but
+ * for a label past Slack's 20 characters drawn as its start and end either
+ * side of one ellipsis, within them. Each label so drawn joins `shortened`.
+ */
+const readsAs = (
+  drawn: unknown,
+  full: unknown,
+  shortened: string[] = []
+): boolean => {
+  if (typeof drawn === 'string' && typeof full === 'string') {
+    if (drawn === full) {
+      return true;
+    }
+    const abbreviates =
+      full.length > SLACK_LIMITS.dataVisualizationLabelChars &&
+      drawn.length <= SLACK_LIMITS.dataVisualizationLabelChars &&
+      [...drawn].some(
+        (char, at) =>
+          char === '…' &&
+          full.startsWith(drawn.slice(0, at)) &&
+          full.endsWith(drawn.slice(at + 1))
+      );
+    if (abbreviates) {
+      shortened.push(full);
+    }
+    return abbreviates;
+  }
+  if (Array.isArray(drawn) && Array.isArray(full)) {
+    return (
+      drawn.length === full.length &&
+      drawn.every((entry, at) => readsAs(entry, full[at], shortened))
+    );
+  }
+  if (
+    typeof drawn === 'object' &&
+    drawn !== null &&
+    typeof full === 'object' &&
+    full !== null &&
+    !Array.isArray(drawn) &&
+    !Array.isArray(full)
+  ) {
+    const keys = Object.keys(drawn);
+    return (
+      isDeepStrictEqual(keys.sort(), Object.keys(full).sort()) &&
+      keys.every((key) =>
+        readsAs(
+          (drawn as Record<string, unknown>)[key],
+          (full as Record<string, unknown>)[key],
+          shortened
+        )
+      )
+    );
+  }
+  return isDeepStrictEqual(drawn, full);
 };
 
 describe('the Slack chart oracle', () => {
