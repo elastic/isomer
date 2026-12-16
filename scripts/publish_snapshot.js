@@ -19,6 +19,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import {
+  highestReleaseTag,
   publishPackages,
   setVersion,
   shipsSince,
@@ -53,7 +54,8 @@ const git = (...args) =>
 /** Versions every workspace manifest as the snapshot and publishes. The manifests stay rewritten; CI checkouts are throwaway. */
 export const publishSnapshot = ({ dryRun }) => {
   const version = snapshotVersion({
-    releaseTag: git('describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*'),
+    // The highest release, not the nearest: a maintenance branch's patch is not reachable from `main`.
+    releaseTag: highestReleaseTag(),
     sha: git('rev-parse', 'HEAD'),
     time: git('show', '-s', '--format=%cI', 'HEAD'),
   });

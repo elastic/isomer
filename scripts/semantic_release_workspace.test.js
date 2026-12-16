@@ -17,6 +17,7 @@ import {
   publishedFolders,
   shipsChange,
   shipsSince,
+  verifyRelease,
 } from './semantic_release_workspace.js';
 import { repoRoot, workspacePackages } from './workspace_packages.js';
 
@@ -25,21 +26,79 @@ vi.mock('node:child_process', () => ({ execFileSync: vi.fn() }));
 afterEach(() => vi.clearAllMocks());
 
 describe('publish', () => {
-  it('publishes the workspace under latest', () => {
-    publish();
-    expect(execFileSync).toHaveBeenCalledExactlyOnceWith(
-      'pnpm',
-      [
-        '-r',
-        'publish',
-        '--access',
-        'public',
-        '--tag',
-        'latest',
-        '--no-git-checks',
-      ],
-      { stdio: 'inherit', cwd: repoRoot }
+  const published = (tags, nextRelease) => {
+    vi.mocked(execFileSync).mockImplementation((command) =>
+      command === 'git' ? tags.join('\n') : ''
     );
+    publish({}, { nextRelease });
+    return vi
+      .mocked(execFileSync)
+      .mock.calls.filter(([command]) => command === 'pnpm');
+  };
+
+  it('publishes the workspace under latest', () => {
+    expect(
+      published(['v0.7.0', 'v0.6.1'], { gitTag: 'v0.7.0', channel: undefined })
+    ).toStrictEqual([
+      [
+        'pnpm',
+        [
+          '-r',
+          'publish',
+          '--access',
+          'public',
+          '--tag',
+          'latest',
+          '--no-git-checks',
+        ],
+        { stdio: 'inherit', cwd: repoRoot },
+      ],
+    ]);
+  });
+
+  const tagOf = (calls) =>
+    calls.map(([, args]) => args[args.indexOf('--tag') + 1]);
+
+  it('publishes a maintenance patch under latest while it is the highest release', () => {
+    expect(
+      tagOf(
+        published(['v0.6.2', 'v0.6.1', 'vega-final'], {
+          gitTag: 'v0.6.2',
+          channel: 'maintenance-0.6',
+        })
+      )
+    ).toStrictEqual(['latest']);
+  });
+
+  it('publishes a maintenance patch below a later release under its channel', () => {
+    expect(
+      tagOf(
+        published(['v0.7.0', 'v0.6.2', 'v0.6.1'], {
+          gitTag: 'v0.6.2',
+          channel: 'maintenance-0.6',
+        })
+      )
+    ).toStrictEqual(['maintenance-0.6']);
+  });
+});
+
+describe('verifyRelease', () => {
+  const verify = (name, version) => () =>
+    verifyRelease({}, { branch: { name }, nextRelease: { version } });
+
+  it.each([
+    ['0.6', '0.6.2'],
+    ['main', '0.7.0'],
+  ])('lets %s release %s', (name, version) => {
+    expect(verify(name, version)).not.toThrow();
+  });
+
+  it.each([
+    ['0.6', '0.7.0'],
+    ['0.6', '1.0.0'],
+    ['0.6', '0.60.0'],
+  ])('stops %s releasing %s', (name, version) => {
+    expect(verify(name, version)).toThrow(`not a patch to ${name}`);
   });
 });
 

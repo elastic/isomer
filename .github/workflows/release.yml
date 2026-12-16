@@ -53,11 +53,15 @@ jobs:
       # pnpm 10 delegates `pnpm publish` to the ambient npm CLI. Trusted publishing needs npm >= 11.5.1; Node 22 ships 10.
       - run: npm install -g npm@^11.5.1
       # Nothing is committed back to main: git tags track the version and the notes live on the
-      # GitHub Release. See CHANGELOG.md.
+      # GitHub Release. See CHANGELOG.md. A maintenance branch no release has passed releases as
+      # the only release branch; see scripts/release_branches.js.
       - name: Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: pnpm semantic-release ${{ inputs.dry_run && '--dry-run' || '' }}
+          REF: ${{ github.ref_name }}
+        run: |
+          branch=$(node scripts/release_branches.js "$REF")
+          pnpm semantic-release ${{ inputs.dry_run && '--dry-run' || '' }} ${branch:+--branches "$branch"}
 
   changes:
     name: Changes

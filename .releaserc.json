@@ -1,5 +1,12 @@
 {
-  "branches": ["main"],
+  "branches": [
+    {
+      "name": "+([0-9]).+([0-9])",
+      "range": "${name}.x",
+      "channel": "maintenance-${name}"
+    },
+    "main"
+  ],
   "plugins": [
     [
       "./scripts/semantic_release_workspace.js",

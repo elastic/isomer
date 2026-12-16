@@ -61,7 +61,8 @@ beforeEach(() => {
   vi.mocked(execFileSync).mockImplementation((command, args) => {
     if (command === 'git') {
       return {
-        describe: 'v0.4.0\n',
+        // `git tag --sort=-v:refname` lists a non-version tag first.
+        tag: 'vega-final\nv0.4.0\nv0.3.9\n',
         'rev-parse': `${SHA}\n`,
         show: '2026-10-20T16:33:34-04:00\n',
       }[args[0]];

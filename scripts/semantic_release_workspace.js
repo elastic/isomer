@@ -205,4 +205,38 @@ export const publishPackages = (tag, dryRun = false) => {
 export const prepare = (_pluginConfig, { nextRelease }) =>
   setVersion(nextRelease.version);
 
-export const publish = () => publishPackages('latest');
+/** The highest `vX.Y.Z` tag on any branch. */
+export const highestReleaseTag = (cwd = repoRoot) =>
+  git(cwd, ['tag', '--list', 'v[0-9]*', '--sort=-v:refname'])
+    .split('\n')
+    .find((tag) => /^v\d+\.\d+\.\d+$/.test(tag));
+
+/** A maintenance branch, named for the minor it patches: `0.6`. */
+export const MAINTENANCE_BRANCH = /^(\d+)\.(\d+)$/;
+
+/**
+ * Stops a maintenance branch releasing anything but a patch to its minor. semantic-release does this itself once
+ * `main` has released past the branch, but before then the branch releases as a release branch, which accepts any.
+ */
+export const verifyRelease = (_pluginConfig, { branch, nextRelease }) => {
+  const match = MAINTENANCE_BRANCH.exec(branch.name);
+  if (
+    match !== null &&
+    !nextRelease.version.startsWith(`${match[1]}.${match[2]}.`)
+  ) {
+    throw new Error(
+      `${nextRelease.version} is not a patch to ${branch.name}: a maintenance branch takes only fixes; land features on main.`
+    );
+  }
+};
+
+/**
+ * Publishes under `latest`, unless a maintenance branch ships a patch below a later release: that publishes under
+ * the branch's channel, so `latest` never moves back. semantic-release has pushed the release's tag by now.
+ */
+export const publish = (_pluginConfig, { nextRelease }) =>
+  publishPackages(
+    nextRelease.channel && highestReleaseTag() !== nextRelease.gitTag
+      ? nextRelease.channel
+      : 'latest'
+  );
