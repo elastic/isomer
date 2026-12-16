@@ -1382,3 +1382,90 @@ describe('charts Slack draws itself, when the host also uploads pictures', () =>
     });
   });
 });
+
+describe('the summary of a chart Slack draws', () => {
+  const SUMMARY =
+    'Checkout error rate: checkout and payments-api and cart by Time, from 0% to 22.5%.';
+  const EVENT = 'Event: payments-api deploy at Nov 3, 14:07 UTC.';
+  const at = (node: XyChartNode, options: SlackEnvelopeOptions = {}) => {
+    const blocks = slackOf([node], options).blocks;
+    const chart = blocks.findIndex(({ type }) =>
+      ['data_visualization', 'table'].includes(type)
+    );
+    return {
+      blocks,
+      chart,
+      above: JSON.stringify(blocks.slice(0, chart)),
+      below: JSON.stringify(blocks.slice(chart + 1)),
+    };
+  };
+
+  it('is above it by default', () => {
+    const { above, below } = at(nightshiftEvidence);
+    expect(above).toContain(SUMMARY);
+    expect(below).not.toContain(SUMMARY);
+  });
+
+  it('is a caption under it with `below`, while the other sentences stay above', () => {
+    const node: XyChartNode = {
+      ...nightshiftEvidence,
+      slack: { summary: 'below' },
+    };
+    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    const { blocks, chart, above } = at(node);
+    expect(blocks[chart + 1]).toEqual({
+      type: 'context',
+      elements: [{ type: 'plain_text', text: SUMMARY }],
+    });
+    expect(above).not.toContain(SUMMARY);
+    expect(above).toContain(EVENT);
+  });
+
+  it('is left out beside it with `none`, and kept with its fallback', () => {
+    const node: XyChartNode = {
+      ...nightshiftEvidence,
+      slack: { summary: 'none' },
+    };
+    const native = at(node);
+    expect(JSON.stringify(native.blocks)).not.toContain(SUMMARY);
+    expect(native.above).toContain(EVENT);
+    const fallback = at(node, { nativeBlocks: false });
+    expect(fallback.blocks[fallback.chart]!.type).toBe('table');
+    expect(fallback.above).toContain(SUMMARY);
+    expect(
+      runtime.surfaces.slack.render({ type: 'view', body: [node] }).text
+    ).toContain(SUMMARY);
+  });
+
+  it('stays above it with `none` when the host’s fallback is its sentences', () => {
+    const node: XyChartNode = {
+      ...nightshiftEvidence,
+      slack: { summary: 'none' },
+    };
+    const options = { nativeFallback: 'summary' } as const;
+    expect(at(node, options).above).toContain(SUMMARY);
+    expect(
+      JSON.stringify(
+        slackOf([node], { ...options, nativeBlocks: false }).blocks
+      )
+    ).toContain(SUMMARY);
+  });
+
+  it('stays above it with `below` when past a caption’s limit', () => {
+    const long: XyChartNode = {
+      ...nightshiftEvidence,
+      title: 'x'.repeat(SLACK_LIMITS.contextElementChars),
+    };
+    const below: XyChartNode = { ...long, slack: { summary: 'below' } };
+    expect(slackOf([below]).blocks).toEqual(slackOf([long]).blocks);
+  });
+
+  it('stays where it is when Slack cannot draw the chart', () => {
+    const stepped: XyChartNode = {
+      ...nightshiftEvidence,
+      style: { interpolation: 'stepped' },
+    };
+    const none: XyChartNode = { ...stepped, slack: { summary: 'none' } };
+    expect(slackOf([none]).blocks).toEqual(slackOf([stepped]).blocks);
+  });
+});

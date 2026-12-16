@@ -624,6 +624,12 @@ const xyChartObjectSchema = z.object({
         .describe(
           'Where the sentences stating the annotations and reference lines go: `above` the chart with its other sentences, or `below` it as a caption, which reads as a legend. Absent means `above`.'
         ),
+      summary: z
+        .enum(['above', 'below', 'none'])
+        .optional()
+        .describe(
+          'Where the generated summary goes: `above` the chart with its other sentences, `below` it as a caption, or `none`, left out beside the chart, which already shows its title, series and values, and kept with its fallback. The `description` and notes stay above. Absent means `above`.'
+        ),
     })
     .optional()
     .describe(

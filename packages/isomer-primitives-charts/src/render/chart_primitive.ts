@@ -13,6 +13,7 @@ import { md } from '@elastic/isomer-sdk/markdown';
 import {
   markdownContentToEnvelopeBlocks,
   type SlackBlock,
+  type SlackNativeFallback,
 } from '@elastic/isomer-sdk/slack';
 
 import type { Scene } from '../scene';
@@ -67,15 +68,26 @@ const chartRenderers = <TNode extends ChartNode>(config: SceneShim) => ({
 /** A `slack` renderer for a chart Slack can draw itself: the chart where it fits, its Markdown where it does not, and its failure text as `markdown` gives it when it cannot resolve. */
 export const chartSlackRenderer =
   <TNode extends ChartNode>(config: SceneShim) =>
-  (node: TNode, { baseUrl }: { baseUrl?: string }): SlackBlock[] =>
+  (
+    node: TNode,
+    {
+      baseUrl,
+      nativeFallback,
+    }: { baseUrl?: string; nativeFallback?: SlackNativeFallback }
+  ): SlackBlock[] =>
     config.guard(
       node,
-      () =>
-        chartSceneToSlack(
+      () => {
+        const slack = 'slack' in node ? node.slack : undefined;
+        return chartSceneToSlack(
           resolveForText(node, config),
           baseUrl,
-          'slack' in node ? node.slack : undefined
-        ),
+          // Under `summary` the sentences are the fallback, so the summary stays among them.
+          slack?.summary === 'none' && nativeFallback === 'summary'
+            ? { ...slack, summary: 'above' }
+            : slack
+        );
+      },
       () =>
         markdownContentToEnvelopeBlocks(
           [md.paragraph(failureText(node))],

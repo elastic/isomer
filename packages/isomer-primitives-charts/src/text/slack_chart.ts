@@ -455,7 +455,7 @@ const sceneToSlackChart = (
 /**
  * A chart Scene on Slack: its sentences, then the chart Slack draws, carrying
  * its table as the fallback, a line counting any values it fills in, and with
- * `annotations: 'below'` its events as a caption, then its link; or its
+ * `summary` or `annotations` `'below'` those as captions, then its link; or its
  * Markdown as Block Kit when Slack cannot draw it.
  */
 export const chartSceneToSlack = (
@@ -468,14 +468,23 @@ export const chartSceneToSlack = (
   if (!drawn) {
     return markdownContentToEnvelopeBlocks(sceneToMarkdown(scene), options);
   }
-  const { sentences, events, table, link } = sceneMarkdownParts(scene);
-  const stated = slack.annotations === 'below' ? sceneEvents(scene) : [];
+  const {
+    summary,
+    sentences: described,
+    events,
+    table,
+    link,
+  } = sceneMarkdownParts(scene);
   // A sentence past a context element's limit stays above the chart, where Markdown splits it.
-  const caption = stated.every(
-    ({ length }) => length <= SLACK_LIMITS.contextElementChars
-  )
-    ? stated
-    : [];
+  const fits = (texts: readonly string[]) =>
+    texts.every(({ length }) => length <= SLACK_LIMITS.contextElementChars);
+  const stated = slack.annotations === 'below' ? sceneEvents(scene) : [];
+  const caption = fits(stated) ? stated : [];
+  const placement =
+    slack.summary === 'below' && !fits([scene.summary])
+      ? 'above'
+      : (slack.summary ?? 'above');
+  const sentences = placement === 'above' ? [summary, described] : described;
   const context = (texts: readonly string[]): SlackBlock[] =>
     texts.length > 0
       ? [
@@ -492,8 +501,12 @@ export const chartSceneToSlack = (
     ),
     slackWithFallback(
       drawn.block,
-      markdownContentToEnvelopeBlocks(table, options)
+      markdownContentToEnvelopeBlocks(
+        placement === 'none' ? [summary, table] : table,
+        options
+      )
     ),
+    ...context(placement === 'below' ? [scene.summary] : []),
     ...context(drawn.note ? [drawn.note] : []),
     ...context(caption),
     ...markdownContentToEnvelopeBlocks(link, options),
