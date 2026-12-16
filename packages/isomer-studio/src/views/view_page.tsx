@@ -138,14 +138,13 @@ export const ViewPage = ({ id }: { id: string }) => {
   );
 
   useEffect(() => {
-    // A new seed (another schema) resets the editor; a new runtime re-requests what it holds.
-    if (seeded.current !== seed) {
-      seeded.current = seed;
+    // A new seed reseeds only an untouched draft; edited text is kept and requested again.
+    const untouched = textRef.current === seeded.current;
+    seeded.current = seed;
+    if (untouched) {
       setText(seed);
-      void request(seed);
-      return;
     }
-    void request(textRef.current);
+    void request(untouched ? seed : textRef.current);
   }, [request, seed]);
 
   useEffect(

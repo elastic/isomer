@@ -90,14 +90,12 @@ describe('ViewPage', () => {
 
   it('builds a view and shows no error', async () => {
     renderPage('ok');
-    expect(
-      await screen.findByRole('button', { name: 'Request view' })
-    ).toBeInTheDocument();
     await waitFor(() =>
-      expect(
-        screen.queryByText('The view could not be built')
-      ).not.toBeInTheDocument()
+      expect(document.body.textContent).toContain('All good')
     );
+    expect(
+      screen.queryByText('The view could not be built')
+    ).not.toBeInTheDocument();
   });
 
   it('says so for an unregistered view', () => {
