@@ -50,7 +50,14 @@ const run = (json, { dryRun, remote = '' }) =>
     '987654',
     { dryRun },
     {
-      gh: (args) => (args[1] === 'view' ? '1\n' : ''),
+      gh: (args) =>
+        args[1] === 'view'
+          ? JSON.stringify({
+              attempt: 1,
+              status: 'completed',
+              conclusion: 'success',
+            })
+          : '',
       git: () => remote,
       readResult: () => {
         if (json instanceof Error) {
@@ -101,7 +108,11 @@ describe('report', () => {
   it('reads the version from the result, not a log that quotes another release', () => {
     const { calls, gh } = fakeGh({
       'run view 987654 --log': 'The next release version is 0.6.2\n',
-      'run view': '1\n',
+      'run view': JSON.stringify({
+        attempt: 1,
+        status: 'completed',
+        conclusion: 'success',
+      }),
     });
     expect(
       report(
@@ -123,7 +134,13 @@ describe('report', () => {
       1: REAL,
       2: result({ dryRun: false, version: null }),
     };
-    const { gh } = fakeGh({ 'run view': '2\n' });
+    const { gh } = fakeGh({
+      'run view': JSON.stringify({
+        attempt: 2,
+        status: 'completed',
+        conclusion: 'success',
+      }),
+    });
     expect(
       report(
         '987654',
@@ -135,6 +152,61 @@ describe('report', () => {
         }
       )
     ).toBe('Nothing was released.');
+  });
+
+  it('watches a rerun that started after the watch returned, and reads it only once it passed', () => {
+    const views = [
+      { attempt: 2, status: 'in_progress', conclusion: '' },
+      { attempt: 2, status: 'completed', conclusion: 'success' },
+    ];
+    const calls = [];
+    const read = [];
+    const gh = (args) => {
+      calls.push(args.slice(0, 2).join(' '));
+      return args[1] === 'view' ? JSON.stringify(views.shift()) : '';
+    };
+    expect(
+      report(
+        '987654',
+        { dryRun: true },
+        {
+          gh,
+          git: () => '',
+          readResult: (_run, attempt) => {
+            read.push(attempt);
+            return DRY;
+          },
+        }
+      )
+    ).toBe('Next release: 0.6.2');
+    expect(calls).toEqual(['run watch', 'run view', 'run watch', 'run view']);
+    expect(read).toEqual([2]);
+  });
+
+  it('reads no result from an attempt that did not pass', () => {
+    const { gh } = fakeGh({
+      'run view': JSON.stringify({
+        attempt: 2,
+        status: 'completed',
+        conclusion: 'cancelled',
+      }),
+    });
+    let read = false;
+    expect(() =>
+      report(
+        '987654',
+        { dryRun: true },
+        {
+          gh,
+          git: () => '',
+          readResult: () => {
+            read = true;
+            return DRY;
+          },
+        }
+      )
+    ).toThrow(/attempt 2 ended cancelled/);
+    expect(read).toBe(false);
   });
 
   it('reports nothing to release only when the result says so', () => {

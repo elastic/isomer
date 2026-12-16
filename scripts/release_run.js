@@ -90,26 +90,43 @@ export const dispatch = ({ ref, dryRun }, { gh }) => {
   return id;
 };
 
+/** How many times a run may be rerun while it is followed before this gives up. */
+const MAX_WATCHES = 5;
+
+/**
+ * Watches run `id` until its latest attempt has finished, and returns that attempt's number once it passed. The
+ * attempt, its status and its conclusion are read together: a rerun can start after `gh run watch` returns, and its
+ * artifact is downloadable before it finishes, so an attempt still running is watched again rather than read.
+ */
+export const settledAttempt = (id, gh) => {
+  for (let watch = 0; watch < MAX_WATCHES; watch += 1) {
+    gh(['run', 'watch', id, '--exit-status'], { inherit: true });
+    const { attempt, status, conclusion } = JSON.parse(
+      gh(['run', 'view', id, '--json', 'attempt,status,conclusion'])
+    );
+    if (!Number.isInteger(attempt)) {
+      throw new Error(`Run ${id} reports no attempt number: ${attempt}`);
+    }
+    if (status !== 'completed') {
+      continue;
+    }
+    if (conclusion !== 'success') {
+      throw new Error(`Run ${id}'s attempt ${attempt} ended ${conclusion}.`);
+    }
+    return attempt;
+  }
+  throw new Error(
+    `Run ${id} was rerun ${MAX_WATCHES} times while it was followed; it has no settled attempt.`
+  );
+};
+
 /** Waits for the run to pass, then returns what it did. Throws unless its result and the tags agree with `dryRun`. */
 export const report = (
   id,
   { dryRun },
   { gh, git, readResult = (run, attempt) => downloadResult(run, attempt, gh) }
 ) => {
-  gh(['run', 'watch', id, '--exit-status'], { inherit: true });
-  // The attempt just watched: `gh run watch` follows the latest one.
-  const attempt = gh([
-    'run',
-    'view',
-    id,
-    '--json',
-    'attempt',
-    '--jq',
-    '.attempt',
-  ]).trim();
-  if (!/^\d+$/.test(attempt)) {
-    throw new Error(`Run ${id} reports no attempt number: ${attempt}`);
-  }
+  const attempt = settledAttempt(id, gh);
   const outcome = resultOf(readResult(id, attempt), id);
   if (outcome.dryRun !== dryRun) {
     throw new Error(
