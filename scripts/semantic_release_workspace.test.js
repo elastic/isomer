@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   BUILD_INPUTS,
+  distTagOf,
   publish,
   publishedFolders,
   shipsChange,
@@ -80,6 +81,29 @@ describe('publish', () => {
       )
     ).toStrictEqual(['maintenance-0.6']);
   });
+});
+
+describe('distTagOf', () => {
+  it.each([
+    [{ gitTag: 'v0.7.0', version: '0.7.0', channel: null }, 'v0.7.0', 'latest'],
+    [{ gitTag: 'v0.6.2', version: '0.6.2', channel: null }, 'v0.6.2', 'latest'],
+    [
+      { gitTag: 'v0.6.3', version: '0.6.3', channel: 'maintenance-0.6' },
+      'v0.7.0',
+      'maintenance-0.6',
+    ],
+    // A maintenance branch that ran as the only release branch, overtaken by a release from main.
+    [
+      { gitTag: 'v0.7.2', version: '0.7.2', channel: null },
+      'v0.8.0',
+      'maintenance-0.7',
+    ],
+  ])(
+    '%j with highest release %s publishes under %s',
+    (release, highest, tag) => {
+      expect(distTagOf(release, highest)).toBe(tag);
+    }
+  );
 });
 
 describe('verifyRelease', () => {

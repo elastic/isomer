@@ -7,56 +7,75 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { backportPlan, openedBranch } from './maintenance.js';
-
-describe('openedBranch', () => {
-  it.each([
-    [['v0.7.0'], '0.7'],
-    [['v1.0.0'], '1.0'],
-    [['v0.7.1'], undefined],
-    [[], undefined],
-  ])('%j opens %s', (tags, branch) => {
-    expect(openedBranch(tags)).toBe(branch);
-  });
-});
+import { backportPlan } from './maintenance.js';
 
 describe('backportPlan', () => {
   const hash = (n) => `${n}`.repeat(40);
+  const patch = (n, message) => ({ hash: hash(n), message });
   const plan = (overrides) =>
     backportPlan({
       branch: '0.6',
       release: 'minor',
       patches: [
-        { hash: hash(1), subject: 'fix(sdk): one (#596)' },
-        { hash: hash(2), subject: 'fix(sdk): two (#601)' },
-        { hash: hash(3), subject: 'fix(sdk): three (#602)' },
-        { hash: hash(4), subject: 'fix(sdk): four (#603)' },
-        { hash: hash(5), subject: 'fix(sdk): five' },
+        patch(1, 'fix(sdk): one (#596)'),
+        patch(2, 'fix(sdk): two (#601)'),
+        patch(3, 'fix(sdk): three (#602)'),
+        patch(4, 'fix(sdk): four (#603)'),
+        patch(5, 'fix(sdk): five'),
       ],
       landed: '',
-      pending: [],
+      pullRequests: {},
+      branches: [],
       conflicted: [],
       ...overrides,
-    }).map(({ head }) => head);
+    }).map(({ head, action }) => `${head} ${action}`);
 
   it('backports nothing while main releases its patches itself', () => {
     expect(plan({ release: 'patch' })).toStrictEqual([]);
     expect(plan({ release: null })).toStrictEqual([]);
   });
 
-  it('backports each patch not on the branch, waiting, or reported', () => {
+  it('backports each patch not on the branch, with a pull request, or reported', () => {
     expect(
       plan({
         landed: `fix(sdk): one\n\n(cherry picked from commit ${hash(1)})\nfix(sdk): two (#601) (#610)\n`,
-        pending: ['backport/0.6/pr-602'],
+        pullRequests: { 'backport/0.6/pr-602': 'CLOSED' },
+        branches: ['backport/0.6/pr-602'],
         conflicted: ['603'],
       })
-    ).toStrictEqual([`backport/0.6/${hash(5).slice(0, 12)}`]);
+    ).toStrictEqual([`backport/0.6/${hash(5).slice(0, 12)} pick`]);
+  });
+
+  it('opens the pull request for a branch an earlier run pushed without one', () => {
+    expect(
+      plan({
+        patches: [patch(1, 'fix(sdk): one (#596)')],
+        branches: ['backport/0.6/pr-596'],
+      })
+    ).toStrictEqual(['backport/0.6/pr-596 open']);
+  });
+
+  it('drops a patch reverted since, and its revert, but keeps a revert of an earlier release', () => {
+    expect(
+      plan({
+        patches: [
+          patch(1, 'fix(sdk): one (#596)'),
+          patch(
+            2,
+            `revert: fix(sdk): one (#611)\n\nThis reverts commit ${hash(1)}.`
+          ),
+          patch(
+            3,
+            `revert: fix(sdk): released (#612)\n\nThis reverts commit ${hash(9)}.`
+          ),
+        ],
+      })
+    ).toStrictEqual(['backport/0.6/pr-612 pick']);
   });
 
   it('does not take a later pull request number for an earlier one', () => {
     expect(plan({ landed: 'fix: x (#5960)\n' })).toContain(
-      'backport/0.6/pr-596'
+      'backport/0.6/pr-596 pick'
     );
   });
 });

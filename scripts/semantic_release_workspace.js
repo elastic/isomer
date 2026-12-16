@@ -231,12 +231,14 @@ export const verifyRelease = (_pluginConfig, { branch, nextRelease }) => {
 };
 
 /**
- * Publishes under `latest`, unless a maintenance branch ships a patch below a later release: that publishes under
- * the branch's channel, so `latest` never moves back. semantic-release has pushed the release's tag by now.
+ * The dist-tag a release publishes under: `latest` only while it is the highest release, so `latest` never moves
+ * back. Otherwise its branch's channel, or `maintenance-<minor>` when a maintenance branch ran as the only release
+ * branch and a later release has landed since. semantic-release has pushed the release's tag by now.
  */
+export const distTagOf = ({ channel, gitTag, version }, highestTag) =>
+  highestTag === gitTag
+    ? 'latest'
+    : (channel ?? `maintenance-${version.split('.').slice(0, 2).join('.')}`);
+
 export const publish = (_pluginConfig, { nextRelease }) =>
-  publishPackages(
-    nextRelease.channel && highestReleaseTag() !== nextRelease.gitTag
-      ? nextRelease.channel
-      : 'latest'
-  );
+  publishPackages(distTagOf(nextRelease, highestReleaseTag()));

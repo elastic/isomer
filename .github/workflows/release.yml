@@ -31,6 +31,11 @@ jobs:
     name: Release
     if: ${{ github.event_name == 'workflow_dispatch' && !inputs.snapshot }}
     runs-on: ubuntu-latest
+    # One release at a time across main and maintenance branches: each run reads the highest tag to choose
+    # `latest`, so a run that started before another released must see that release.
+    concurrency:
+      group: release
+      cancel-in-progress: false
     permissions:
       contents: write
       id-token: write
@@ -62,13 +67,6 @@ jobs:
         run: |
           branch=$(node scripts/release_branches.js "$REF")
           pnpm semantic-release ${{ inputs.dry_run && '--dry-run' || '' }} ${branch:+--branches "$branch"}
-      # A major or minor release opens its maintenance branch, which backport.yml fills once main moves past it.
-      - name: Open the maintenance branch
-        if: ${{ !inputs.dry_run && github.ref_name == 'main' }}
-        env:
-          GH_REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/maintenance.js open
 
   changes:
     name: Changes
