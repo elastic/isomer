@@ -282,19 +282,16 @@ const xyChart = (
   if (!evenlySpaced({ ...scene, categories })) {
     return undefined;
   }
-  const { length } = categories;
-  const step = thinned
-    ? Math.ceil(length / SLACK_LIMITS.dataVisualizationPoints)
-    : 1;
   const fitted = series.map(
     (entry) => slackXyValues(scene, [entry]).values[0]!
   );
-  const phase = extremesPhase(fitted, step);
-  if (phase === undefined) {
+  const thinning = thinned
+    ? thinToExtremes(fitted, categories.length)
+    : { kept: new Set(categories.keys()), ends: [], step: 1 };
+  if (!thinning) {
     return undefined;
   }
-  const kept = (_: unknown, index: number) =>
-    (length - 1 - index) % step === phase;
+  const kept = (_: unknown, index: number) => thinning.kept.has(index);
   const shown = categories.filter(kept);
   const { labels, shared } = categoryLabels({ ...scene, categories: shown });
   const scale = percentScale(axes.y);
@@ -312,7 +309,10 @@ const xyChart = (
       }))
     );
   }
-  const note = filledNote(values.flat());
+  const notes = [filledNote(values.flat()), endsNote(thinning)].filter(
+    (text) => text !== undefined
+  );
+  const note = notes.length > 0 ? notes.join(' ') : undefined;
   const xLabel = withSharedDate(axes.x, shared);
   const yLabel = axes.y && withUnit(axes.y, scene.locale);
   return {
@@ -340,15 +340,33 @@ const percentScale = (
     ? (value) => Number((value * 100).toPrecision(15))
     : (value) => value;
 
+type ThinnedEnd = 'first' | 'last';
+
+interface Thinning {
+  /** The indices of the categories kept. */
+  readonly kept: ReadonlySet<number>;
+  /** The first or last category kept beside an evenly spaced subset, nearer its neighbour than the rest. */
+  readonly ends: readonly ThinnedEnd[];
+  readonly step: number;
+}
+
 /**
- * Of the `step` evenly spaced subsets of the categories, numbered by how many
- * categories before the last each ends, the first that keeps every series'
- * highest and lowest value; none when no subset does.
+ * At most Slack's points of `length` categories that keep every series'
+ * highest and lowest value: every `step`th, ending as late as it can, at the
+ * fewest `step` that does, unless that keeps under half what the fewest `step`
+ * past the limit would; then every nth at that fewest `step`, ending as late as
+ * it can, with nothing, the first, the last or both categories added, the
+ * first of those that keeps them. Failing that, the wider step; else none.
  */
-const extremesPhase = (
+const thinToExtremes = (
   values: readonly (readonly FittedValue[])[],
-  step: number
-): number | undefined => {
+  length: number
+): Thinning | undefined => {
+  const limit = SLACK_LIMITS.dataVisualizationPoints;
+  const all = Array.from({ length }, (_, index) => index);
+  if (length <= limit) {
+    return { kept: new Set(all), ends: [], step: 1 };
+  }
   const holders = values.flatMap((series) => {
     const ys = series.flatMap(({ y }) =>
       y !== null && Number.isFinite(y) ? [y] : []
@@ -360,18 +378,89 @@ const extremesPhase = (
       ys.reduce((low, y) => Math.min(low, y)),
       ys.reduce((high, y) => Math.max(high, y)),
     ];
-    return ends.map(
-      (end) =>
-        new Set(
-          series.flatMap(({ y }, index) =>
-            y === end ? [(series.length - 1 - index) % step] : []
-          )
-        )
+    return ends.map((end) =>
+      series.flatMap(({ y }, index) => (y === end ? [index] : []))
     );
   });
-  return Array.from({ length: step }, (_, phase) => phase).find((phase) =>
-    holders.every((phases) => phases.has(phase))
-  );
+  const subset = (step: number, phase: number) =>
+    new Set(all.filter((index) => (length - 1 - index) % step === phase));
+  const holds = (kept: ReadonlySet<number>) =>
+    holders.every((indices) => indices.some((index) => kept.has(index)));
+  // The latest phase at `step` whose subset holds every extreme.
+  const phaseAt = (step: number): number | undefined => {
+    let phases: Set<number> | undefined;
+    for (const indices of holders) {
+      const own = new Set(indices.map((index) => (length - 1 - index) % step));
+      phases = phases
+        ? new Set([...phases].filter((phase) => own.has(phase)))
+        : own;
+      if (phases.size === 0) {
+        return undefined;
+      }
+    }
+    return phases ? Math.min(...phases) : 0;
+  };
+  const fewest = Math.ceil(length / limit);
+  const most = subset(fewest, 0).size;
+
+  let even: Thinning | undefined;
+  for (let step = fewest; step < length && !even; step++) {
+    const phase = phaseAt(step);
+    if (phase !== undefined) {
+      even = { kept: subset(step, phase), ends: [], step };
+    }
+  }
+  if (even && even.kept.size * 2 >= most) {
+    return even;
+  }
+
+  for (let phase = 0; phase < fewest; phase++) {
+    const base = subset(fewest, phase);
+    for (const added of ENDS_TRIED) {
+      const kept = new Set(base);
+      const ends = added.filter((end) => {
+        const index = end === 'first' ? 0 : length - 1;
+        if (kept.has(index)) {
+          return false;
+        }
+        kept.add(index);
+        return true;
+      });
+      if (ends.length === added.length && kept.size <= limit && holds(kept)) {
+        return { kept, ends, step: fewest };
+      }
+    }
+  }
+  return even;
+};
+
+const ENDS_TRIED: readonly (readonly ThinnedEnd[])[] = [
+  [],
+  ['first'],
+  ['last'],
+  ['first', 'last'],
+];
+
+const ORDINAL_SUFFIX: Record<string, string> = {
+  one: 'st',
+  two: 'nd',
+  few: 'rd',
+  other: 'th',
+};
+const ordinals = new Intl.PluralRules('en', { type: 'ordinal' });
+
+/** Which end a thinned chart adds beside its every nth point, as one sentence; none when it adds neither. */
+const endsNote = ({ ends, step }: Thinning): string | undefined => {
+  if (ends.length === 0) {
+    return undefined;
+  }
+  const nth = `${step}${ORDINAL_SUFFIX[ordinals.select(step)]}`;
+  const which = ends.length === 2 ? 'the first and the last' : `the ${ends[0]}`;
+  const close =
+    ends.length === 2
+      ? 'its first two and last two points are'
+      : `its ${ends[0]} two points are`;
+  return `The chart shows every ${nth} point and ${which}, so ${close} closer together than drawn.`;
 };
 
 const SPACING_TOLERANCE = 1e-9;

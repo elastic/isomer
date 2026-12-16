@@ -971,18 +971,80 @@ describe('a thinned chart’s highest and lowest values', () => {
     expect(chart?.axis_config.categories).toEqual(at(every(1, 15, 2)));
   });
 
-  it('draw the table when the series’ peaks sit in different subsets', () => {
+  it('draw the table when the series’ peaks sit next to each other', () => {
     const node = minutesOf(
       30,
       (row) => (row === 2 ? 12 : 1),
-      (row) => (row === 5 ? 9 : 1)
+      (row) => (row === 3 ? 9 : 1)
     );
     expect(charts(node)).toEqual([]);
     expect(slackOf([node]).blocks.map(({ type }) => type)).toContain('table');
   });
 
-  it('draw the table when no subset keeps both ends of a ramp', () => {
-    expect(chartOf(minutesOf(45, (row) => row))).toBeUndefined();
+  it('keep peaks in different subsets at the fewest wider step that holds both', () => {
+    const chart = chartOf(
+      minutesOf(
+        30,
+        (row) => (row === 2 ? 12 : 1),
+        (row) => (row === 5 ? 9 : 1)
+      )
+    );
+    expect(chart?.axis_config.categories).toEqual(at(every(2, 10, 3)));
+  });
+
+  it('keep both ends of a ramp at the fewest step that evenly spaces them', () => {
+    const chart = chartOf(minutesOf(45, (row) => row));
+    expect(chart?.axis_config.categories).toEqual(at(every(0, 12, 4)));
+    expect(chart?.series[0]?.data.map(({ value }) => value)).toEqual(
+      every(0, 12, 4)
+    );
+  });
+
+  const noteOf = (node: XyChartNode) =>
+    JSON.stringify(
+      slackOf([node]).blocks.filter(({ type }) => type === 'context')
+    );
+
+  it('add the first point of a steady rise when no even step keeps enough points', () => {
+    const node = minutesOf(30, (row) => row);
+    const chart = chartOf(node);
+    const kept = [0, ...every(1, 15, 2)];
+    expect(chart?.axis_config.categories).toEqual(at(kept));
+    expect(chart?.series[0]?.data.map(({ value }) => value)).toEqual(kept);
+    expect(noteOf(node)).toContain(
+      'The chart shows every 2nd point and the first, so its first two points are closer together than drawn.'
+    );
+  });
+
+  it('add the last point of a steady fall the latest subset drops', () => {
+    const node = minutesOf(
+      30,
+      (row) => 100 - row,
+      (row) => (row === 2 ? 12 : 1)
+    );
+    const chart = chartOf(node);
+    const kept = [...every(0, 15, 2), 29];
+    expect(chart?.axis_config.categories).toEqual(at(kept));
+    expect(noteOf(node)).toContain(
+      'The chart shows every 2nd point and the last, so its last two points are closer together than drawn.'
+    );
+  });
+
+  it('state no thinning note when the kept points are evenly spaced', () => {
+    expect(noteOf(minutesOf(45, (row) => row))).not.toContain(
+      'closer together'
+    );
+  });
+
+  it('draw every steady 21-to-40-point rise natively with its first and last values', () => {
+    for (let count = 21; count <= 40; count++) {
+      const data = chartOf(minutesOf(count, (row) => row))?.series[0]?.data;
+      expect(data?.[0]?.value).toBe(0);
+      expect(data?.at(-1)?.value).toBe(count - 1);
+      expect(data!.length).toBeLessThanOrEqual(
+        SLACK_LIMITS.dataVisualizationPoints
+      );
+    }
   });
 });
 
