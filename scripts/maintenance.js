@@ -45,12 +45,14 @@ const revertedBy = (message) =>
   );
 
 /**
- * The patches to backport to `branch`, oldest first, each with the branch it is picked onto. There are none while
- * `main` releases them itself. A patch is left out when it is already on the branch (by `git cherry-pick -x`
- * trailer or pull request number), when its backport already has a pull request in any state, so closing one drops
- * it, or when a conflict was reported for it. A patch reverted later and that revert both drop out.
- * `action` is `pick` to cherry-pick and push, or `open` when an earlier run pushed the branch but opened no pull
- * request.
+ * What to do on `branch` for the patches since `main`'s last release, oldest first. There is nothing while `main`
+ * releases its patches itself. Otherwise each patch is picked onto its own backport branch (`pick`), or gets the
+ * pull request an earlier run pushed its branch without (`open`), unless it is already on the branch (by
+ * `git cherry-pick -x` trailer or pull request number), its backport has a pull request in any state, so closing
+ * one drops it, or a conflict was reported for it.
+ * A patch reverted later on `main` is never picked: its open backport pull request is closed (`close`), and the
+ * revert is backported only when the branch has the patch.
+ * `pullRequests` holds the backport pull requests from this repository, by head branch.
  */
 export const backportPlan = ({
   branch,
@@ -64,37 +66,50 @@ export const backportPlan = ({
   if (release !== 'minor' && release !== 'major') {
     return [];
   }
-  const hashes = new Set(patches.map(({ hash }) => hash));
-  const reverted = new Set(
-    patches.flatMap(({ message }) =>
-      revertedBy(message).filter((hash) => hashes.has(hash))
+  const picks = patches.map(({ hash, message }) => {
+    const subject = message.split('\n')[0];
+    const pr = pullRequestOf(subject);
+    return {
+      hash,
+      subject,
+      pr,
+      head: `backport/${branch}/${pr === undefined ? hash.slice(0, 12) : `pr-${pr}`}`,
+      reverts: revertedBy(message),
+    };
+  });
+  const byHash = new Map(picks.map((pick) => [pick.hash, pick]));
+  const revertOf = new Map(
+    picks.flatMap((pick) =>
+      pick.reverts
+        .filter((hash) => byHash.has(hash))
+        .map((hash) => [hash, pick])
     )
   );
-  return patches
-    .filter(
-      ({ hash, message }) =>
-        !reverted.has(hash) &&
-        !revertedBy(message).some((target) => reverted.has(target))
-    )
-    .map(({ hash, message }) => {
-      const subject = message.split('\n')[0];
-      const pr = pullRequestOf(subject);
-      const head = `backport/${branch}/${pr === undefined ? hash.slice(0, 12) : `pr-${pr}`}`;
-      return {
-        hash,
-        subject,
-        pr,
-        head,
-        action: branches.includes(head) ? 'open' : 'pick',
-      };
-    })
-    .filter(
-      ({ hash, pr, head }) =>
-        !landed.includes(`cherry picked from commit ${hash}`) &&
-        (pr === undefined || !landed.includes(`(#${pr})`)) &&
-        !Object.hasOwn(pullRequests, head) &&
-        (pr === undefined || !conflicted.includes(pr))
-    );
+  const onBranch = ({ hash, pr, head }) =>
+    landed.includes(`cherry picked from commit ${hash}`) ||
+    (pr !== undefined && landed.includes(`(#${pr})`)) ||
+    pullRequests[head]?.state === 'MERGED';
+
+  return picks.flatMap((pick) => {
+    const revert = revertOf.get(pick.hash);
+    if (revert !== undefined) {
+      return pullRequests[pick.head]?.state === 'OPEN'
+        ? [{ ...pick, action: 'close', revert }]
+        : [];
+    }
+    const target = pick.reverts.map((hash) => byHash.get(hash)).find(Boolean);
+    if (
+      (target !== undefined && !onBranch(target)) ||
+      onBranch(pick) ||
+      Object.hasOwn(pullRequests, pick.head) ||
+      (pick.pr !== undefined && conflicted.includes(pick.pr))
+    ) {
+      return [];
+    }
+    return [
+      { ...pick, action: branches.includes(pick.head) ? 'open' : 'pick' },
+    ];
+  });
 };
 
 const run = (command, args, options = {}) =>
@@ -141,7 +156,7 @@ const releaseOf = (commits, tag) => {
   });
 };
 
-/** Pull requests in any state from each backport branch, by branch. */
+/** Pull requests in any state from this repository's backport branches into `branch`, by head branch. */
 const backportPullRequests = (branch) =>
   Object.fromEntries(
     JSON.parse(
@@ -155,10 +170,35 @@ const backportPullRequests = (branch) =>
         '--limit',
         '1000',
         '--json',
-        'headRefName,state'
+        'headRefName,headRefOid,isCrossRepository,number,state'
       )
-    ).map(({ headRefName, state }) => [headRefName, state])
+    )
+      .filter(
+        ({ headRefName, isCrossRepository }) =>
+          !isCrossRepository && headRefName.startsWith(`backport/${branch}/`)
+      )
+      .map(({ headRefName, headRefOid, number, state }) => [
+        headRefName,
+        { number, sha: headRefOid, state },
+      ])
   );
+
+/** Whether `ci` has run on `sha` of `head`, by any event. */
+const checked = (head, sha) =>
+  JSON.parse(
+    gh(
+      'run',
+      'list',
+      '--workflow',
+      'ci.yml',
+      '--branch',
+      head,
+      '--limit',
+      '100',
+      '--json',
+      'headSha'
+    )
+  ).some(({ headSha }) => headSha === sha);
 
 const conflictedPullRequests = (branch, prs) =>
   prs.filter((pr) =>
@@ -229,6 +269,18 @@ const reportConflict = ({ branch, hash, pr }) => {
   );
 };
 
+/** A pull request opened with the workflow's token starts no `ci` run, so this starts one; see `ci`'s `statuses` job. */
+const startChecks = (head) => gh('workflow', 'run', 'ci.yml', '--ref', head);
+
+const closePullRequest = ({ revert, pullRequests, head }) =>
+  gh(
+    'pr',
+    'close',
+    String(pullRequests[head].number),
+    '--comment',
+    `${revert.pr === undefined ? revert.hash : `#${revert.pr}`} reverted this patch on \`main\`, so it is not backported.`
+  );
+
 const openPullRequest = ({ branch, hash, pr, head, subject }) => {
   gh(
     'pr',
@@ -242,10 +294,13 @@ const openPullRequest = ({ branch, hash, pr, head, subject }) => {
     '--body',
     `Backports ${pr === undefined ? hash : `#${pr}`} to \`${branch}\` for the next \`${branch}.x\` patch. Opened by \`backport.yml\`.`
   );
-  gh('workflow', 'run', 'ci.yml', '--ref', head);
+  startChecks(head);
 };
 
-/** Opens a backport pull request for each patch `backportPlan` returns. */
+/**
+ * Carries out `backportPlan`, then starts `ci` on any open backport pull request whose head commit it has not run
+ * on, as when starting it failed. The maintenance branch is opened or checked only when there is a patch to pick.
+ */
 export const backport = async ({ dryRun }) => {
   const tag = git('describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*');
   const branch = maintenanceBranchOf(tag);
@@ -255,7 +310,6 @@ export const backport = async ({ dryRun }) => {
   if (release !== 'minor' && release !== 'major') {
     return;
   }
-  ensureBranch(branch, tag, dryRun);
 
   const patches = [];
   for (const commit of commits) {
@@ -264,12 +318,13 @@ export const backport = async ({ dryRun }) => {
     }
   }
   const exists = remoteBranches(branch).includes(branch);
+  const pullRequests = dryRun ? {} : backportPullRequests(branch);
   const options = {
     branch,
     release,
     patches,
     landed: exists ? git('log', '--format=%B', `${tag}..origin/${branch}`) : '',
-    pullRequests: dryRun ? {} : backportPullRequests(branch),
+    pullRequests,
     branches: remoteBranches(`backport/${branch}/`),
     conflicted: [],
   };
@@ -279,29 +334,44 @@ export const backport = async ({ dryRun }) => {
     conflicted: dryRun ? [] : conflictedPullRequests(branch, candidates),
   });
   console.log(
-    'Backporting %d of %d patches to %s',
+    '%d backport actions for %d patches on %s',
     plan.length,
     patches.length,
     branch
   );
+  if (plan.some(({ action }) => action !== 'close')) {
+    ensureBranch(branch, tag, dryRun);
+  }
 
-  for (const pick of plan) {
-    console.log('%s (%s): %s', pick.head, pick.action, pick.subject);
+  for (const step of plan) {
+    console.log('%s (%s): %s', step.head, step.action, step.subject);
     if (dryRun) {
       continue;
     }
-    if (pick.action === 'pick') {
-      git('switch', '--quiet', '-C', pick.head, `origin/${branch}`);
+    if (step.action === 'close') {
+      closePullRequest({ ...step, pullRequests });
+      pullRequests[step.head].state = 'CLOSED';
+      continue;
+    }
+    if (step.action === 'pick') {
+      git('switch', '--quiet', '-C', step.head, `origin/${branch}`);
       try {
-        git('cherry-pick', '-x', pick.hash);
+        git('cherry-pick', '-x', step.hash);
       } catch {
         git('cherry-pick', '--abort');
-        reportConflict({ branch, ...pick });
+        reportConflict({ branch, ...step });
         continue;
       }
-      git('push', 'origin', pick.head);
+      git('push', 'origin', step.head);
     }
-    openPullRequest({ branch, ...pick });
+    openPullRequest({ branch, ...step });
+  }
+
+  for (const [head, { sha, state }] of Object.entries(pullRequests)) {
+    if (state === 'OPEN' && !checked(head, sha)) {
+      console.log('%s: starting ci on %s', head, sha.slice(0, 12));
+      startChecks(head);
+    }
   }
 };
 

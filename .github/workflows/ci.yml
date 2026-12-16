@@ -211,15 +211,22 @@ jobs:
       actions: read
       statuses: write
     steps:
-      - env:
+      # `shell: bash` adds `pipefail`, so a failed jobs query or status post fails the step.
+      - shell: bash
+        env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.run_id }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SHA: ${{ github.sha }}
         run: |
-          gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --paginate \
-            --jq '.jobs[] | select(.name != "statuses") | [.name, .conclusion // "pending"] | @tsv' |
+          jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --paginate \
+            --jq '.jobs[] | select(.name != "statuses") | [.name, .conclusion // "pending"] | @tsv')
+          if [ -z "$jobs" ]; then
+            echo "::error::Run $RUN_ID lists no jobs to report."
+            exit 1
+          fi
+          printf '%s\n' "$jobs" |
             while IFS=$'\t' read -r name conclusion; do
               case "$conclusion" in success | skipped | neutral) state=success ;; *) state=failure ;; esac
               gh api "repos/$GH_REPO/statuses/$SHA" -f state="$state" -f context="$name" \

@@ -29,6 +29,7 @@ describe('backportPlan', () => {
       conflicted: [],
       ...overrides,
     }).map(({ head, action }) => `${head} ${action}`);
+  const pullRequest = (state) => ({ number: 1, sha: 'a'.repeat(40), state });
 
   it('backports nothing while main releases its patches itself', () => {
     expect(plan({ release: 'patch' })).toStrictEqual([]);
@@ -39,7 +40,7 @@ describe('backportPlan', () => {
     expect(
       plan({
         landed: `fix(sdk): one\n\n(cherry picked from commit ${hash(1)})\nfix(sdk): two (#601) (#610)\n`,
-        pullRequests: { 'backport/0.6/pr-602': 'CLOSED' },
+        pullRequests: { 'backport/0.6/pr-602': pullRequest('CLOSED') },
         branches: ['backport/0.6/pr-602'],
         conflicted: ['603'],
       })
@@ -55,22 +56,61 @@ describe('backportPlan', () => {
     ).toStrictEqual(['backport/0.6/pr-596 open']);
   });
 
-  it('drops a patch reverted since, and its revert, but keeps a revert of an earlier release', () => {
-    expect(
-      plan({
-        patches: [
-          patch(1, 'fix(sdk): one (#596)'),
-          patch(
-            2,
-            `revert: fix(sdk): one (#611)\n\nThis reverts commit ${hash(1)}.`
-          ),
-          patch(
-            3,
-            `revert: fix(sdk): released (#612)\n\nThis reverts commit ${hash(9)}.`
-          ),
-        ],
-      })
-    ).toStrictEqual(['backport/0.6/pr-612 pick']);
+  describe('a patch reverted later on main', () => {
+    const patches = [
+      patch(1, 'fix(sdk): one (#596)'),
+      patch(
+        2,
+        `revert: fix(sdk): one (#611)\n\nThis reverts commit ${hash(1)}.`
+      ),
+    ];
+
+    it('drops the patch and its revert when the branch never got it', () => {
+      expect(plan({ patches })).toStrictEqual([]);
+      expect(
+        plan({
+          patches,
+          pullRequests: { 'backport/0.6/pr-596': pullRequest('CLOSED') },
+        })
+      ).toStrictEqual([]);
+    });
+
+    it('backports the revert when the branch has the patch', () => {
+      expect(
+        plan({
+          patches,
+          landed: `x\n\n(cherry picked from commit ${hash(1)})\n`,
+        })
+      ).toStrictEqual(['backport/0.6/pr-611 pick']);
+      expect(
+        plan({
+          patches,
+          pullRequests: { 'backport/0.6/pr-596': pullRequest('MERGED') },
+        })
+      ).toStrictEqual(['backport/0.6/pr-611 pick']);
+    });
+
+    it("closes the patch's open backport pull request instead", () => {
+      expect(
+        plan({
+          patches,
+          pullRequests: { 'backport/0.6/pr-596': pullRequest('OPEN') },
+        })
+      ).toStrictEqual(['backport/0.6/pr-596 close']);
+    });
+
+    it('backports a revert of an earlier release', () => {
+      expect(
+        plan({
+          patches: [
+            patch(
+              3,
+              `revert: fix(sdk): released (#612)\n\nThis reverts commit ${hash(9)}.`
+            ),
+          ],
+        })
+      ).toStrictEqual(['backport/0.6/pr-612 pick']);
+    });
   });
 
   it('does not take a later pull request number for an earlier one', () => {
