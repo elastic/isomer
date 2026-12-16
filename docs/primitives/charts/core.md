@@ -82,6 +82,7 @@ Rules:
 - Column ids are unique.
 - Every row has exactly one cell per column, in column order.
 - A cell holds its column type or null: a number in a `number` column, a string in a `string` column, a boolean in a `boolean` column, and epoch milliseconds or an ISO 8601 date-time string with a UTC offset (`Z` or `+hh:mm`) in a `date` column. Only a `multivalue` column holds arrays of those.
+- `isoDateTimeEpoch(value: string): number | undefined`, on `.` and `./schema`, is the check a `date` cell, an `xyChart` annotation time and a `temporal` x value share: the instant in epoch milliseconds, or `undefined` for a string without a UTC offset or naming a calendar-invalid date such as February 30. A host uses it to decide whether its x values can take a `temporal` axis.
 - Each `display` key names a column and holds one string per row.
 
 ## `PortableFormat`
