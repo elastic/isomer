@@ -48,6 +48,7 @@ Run this before any release, from `main` or from a [maintenance branch](#ship-a-
    ```
 
    Set `ref` to the branch. With `dry_run=false` the same block publishes, for when a maintainer asks. The run's log carries the notes [Cut a release](#cut-a-release) asks you to read: `gh run view "$id" --log`.
+
 2. **When `main` reports a minor,** the line of its last release (`git describe --tags --abbrev=0 --match 'v[0-9]*' origin/main`) needs a home for later patches: [open its maintenance branch and label](#open-a-maintenance-branch) if they do not exist. `main` reporting `0.8.0` after `v0.7.3` opens `0.7` at `v0.7.3`.
 3. **When a maintenance branch reports a patch,** check that the branch has [the release setup](#the-release-setup) and holds its line's latest tag, and that every pull request labeled for it is on it or has an open backport ([find pending backports](#find-pending-backports)). List the `fix:` and `perf:` commits on `main` since the line's latest tag that carry no label too, so a maintainer can decide whether they ship.
 4. **Report** the version, the notes, and anything outstanding from steps 2 and 3. Run the release with `dry_run: false` only when a maintainer asks to publish it.
