@@ -6,16 +6,19 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  analyzeCommits,
   BUILD_INPUTS,
   distTagOf,
   publish,
   publishedFolders,
+  recordResult,
   shipsChange,
   shipsSince,
   verifyRelease,
@@ -104,6 +107,65 @@ describe('distTagOf', () => {
       expect(distTagOf(release, highest)).toBe(tag);
     }
   );
+});
+
+describe('release result', () => {
+  const resultFile = () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'release-result-')), 'r.json');
+    vi.stubEnv('RELEASE_RESULT', path);
+    return () => JSON.parse(readFileSync(path, 'utf8'));
+  };
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([true, false])(
+    'records the mode and no version from analyzeCommits when dryRun is %s',
+    async (dryRun) => {
+      const read = resultFile();
+      vi.mocked(execFileSync).mockReturnValue('');
+      await analyzeCommits(
+        { preset: 'angular' },
+        {
+          cwd: repoRoot,
+          options: { dryRun },
+          commits: [],
+          lastRelease: {},
+          logger: { log: () => {} },
+        }
+      );
+      expect(read()).toStrictEqual({ dryRun, version: null });
+    }
+  );
+
+  it('adds the version from verifyRelease, and published only once publish has published', () => {
+    const read = resultFile();
+    recordResult({ dryRun: false, version: null });
+    verifyRelease(
+      {},
+      { branch: { name: '0.6' }, nextRelease: { version: '0.6.2' } }
+    );
+    expect(read()).toStrictEqual({
+      dryRun: false,
+      version: '0.6.2',
+      published: false,
+    });
+
+    vi.mocked(execFileSync).mockImplementation((command) => {
+      if (command === 'pnpm') {
+        throw new Error('E404');
+      }
+      return 'v0.6.2';
+    });
+    expect(() => publish({}, { nextRelease: { gitTag: 'v0.6.2' } })).toThrow(
+      'E404'
+    );
+    expect(read().published).toBe(false);
+
+    vi.mocked(execFileSync).mockImplementation((command) =>
+      command === 'git' ? 'v0.6.2' : ''
+    );
+    publish({}, { nextRelease: { gitTag: 'v0.6.2' } });
+    expect(read().published).toBe(true);
+  });
 });
 
 describe('verifyRelease', () => {

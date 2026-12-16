@@ -5,33 +5,27 @@
  * 2.0.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   dispatch,
   hasTag,
-  outcomeOf,
   report,
+  resultOf,
   runIdFrom,
 } from './release_run.js';
 
 const URL_OUTPUT =
   '✓ Created workflow_dispatch event for release.yml at 0.6\n\nhttps://github.com/elastic/isomer/actions/runs/987654\n';
-const line = (text) =>
-  `release\tRelease\t2026-12-16T10:00:00Z [semantic-release] › ${text}\n`;
-const DRY_START = line(
-  '⚠  Run automated release from branch 0.6 on repository https://github.com/elastic/isomer in dry-run mode'
-);
-const REAL_START = line(
-  '✔  Run automated release from branch 0.6 on repository https://github.com/elastic/isomer'
-);
-const VERSION = line('ℹ  The next release version is 0.6.2');
-const NO_RELEASE = line(
-  'ℹ  There are no relevant changes, so no new version is released.'
-);
-const PUBLISHED =
-  line('✔  Created tag v0.6.2') +
-  line('✔  Published release 0.6.2 on default channel');
+const result = (fields) => JSON.stringify(fields);
+const DRY = result({ dryRun: true, version: '0.6.2', published: false });
+const DRY_NONE = result({ dryRun: true, version: null });
+const REAL = result({ dryRun: false, version: '0.6.2', published: true });
+const REAL_UNPUBLISHED = result({
+  dryRun: false,
+  version: '0.6.2',
+  published: false,
+});
 const TAG_REF = 'abc123\trefs/tags/v0.6.2\n';
 
 /** A `gh` that answers by subcommand and records each call. */
@@ -51,11 +45,20 @@ const fakeGh = (answers) => {
   return { calls, gh };
 };
 
-const run = (log, { dryRun, remote = '' }) =>
+const run = (json, { dryRun, remote = '' }) =>
   report(
     '987654',
     { dryRun },
-    { gh: fakeGh({ 'run view': log }).gh, git: () => remote }
+    {
+      gh: () => '',
+      git: () => remote,
+      readResult: () => {
+        if (json instanceof Error) {
+          throw json;
+        }
+        return json;
+      },
+    }
   );
 
 describe('runIdFrom', () => {
@@ -81,54 +84,68 @@ describe('hasTag', () => {
   });
 });
 
-describe('outcomeOf', () => {
-  it('throws when the log does not show semantic-release starting', () => {
-    expect(() => outcomeOf(VERSION, '1')).toThrow(
-      /does not show semantic-release starting/
-    );
-  });
-
-  it('throws on a log that reports neither a version nor that nothing releases', () => {
-    expect(() => outcomeOf(DRY_START, '1')).toThrow(/neither a version/);
+describe('resultOf', () => {
+  it('throws on an artifact that is not a release result', () => {
+    expect(() => resultOf('{}', '1')).toThrow(/not a release result/);
+    expect(() =>
+      resultOf(result({ dryRun: true, version: 'v0.6.2' }), '1')
+    ).toThrow(/not a release result/);
   });
 });
 
 describe('report', () => {
   it('reports the next version of an untagged dry run', () => {
-    expect(run(DRY_START + VERSION, { dryRun: true })).toBe(
-      'Next release: 0.6.2'
-    );
+    expect(run(DRY, { dryRun: true })).toBe('Next release: 0.6.2');
   });
 
-  it('reports nothing to release only when the log says so', () => {
-    expect(run(DRY_START + NO_RELEASE, { dryRun: true })).toBe(
-      'Nothing to release.'
-    );
+  it('reads the version from the result, not a log that quotes another release', () => {
+    const { calls, gh } = fakeGh({
+      'run view': 'The next release version is 0.6.2\n',
+    });
+    expect(
+      report(
+        '987654',
+        { dryRun: true },
+        {
+          gh,
+          git: () => '',
+          readResult: () =>
+            result({ dryRun: true, version: '0.6.3', published: false }),
+        }
+      )
+    ).toBe('Next release: 0.6.3');
+    expect(calls).toEqual(['run watch 987654 --exit-status']);
   });
 
-  it('throws when the log cannot be read', () => {
+  it('reports nothing to release only when the result says so', () => {
+    expect(run(DRY_NONE, { dryRun: true })).toBe('Nothing to release.');
+  });
+
+  it('throws when the result cannot be downloaded', () => {
     expect(() => run(new Error('HTTP 502'), { dryRun: true })).toThrow(
       'HTTP 502'
     );
   });
 
-  it('throws when the run failed, before reading its log', () => {
+  it('throws when the run failed, before reading its result', () => {
     const { calls, gh } = fakeGh({ 'run watch': new Error('exited 1') });
+    const readResult = vi.fn();
     expect(() =>
-      report('987654', { dryRun: true }, { gh, git: () => '' })
+      report('987654', { dryRun: true }, { gh, git: () => '', readResult })
     ).toThrow('exited 1');
     expect(calls).toEqual(['run watch 987654 --exit-status']);
+    expect(readResult).not.toHaveBeenCalled();
   });
 
   it('throws when a dry run reports a version already tagged', () => {
-    expect(() =>
-      run(DRY_START + VERSION, { dryRun: true, remote: TAG_REF })
-    ).toThrow(/v0\.6\.2 is already released/);
+    expect(() => run(DRY, { dryRun: true, remote: TAG_REF })).toThrow(
+      /v0\.6\.2 is already released/
+    );
   });
 
   it('does not take a git warning for a tag', () => {
     expect(
-      run(DRY_START + VERSION, {
+      run(DRY, {
         dryRun: true,
         remote:
           'warning: redirecting to https://github.com/elastic/isomer.git/\n',
@@ -136,28 +153,28 @@ describe('report', () => {
     ).toBe('Next release: 0.6.2');
   });
 
-  it('reports a real run that logged and pushed its tag as published', () => {
-    expect(
-      run(REAL_START + VERSION + PUBLISHED, { dryRun: false, remote: TAG_REF })
-    ).toBe('Published 0.6.2.');
+  it('reports a real run that published and pushed its tag as published', () => {
+    expect(run(REAL, { dryRun: false, remote: TAG_REF })).toBe(
+      'Published 0.6.2.'
+    );
   });
 
   it('throws when --publish follows a dry run, even with the tag on origin', () => {
-    expect(() =>
-      run(DRY_START + VERSION, { dryRun: false, remote: TAG_REF })
-    ).toThrow(/was a dry run/);
+    expect(() => run(DRY, { dryRun: false, remote: TAG_REF })).toThrow(
+      /was a dry run/
+    );
   });
 
-  it('throws when a real run passed without logging its publish', () => {
+  it('throws when a real run passed without publishing', () => {
     expect(() =>
-      run(REAL_START + VERSION, { dryRun: false, remote: TAG_REF })
-    ).toThrow(/does not show it tagging and publishing 0\.6\.2/);
+      run(REAL_UNPUBLISHED, { dryRun: false, remote: TAG_REF })
+    ).toThrow(/did not publish 0\.6\.2/);
   });
 
-  it('throws when a real run logged its publish but the tag is not on origin', () => {
-    expect(() =>
-      run(REAL_START + VERSION + PUBLISHED, { dryRun: false })
-    ).toThrow(/v0\.6\.2 is not on origin/);
+  it('throws when a real run published but its tag is not on origin', () => {
+    expect(() => run(REAL, { dryRun: false })).toThrow(
+      /v0\.6\.2 is not on origin/
+    );
   });
 });
 

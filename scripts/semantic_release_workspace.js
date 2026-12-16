@@ -12,7 +12,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
 import { repoRoot, workspacePackages } from './workspace_packages.js';
@@ -148,8 +148,22 @@ const releasableCommits = ({ commits, cwd, lastRelease }) => {
   );
 };
 
+/**
+ * Merges `fields` into the JSON file `RELEASE_RESULT` names, when it names one. `release.yml` uploads it as the
+ * `release-result` artifact, which `scripts/release_run.js` reads rather than the run's log, where a commit body could
+ * quote another release's output.
+ */
+export const recordResult = (fields, path = process.env.RELEASE_RESULT) => {
+  if (!path) {
+    return;
+  }
+  const result = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {};
+  writeFileSync(path, `${JSON.stringify({ ...result, ...fields })}\n`);
+};
+
 /** `@semantic-release/commit-analyzer`, over only the commits that change a published package. */
 export const analyzeCommits = async (pluginConfig, context) => {
+  recordResult({ dryRun: context.options?.dryRun === true, version: null });
   const { analyzeCommits: analyze } =
     await import('@semantic-release/commit-analyzer');
   const commits = releasableCommits(context);
@@ -219,6 +233,7 @@ export const MAINTENANCE_BRANCH = /^(\d+)\.(\d+)$/;
  * `main` has released past the branch, but before then the branch releases as a release branch, which accepts any.
  */
 export const verifyRelease = (_pluginConfig, { branch, nextRelease }) => {
+  recordResult({ version: nextRelease.version, published: false });
   const match = MAINTENANCE_BRANCH.exec(branch.name);
   if (
     match !== null &&
@@ -240,5 +255,7 @@ export const distTagOf = ({ channel, gitTag, version }, highestTag) =>
     ? 'latest'
     : (channel ?? `maintenance-${version.split('.').slice(0, 2).join('.')}`);
 
-export const publish = (_pluginConfig, { nextRelease }) =>
+export const publish = (_pluginConfig, { nextRelease }) => {
   publishPackages(distTagOf(nextRelease, highestReleaseTag()));
+  recordResult({ published: true });
+};
