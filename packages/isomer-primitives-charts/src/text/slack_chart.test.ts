@@ -1012,7 +1012,7 @@ describe('a thinned chart’s highest and lowest values', () => {
     expect(chart?.axis_config.categories).toEqual(at(kept));
     expect(chart?.series[0]?.data.map(({ value }) => value)).toEqual(kept);
     expect(noteOf(node)).toContain(
-      'The chart shows every 2nd point and the first, so its first two points are closer together than drawn.'
+      'Where Slack draws this chart, it shows every 2nd point and the first, so its first two points are closer together than drawn.'
     );
   });
 
@@ -1026,7 +1026,17 @@ describe('a thinned chart’s highest and lowest values', () => {
     const kept = [...every(0, 15, 2), 29];
     expect(chart?.axis_config.categories).toEqual(at(kept));
     expect(noteOf(node)).toContain(
-      'The chart shows every 2nd point and the last, so its last two points are closer together than drawn.'
+      'Where Slack draws this chart, it shows every 2nd point and the last, so its last two points are closer together than drawn.'
+    );
+  });
+
+  it('state the added end under the table that stands in for the chart', () => {
+    const node = minutesOf(30, (row) => row);
+    const { blocks } = slackOf([node], { nativeBlocks: false });
+    const types = blocks.map(({ type }) => type);
+    expect(types).not.toContain('data_visualization');
+    expect(JSON.stringify(blocks.slice(types.indexOf('table')))).toContain(
+      'Where Slack draws this chart, it shows every 2nd point and the first'
     );
   });
 

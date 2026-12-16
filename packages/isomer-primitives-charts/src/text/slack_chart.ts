@@ -353,10 +353,11 @@ interface Thinning {
 /**
  * At most Slack's points of `length` categories that keep every series'
  * highest and lowest value: every `step`th, ending as late as it can, at the
- * fewest `step` that does, unless that keeps under half what the fewest `step`
- * past the limit would; then every nth at that fewest `step`, ending as late as
- * it can, with nothing, the first, the last or both categories added, the
- * first of those that keeps them. Failing that, the wider step; else none.
+ * fewest `step` that does among those that can keep half what the fewest
+ * `step` past the limit would, unless the one found keeps under half; then
+ * every nth at that fewest `step`, ending as late as it can, with nothing, the
+ * first, the last or both categories added, the first of those that keeps
+ * them. Failing that, the wider step found; else none.
  */
 const thinToExtremes = (
   values: readonly (readonly FittedValue[])[],
@@ -386,25 +387,37 @@ const thinToExtremes = (
     new Set(all.filter((index) => (length - 1 - index) % step === phase));
   const holds = (kept: ReadonlySet<number>) =>
     holders.every((indices) => indices.some((index) => kept.has(index)));
-  // The latest phase at `step` whose subset holds every extreme.
+  const sets = holders.map((indices) => new Set(indices));
+  const rarest = holders.reduce<readonly number[]>(
+    (fewer, indices) => (indices.length < fewer.length ? indices : fewer),
+    all
+  );
+  // The latest phase at `step` whose subset holds every extreme: only the rarest extreme's phases can.
   const phaseAt = (step: number): number | undefined => {
-    let phases: Set<number> | undefined;
-    for (const indices of holders) {
-      const own = new Set(indices.map((index) => (length - 1 - index) % step));
-      phases = phases
-        ? new Set([...phases].filter((phase) => own.has(phase)))
-        : own;
-      if (phases.size === 0) {
-        return undefined;
-      }
-    }
-    return phases ? Math.min(...phases) : 0;
+    const phases = [
+      ...new Set(rarest.map((index) => (length - 1 - index) % step)),
+    ].sort((a, b) => a - b);
+    return phases.find((phase) =>
+      sets.every((indices) => {
+        for (let index = length - 1 - phase; index >= 0; index -= step) {
+          if (indices.has(index)) {
+            return true;
+          }
+        }
+        return false;
+      })
+    );
   };
   const fewest = Math.ceil(length / limit);
   const most = subset(fewest, 0).size;
 
   let even: Thinning | undefined;
-  for (let step = fewest; step < length && !even; step++) {
+  // Past the step that can keep half of `most`, the fewest step with an end added is kept instead.
+  for (
+    let step = fewest;
+    step < length && Math.ceil(length / step) * 2 >= most && !even;
+    step++
+  ) {
     const phase = phaseAt(step);
     if (phase !== undefined) {
       even = { kept: subset(step, phase), ends: [], step };
@@ -460,7 +473,8 @@ const endsNote = ({ ends, step }: Thinning): string | undefined => {
     ends.length === 2
       ? 'its first two and last two points are'
       : `its ${ends[0]} two points are`;
-  return `The chart shows every ${nth} point and ${which}, so ${close} closer together than drawn.`;
+  // Holds beside the chart's table too, where the envelope puts it in the chart's place.
+  return `Where Slack draws this chart, it shows every ${nth} point and ${which}, so ${close} closer together than drawn.`;
 };
 
 const SPACING_TOLERANCE = 1e-9;

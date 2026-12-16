@@ -553,7 +553,8 @@ const asDrawn = (axis: SceneAxis | undefined, y: number) =>
 
 /**
  * The categories a `slack.thin` chart keeps: every nth, n from the fewest past
- * Slack's points up, ending as late as it can, the first such that keeps each
+ * Slack's points up while every nth can keep half of every nth at the fewest
+ * n, ending as late as it can, the first such that keeps each
  * series' lowest and highest value, unless it keeps under half of every nth at
  * the fewest n ending on the last; then every nth at that fewest n, ending as
  * late as it can, with nothing, the first, the last or both added, the first
@@ -586,10 +587,12 @@ const thinnedIndices = (
   const range = (from: number, to: number) =>
     Array.from({ length: to - from }, (_, index) => from + index);
   const fewest = Math.ceil(length / limit);
+  const most = everyNth(fewest, 0).length;
   const even = range(fewest, length)
+    .filter((step) => Math.ceil(length / step) * 2 >= most)
     .flatMap((step) => range(0, step).map((offset) => everyNth(step, offset)))
     .find(holds);
-  if (even && even.length * 2 >= everyNth(fewest, 0).length) {
+  if (even && even.length * 2 >= most) {
     return even;
   }
   const withEnds = range(0, fewest)
