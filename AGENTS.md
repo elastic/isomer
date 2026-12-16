@@ -78,7 +78,7 @@ To prepare a release, open a maintenance branch and its label, or backport a fix
 - When asked, run dry runs, open `N.N` branches at their line's latest release tag, create `backport:N.N` labels, and open backport pull requests without further confirmation. Run **Publish a Release** with `dry_run: false` only when a maintainer asks to publish that release.
 - Push nothing to `main` or an `N.N` branch except the push that creates the branch; everything else lands by pull request.
 - Backport only `fix:` and `perf:` changes, plus a labeled revert whose target is already on the maintenance branch, each under the original commit's subject. When a pick depends on a feature the branch lacks, abort and report it rather than backporting the feature.
-- Dispatch releases with `node scripts/release_run.js`, never `gh workflow run` directly, and treat a non-zero exit as a stop to report. When it dispatched but could not identify the run, never dispatch again; follow it with `--run <id>`.
+- Publish only with the command a passed dry run's job summary prints. When a live run stops because its commit or version no longer matches that dry run, report it and dry-run again; never edit the `sha` or `version` inputs to match. When you cannot tell which run a dispatch started, find it on the Actions page before dispatching again.
 - End with what the dry run reported, what is still pending, and every branch, label, and pull request you created.
 
 ## Where work happens

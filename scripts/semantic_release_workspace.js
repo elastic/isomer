@@ -12,7 +12,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
 import { repoRoot, workspacePackages } from './workspace_packages.js';
@@ -148,22 +148,44 @@ const releasableCommits = ({ commits, cwd, lastRelease }) => {
   );
 };
 
+const FRESH_DRY_RUN =
+  'Run a fresh dry run, then dispatch the release with the sha and version from its job summary.';
+
+/** Appends Markdown `lines` to the job summary, when the run has one. */
+const summarize = ({ GITHUB_STEP_SUMMARY: path } = {}, lines) => {
+  if (path) {
+    appendFileSync(path, `${lines.join('\n')}\n`);
+  }
+};
+
 /**
- * Merges `fields` into the JSON file `RELEASE_RESULT` names, when it names one. `release.yml` uploads it as the
- * `release-result-<attempt>` artifact, which `scripts/release_run.js` reads rather than the run's log, where a commit body could
- * quote another release's output.
+ * A live release ships only the dry run a maintainer reviewed: `release.yml` passes that run's commit and version as
+ * `RELEASE_SHA` and `RELEASE_VERSION`. Stops before any analysis when either is missing or the checkout is another
+ * commit, so a branch that advanced since the dry run releases nothing.
  */
-export const recordResult = (fields, path = process.env.RELEASE_RESULT) => {
-  if (!path) {
+export const verifyConditions = (
+  _pluginConfig,
+  { cwd = repoRoot, env, options }
+) => {
+  if (options?.dryRun) {
     return;
   }
-  const result = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {};
-  writeFileSync(path, `${JSON.stringify({ ...result, ...fields })}\n`);
+  const sha = env.RELEASE_SHA?.trim();
+  if (!sha || !env.RELEASE_VERSION?.trim()) {
+    throw new Error(
+      `A release needs the sha and version of the dry run it ships. ${FRESH_DRY_RUN}`
+    );
+  }
+  const head = git(cwd, ['rev-parse', 'HEAD']).trim();
+  if (head !== sha) {
+    throw new Error(
+      `The dry run was of ${sha}, but this run checked out ${head}. ${FRESH_DRY_RUN}`
+    );
+  }
 };
 
 /** `@semantic-release/commit-analyzer`, over only the commits that change a published package. */
 export const analyzeCommits = async (pluginConfig, context) => {
-  recordResult({ dryRun: context.options?.dryRun === true, version: null });
   const { analyzeCommits: analyze } =
     await import('@semantic-release/commit-analyzer');
   const commits = releasableCommits(context);
@@ -172,7 +194,15 @@ export const analyzeCommits = async (pluginConfig, context) => {
     commits.length,
     context.commits.length
   );
-  return analyze(pluginConfig, { ...context, commits });
+  const type = await analyze(pluginConfig, { ...context, commits });
+  if (!type) {
+    summarize(context.env, [
+      '### Nothing to release',
+      '',
+      `No commit on \`${context.branch?.name}\` since ${context.lastRelease?.gitTag || 'the first commit'} releases a published package, so this run tagged and published nothing.`,
+    ]);
+  }
+  return type;
 };
 
 /** `@semantic-release/release-notes-generator`, over the same commits as {@link analyzeCommits}. */
@@ -231,9 +261,13 @@ export const MAINTENANCE_BRANCH = /^(\d+)\.(\d+)$/;
 /**
  * Stops a maintenance branch releasing anything but a patch to its minor. semantic-release does this itself once
  * `main` has released past the branch, but before then the branch releases as a release branch, which accepts any.
+ * A live release must also calculate the version its dry run proposed; semantic-release runs this before it creates
+ * the tag. A dry run writes what a live release must match to the job summary.
  */
-export const verifyRelease = (_pluginConfig, { branch, nextRelease }) => {
-  recordResult({ version: nextRelease.version, published: false });
+export const verifyRelease = (
+  _pluginConfig,
+  { branch, env = {}, nextRelease, options }
+) => {
   const match = MAINTENANCE_BRANCH.exec(branch.name);
   if (
     match !== null &&
@@ -243,6 +277,31 @@ export const verifyRelease = (_pluginConfig, { branch, nextRelease }) => {
       `${nextRelease.version} is not a patch to ${branch.name}: a maintenance branch takes only fixes; land features on main.`
     );
   }
+  if (!options?.dryRun) {
+    const reviewed = env.RELEASE_VERSION?.trim();
+    if (
+      nextRelease.version !== reviewed ||
+      nextRelease.gitHead !== env.RELEASE_SHA?.trim()
+    ) {
+      throw new Error(
+        `The dry run proposed ${reviewed} at ${env.RELEASE_SHA}, but this run calculated ${nextRelease.version} at ${nextRelease.gitHead}. ${FRESH_DRY_RUN}`
+      );
+    }
+    return;
+  }
+  summarize(env, [
+    `### Proposed release: ${nextRelease.version}`,
+    '',
+    `- Branch: \`${branch.name}\``,
+    `- Commit: \`${nextRelease.gitHead}\``,
+    `- Version: \`${nextRelease.version}\``,
+    '',
+    'To publish exactly this, once a maintainer asks:',
+    '',
+    '```sh',
+    `gh workflow run release.yml --ref ${branch.name} -f dry_run=false -f sha=${nextRelease.gitHead} -f version=${nextRelease.version}`,
+    '```',
+  ]);
 };
 
 /**
@@ -255,7 +314,5 @@ export const distTagOf = ({ channel, gitTag, version }, highestTag) =>
     ? 'latest'
     : (channel ?? `maintenance-${version.split('.').slice(0, 2).join('.')}`);
 
-export const publish = (_pluginConfig, { nextRelease }) => {
+export const publish = (_pluginConfig, { nextRelease }) =>
   publishPackages(distTagOf(nextRelease, highestReleaseTag()));
-  recordResult({ published: true });
-};

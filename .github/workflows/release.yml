@@ -17,6 +17,15 @@ on:
         required: true
         type: boolean
         default: true
+      # A live release ships only the dry run a maintainer reviewed: copy both from that run's job summary.
+      sha:
+        description: Full commit SHA of the reviewed dry run (required unless dry_run or snapshot)
+        required: false
+        type: string
+      version:
+        description: Version the reviewed dry run proposed (required unless dry_run or snapshot)
+        required: false
+        type: string
       snapshot:
         description: Skip semantic-release and publish a snapshot of every published package from this commit under the next dist-tag
         required: false
@@ -64,18 +73,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REF: ${{ github.ref_name }}
-          RELEASE_RESULT: ${{ runner.temp }}/release-result.json
+          # Checked by the workspace plugin before semantic-release tags or publishes anything.
+          RELEASE_SHA: ${{ inputs.sha }}
+          RELEASE_VERSION: ${{ inputs.version }}
         run: |
           branch=$(node scripts/release_branches.js "$REF")
           pnpm semantic-release ${{ inputs.dry_run && '--dry-run' || '' }} ${branch:+--branches "$branch"}
-      # What semantic-release did, written by the workspace plugin, for scripts/release_run.js. A run that wrote none
-      # fails here rather than look like it released nothing.
-      - uses: actions/upload-artifact@v4
-        with:
-          # One per attempt: a rerun keeps the run ID, and its result must not be confused with an earlier attempt's.
-          name: release-result-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/release-result.json
-          if-no-files-found: error
 
   changes:
     name: Changes

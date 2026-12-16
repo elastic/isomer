@@ -18,9 +18,9 @@ import {
   distTagOf,
   publish,
   publishedFolders,
-  recordResult,
   shipsChange,
   shipsSince,
+  verifyConditions,
   verifyRelease,
 } from './semantic_release_workspace.js';
 import { repoRoot, workspacePackages } from './workspace_packages.js';
@@ -109,68 +109,124 @@ describe('distTagOf', () => {
   );
 });
 
-describe('release result', () => {
-  const resultFile = () => {
-    const path = join(mkdtempSync(join(tmpdir(), 'release-result-')), 'r.json');
-    vi.stubEnv('RELEASE_RESULT', path);
-    return () => JSON.parse(readFileSync(path, 'utf8'));
-  };
-  afterEach(() => vi.unstubAllEnvs());
+describe('the dry-run guard', () => {
+  const SHA = 'a'.repeat(40);
+  const OTHER = 'b'.repeat(40);
+  const summaryFile = () =>
+    join(mkdtempSync(join(tmpdir(), 'release-summary-')), 'summary.md');
+  const live = (env) => ({ cwd: repoRoot, env, options: { dryRun: false } });
+  const checkout = (sha) => vi.mocked(execFileSync).mockReturnValue(`${sha}\n`);
 
-  it.each([true, false])(
-    'records the mode and no version from analyzeCommits when dryRun is %s',
-    async (dryRun) => {
-      const read = resultFile();
-      vi.mocked(execFileSync).mockReturnValue('');
-      await analyzeCommits(
-        { preset: 'angular' },
+  describe('verifyConditions', () => {
+    it.each([
+      [{}],
+      [{ RELEASE_SHA: SHA }],
+      [{ RELEASE_VERSION: '0.6.2' }],
+      [{ RELEASE_SHA: ' ', RELEASE_VERSION: '0.6.2' }],
+    ])('stops a live release missing the dry run it ships: %j', (env) => {
+      checkout(SHA);
+      expect(() => verifyConditions({}, live(env))).toThrow(
+        /needs the sha and version.*Run a fresh dry run/
+      );
+    });
+
+    it('stops a live release of a commit other than the dry run', () => {
+      checkout(OTHER);
+      expect(() =>
+        verifyConditions(
+          {},
+          live({ RELEASE_SHA: SHA, RELEASE_VERSION: '0.6.2' })
+        )
+      ).toThrow(`The dry run was of ${SHA}, but this run checked out ${OTHER}`);
+    });
+
+    it('lets a live release of the dry run’s commit go on', () => {
+      checkout(SHA);
+      expect(() =>
+        verifyConditions(
+          {},
+          live({ RELEASE_SHA: SHA, RELEASE_VERSION: '0.6.2' })
+        )
+      ).not.toThrow();
+    });
+
+    it('asks a dry run for nothing', () => {
+      expect(() =>
+        verifyConditions({}, { env: {}, options: { dryRun: true } })
+      ).not.toThrow();
+      expect(execFileSync).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('verifyRelease', () => {
+    const release = (version, gitHead, env, dryRun = false) =>
+      verifyRelease(
+        {},
         {
-          cwd: repoRoot,
+          branch: { name: '0.6' },
+          env,
+          nextRelease: { version, gitHead },
           options: { dryRun },
-          commits: [],
-          lastRelease: {},
-          logger: { log: () => {} },
         }
       );
-      expect(read()).toStrictEqual({ dryRun, version: null });
-    }
-  );
 
-  it('adds the version from verifyRelease, and published only once publish has published', () => {
-    const read = resultFile();
-    recordResult({ dryRun: false, version: null });
-    verifyRelease(
-      {},
-      { branch: { name: '0.6' }, nextRelease: { version: '0.6.2' } }
-    );
-    expect(read()).toStrictEqual({
-      dryRun: false,
-      version: '0.6.2',
-      published: false,
+    it('lets a live release that calculates the reviewed version go on', () => {
+      expect(() =>
+        release('0.6.2', SHA, { RELEASE_SHA: SHA, RELEASE_VERSION: '0.6.2' })
+      ).not.toThrow();
     });
 
-    vi.mocked(execFileSync).mockImplementation((command) => {
-      if (command === 'pnpm') {
-        throw new Error('E404');
+    it.each([
+      ['0.6.3', SHA],
+      ['0.6.2', OTHER],
+    ])('stops a live release that calculates %s at %s', (version, gitHead) => {
+      expect(() =>
+        release(version, gitHead, {
+          RELEASE_SHA: SHA,
+          RELEASE_VERSION: '0.6.2',
+        })
+      ).toThrow(/The dry run proposed 0\.6\.2.*Run a fresh dry run/);
+    });
+
+    it('writes the branch, commit, version and publish command to a dry run’s summary', () => {
+      const path = summaryFile();
+      release('0.6.2', SHA, { GITHUB_STEP_SUMMARY: path }, true);
+      const summary = readFileSync(path, 'utf8');
+      expect(summary).toContain('### Proposed release: 0.6.2');
+      expect(summary).toContain(`- Branch: \`0.6\``);
+      expect(summary).toContain(`- Commit: \`${SHA}\``);
+      expect(summary).toContain(
+        `gh workflow run release.yml --ref 0.6 -f dry_run=false -f sha=${SHA} -f version=0.6.2`
+      );
+    });
+  });
+
+  it('says in the summary when nothing releases', async () => {
+    const path = summaryFile();
+    vi.mocked(execFileSync).mockReturnValue('');
+    await analyzeCommits(
+      { preset: 'angular' },
+      {
+        cwd: repoRoot,
+        branch: { name: '0.6' },
+        env: { GITHUB_STEP_SUMMARY: path },
+        commits: [],
+        lastRelease: { gitTag: 'v0.6.2' },
+        logger: { log: () => {} },
       }
-      return 'v0.6.2';
-    });
-    expect(() => publish({}, { nextRelease: { gitTag: 'v0.6.2' } })).toThrow(
-      'E404'
     );
-    expect(read().published).toBe(false);
-
-    vi.mocked(execFileSync).mockImplementation((command) =>
-      command === 'git' ? 'v0.6.2' : ''
+    expect(readFileSync(path, 'utf8')).toContain(
+      '### Nothing to release\n\nNo commit on `0.6` since v0.6.2'
     );
-    publish({}, { nextRelease: { gitTag: 'v0.6.2' } });
-    expect(read().published).toBe(true);
   });
 });
 
 describe('verifyRelease', () => {
   const verify = (name, version) => () =>
-    verifyRelease({}, { branch: { name }, nextRelease: { version } });
+    verifyRelease(
+      {},
+      { branch: { name }, nextRelease: { version }, options: { dryRun: true } }
+    );
 
   it.each([
     ['0.6', '0.6.2'],
