@@ -29,7 +29,25 @@ Releases come from `main`, and patches to an earlier minor from its maintenance 
 
 Run this before any release, from `main` or from a [maintenance branch](#ship-a-fix-to-an-earlier-minor). It ends in a report, not a publish, and each step is a command an agent can run with a maintainer's `gh` login.
 
-1. **Dry-run the branch.** `gh workflow run release.yml --ref <branch> -f dry_run=true`, then `gh run watch <id>` on the run `gh run list --workflow release.yml --branch <branch> --limit 1` lists. `gh run view <id> --log | grep -E 'The next release version is|no relevant changes'` gives the version, or says there is nothing to release, and the log carries the notes [Cut a release](#cut-a-release) asks you to read.
+1. **Dry-run the branch.** This follows the run that `gh workflow run` created, by the URL it prints, not the newest run `gh run list` shows: a push to `main` starts `release.yml` too, and a new dispatch is not listed at once. It reads the log only once the run passes, and stops if the reported version is already tagged.
+
+   ```sh
+   ref=main dry_run=true
+   url=$(gh workflow run release.yml --ref "$ref" -f dry_run="$dry_run" 2>&1 |
+     grep -Eo 'https://[^ ]+/actions/runs/[0-9]+')
+   id=${url##*/}
+   : "${id:?gh workflow run printed no run URL; find the run in the Actions tab}"
+   gh run watch "$id" --exit-status &&
+     version=$(gh run view "$id" --log |
+       grep -Eo 'The next release version is [0-9]+\.[0-9]+\.[0-9]+' | awk '{ print $NF }') &&
+     git fetch -q origin --tags &&
+     if [ -z "$version" ]; then echo "Nothing to release."
+     elif git rev-parse -q --verify "refs/tags/v$version" > /dev/null; then
+       echo "v$version is already released: see Release a patch."
+     else echo "Next release: $version"; fi
+   ```
+
+   Set `ref` to the branch. With `dry_run=false` the same block publishes, for when a maintainer asks. The run's log carries the notes [Cut a release](#cut-a-release) asks you to read: `gh run view "$id" --log`.
 2. **When `main` reports a minor,** the line of its last release (`git describe --tags --abbrev=0 --match 'v[0-9]*' origin/main`) needs a home for later patches: [open its maintenance branch and label](#open-a-maintenance-branch) if they do not exist. `main` reporting `0.8.0` after `v0.7.3` opens `0.7` at `v0.7.3`.
 3. **When a maintenance branch reports a patch,** check that the branch has [the release setup](#the-release-setup) and holds its line's latest tag, and that every pull request labeled for it is on it or has an open backport ([find pending backports](#find-pending-backports)). List the `fix:` and `perf:` commits on `main` since the line's latest tag that carry no label too, so a maintainer can decide whether they ship.
 4. **Report** the version, the notes, and anything outstanding from steps 2 and 3. Run the release with `dry_run: false` only when a maintainer asks to publish it.
@@ -54,7 +72,7 @@ gh label create "backport:$line" --color 0052cc \
   --description "Backport to the $line maintenance branch" --force
 ```
 
-An existing branch must hold its line's latest tag: `git fetch origin "$line" && git merge-base --is-ancestor "$tag" "origin/$line"`. One that does not, because `main` reverted its only feature and released a patch on that line itself after the branch opened, takes no more backports: release the line from `main` again, or open a new minor.
+An existing branch must hold its line's latest tag: `git fetch origin "$line" && git merge-base --is-ancestor "$tag" "origin/$line"`. One that does not, because `main` reverted its only feature and released a patch on that line itself after the branch opened, takes no more backports: release the line from `main` again, or open a new minor. The reverse case is in [Release a patch](#release-a-patch).
 
 #### The release setup
 
@@ -70,7 +88,7 @@ Resolve any conflict toward `main`'s version of the release files, then push and
 
 ### Backport a fix
 
-Label a pull request to `main` `backport:X.Y` to ask for its backport to `X.Y`, before or after it merges. Only a `fix:` or `perf:` belongs on a maintenance branch: a `feat:` or breaking commit stops its release. When a backported fix is reverted on `main`, label the revert too.
+Label a pull request to `main` `backport:X.Y` to ask for its backport to `X.Y`, before or after it merges. Only a `fix:` or `perf:` belongs on a maintenance branch: a `feat:` or breaking commit stops its release. The one exception is a revert: when a fix already on the branch is reverted on `main`, label the revert too, and backport it the same way.
 
 Once it has merged, cherry-pick its squash commit onto `backport/X.Y/pr-<number>` and open a pull request against `X.Y` under the original commit's subject:
 
@@ -106,7 +124,19 @@ gh pr list --base main --state merged --label "backport:$line" --limit 200 \
   done
 ```
 
-Fixes nobody labeled are `git log --format='%h %s' "$tag..origin/main" | grep -E '^[0-9a-f]+ (fix|perf)(\([^)]*\))?: '`, from the line's latest tag. Each is a candidate, not a verdict: only one that changes a published package, by the rule in [Cut a release](#cut-a-release), releases anything.
+This lists the `fix:` and `perf:` commits on `main` since the line's latest tag whose pull request carries no `backport:X.Y` label:
+
+```sh
+line=0.6
+git fetch origin main --tags
+tag=$(git tag --list "v$line.*" --sort=-v:refname | head -1)
+git log --format='%h %s' "$tag..origin/main" |
+  grep -E '^[0-9a-f]+ (fix|perf)(\([^)]*\))?: ' |
+  grep -vFf <(gh pr list --base main --state merged --label "backport:$line" --limit 500 \
+    --json number --jq '.[] | "(#\(.number))"')
+```
+
+Each is a candidate, not a verdict: only one that changes a published package, by the rule in [Cut a release](#cut-a-release), releases anything.
 
 ### Release a patch
 
@@ -114,7 +144,9 @@ Unreleased patches on a maintenance branch are `git log v0.6.1..origin/0.6` (fro
 
 `scripts/release_branches.js` picks how semantic-release runs on the branch. semantic-release caps a maintenance branch below `main`'s first release that the branch lacks, so until `main` releases past `0.6`, a maintenance branch could release nothing. Until then the branch runs as the only release branch: its patch is the newest release, published under `latest` and marked latest on GitHub. Once `main` has released `0.7.0`, the branch runs as a semantic-release maintenance branch: its patches publish under the `maintenance-0.6` dist-tag, not `latest`, and are not marked latest on GitHub. Either way a `feat:` or breaking commit stops the release: semantic-release rejects it once `main` has moved on, and `verifyRelease` does before that.
 
-`main`'s next release is unaffected: the patch's tag is not reachable from `main`, so `main` still releases `0.7.0` from `v0.6.1`, and that release's notes list the fix again.
+`main`'s next release is unaffected while it is a minor: the patch's tag is not reachable from `main`, so `main` still releases `0.7.0` from `v0.6.1`, and that release's notes list the fix again.
+
+Once a maintenance branch has released, `main` must not release a patch on that line. If `main` reverts its only feature after `0.6` released `v0.6.2`, its next release starts from `v0.6.1`, the newest tag it can reach, and comes out as `0.6.2` again: the dry run reports a version that is already tagged, and a real run fails when it pushes the tag. Nothing can give `main` the released tag's ancestry, since `main` takes only squash merges. Hold `main`'s release until it holds a `feat:` again, and release the line's patches from the maintenance branch until then, backporting as usual.
 
 ## Snapshots under `next`
 
