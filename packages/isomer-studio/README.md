@@ -55,6 +55,10 @@ To pin a version, install it: `npm install --save-dev @elastic/isomer-studio @el
 
 ![Home: the hero, featured primitives with live previews, the surfaces, and what the config loaded](https://raw.githubusercontent.com/elastic/isomer/main/docs/studio/images/home.png)
 
+**Views** lists each registered view in the sidebar. Its page edits the view's JSON input, requests it, and shows the composition on every surface with the validation findings; the host `context` is always `undefined`.
+
+![A registered view's page: input editor, schema and outputs](https://raw.githubusercontent.com/elastic/isomer/main/docs/studio/images/views.png)
+
 **Reference** teaches each primitive: its purpose, live examples on every surface, when to use it, and its props.
 
 ![The Reference page for the slides pack's pipeline primitive](https://raw.githubusercontent.com/elastic/isomer/main/docs/studio/images/reference.png)

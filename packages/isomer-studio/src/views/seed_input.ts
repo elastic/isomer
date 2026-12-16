@@ -22,10 +22,23 @@ const seedValue = (schema: unknown): unknown => {
   if ('default' in schema) {
     return schema.default;
   }
+  if ('const' in schema) {
+    return schema.const;
+  }
   if (Array.isArray(schema.enum) && schema.enum.length) {
     return schema.enum[0];
   }
-  const { type } = schema;
+  const branch = [schema.anyOf, schema.oneOf].find(
+    (branches) => Array.isArray(branches) && branches.length
+  );
+  if (Array.isArray(branch)) {
+    return seedValue(branch[0]);
+  }
+  // `type` is an array for some nullable schemas; seed from its first non-null member.
+  const members: unknown[] = Array.isArray(schema.type)
+    ? schema.type
+    : [schema.type];
+  const type = members.find((member) => member !== 'null');
   return type === 'object' ? seedObject(schema) : (EMPTY[String(type)] ?? null);
 };
 

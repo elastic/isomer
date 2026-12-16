@@ -63,6 +63,12 @@ That is enough for a pack whose primitives render inside a plain `view`. A pack 
 - **Preview background.** Visual previews sit on a dotted grid with a subtle shadow around the render in both color modes, making render boundaries and transparent areas visible. The grid and shadow stay at a fixed size as the render zooms.
 - **Color mode.** The header, and Home, offer Light, Dark, and System. System follows the operating system, including when it changes. The choice is remembered per browser, and previews render in the resolved mode. The Workbench keeps the editor's subdued background and uses a deeper output-pane background and plain dotted preview canvases to distinguish the working areas in both modes.
 
+## Views
+
+The sidebar's **Views** group lists each view registered on the runtime, filtered by the same search as primitives; each opens `#/view/<id>`, and Home's view ids link there too. The page shows the view's title, description and `answers`, its input schema, and a JSON editor seeded with the schema's required properties and defaults. **Request view** calls `runtime.viewRegistry.request` with the editor's input and shows the composition on every surface, the `validation` errors and warnings, and any error `build` throws. A hot update re-requests the editor's current text. The host `context` is always `undefined`, so a view that needs one shows the error its `build` throws.
+
+![The Views page for a registered view: input editor, schema, and the composition on every surface](images/views.png)
+
 ## Composition editor
 
 **Composition**, above Gallery in the sidebar, opens `#/compose`: the Workbench for one whole composition rather than one primitive's example. Write it as JSX, with the composition's `title`, `subtitle`, `theme` and `meta` as props of `<Composition>`, or as JSON, which the editor checks against the runtime's composition schema. A draft with no `theme` previews in the Studio's color mode. Its toolbar copies the source, copies a link, downloads it as `composition.tsx` or `composition.json`, and starts a new composition from a starter or any primitive's example. The per-primitive Workbench's **Open in the composition editor** carries its draft across.

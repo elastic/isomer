@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   EuiButton,
   EuiCallOut,
@@ -87,14 +87,26 @@ export const ViewPage = ({ id }: { id: string }) => {
     [view]
   );
   const [text, setText] = useState(seed);
+  const textRef = useRef(text);
+  textRef.current = text;
+  const seeded = useRef(seed);
+  const generation = useRef(0);
   const [outcome, setOutcome] = useState<Outcome>({ status: 'loading' });
   const surfaces = previewSurfaces(supported, Boolean(rasterizePng), true);
 
   const request = useCallback(
     async (source: string) => {
+      // Only the latest request's outcome shows; an earlier, slower one is dropped.
+      generation.current += 1;
+      const current = generation.current;
+      const settle = (next: Outcome) => {
+        if (generation.current === current) {
+          setOutcome(next);
+        }
+      };
       const input = parseInput(source);
       if (typeof input === 'string') {
-        setOutcome({ status: 'error', message: input });
+        settle({ status: 'error', message: input });
         return;
       }
       setOutcome({ status: 'loading' });
@@ -104,9 +116,19 @@ export const ViewPage = ({ id }: { id: string }) => {
           undefined,
           input
         );
-        setOutcome({ status: 'built', composition, validation });
+        // A builder that returns nothing usable leaves only the validation errors to show.
+        settle(
+          isRecord(composition) && Array.isArray(composition.body)
+            ? { status: 'built', composition, validation }
+            : {
+                status: 'error',
+                message:
+                  validation.errors.map(({ message }) => message).join('\n') ||
+                  'The view returned no composition.',
+              }
+        );
       } catch (error) {
-        setOutcome({
+        settle({
           status: 'error',
           message: error instanceof Error ? error.message : String(error),
         });
@@ -116,8 +138,22 @@ export const ViewPage = ({ id }: { id: string }) => {
   );
 
   useEffect(() => {
-    void request(seed);
+    // A new seed (another schema) resets the editor; a new runtime re-requests what it holds.
+    if (seeded.current !== seed) {
+      seeded.current = seed;
+      setText(seed);
+      void request(seed);
+      return;
+    }
+    void request(textRef.current);
   }, [request, seed]);
+
+  useEffect(
+    () => () => {
+      generation.current += 1;
+    },
+    []
+  );
 
   if (!view) {
     return (

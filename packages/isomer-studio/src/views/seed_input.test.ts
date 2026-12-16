@@ -12,6 +12,21 @@ describe('seedInput', () => {
     expect(seedInput(undefined)).toEqual({});
   });
 
+  it('seeds const, the first anyOf or oneOf branch, and the first non-null type', () => {
+    expect(
+      seedInput({
+        type: 'object',
+        required: ['kind', 'either', 'one', 'maybe'],
+        properties: {
+          kind: { type: 'string', const: 'x' },
+          either: { anyOf: [{ type: 'number' }, { type: 'string' }] },
+          one: { oneOf: [{ type: 'boolean' }] },
+          maybe: { type: ['null', 'integer'] },
+        },
+      })
+    ).toEqual({ kind: 'x', either: 0, one: false, maybe: 0 });
+  });
+
   it('fills required properties and defaults, and skips optional ones', () => {
     expect(
       seedInput({

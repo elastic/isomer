@@ -8,7 +8,7 @@
 import { EuiProvider } from '@elastic/eui';
 import { createIsomerRuntime, defineView } from '@elastic/isomer-runtime';
 import type { StyledRenderContext } from '@elastic/isomer-sdk';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 
 import { componentsPack } from '../fixtures/components_pack';
 import { createShim } from '../model/compile_jsx';
@@ -28,9 +28,28 @@ const broken = defineView({
   },
 });
 
+const empty = defineView({
+  id: 'empty',
+  title: 'Empty view',
+  description: 'Returns nothing.',
+  answers: [],
+  build: () => undefined as never,
+});
+
+const ok = defineView({
+  id: 'ok',
+  title: 'Working view',
+  description: 'Builds a callout.',
+  answers: [],
+  build: () => ({
+    type: 'view',
+    body: [{ type: 'callout', title: 'All good', body: 'Built fine.' }],
+  }),
+});
+
 const runtime = createIsomerRuntime<unknown, StyledRenderContext>({
   packs: [componentsPack],
-  views: [broken],
+  views: [broken, empty, ok],
 });
 
 const value: StudioContextValue = {
@@ -60,6 +79,25 @@ describe('ViewPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('why is it broken')).toBeInTheDocument();
     expect(await screen.findByText('build blew up')).toBeInTheDocument();
+  });
+
+  it('shows an error, not a crash, when the builder returns nothing', async () => {
+    renderPage('empty');
+    expect(
+      await screen.findByText('The view could not be built')
+    ).toBeInTheDocument();
+  });
+
+  it('builds a view and shows no error', async () => {
+    renderPage('ok');
+    expect(
+      await screen.findByRole('button', { name: 'Request view' })
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByText('The view could not be built')
+      ).not.toBeInTheDocument()
+    );
   });
 
   it('says so for an unregistered view', () => {
