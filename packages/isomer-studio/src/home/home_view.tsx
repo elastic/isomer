@@ -381,48 +381,6 @@ export const HomeView = ({
 
       <EuiPageSection
         restrictWidth={WIDTH}
-        aria-labelledby="isomer-studio-surfaces">
-        <EuiFlexGroup gutterSize="xl" wrap>
-          <EuiFlexItem grow={1} css={heroCopy}>
-            <EuiTitle size="m">
-              <h2 id="isomer-studio-surfaces">Author once, render anywhere</h2>
-            </EuiTitle>
-            <EuiSpacer size="s" />
-            <EuiText color="subdued">
-              <p>
-                Isomer turns one typed composition into every surface your
-                product speaks. These are the ones this runtime renders.
-              </p>
-              <p>
-                Hosts keep their data, authorization and routing. Isomer owns
-                the contract, the primitive catalog, validation and rendering.
-              </p>
-            </EuiText>
-          </EuiFlexItem>
-          <EuiFlexItem grow={2}>
-            <EuiFlexGrid columns={4} gutterSize="m">
-              {surfaces.map((surface) => (
-                <EuiCard
-                  key={surface}
-                  data-testid="home-surface"
-                  css={cardStyles}
-                  layout="vertical"
-                  paddingSize="s"
-                  titleElement="h3"
-                  titleSize="xs"
-                  icon={<EuiIcon type={SURFACE_ICONS[surface]} size="xl" />}
-                  title={SURFACE_CATALOG[surface].label}
-                  description={SURFACE_CATALOG[surface].note}
-                />
-              ))}
-            </EuiFlexGrid>
-          </EuiFlexItem>
-        </EuiFlexGroup>
-      </EuiPageSection>
-
-      <EuiPageSection
-        restrictWidth={WIDTH}
-        color="subdued"
         aria-labelledby="isomer-studio-loaded">
         <EuiTitle size="m">
           <h2 id="isomer-studio-loaded">Loaded in this Studio</h2>
@@ -501,6 +459,48 @@ export const HomeView = ({
             )}
           </Loaded>
         </EuiFlexGrid>
+      </EuiPageSection>
+
+      <EuiPageSection
+        restrictWidth={WIDTH}
+        color="subdued"
+        aria-labelledby="isomer-studio-surfaces">
+        <EuiFlexGroup gutterSize="xl" wrap>
+          <EuiFlexItem grow={1} css={heroCopy}>
+            <EuiTitle size="m">
+              <h2 id="isomer-studio-surfaces">Author once, render anywhere</h2>
+            </EuiTitle>
+            <EuiSpacer size="s" />
+            <EuiText color="subdued">
+              <p>
+                Isomer turns one typed composition into every surface your
+                product speaks. These are the ones this runtime renders.
+              </p>
+              <p>
+                Hosts keep their data, authorization and routing. Isomer owns
+                the contract, the primitive catalog, validation and rendering.
+              </p>
+            </EuiText>
+          </EuiFlexItem>
+          <EuiFlexItem grow={2}>
+            <EuiFlexGrid columns={4} gutterSize="m">
+              {surfaces.map((surface) => (
+                <EuiCard
+                  key={surface}
+                  data-testid="home-surface"
+                  css={cardStyles}
+                  layout="vertical"
+                  paddingSize="s"
+                  titleElement="h3"
+                  titleSize="xs"
+                  icon={<EuiIcon type={SURFACE_ICONS[surface]} size="xl" />}
+                  title={SURFACE_CATALOG[surface].label}
+                  description={SURFACE_CATALOG[surface].note}
+                />
+              ))}
+            </EuiFlexGrid>
+          </EuiFlexItem>
+        </EuiFlexGroup>
       </EuiPageSection>
     </div>
   );
