@@ -7,14 +7,32 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { dispatch, report, runIdFrom, versionFrom } from './release_run.js';
+import {
+  dispatch,
+  hasTag,
+  outcomeOf,
+  report,
+  runIdFrom,
+} from './release_run.js';
 
 const URL_OUTPUT =
   '✓ Created workflow_dispatch event for release.yml at 0.6\n\nhttps://github.com/elastic/isomer/actions/runs/987654\n';
-const VERSION_LOG =
-  'release\t[semantic-release] › ℹ  The next release version is 0.6.2\n';
-const NO_RELEASE_LOG =
-  'release\t[semantic-release] › ℹ  There are no relevant changes, so no new version is released.\n';
+const line = (text) =>
+  `release\tRelease\t2026-12-16T10:00:00Z [semantic-release] › ${text}\n`;
+const DRY_START = line(
+  '⚠  Run automated release from branch 0.6 on repository https://github.com/elastic/isomer in dry-run mode'
+);
+const REAL_START = line(
+  '✔  Run automated release from branch 0.6 on repository https://github.com/elastic/isomer'
+);
+const VERSION = line('ℹ  The next release version is 0.6.2');
+const NO_RELEASE = line(
+  'ℹ  There are no relevant changes, so no new version is released.'
+);
+const PUBLISHED =
+  line('✔  Created tag v0.6.2') +
+  line('✔  Published release 0.6.2 on default channel');
+const TAG_REF = 'abc123\trefs/tags/v0.6.2\n';
 
 /** A `gh` that answers by subcommand and records each call. */
 const fakeGh = (answers) => {
@@ -28,13 +46,17 @@ const fakeGh = (answers) => {
     if (answer instanceof Error) {
       throw answer;
     }
-    return typeof answer === 'function' ? answer() : (answer ?? '');
+    return answer ?? '';
   };
   return { calls, gh };
 };
 
-const gitWithTag = (tagged) => () =>
-  tagged ? 'abc123\trefs/tags/v0.6.2\n' : '';
+const run = (log, { dryRun, remote = '' }) =>
+  report(
+    '987654',
+    { dryRun },
+    { gh: fakeGh({ 'run view': log }).gh, git: () => remote }
+  );
 
 describe('runIdFrom', () => {
   it('reads the run ID from the printed URL', () => {
@@ -42,139 +64,121 @@ describe('runIdFrom', () => {
   });
 
   it('is undefined when no URL was printed', () => {
-    expect(
-      runIdFrom('✓ Created workflow_dispatch event for release.yml at 0.6\n')
-    ).toBeUndefined();
+    expect(runIdFrom('✓ Created workflow_dispatch event\n')).toBeUndefined();
   });
 });
 
-describe('versionFrom', () => {
-  it('reads the next version', () => {
-    expect(versionFrom(VERSION_LOG)).toBe('0.6.2');
+describe('hasTag', () => {
+  it('matches only the exact tag ref', () => {
+    expect(hasTag(TAG_REF, 'v0.6.2')).toBe(true);
+    expect(hasTag('abc123\trefs/tags/v0.6.20\n', 'v0.6.2')).toBe(false);
+    expect(
+      hasTag(
+        'warning: redirecting to https://github.com/elastic/isomer.git/\n',
+        'v0.6.2'
+      )
+    ).toBe(false);
+  });
+});
+
+describe('outcomeOf', () => {
+  it('throws when the log does not show semantic-release starting', () => {
+    expect(() => outcomeOf(VERSION, '1')).toThrow(
+      /does not show semantic-release starting/
+    );
   });
 
-  it('is undefined only when the log says nothing releases', () => {
-    expect(versionFrom(NO_RELEASE_LOG)).toBeUndefined();
-  });
-
-  it('throws on a log that says neither', () => {
-    expect(() => versionFrom('')).toThrow(/neither a version/);
+  it('throws on a log that reports neither a version nor that nothing releases', () => {
+    expect(() => outcomeOf(DRY_START, '1')).toThrow(/neither a version/);
   });
 });
 
 describe('report', () => {
-  const run = (answers, { dryRun, tagged = false }) =>
-    report(
-      '987654',
-      { dryRun },
-      { gh: fakeGh(answers).gh, git: gitWithTag(tagged) }
-    );
-
   it('reports the next version of an untagged dry run', () => {
-    expect(run({ 'run view': VERSION_LOG }, { dryRun: true })).toBe(
+    expect(run(DRY_START + VERSION, { dryRun: true })).toBe(
       'Next release: 0.6.2'
     );
   });
 
   it('reports nothing to release only when the log says so', () => {
-    expect(run({ 'run view': NO_RELEASE_LOG }, { dryRun: true })).toBe(
+    expect(run(DRY_START + NO_RELEASE, { dryRun: true })).toBe(
       'Nothing to release.'
     );
   });
 
-  it('throws when the log cannot be read, rather than reporting nothing to release', () => {
-    expect(() =>
-      run({ 'run view': new Error('HTTP 502') }, { dryRun: true })
-    ).toThrow('HTTP 502');
+  it('throws when the log cannot be read', () => {
+    expect(() => run(new Error('HTTP 502'), { dryRun: true })).toThrow(
+      'HTTP 502'
+    );
   });
 
   it('throws when the run failed, before reading its log', () => {
     const { calls, gh } = fakeGh({ 'run watch': new Error('exited 1') });
     expect(() =>
-      report('987654', { dryRun: true }, { gh, git: gitWithTag(false) })
+      report('987654', { dryRun: true }, { gh, git: () => '' })
     ).toThrow('exited 1');
     expect(calls).toEqual(['run watch 987654 --exit-status']);
   });
 
   it('throws when a dry run reports a version already tagged', () => {
     expect(() =>
-      run({ 'run view': VERSION_LOG }, { dryRun: true, tagged: true })
+      run(DRY_START + VERSION, { dryRun: true, remote: TAG_REF })
     ).toThrow(/v0\.6\.2 is already released/);
   });
 
-  it('reports a real run that tagged its version as published', () => {
+  it('does not take a git warning for a tag', () => {
     expect(
-      run({ 'run view': VERSION_LOG }, { dryRun: false, tagged: true })
+      run(DRY_START + VERSION, {
+        dryRun: true,
+        remote:
+          'warning: redirecting to https://github.com/elastic/isomer.git/\n',
+      })
+    ).toBe('Next release: 0.6.2');
+  });
+
+  it('reports a real run that logged and pushed its tag as published', () => {
+    expect(
+      run(REAL_START + VERSION + PUBLISHED, { dryRun: false, remote: TAG_REF })
     ).toBe('Published 0.6.2.');
   });
 
-  it('throws when a real run passed without tagging its version', () => {
+  it('throws when --publish follows a dry run, even with the tag on origin', () => {
     expect(() =>
-      run({ 'run view': VERSION_LOG }, { dryRun: false, tagged: false })
-    ).toThrow(/v0\.6\.2 is not tagged/);
+      run(DRY_START + VERSION, { dryRun: false, remote: TAG_REF })
+    ).toThrow(/was a dry run/);
+  });
+
+  it('throws when a real run passed without logging its publish', () => {
+    expect(() =>
+      run(REAL_START + VERSION, { dryRun: false, remote: TAG_REF })
+    ).toThrow(/does not show it tagging and publishing 0\.6\.2/);
+  });
+
+  it('throws when a real run logged its publish but the tag is not on origin', () => {
+    expect(() =>
+      run(REAL_START + VERSION + PUBLISHED, { dryRun: false })
+    ).toThrow(/v0\.6\.2 is not on origin/);
   });
 });
 
 describe('dispatch', () => {
-  const sleep = async () => {};
-
-  it('returns the run in the printed URL', async () => {
-    const { calls, gh } = fakeGh({
-      'api user': 'maintainer\n',
-      'run list': '111\n',
-      'workflow run': URL_OUTPUT,
-    });
-    await expect(
-      dispatch({ ref: '0.6', dryRun: true }, { gh, sleep })
-    ).resolves.toBe('987654');
-    expect(calls).toContain(
-      'workflow run release.yml --ref 0.6 -f dry_run=true'
-    );
+  it('returns the run in the printed URL', () => {
+    const { calls, gh } = fakeGh({ 'workflow run': URL_OUTPUT });
+    expect(dispatch({ ref: '0.6', dryRun: true }, { gh })).toBe('987654');
+    expect(calls).toEqual([
+      'workflow run release.yml --ref 0.6 -f dry_run=true',
+    ]);
   });
 
-  it('without a URL, finds the one run that is new since dispatching', async () => {
-    const lists = ['222\n111\n', '222\n111\n', '333\n222\n111\n'];
+  it('without a URL, asks for --run rather than guessing a run or dispatching again', () => {
     const { calls, gh } = fakeGh({
-      'api user': 'maintainer\n',
-      'run list': () => lists.shift(),
       'workflow run': '✓ Created workflow_dispatch event\n',
     });
-    await expect(
-      dispatch({ ref: '0.6', dryRun: false }, { gh, sleep })
-    ).resolves.toBe('333');
-    expect(calls.filter((call) => call.startsWith('workflow run'))).toEqual([
+    expect(() => dispatch({ ref: '0.6', dryRun: false }, { gh })).toThrow(
+      /Do not dispatch again.*--run <id> --publish/
+    );
+    expect(calls).toEqual([
       'workflow run release.yml --ref 0.6 -f dry_run=false',
     ]);
-    expect(calls.find((call) => call.startsWith('run list'))).toContain(
-      '--event workflow_dispatch --branch 0.6 --user maintainer'
-    );
-  });
-
-  it('without a URL or a new run, tells you to resume rather than dispatch again', async () => {
-    const { calls, gh } = fakeGh({
-      'api user': 'maintainer\n',
-      'run list': '111\n',
-      'workflow run': '✓ Created workflow_dispatch event\n',
-    });
-    await expect(
-      dispatch({ ref: '0.6', dryRun: false }, { gh, sleep, attempts: 3 })
-    ).rejects.toThrow(
-      /Do not dispatch again.*release_run\.js --run <id> --publish/
-    );
-    expect(
-      calls.filter((call) => call.startsWith('workflow run'))
-    ).toHaveLength(1);
-  });
-
-  it('without a URL, refuses to guess between several new runs', async () => {
-    const lists = ['111\n', '333\n222\n111\n'];
-    const { gh } = fakeGh({
-      'api user': 'maintainer\n',
-      'run list': () => lists.shift(),
-      'workflow run': '',
-    });
-    await expect(
-      dispatch({ ref: '0.6', dryRun: true }, { gh, sleep })
-    ).rejects.toThrow(/runs 333, 222 are all new/);
   });
 });

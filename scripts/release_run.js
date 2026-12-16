@@ -12,8 +12,8 @@
  *   node scripts/release_run.js --ref <branch> [--publish]   dispatch a dry run, or a real one, and follow it
  *   node scripts/release_run.js --run <id> [--publish]       follow a run already dispatched
  *
- * It follows the run it dispatched, never the newest one listed, and exits non-zero unless the outcome is certain:
- * the run passed, its log says what semantic-release did, and the version's tag agrees.
+ * It follows only the run `gh workflow run` reports creating, and exits non-zero unless the outcome is certain: the
+ * run passed, its log shows the mode asked for and what semantic-release did, and the version's tag agrees.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -23,110 +23,103 @@ import { parseArgs } from 'node:util';
 const WORKFLOW = 'release.yml';
 const NO_RELEASE =
   'There are no relevant changes, so no new version is released.';
+const STARTED =
+  /Run automated release from branch \S+ on repository \S+( in dry-run mode)?/;
 
 /** The run ID in `gh workflow run`'s output, or `undefined` when it printed no run URL. */
 export const runIdFrom = (output) => /\/actions\/runs\/(\d+)/.exec(output)?.[1];
 
-/** The version a release run's log reports, `undefined` when it says nothing releases, and an error otherwise. */
-export const versionFrom = (log, id = '<id>') => {
+/** Whether `git ls-remote` stdout lists exactly `refs/tags/<tag>`. */
+export const hasTag = (stdout, tag) =>
+  stdout.split('\n').some((line) => line.split('\t')[1] === `refs/tags/${tag}`);
+
+/**
+ * What a passed release run's log shows: whether it ran in dry-run mode, the version it released or would, and
+ * whether it tagged and published it. Throws unless the log says which.
+ */
+export const outcomeOf = (log, id) => {
+  const started = STARTED.exec(log);
+  if (started === null) {
+    throw new Error(
+      `Run ${id}'s log does not show semantic-release starting. Read it with \`gh run view ${id} --log\`.`
+    );
+  }
+  const dryRun = started[1] !== undefined;
   const version = /[Tt]he next release version is (\d+\.\d+\.\d+)/.exec(
     log
   )?.[1];
-  if (version !== undefined) {
-    return version;
-  }
-  if (log.includes(NO_RELEASE)) {
-    return undefined;
-  }
-  throw new Error(
-    `Run ${id} passed, but its log reports neither a version nor that nothing releases. Read it with \`gh run view ${id} --log\`.`
-  );
-};
-
-const resume = (dryRun) =>
-  `node scripts/release_run.js --run <id>${dryRun ? '' : ' --publish'}`;
-
-/**
- * Dispatches the workflow and returns its run ID. When `gh` prints no run URL, it is the one new
- * `workflow_dispatch` run on `ref` by this user that was not listed before dispatching.
- */
-export const dispatch = async (
-  { ref, dryRun },
-  { gh, sleep, attempts = 12 }
-) => {
-  const user = gh(['api', 'user', '--jq', '.login']).trim();
-  const listRuns = () =>
-    gh([
-      'run',
-      'list',
-      '--workflow',
-      WORKFLOW,
-      '--event',
-      'workflow_dispatch',
-      '--branch',
-      ref,
-      '--user',
-      user,
-      '--limit',
-      '50',
-      '--json',
-      'databaseId',
-      '--jq',
-      '.[].databaseId',
-    ])
-      .split('\n')
-      .filter(Boolean);
-  const before = new Set(listRuns());
-  const id = runIdFrom(
-    gh(['workflow', 'run', WORKFLOW, '--ref', ref, '-f', `dry_run=${dryRun}`])
-  );
-  if (id !== undefined) {
-    return id;
-  }
-  for (let attempt = 0; attempt < attempts; attempt++) {
-    await sleep(5000);
-    const runs = listRuns().filter((run) => !before.has(run));
-    if (runs.length === 1) {
-      return runs[0];
-    }
-    if (runs.length > 1) {
+  if (version === undefined) {
+    if (!log.includes(NO_RELEASE)) {
       throw new Error(
-        `Dispatched, but runs ${runs.join(', ')} are all new on ${ref}. Do not dispatch again: pick yours in the Actions tab and run \`${resume(dryRun)}\`.`
+        `Run ${id} passed, but its log reports neither a version nor that nothing releases. Read it with \`gh run view ${id} --log\`.`
       );
     }
+    return { dryRun };
   }
-  throw new Error(
-    `Dispatched, but no new run on ${ref} appeared. Do not dispatch again: find it with \`gh run list --workflow ${WORKFLOW} --event workflow_dispatch --branch ${ref} --user ${user}\` and run \`${resume(dryRun)}\`.`
-  );
+  const published =
+    log.includes(`Created tag v${version}`) &&
+    log.includes(`Published release ${version} `);
+  return { dryRun, published, version };
 };
 
-/** Waits for the run to pass, then returns what it did. Throws unless the run's log and the tags agree. */
+const resume = (id, dryRun) =>
+  `node scripts/release_run.js --run ${id}${dryRun ? '' : ' --publish'}`;
+
+/** Dispatches the workflow and returns the run ID `gh` reports. Without one, it says how to resume instead. */
+export const dispatch = ({ ref, dryRun }, { gh }) => {
+  const id = runIdFrom(
+    gh(['workflow', 'run', WORKFLOW, '--ref', ref, '-f', `dry_run=${dryRun}`], {
+      stderr: true,
+    })
+  );
+  if (id === undefined) {
+    throw new Error(
+      `Dispatched on ${ref}, but \`gh\` reported no run. Do not dispatch again: open the run you started in the Actions tab (Publish a Release, branch ${ref}) and follow it with \`${resume('<id>', dryRun)}\`.`
+    );
+  }
+  return id;
+};
+
+/** Waits for the run to pass, then returns what it did. Throws unless its log and the tags agree with `dryRun`. */
 export const report = (id, { dryRun }, { gh, git }) => {
   gh(['run', 'watch', id, '--exit-status'], { inherit: true });
-  const version = versionFrom(gh(['run', 'view', id, '--log']), id);
-  if (version === undefined) {
+  const outcome = outcomeOf(gh(['run', 'view', id, '--log']), id);
+  if (outcome.dryRun !== dryRun) {
+    throw new Error(
+      `Run ${id} was ${outcome.dryRun ? 'a dry run' : 'a real release'}. Follow it with \`${resume(id, outcome.dryRun)}\`.`
+    );
+  }
+  if (outcome.version === undefined) {
     return dryRun ? 'Nothing to release.' : 'Nothing was released.';
   }
-  const tagged =
-    git(['ls-remote', '--tags', 'origin', `refs/tags/v${version}`]).trim() !==
-    '';
-  if (dryRun && tagged) {
+  const tag = `v${outcome.version}`;
+  const tagged = hasTag(
+    git(['ls-remote', '--tags', 'origin', `refs/tags/${tag}`]),
+    tag
+  );
+  if (dryRun) {
+    if (tagged) {
+      throw new Error(
+        `${tag} is already released, so this release would fail. See "Release a patch" in RELEASING.md.`
+      );
+    }
+    return `Next release: ${outcome.version}`;
+  }
+  if (!outcome.published || !tagged) {
     throw new Error(
-      `v${version} is already released, so this release would fail. See "Release a patch" in RELEASING.md.`
+      `Run ${id} passed, but ${outcome.published ? `${tag} is not on origin` : `its log does not show it tagging and publishing ${outcome.version}`}. Read it with \`gh run view ${id} --log\`.`
     );
   }
-  if (!dryRun && !tagged) {
-    throw new Error(
-      `Run ${id} passed, but v${version} is not tagged. Read its log with \`gh run view ${id} --log\`.`
-    );
-  }
-  return dryRun ? `Next release: ${version}` : `Published ${version}.`;
+  return `Published ${outcome.version}.`;
 };
 
-/** Runs a command, returning its stdout and stderr together, or inheriting both. Throws when it exits non-zero. */
+/**
+ * Runs a command and returns its stdout, with stderr appended when `stderr` is set, or inherits both. Throws when it
+ * exits non-zero.
+ */
 const exec =
   (command) =>
-  (args, { inherit = false } = {}) => {
+  (args, { inherit = false, stderr = false } = {}) => {
     const result = spawnSync(command, args, {
       encoding: 'utf8',
       maxBuffer: 256 * 1024 * 1024,
@@ -140,10 +133,13 @@ const exec =
         `\`${command} ${args.join(' ')}\` exited ${result.status}${inherit ? '' : `: ${result.stderr.trim()}`}`
       );
     }
-    return inherit ? '' : `${result.stdout}${result.stderr}`;
+    if (inherit) {
+      return '';
+    }
+    return stderr ? `${result.stdout}${result.stderr}` : result.stdout;
   };
 
-const main = async () => {
+const main = () => {
   const { values } = parseArgs({
     options: {
       publish: { type: 'boolean', default: false },
@@ -155,20 +151,37 @@ const main = async () => {
     throw new Error('Pass exactly one of --ref <branch> or --run <id>.');
   }
   const options = { dryRun: !values.publish };
-  const deps = {
-    gh: exec('gh'),
-    git: exec('git'),
-    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-  };
-  const id =
-    values.run ?? (await dispatch({ ...options, ref: values.ref }, deps));
+  const deps = { gh: exec('gh'), git: exec('git') };
+  let id = values.run;
+  if (id === undefined) {
+    try {
+      id = dispatch({ ...options, ref: values.ref }, deps);
+    } catch (error) {
+      if (/reported no run/.test(error.message)) {
+        throw error;
+      }
+      throw new Error(
+        `${error.message}\nThe dispatch may still have started a run. Check the Actions tab before dispatching again, and follow a run there with \`${resume('<id>', options.dryRun)}\`.`
+      );
+    }
+  }
   console.log(`Run ${id}`);
-  console.log(report(id, options, deps));
+  try {
+    console.log(report(id, options, deps));
+  } catch (error) {
+    throw new Error(
+      error.message.includes('Follow it with')
+        ? error.message
+        : `${error.message}\nRun ${id} is dispatched: do not dispatch again. Follow it with \`${resume(id, options.dryRun)}\`.`
+    );
+  }
 };
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch((error) => {
+  try {
+    main();
+  } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
-  });
+  }
 }
