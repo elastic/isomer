@@ -62,6 +62,13 @@ jobs:
         run: |
           branch=$(node scripts/release_branches.js "$REF")
           pnpm semantic-release ${{ inputs.dry_run && '--dry-run' || '' }} ${branch:+--branches "$branch"}
+      # A major or minor release opens its maintenance branch, which backport.yml fills once main moves past it.
+      - name: Open the maintenance branch
+        if: ${{ !inputs.dry_run && github.ref_name == 'main' }}
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/maintenance.js open
 
   changes:
     name: Changes

@@ -9,6 +9,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # A pull request opened by a workflow's token starts no `pull_request` run, so backport.yml starts this on its
+  # branch, and **Run workflow** reruns it. Its checks land on the branch's head commit, which the pull request shows.
+  workflow_dispatch:
 
 permissions:
   contents: read
