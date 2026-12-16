@@ -54,6 +54,7 @@ describe('specifier classes', () => {
   it('tells shared packages from the ones the Studio provides', () => {
     expect(isSharedSpecifier('react/jsx-runtime')).toBe(true);
     expect(isSharedSpecifier('@elastic/isomer-sdk/html')).toBe(true);
+    expect(isSharedSpecifier('@emotion/react/jsx-runtime')).toBe(true);
     expect(isSharedSpecifier('react-is')).toBe(false);
     expect(isStudioSpecifier('@elastic/isomer-runtime')).toBe(true);
     expect(isStudioSpecifier('@elastic/isomer-studio')).toBe(true);

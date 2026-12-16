@@ -166,6 +166,20 @@ describe('debugStateProblems', () => {
     );
   });
 
+  it('expects tick labels in an axis’s `tickFormat`', async () => {
+    const { y } = xy.axes;
+    const withTickFormat: XyScene = {
+      ...xy,
+      axes: {
+        ...xy.axes,
+        y: { ...y!, tickFormat: { kind: 'percent' } },
+      },
+    };
+    const state = await debugStateOf(withTickFormat);
+    expect(debugStateProblems(withTickFormat, state)).toEqual([]);
+    expect(debugStateProblems(xy, state).join('\n')).toMatch(/axis "y" labels/);
+  });
+
   it('fails a series in another color', async () => {
     const state = await debugStateOf(xy);
     const lines = (state.lines ?? []).map((line) => ({

@@ -98,6 +98,49 @@ describe('chartsFrame', () => {
     }
   );
 
+  it('spaces each item 16 px apart in block flow, so a larger margin of its own collapses with the gap', () => {
+    const out = renderToStaticMarkup(
+      createElement(
+        Fragment,
+        null,
+        chartsFrame.wrap(
+          { title: 'Board' },
+          [
+            createElement('h4', { key: 'a', style: { margin: '24px 0' } }),
+            createElement('p', { key: 'b' }),
+          ],
+          {
+            width: 960,
+            height: 0,
+            theme: chartsFrame.theme.light,
+            mode: 'light',
+          }
+        )
+      )
+    );
+    expect(out).not.toMatch(/display:flex|gap:/);
+    expect(out.match(/<div style="margin-top:16px">/g)).toHaveLength(2);
+    expect(out).toContain(
+      '<div><h1 style="margin:0;font-size:20px;line-height:20px">Board</h1></div>'
+    );
+  });
+
+  it('draws a body node that renders 0', () => {
+    const out = renderToStaticMarkup(
+      createElement(
+        Fragment,
+        null,
+        chartsFrame.wrap({}, [0], {
+          width: 960,
+          height: 0,
+          theme: chartsFrame.theme.light,
+          mode: 'light',
+        })
+      )
+    );
+    expect(out).toContain('<div>0</div>');
+  });
+
   describe('on snapshot', () => {
     const resolved: ResolveChartOptions[] = [];
     const resolveScene = (

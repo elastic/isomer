@@ -784,6 +784,32 @@ describe('xy axes', () => {
     }
   });
 
+  it('states `axes.y.tickFormat` on the axis and leaves the column format', () => {
+    const compact = { kind: 'number', notation: 'compact' } as const;
+    const node = xy({
+      data: {
+        columns: [
+          {
+            id: 'y',
+            label: 'Y',
+            type: 'number',
+            role: 'metric',
+            format: { kind: 'number' },
+          },
+        ],
+        rows: [[4210], [3400]],
+      },
+      layers: [{ kind: 'data', mark: 'line', y: [{ column: 'y' }] }],
+      axes: { y: { tickFormat: compact } },
+    });
+    const { axes } = resolveChart(node, { scheme: 'light' });
+    expect(axes.y?.tickFormat).toEqual(compact);
+    expect(axes.y?.format).toEqual({ kind: 'number' });
+    expect(
+      resolveChart({ ...node, axes: {} }, { scheme: 'light' }).axes.y
+    ).not.toHaveProperty('tickFormat');
+  });
+
   it('rounds continuous x domains unless disabled or custom', () => {
     const node = splitBars([
       [1.2, 'A', 1],

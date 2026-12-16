@@ -40,6 +40,8 @@ export interface SceneAxis {
   readonly scale: 'ordinal' | 'time' | 'linear' | 'log' | 'sqrt';
   /** How a value on the axis prints, through `formatAxisValue`. */
   readonly format: PortableFormat;
+  /** How tick labels print, through `formatAxisValue`; absent means `format`. */
+  readonly tickFormat?: PortableFormat;
   /** On a time axis, the zone whose round times ticks fall on. */
   readonly timeZone?: string;
   /** Absent on an ordinal axis, whose positions are the Scene's `categories` in order. */

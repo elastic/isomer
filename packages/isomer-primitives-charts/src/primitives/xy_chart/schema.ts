@@ -340,6 +340,11 @@ const axisShape = {
 
 const yAxisSchema = z.strictObject({
   ...axisShape,
+  tickFormat: portableFormatSchema
+    .optional()
+    .describe(
+      'How tick labels print, such as compact notation for `4K`. It changes no cell, tooltip, legend statistic, value label or text. Absent means the format of the column the axis shows.'
+    ),
   scale: z
     .enum(['linear', 'log', 'sqrt'])
     .optional()

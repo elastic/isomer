@@ -54,21 +54,30 @@ export const chartsFrame: Frame<ChartsFrameTheme> = {
       Math.max(0, nodes.length - 1) * gap
     );
   },
-  wrap: (header, body, { width: pageWidth, theme }) => (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap,
-        width: pageWidth,
-        padding,
-        boxSizing: 'border-box',
-        background: theme.background,
-        color: theme.text,
-      }}>
-      {header.title && <h1 style={line(title)}>{header.title}</h1>}
-      {header.subtitle && <p style={line(subtitle)}>{header.subtitle}</p>}
-      {body}
-    </div>
-  ),
+  wrap: (header, body, { width: pageWidth, theme }) => {
+    const items = [
+      ...(header.title ? [<h1 style={line(title)}>{header.title}</h1>] : []),
+      ...(header.subtitle
+        ? [<p style={line(subtitle)}>{header.subtitle}</p>]
+        : []),
+      ...body,
+    ];
+    return (
+      <div
+        style={{
+          width: pageWidth,
+          padding,
+          boxSizing: 'border-box',
+          background: theme.background,
+          color: theme.text,
+        }}>
+        {/* Block flow, not a flex `gap`, so a block's own margin collapses with the gap: the larger sets the space. */}
+        {items.map((item, index) => (
+          <div key={index} style={index === 0 ? undefined : { marginTop: gap }}>
+            {item}
+          </div>
+        ))}
+      </div>
+    );
+  },
 };
