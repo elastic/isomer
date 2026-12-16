@@ -99,6 +99,37 @@ describe('backportPlan', () => {
       ).toStrictEqual(['backport/0.6/pr-596 close']);
     });
 
+    const revertOf = (n, target, pr) =>
+      patch(n, `revert: x (#${pr})\n\nThis reverts commit ${hash(target)}.`);
+    const restored = [...patches, revertOf(3, 2, 613)];
+
+    it('backports a patch again once a revert of its revert restores it', () => {
+      expect(plan({ patches: restored })).toStrictEqual([
+        'backport/0.6/pr-596 pick',
+      ]);
+    });
+
+    it('backports the revert of a revert the branch has', () => {
+      expect(
+        plan({
+          patches: restored,
+          landed: `x\n\n(cherry picked from commit ${hash(1)})\ny\n\n(cherry picked from commit ${hash(2)})\n`,
+        })
+      ).toStrictEqual(['backport/0.6/pr-613 pick']);
+    });
+
+    it('reopens a backport closed for a revert once the patch is restored', () => {
+      const pullRequests = { 'backport/0.6/pr-596': pullRequest('CLOSED') };
+      expect(
+        plan({
+          patches: restored,
+          pullRequests,
+          autoClosed: ['backport/0.6/pr-596'],
+        })
+      ).toStrictEqual(['backport/0.6/pr-596 reopen']);
+      expect(plan({ patches: restored, pullRequests })).toStrictEqual([]);
+    });
+
     it('backports a revert of an earlier release', () => {
       expect(
         plan({

@@ -228,7 +228,9 @@ jobs:
           fi
           printf '%s\n' "$jobs" |
             while IFS=$'\t' read -r name conclusion; do
-              case "$conclusion" in success | skipped | neutral) state=success ;; *) state=failure ;; esac
+              # Only a job that ran and passed counts: no job here is skipped in a run that finished, and `verify`
+              # is skipped when the run is cancelled.
+              if [ "$conclusion" = success ]; then state=success; else state=failure; fi
               gh api "repos/$GH_REPO/statuses/$SHA" -f state="$state" -f context="$name" \
                 -f description="Dispatched run: $conclusion" -f target_url="$RUN_URL" > /dev/null
               echo "$name: $state"
