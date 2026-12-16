@@ -39,3 +39,14 @@ describe('the root entry', () => {
     }
   );
 });
+
+describe('the schema entry', () => {
+  it('exports `isoDateTimeEpoch`, which rejects calendar-invalid dates', async () => {
+    const { isoDateTimeEpoch } = await import('./entries/schema');
+    expect(isoDateTimeEpoch('2024-02-29T00:00:00Z')).toBe(
+      Date.UTC(2024, 1, 29)
+    );
+    expect(isoDateTimeEpoch('2024-02-30T00:00:00Z')).toBeUndefined();
+    expect(isoDateTimeEpoch('2024-02-29T00:00:00')).toBeUndefined();
+  });
+});

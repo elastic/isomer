@@ -6,6 +6,7 @@
  */
 
 export { type ChartGlyph, CHART_GLYPHS } from '../glyphs';
+export { isoDateTimeEpoch } from '../iso_date_time';
 export { catalog as dataTableCatalog } from '../primitives/data_table/catalog';
 export { examples as dataTableExamples } from '../primitives/data_table/examples';
 export {

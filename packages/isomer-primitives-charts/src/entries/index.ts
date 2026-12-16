@@ -7,6 +7,7 @@
 
 export { type ChartsFrameTheme, chartsFrame } from '../frame';
 export { type ChartGlyph, CHART_GLYPHS } from '../glyphs';
+export { isoDateTimeEpoch } from '../iso_date_time';
 export {
   type ChartsPackOptions,
   chartsPack,
