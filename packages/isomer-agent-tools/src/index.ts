@@ -29,7 +29,11 @@ export {
 } from './names';
 export { createIsomerPrompts, createIsomerResources } from './resources';
 export { imageResult, jsonResult, textResult } from './result';
-export { createIsomerTools } from './tools';
+export {
+  createIsomerTools,
+  createIsomerViewTools,
+  isomerViewToolName,
+} from './tools';
 export type {
   IsomerGuideOptions,
   IsomerPrompt,
@@ -43,4 +47,5 @@ export type {
   IsomerToolsOptions,
   IsomerToolsRuntime,
   IsomerToolsRuntimeFormat,
+  IsomerViewToolsOptions,
 } from './types';

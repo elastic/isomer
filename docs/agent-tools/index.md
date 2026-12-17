@@ -29,6 +29,7 @@ const prompts = createIsomerPrompts({ runtime });
 | `buildIsomerAuthoringGuide(options)`, `buildPrimitiveDescriptions({ runtime, types })` | The text `isomer_authoring_guide` and `isomer_describe_primitives` return |
 | `textResult`, `jsonResult`, `imageResult` | Build results in the tools' shape, for a host's own tools. `imageResult(bytes, mimeType?)` defaults to `image/png`. `jsonResult` prints `null` for a value JSON cannot hold, and returns a value `JSON.stringify` throws on, such as a cycle or a `BigInt`, as a failed result with its message |
 | `ISOMER_TOOL_NAMES` | The six tool names below |
+| `createIsomerViewTools(options)`, `isomerViewToolName(id)` | `IsomerTool[]` with one tool per registered view, and the name each gets; see [One tool per view](#one-tool-per-view) |
 | `createIsomerAppResource(options?)`, `isomerAppToolMeta(uri?)`, `renderAppResult(runtime, composition, options?)`, `appResult(markdown, html)` | Serve a host's own tools as [MCP Apps](#mcp-apps): the model reads Markdown while the user sees the HTML |
 
 `runtime` is declared structurally, as `IsomerToolsRuntime`, so only this package's tests import `@elastic/isomer-runtime`. Pass a real `IsomerRuntime`, which satisfies it.
@@ -44,7 +45,7 @@ const prompts = createIsomerPrompts({ runtime });
 | `isomer_list_views` | none | The registered views, with the questions each answers and its input schema |
 | `isomer_request_view` | `id` (1–200 characters), `input?` | `{ composition, valid, errors, warnings }` as JSON; a built composition that fails validation is a normal answer. `composition` is left out when the input budget refuses the built composition. Input that fails the input budget or the view's schema, or a `CompositionValidationError` the view throws, returns `{ error, errors }` with `isError: true`. Any other failure returns its message with `isError: true` |
 
-The two view tools are offered only when the runtime lists a view when the tools are created.
+The two view tools are offered only when the runtime lists a view when the tools are created. To offer each view as its own tool instead, or as well, see [One tool per view](#one-tool-per-view).
 
 The `composition` input is a loose object: the node union is recursive and too large for a tool schema, so its description sends the model to the guide and the primitive lookup first, and `isomer_validate` enforces shape.
 
@@ -53,6 +54,27 @@ The tools check a composition once with the SDK's `checkComposition` from `@elas
 The guide indexes the catalog rather than inlining it, so it stays small as packs grow. JSON Schema is printed compact, without indentation. A host that wants the whole schema reads the `isomer://composition-schema` resource, which is large (about 59 KB for the slides pack), so its description sends a model to the index and `isomer_describe_primitives` instead.
 
 Tests hold the slides pack's `tools/list`, guide, and each one-type describe under byte ceilings, so a change that grows what an agent reads shows up in review.
+
+## One tool per view
+
+An agent searching or scanning a tool list for its question finds a tool named and described in that question's words, where a generic `isomer_request_view` never ranks. `createIsomerViewTools` offers each view the registry lists, when the tools are created, as its own tool:
+
+```ts
+import { createIsomerTools, createIsomerViewTools } from '@elastic/isomer-agent-tools';
+
+const tools = [...createIsomerViewTools({ runtime, hostContext }), ...createIsomerTools({ runtime, hostContext })];
+```
+
+| Field | From the view |
+| --- | --- |
+| `name` | `isomerViewToolName(id)`: each run of characters outside `[A-Za-z0-9_-]` becomes `_`, cut to 64 characters, so `security.triage-open-alerts` is `security_triage-open-alerts`. Map over the tools to rename or namespace them |
+| `title` | `title` |
+| `description` | `description`, then `Answers questions like` and each of `answers` |
+| `inputSchema` | The view's projected `inputSchema`, read back with Zod's `z.fromJSONSchema` so field descriptions and defaults stay, plus an optional `surface`. A view with no schema, or one that is not an object, takes any record |
+
+`surface` is one of the formats `isomer_render` offers, the host's included, and defaults to `markdown`. The handler requests the view with the rest of the input and `hostContext`, checks the composition with `frame` as `isomer_render` does, and renders it with `heading`. Input the view refuses returns `{ error, errors }` with `isError: true`, as `isomer_request_view` does; a built composition that fails validation returns `{ valid: false, errors }` with `isError: true`, as `isomer_render` does; any other failure returns its message with `isError: true`.
+
+It takes `runtime`, `frame`, `formats`, `heading`, and `hostContext` (`IsomerViewToolsOptions`) on the same terms as `createIsomerTools`. It throws an `IsomerError` with code `DUPLICATE_FORMAT` when a host format takes a runtime format's name, `DUPLICATE_VIEW` when two views derive the same tool name, and `VIEW_INPUT_INVALID` when a view's input declares `surface`.
 
 ## Options
 

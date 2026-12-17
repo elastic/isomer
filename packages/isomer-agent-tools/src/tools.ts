@@ -15,8 +15,11 @@ import {
   type ValidationError,
   type ValidationWarning,
 } from '@elastic/isomer-sdk';
-import { checkComposition } from '@elastic/isomer-sdk/author';
-import { z, type ZodObject } from 'zod';
+import {
+  type AuthoringViewSummary,
+  checkComposition,
+} from '@elastic/isomer-sdk/author';
+import { z, type ZodObject, type ZodType } from 'zod';
 
 import { buildIsomerAuthoringGuide, buildPrimitiveDescriptions } from './guide';
 import { ISOMER_TOOL_NAMES } from './names';
@@ -24,8 +27,11 @@ import { errorMessage, formatResult, jsonResult, textResult } from './result';
 import type {
   IsomerTool,
   IsomerToolResult,
+  IsomerToolsFormat,
   IsomerToolsOptions,
+  IsomerToolsRuntime,
   IsomerToolsRuntimeFormat,
+  IsomerViewToolsOptions,
 } from './types';
 
 // Printed for a model: its surface, then its path once, since a warning's
@@ -107,11 +113,11 @@ const viewErrorResult = (error: unknown): IsomerToolResult =>
       )
     : textResult(errorMessage(error), true);
 
-/** The agent tools for `runtime`, whose handlers never reject. The view tools are included only when the registry lists a view at creation. Throws `DUPLICATE_FORMAT` when a host format takes a runtime format's name. */
-export const createIsomerTools = <THostContext = unknown>(
-  options: IsomerToolsOptions<THostContext>
-): IsomerTool[] => {
-  const { runtime, frame, formats = {}, hostContext, heading = true } = options;
+// The runtime's formats it has, then the host's, after checking no host format shadows one.
+const formatNamesOf = (
+  runtime: IsomerToolsRuntime,
+  formats: Readonly<Record<string, IsomerToolsFormat>>
+): [string, ...string[]] => {
   const hostFormats = Object.keys(formats);
   const shadowed = hostFormats.filter(isRuntimeFormat);
   if (shadowed.length > 0) {
@@ -120,14 +126,19 @@ export const createIsomerTools = <THostContext = unknown>(
       `Host formats ${shadowed.map((name) => `"${name}"`).join(', ')} shadow the runtime's own; rename them.`
     );
   }
-  const formatNames = [
+  return [
     ...RUNTIME_FORMATS.filter((name) => runtime.surfaces[name] !== undefined),
     ...hostFormats,
   ] as [string, ...string[]];
+};
 
-  const check = (value: unknown) => checkComposition(runtime, value, frame);
-
-  const render = async (
+const renderer =
+  (
+    runtime: IsomerToolsRuntime,
+    formats: Readonly<Record<string, IsomerToolsFormat>>,
+    heading: boolean
+  ) =>
+  async (
     composition: Composition,
     format: string,
     theme: RenderTheme | undefined
@@ -170,6 +181,18 @@ export const createIsomerTools = <THostContext = unknown>(
         );
     }
   };
+
+const invalidResult = (errors: readonly ValidationError[]): IsomerToolResult =>
+  jsonResult({ valid: false, errors: errors.map(formatValidationError) }, true);
+
+/** The agent tools for `runtime`, whose handlers never reject. The view tools are included only when the registry lists a view at creation. Throws `DUPLICATE_FORMAT` when a host format takes a runtime format's name. */
+export const createIsomerTools = <THostContext = unknown>(
+  options: IsomerToolsOptions<THostContext>
+): IsomerTool[] => {
+  const { runtime, frame, formats = {}, hostContext, heading = true } = options;
+  const formatNames = formatNamesOf(runtime, formats);
+  const check = (value: unknown) => checkComposition(runtime, value, frame);
+  const render = renderer(runtime, formats, heading);
 
   const authoringGuide = tool({
     name: ISOMER_TOOL_NAMES.authoringGuide,
@@ -240,15 +263,7 @@ export const createIsomerTools = <THostContext = unknown>(
     handler: ({ composition, format, theme }) => {
       const checked = check(composition);
       if (!checked.valid) {
-        return Promise.resolve(
-          jsonResult(
-            {
-              valid: false,
-              errors: checked.errors.map(formatValidationError),
-            },
-            true
-          )
-        );
+        return Promise.resolve(invalidResult(checked.errors));
       }
       return render(checked.composition, format, theme);
     },
@@ -310,4 +325,118 @@ export const createIsomerTools = <THostContext = unknown>(
     renderTool,
     ...viewTools,
   ];
+};
+
+const SURFACE_FIELD = 'surface';
+
+const MAX_TOOL_NAME_LENGTH = 64;
+
+/** The tool name {@link createIsomerViewTools} gives the view `id`: each run of characters outside `[A-Za-z0-9_-]` becomes `_`, cut to 64 characters, which every major model API accepts. */
+export const isomerViewToolName = (id: string): string =>
+  id.replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, MAX_TOOL_NAME_LENGTH);
+
+const sentence = (text: string): string => {
+  const trimmed = text.trim();
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+};
+
+const viewToolDescription = ({
+  description,
+  title,
+  answers,
+}: AuthoringViewSummary): string =>
+  [
+    sentence(description ?? title),
+    ...(answers.length > 0
+      ? [
+          `Answers questions like ${answers.map((answer) => JSON.stringify(answer)).join(', ')}.`,
+        ]
+      : []),
+  ].join(' ');
+
+// The view's projected input, back as Zod so the tool keeps the field
+// descriptions and defaults. Input that is not an object, or a schema Zod
+// cannot read, takes any record and leaves validation to the view.
+const viewInputSchema = (
+  view: AuthoringViewSummary,
+  surface: ZodType
+): ZodObject => {
+  const anyRecord = z.looseObject({ [SURFACE_FIELD]: surface });
+  if (view.inputSchema === undefined) {
+    return anyRecord;
+  }
+  let input: ZodType;
+  try {
+    input = z.fromJSONSchema(view.inputSchema);
+  } catch {
+    return anyRecord;
+  }
+  if (!(input instanceof z.ZodObject)) {
+    return anyRecord;
+  }
+  if (Object.hasOwn(input.shape, SURFACE_FIELD)) {
+    throw new IsomerError(
+      ISOMER_ERROR_CODES.VIEW_INPUT_INVALID,
+      `View "${view.id}" declares an input field "${SURFACE_FIELD}", which its tool reserves; rename the field.`
+    );
+  }
+  return input.extend({ [SURFACE_FIELD]: surface });
+};
+
+/**
+ * One tool per view the registry lists at creation, named by {@link isomerViewToolName}, whose
+ * input is the view's own plus an optional `surface`. Its handler requests the view, validates
+ * it, and renders it, so an agent answers a question in one call. Handlers never reject.
+ *
+ * Throws `DUPLICATE_FORMAT` when a host format takes a runtime format's name, `DUPLICATE_VIEW`
+ * when two views derive the same tool name, and `VIEW_INPUT_INVALID` when a view's input declares
+ * `surface`.
+ */
+export const createIsomerViewTools = <THostContext = unknown>(
+  options: IsomerViewToolsOptions<THostContext>
+): IsomerTool[] => {
+  const { runtime, frame, formats = {}, hostContext, heading = true } = options;
+  const formatNames = formatNamesOf(runtime, formats);
+  const render = renderer(runtime, formats, heading);
+  const surface = z
+    .enum(formatNames)
+    .optional()
+    .describe('The output format; defaults to `markdown`.');
+
+  const names = new Map<string, string>();
+  return runtime.viewRegistry.list().map((view) => {
+    const name = isomerViewToolName(view.id);
+    const taken = names.get(name);
+    if (taken !== undefined) {
+      throw new IsomerError(
+        ISOMER_ERROR_CODES.DUPLICATE_VIEW,
+        `Views "${taken}" and "${view.id}" both derive the tool name "${name}"; rename one.`
+      );
+    }
+    names.set(name, view.id);
+
+    return tool({
+      name,
+      title: view.title,
+      description: viewToolDescription(view),
+      inputSchema: viewInputSchema(view, surface),
+      handler: async (parsed) => {
+        const { [SURFACE_FIELD]: format = 'markdown', ...input } = parsed;
+        try {
+          const { composition } = await runtime.viewRegistry.request(
+            view.id,
+            // `IsomerViewToolsOptions` requires it whenever `THostContext` excludes `undefined`.
+            hostContext as THostContext,
+            input
+          );
+          const checked = checkComposition(runtime, composition, frame);
+          return checked.valid
+            ? await render(checked.composition, format as string, undefined)
+            : invalidResult(checked.errors);
+        } catch (error) {
+          return viewErrorResult(error);
+        }
+      },
+    });
+  });
 };

@@ -156,12 +156,20 @@ export interface IsomerToolsBaseOptions<THostContext = unknown> {
   heading?: boolean | undefined;
 }
 
+type HostContextOption<THostContext> = undefined extends THostContext
+  ? { hostContext?: THostContext }
+  : { hostContext: THostContext };
+
 /** Options for {@link createIsomerTools}. `hostContext` reaches `viewRegistry.request`, and is required when the runtime's host context excludes `undefined`. */
 export type IsomerToolsOptions<THostContext = unknown> =
-  IsomerToolsBaseOptions<THostContext> &
-    (undefined extends THostContext
-      ? { hostContext?: THostContext }
-      : { hostContext: THostContext });
+  IsomerToolsBaseOptions<THostContext> & HostContextOption<THostContext>;
+
+/** Options for `createIsomerViewTools`: the render options of {@link IsomerToolsOptions}, and `hostContext` on the same terms. */
+export type IsomerViewToolsOptions<THostContext = unknown> = Pick<
+  IsomerToolsBaseOptions<THostContext>,
+  'runtime' | 'frame' | 'formats' | 'heading'
+> &
+  HostContextOption<THostContext>;
 
 /** Options for the guide, the resources, and the prompts. */
 export type IsomerGuideOptions = Pick<

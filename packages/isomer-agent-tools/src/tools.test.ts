@@ -29,7 +29,11 @@ import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { ISOMER_TOOL_NAMES } from './names';
-import { createIsomerTools } from './tools';
+import {
+  createIsomerTools,
+  createIsomerViewTools,
+  isomerViewToolName,
+} from './tools';
 import type {
   IsomerTool,
   IsomerToolResult,
@@ -770,6 +774,235 @@ describe('createIsomerTools', () => {
       expect(result.isError).toBe(true);
       expect(textOf(result)).toContain('missing');
     });
+  });
+});
+
+describe('createIsomerViewTools', () => {
+  const triageInput = z.object({
+    range: z
+      .enum(['24h', '7d', '30d'])
+      .default('7d')
+      .describe('How far back to look.'),
+    severity: z
+      .array(z.enum(['critical', 'high']))
+      .min(1)
+      .optional()
+      .describe('The severities to include.'),
+  });
+
+  const triageRuntime = (
+    build: (args: {
+      context: unknown;
+      input: z.output<typeof triageInput>;
+    }) => Composition
+  ) =>
+    createIsomerRuntime({
+      packs: [slidesPack],
+      views: [
+        defineView({
+          id: 'security.triage-open-alerts',
+          title: 'Triage open alerts',
+          description: 'The open security alerts that need attention',
+          answers: ['What security alerts need my attention?'],
+          input: triageInput,
+          build,
+        }),
+      ],
+    });
+
+  const titled = ({ input }: { input: { range: string } }) =>
+    ({ ...oneSlide, title: `Alerts, ${input.range}` }) as Composition;
+
+  it('derives one tool per view from its id, description, answers, and input', () => {
+    const [triage, ...rest] = createIsomerViewTools({
+      runtime: triageRuntime(titled),
+    });
+    expect(rest).toEqual([]);
+    expect(triage).toMatchObject({
+      name: 'security_triage-open-alerts',
+      title: 'Triage open alerts',
+      description:
+        'The open security alerts that need attention. Answers questions like "What security alerts need my attention?".',
+    });
+    expect(z.toJSONSchema(triage!.inputSchema, { io: 'input' })).toMatchObject({
+      properties: {
+        range: {
+          enum: ['24h', '7d', '30d'],
+          default: '7d',
+          description: 'How far back to look.',
+        },
+        severity: { description: 'The severities to include.' },
+        surface: {
+          enum: ['text', 'markdown', 'html', 'slack'],
+          description: 'The output format; defaults to `markdown`.',
+        },
+      },
+    });
+    expect(
+      z.toJSONSchema(triage!.inputSchema, { io: 'input' })
+    ).not.toHaveProperty('required');
+  });
+
+  it('requests the view with its parsed input and hostContext, and renders Markdown by default', async () => {
+    const build = vi.fn(titled);
+    const tools = createIsomerViewTools({
+      runtime: triageRuntime(build),
+      hostContext: { user: 'a' },
+    });
+    const result = await call(tools, 'security_triage-open-alerts');
+    expect(build).toHaveBeenCalledWith({
+      context: { user: 'a' },
+      input: { range: '7d' },
+    });
+    expect(result.isError).toBeUndefined();
+    expect(textOf(result)).toBe(
+      runtime.surfaces.markdown.render(
+        { ...oneSlide, title: 'Alerts, 7d' } as Composition,
+        { heading: true }
+      )
+    );
+  });
+
+  it('renders the surface asked for, including a host format', async () => {
+    const render = vi.fn(() => Promise.resolve('<svg/>'));
+    const tools = createIsomerViewTools({
+      runtime: triageRuntime(titled),
+      formats: { svg: { mimeType: 'image/svg+xml', render } },
+      heading: false,
+    });
+    const text = await call(tools, 'security_triage-open-alerts', {
+      range: '24h',
+      surface: 'text',
+    });
+    expect(textOf(text)).toBe(
+      runtime.surfaces.text.render(
+        { ...oneSlide, title: 'Alerts, 24h' } as Composition,
+        { heading: false }
+      )
+    );
+    const svg = await call(tools, 'security_triage-open-alerts', {
+      surface: 'svg',
+    });
+    expect(svg.content[0]?.type).toBe('image');
+    expect(render).toHaveBeenCalledOnce();
+  });
+
+  it('rejects a surface it does not offer and input the view’s schema refuses', () => {
+    const [triage] = createIsomerViewTools({ runtime: triageRuntime(titled) });
+    const parses = (input: Record<string, unknown>) =>
+      triage!.inputSchema.safeParse(input).success;
+    expect(parses({ surface: 'png' })).toBe(false);
+    expect(parses({ range: '1y' })).toBe(false);
+    expect(parses({ severity: [] })).toBe(false);
+  });
+
+  it('reports input the view refuses as its findings', async () => {
+    const build = vi.fn(titled);
+    const [triage] = createIsomerViewTools({ runtime: triageRuntime(build) });
+    const result = await triage!.handler({ range: '1y' });
+    expect(build).not.toHaveBeenCalled();
+    expect(result.isError).toBe(true);
+    expect(jsonOf(result)).toMatchObject({
+      error: 'Invalid input for view "security.triage-open-alerts":',
+      errors: [expect.stringContaining('range')],
+    });
+  });
+
+  it('reports a built composition that fails validation without rendering it', async () => {
+    const tools = createIsomerViewTools({
+      runtime: triageRuntime(
+        () => ({ type: 'view', body: [slide, slide] }) as Composition
+      ),
+      frame: slideDeckFrame,
+    });
+    const result = await call(tools, 'security_triage-open-alerts');
+    expect(result.isError).toBe(true);
+    expect(jsonOf(result)).toEqual({
+      valid: false,
+      errors: [expect.stringMatching(FRAME_RULE)],
+    });
+  });
+
+  it('reports a view that throws as a failed call', async () => {
+    const tools = createIsomerViewTools({
+      runtime: triageRuntime(() => {
+        throw new Error('alerts index is down');
+      }),
+    });
+    expect(await call(tools, 'security_triage-open-alerts')).toEqual({
+      content: [{ type: 'text', text: 'alerts index is down' }],
+      isError: true,
+    });
+  });
+
+  it('takes any record for a view without an input schema', async () => {
+    const build = vi.fn(() => oneSlide as Composition);
+    const [built] = createIsomerViewTools({
+      runtime: createIsomerRuntime({
+        packs: [slidesPack],
+        views: [
+          defineView({ id: 'built', title: 'Built', answers: [], build }),
+        ],
+      }),
+    });
+    expect(built!.description).toBe('Built.');
+    await built!.handler(built!.inputSchema.parse({ anything: 1 }));
+    expect(build).toHaveBeenCalledWith({
+      context: undefined,
+      input: { anything: 1 },
+    });
+  });
+
+  const twoViews = (...views: Array<{ id: string; input?: z.ZodType }>) =>
+    createIsomerRuntime({
+      packs: [slidesPack],
+      views: views.map(({ id, input }) =>
+        defineView({
+          id,
+          title: id,
+          answers: [],
+          ...(input === undefined ? {} : { input }),
+          build: () => oneSlide as Composition,
+        })
+      ),
+    });
+
+  it('throws DUPLICATE_VIEW when two views derive the same tool name', () => {
+    expect(() =>
+      createIsomerViewTools({
+        runtime: twoViews({ id: 'open.alerts' }, { id: 'open alerts' }),
+      })
+    ).toThrow(
+      expect.objectContaining({ code: ISOMER_ERROR_CODES.DUPLICATE_VIEW })
+    );
+    expect(() =>
+      createIsomerViewTools({
+        runtime: twoViews({ id: 'open.alerts' }, { id: 'open alerts' }),
+      })
+    ).toThrow('"open_alerts"');
+  });
+
+  it('throws VIEW_INPUT_INVALID when a view declares the surface field', () => {
+    expect(() =>
+      createIsomerViewTools({
+        runtime: twoViews({
+          id: 'alerts',
+          input: z.object({ surface: z.string() }),
+        }),
+      })
+    ).toThrow(
+      expect.objectContaining({
+        code: ISOMER_ERROR_CODES.VIEW_INPUT_INVALID,
+      })
+    );
+  });
+
+  it.each([
+    ['security.triage_open_alerts', 'security_triage_open_alerts'],
+    ['a / b', 'a_b'],
+    ['x'.repeat(70), 'x'.repeat(64)],
+  ])('names %s as %s', (id, name) => {
+    expect(isomerViewToolName(id)).toBe(name);
   });
 });
 
