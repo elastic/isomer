@@ -146,7 +146,13 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
       isLayout(block)
         ? mapLayoutItems(block, cap)
         : isContainer(block)
-          ? containerWithChildren(block, block.child_blocks.flatMap(cap))
+          ? // Refitted, so a native block a listed layout leaves in it stands down fitted.
+            fitBlock({
+              ...block,
+              child_blocks: block.child_blocks.flatMap(
+                cap
+              ) as SlackContainerChildBlock[],
+            })
           : perMessage(block);
     const place = (block: SlackBlock): SlackBlock[] =>
       cap(block).flatMap(fitTables);

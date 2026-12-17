@@ -995,7 +995,10 @@ const readSlack = (blocks: readonly unknown[]) => {
     if (typeof block.text === 'string') {
       texts.push(block.text);
     }
-    Object.values(block).forEach(visit);
+    // A layout's `fallback` is for clients that cannot draw it, so what is posted is read without it.
+    Object.entries(block).forEach(
+      ([key, entry]) => key !== 'fallback' && visit(entry)
+    );
   };
   visit(blocks);
   return { text: texts.join('\n'), tables, dataTables, links, charts };

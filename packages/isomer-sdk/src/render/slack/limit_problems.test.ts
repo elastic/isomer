@@ -865,6 +865,17 @@ describe('slackLimitProblems inside a layout', () => {
     ]);
   });
 
+  it('reports an item with no block rather than throwing', () => {
+    expect(
+      slackLimitProblems({
+        text: 'T',
+        blocks: [layout([[{} as SlackLayoutItem]])],
+      })
+    ).toEqual([
+      'blocks[0] (layout) rows[0] items[0] has no block; Slack requires one.',
+    ]);
+  });
+
   it('reports a fallback block Slack does not accept there', () => {
     expect(
       slackLimitProblems({

@@ -180,11 +180,17 @@ export const stableSlackBlocks = (
   return (slackStandInFor(block) ?? []).flatMap(stableSlackBlocks);
 };
 
-const nestedWeight = (block: SlackBlock): number =>
-  isLayout(block)
-    ? slackBlockWeight(block)
-    : 1 +
-      nestedBlocks(block).reduce((sum, child) => sum + nestedWeight(child), 0);
+// An unvalidated payload's item may have no block, which the checker reports.
+const nestedWeight = (block: SlackBlock | undefined): number =>
+  !block
+    ? 0
+    : isLayout(block)
+      ? slackBlockWeight(block)
+      : 1 +
+        nestedBlocks(block).reduce(
+          (sum, child) => sum + nestedWeight(child),
+          0
+        );
 
 /**
  * What `block` counts toward `blocksPerMessage`: one, plus, for a `layout`,
@@ -369,6 +375,9 @@ export const slackLayout = (
     }
     let shared: SlackLayoutItem[] = [];
     for (const cellRowsOf of placed as SlackLayoutItem[][][]) {
+      if (cellRowsOf.length === 0) {
+        continue;
+      }
       const [only, ...more] = cellRowsOf;
       if (
         only &&

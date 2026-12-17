@@ -153,6 +153,13 @@ describe('slackLayout', () => {
     expect(built[5]).not.toHaveProperty('is_label_visible');
   });
 
+  it('skips a cell that renders nothing, keeping its row together', () => {
+    const [built] = slackLayout('Board', [
+      [{ blocks: [section('a')] }, { blocks: [] }, { blocks: [section('b')] }],
+    ]) as [SlackLayoutBlock];
+    expect(built.rows.map(types)).toEqual([['section', 'section']]);
+  });
+
   it('continues a row past three cells in the next', () => {
     const [built] = slackLayout('Board', [
       ['a', 'b', 'c', 'd'].map((text) => ({ blocks: [section(text)] })),
@@ -340,6 +347,32 @@ describe('layout in the Slack envelope', () => {
       'layout',
       ...Array.from({ length: 6 }, () => 'container'),
     ]);
+  });
+
+  const tooLong = 'x'.repeat(SLACK_LIMITS.sectionTextChars + 1);
+
+  it('fits the fallback of a chart a layout inside a container leaves when it is listed for the block budget', () => {
+    const chart = slackWithFallback(pie(), [section(tooLong)]);
+    render([
+      [container('Box', [layout([[section('a'), chart]])])],
+      ...Array.from({ length: 45 }, () => [{ type: 'divider' as const }]),
+    ]);
+  });
+
+  it('fits the fallback of a chart a layout inside a container leaves when capping lists it', () => {
+    const chart = (text: string) => slackWithFallback(pie(), [section(text)]);
+    const { blocks } = render([
+      [
+        container('Box', [
+          layout([
+            [chart(tooLong)],
+            [chart(tooLong)],
+            [slackWithFallback(pie(), [section('c1'), section('c2')])],
+          ]),
+        ]),
+      ],
+    ]);
+    expect(JSON.stringify(blocks)).not.toContain('data_visualization');
   });
 
   it('keeps layouts with nativeBlocks: false, with the fallback of each chart in them', () => {

@@ -19,7 +19,8 @@ const holdsLayout = (block: SlackBlock): boolean =>
   isLayout(block) || (isContainer(block) && block.child_blocks.some(isLayout));
 
 // A layout listed in reading order weighs less than the layout: its nested
-// blocks count once, and its `fallback` not at all.
+// blocks count once, and its `fallback` not at all. In a container, which
+// rejects a native block, it is its `fallback`, already fitted and counted.
 const listLayouts = (block: SlackBlock): SlackBlock[] =>
   isLayout(block)
     ? listedLayout(block)
@@ -27,7 +28,7 @@ const listLayouts = (block: SlackBlock): SlackBlock[] =>
       ? containerWithChildren(
           block,
           block.child_blocks.flatMap((child) =>
-            isLayout(child) ? listedLayout(child) : [child]
+            isLayout(child) ? (child.fallback ?? listedLayout(child)) : [child]
           )
         )
       : [block];
