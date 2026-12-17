@@ -28,7 +28,6 @@ export {
   type SlackEnvelopeResult,
   renderSlackEnvelope,
 } from './envelope';
-
 export {
   type SlackNativeFallback,
   type SlackNodeOptions,
@@ -48,6 +47,12 @@ export {
   link,
   slackLinkUrl,
 } from './format';
+
+export {
+  type SlackLayoutCell,
+  type SlackLayoutOptions,
+  slackLayout,
+} from './layout';
 
 export { slackLimitProblems, unmodeledSlackBlockTypes } from './limit_problems';
 

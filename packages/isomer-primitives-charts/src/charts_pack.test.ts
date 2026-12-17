@@ -18,7 +18,11 @@ import {
   primitiveExamples,
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
-import { type SlackBlock, slackLimitProblems } from '@elastic/isomer-sdk/slack';
+import {
+  type SlackBlock,
+  type SlackBlockOf,
+  slackLimitProblems,
+} from '@elastic/isomer-sdk/slack';
 import { assertPackIconsValid } from '@elastic/isomer-sdk/testing';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -913,6 +917,64 @@ CLOSED`);
     expect(sections).toContain('Closed');
     expect(sections).toContain('I reason');
     expect(sections).not.toContain('H reason');
+  });
+
+  it('places panels sharing a row side by side on Slack, with its chart native beside its text', () => {
+    const sideBySide = gridExamples.find(
+      ({ name }) => name === 'Side by side on Slack'
+    )!.node;
+    const charts = createIsomerRuntime({ packs: [chartsPack] });
+    const result = charts.surfaces.slack.render(view(sideBySide), {
+      heading: false,
+      collectAssets: true,
+    });
+    expect(slackLimitProblems(result)).toEqual([]);
+    const [title, layout] = result.blocks as [
+      SlackBlock,
+      SlackBlockOf<'layout'>,
+    ];
+    expect(title).toMatchObject({ type: 'header', level: 2 });
+    // w 16 and 32: narrow beside standard, 1:2.
+    expect(
+      layout.rows.map(({ items }) =>
+        items.map(({ block, width }) => [
+          block.type === 'container' ? block.title?.text : block.type,
+          width,
+        ])
+      )
+    ).toEqual([
+      [
+        ['Requests', 'narrow'],
+        ['Visitors', 'standard'],
+      ],
+      [
+        ['Requests over time', undefined],
+        ['data_visualization', 'wide'],
+      ],
+    ]);
+    // A client that cannot draw the layout shows the panels stacked, the chart as its picture.
+    expect(layout.fallback?.map(({ type }) => type)).toEqual([
+      'header',
+      'image',
+      'header',
+      'image',
+      'header',
+      'rich_text',
+      'image',
+    ]);
+    expect(result.assets.map(({ node }) => node.type)).toEqual([
+      'metric',
+      'metric',
+      'xyChart',
+    ]);
+    const stackedGrid: GridNode = {
+      ...sideBySide,
+      slack: { layout: 'stacked' },
+    };
+    const stacked = charts.surfaces.slack.render(view(stackedGrid), {
+      heading: false,
+    });
+    expect(JSON.stringify(stacked.blocks)).not.toContain('"layout"');
   });
 
   it('keeps a chart hidden from snapshot as its Markdown on Slack', () => {

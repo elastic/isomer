@@ -18,6 +18,7 @@ const MODELED_BLOCK_TYPES: Readonly<Record<SlackBlock['type'], true>> = {
   divider: true,
   header: true,
   image: true,
+  layout: true,
   rich_text: true,
   section: true,
   table: true,

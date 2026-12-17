@@ -22,7 +22,7 @@ import {
   type SlackContainerChildBlock,
   type SlackHeaderBlock,
 } from './blocks';
-import { containerWithChildren } from './container';
+import { containerWithChildren, isContainer } from './container';
 import { contextBlock } from './context_block';
 import {
   isSlackNativeOnly,
@@ -30,6 +30,7 @@ import {
   slackFallbackOf,
   type SlackNodeOptions,
   slackNodeOptions,
+  slackStandInFor,
   withoutSlackFallbacks,
 } from './fallback';
 import { fitBlock } from './fit_blocks';
@@ -40,6 +41,13 @@ import {
   escapeMrkdwn,
   formatHeaderText,
 } from './format';
+import { stableSlackBlocks } from './layout';
+import {
+  isLayout,
+  mapLayoutItems,
+  nestedBlocks,
+  withNestedBlocks,
+} from './layout_shape';
 import { splitBlockCounts } from './split_block_counts';
 import { isUnmodeledSlackBlock } from './unmodeled';
 
@@ -132,12 +140,40 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
     // In document order, each block is counted toward its type's cap and then
     // held to the table limits; a stand-in for a `data_table` past the cell
     // budget is fitted and placed the same way, where the `data_table` was.
-    const cap = perMessageCap(fitBlock);
+    const perMessage = perMessageCap(fitBlock);
+    // A layout's items, and a container's layouts, count toward the caps too.
+    const cap = (block: SlackBlock): SlackBlock[] =>
+      isLayout(block)
+        ? mapLayoutItems(block, cap)
+        : isContainer(block)
+          ? containerWithChildren(block, block.child_blocks.flatMap(cap))
+          : perMessage(block);
     const place = (block: SlackBlock): SlackBlock[] =>
       cap(block).flatMap(fitTables);
     const fitTables = tableLimits((block) => fitBlock(block).flatMap(place));
     const tabled = [...head, ...rendered.flatMap(fitBlock)].flatMap(place);
-    return enforceBlockBudget(tabled.flatMap(splitBlockCounts));
+    // Slack's `fallback` holds stable blocks, fitted, and its tables spend the
+    // message's cell budget after every posted table.
+    const withFallbackField = (block: SlackBlock): SlackBlock => {
+      const nested = withNestedBlocks(
+        block,
+        nestedBlocks(block).map(withFallbackField)
+      );
+      return isLayout(nested)
+        ? {
+            ...nested,
+            fallback: (slackStandInFor(nested) ?? [])
+              .flatMap(stableSlackBlocks)
+              .flatMap(fitBlock)
+              .flatMap(fitTables)
+              .flatMap(splitBlockCounts)
+              .flatMap(stableSlackBlocks),
+          }
+        : nested;
+    };
+    return enforceBlockBudget(
+      tabled.flatMap(splitBlockCounts).map(withFallbackField)
+    );
   };
   const payload = (
     fitted: readonly SlackBlock[]
@@ -185,9 +221,12 @@ const collectSlackFileRefs = (
   const visit = (block: SlackBlock): void => {
     if (block.type === 'image' && block.slack_file?.ref !== undefined) {
       refs.add(block.slack_file.ref);
-    } else if (block.type === 'container') {
-      // A wrapped container's children are posted too.
-      (block.child_blocks ?? []).forEach(visit);
+    }
+    // A wrapped container's children are posted too, as is a layout's
+    // `fallback`, which a client that cannot draw it shows.
+    nestedBlocks(block).forEach(visit);
+    if (block.type === 'layout') {
+      (block.fallback ?? []).forEach(visit);
     }
   };
   blocks.forEach(visit);
@@ -197,8 +236,7 @@ const collectSlackFileRefs = (
 const holdsFallback = (block: SlackBlock): boolean =>
   slackFallbackOf(block) !== undefined ||
   isSlackNativeOnly(block) ||
-  (block.type === 'container' &&
-    (block.child_blocks ?? []).some(holdsFallback));
+  nestedBlocks(block).some(holdsFallback);
 
 /** `block` with itself, or any block it holds, replaced by the fallback it carries, so no block that carries one is left. */
 const swapInFallbacks = (block: SlackBlock): SlackBlock[] => {
@@ -208,6 +246,10 @@ const swapInFallbacks = (block: SlackBlock): SlackBlock[] => {
   const fallback = slackFallbackOf(block);
   if (fallback) {
     return fallback.flatMap(swapInFallbacks);
+  }
+  if (isLayout(block)) {
+    // A layout is not a native block: its items swap theirs in.
+    return mapLayoutItems(block, swapInFallbacks);
   }
   if (block.type !== 'container') {
     return [block];

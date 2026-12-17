@@ -20,6 +20,7 @@ import {
 } from './fallback';
 import { SLACK_FIELD_LIMITS } from './field_limits';
 import { formatHeaderText } from './format';
+import { isLayout, layoutItemBlocks, listedLayout } from './layout_shape';
 import { isUnmodeledSlackBlock } from './unmodeled';
 
 /** Options for {@link slackContainer}: the container's optional fields, and the level of the `header` it falls back to. */
@@ -64,7 +65,19 @@ export const unwrapContainer = (
   return isSlackNativeOnly(container) ? blocks.map(asNativeOnly) : blocks;
 };
 
+/** Whether `block` holds a `container` or `layout`, which Slack rejects two levels inside another. */
+export const nestsLayoutOrContainer = (block: SlackBlock): boolean =>
+  (block.type === 'container'
+    ? (block.child_blocks ?? [])
+    : isLayout(block)
+      ? layoutItemBlocks(block)
+      : []
+  ).some((child) => isContainer(child) || isLayout(child));
+
 const asChildBlocks = (block: SlackBlock): SlackContainerChildBlock[] => {
+  if (isLayout(block) && nestsLayoutOrContainer(block)) {
+    return listedLayout(block).flatMap(asChildBlocks);
+  }
   const standIn = slackBlockRule(block.type)?.topLevelOnly
     ? slackStandInFor(block)
     : undefined;
@@ -78,8 +91,9 @@ const asChildBlocks = (block: SlackBlock): SlackContainerChildBlock[] => {
 };
 
 /**
- * `container` holding `children`, with any nested container unwrapped and any
- * block of a top-level-only type replaced by its stand-in, since Slack rejects both. A
+ * `container` holding `children`, with any nested container unwrapped, any
+ * layout holding a container or layout listed, and any block of a
+ * top-level-only type replaced by its stand-in, since Slack rejects them. A
  * container left with no children, or more than `containerChildBlocks`, is
  * unwrapped itself.
  */

@@ -21,6 +21,8 @@ import {
   markdownContentToSlackBlocks,
   type SlackBlock,
   slackContainer,
+  slackLayout,
+  type SlackLayoutCell,
 } from '@elastic/isomer-sdk/slack';
 
 import { definePrimitive } from '../define';
@@ -28,7 +30,7 @@ import { definePrimitive } from '../define';
 import { catalog } from './catalog';
 import { examples } from './examples';
 import { icon } from './icon';
-import { blocksOf, gridSnapshotHeight, shown } from './layout';
+import { type Block, blocksOf, gridSnapshotHeight, shown } from './layout';
 import { react } from './react';
 import {
   GRID_PANELS_DESCRIPTION,
@@ -96,14 +98,77 @@ const markdown = (
   ]),
 ];
 
-const header = (text: string, level: 2 | 4): SlackBlock => ({
+const header = (text: string, level: 2 | 3 | 4): SlackBlock => ({
   type: 'header',
   level,
   text: { type: 'plain_text', text, emoji: true },
 });
 
+const panelDescription = (description: string | undefined): SlackBlock[] =>
+  description
+    ? markdownContentToSlackBlocks(md.paragraph(md.emphasis(description)))
+    : [];
+
 // Sections become containers; panel titles are headers inside them, since a
 // container nested in another is unwrapped and would lose its title.
+const stacked = (
+  block: Block,
+  renderSlack: (node: PrimitiveNode) => readonly SlackBlock[]
+): SlackBlock[] => {
+  const panels = shown(block).flatMap(({ panel }) => [
+    ...(panel.title ? [header(panel.title, 4)] : []),
+    ...panelDescription(panel.description),
+    ...renderSlack(panel.node),
+  ]);
+  return block.section
+    ? slackContainer(block.section.title, panels, { fallbackLevel: 3 })
+    : panels;
+};
+
+type Width = NonNullable<SlackLayoutCell['width']>;
+const WIDTHS: readonly Width[] = ['narrow', 'standard', 'wide'];
+
+// Each panel's `w` against the narrowest in its row, as Slack's 1:2:3 weights.
+const widths = (ws: readonly number[]): (Width | undefined)[] => {
+  const narrowest = Math.min(...ws);
+  return ws.every((w) => w === narrowest)
+    ? ws.map(() => undefined)
+    : ws.map((w) => WIDTHS[Math.min(Math.round(w / narrowest), 3) - 1]);
+};
+
+// Panels sharing a `y` form a row; a section's title heads its layouts.
+const sideBySide = (
+  block: Block,
+  label: string,
+  renderSlack: (node: PrimitiveNode) => readonly SlackBlock[]
+): SlackBlock[] => {
+  const rows = new Map<number, Block['entries'][number]['panel'][]>();
+  for (const { panel } of shown(block)) {
+    rows.set(panel.y, [...(rows.get(panel.y) ?? []), panel]);
+  }
+  return [
+    ...(block.section ? [header(block.section.title, 3)] : []),
+    ...slackLayout(
+      block.section?.title ?? label,
+      [...rows.values()].map((panels) => {
+        const shares = widths(panels.map(({ w }) => w));
+        return panels.map((panel, index): SlackLayoutCell => {
+          const width = shares[index];
+          return {
+            blocks: [
+              ...panelDescription(panel.description),
+              ...renderSlack(panel.node),
+            ],
+            ...(panel.title && { title: panel.title }),
+            ...(width && { width }),
+          };
+        });
+      }),
+      { fallbackLevel: 4 }
+    ),
+  ];
+};
+
 const slack = (
   node: GridNode,
   renderSlack: (node: PrimitiveNode) => readonly SlackBlock[]
@@ -112,20 +177,11 @@ const slack = (
   ...(node.description
     ? markdownContentToSlackBlocks(md.paragraph(node.description))
     : []),
-  ...blocksOf(node).flatMap((block) => {
-    const panels = shown(block).flatMap(({ panel }) => [
-      ...(panel.title ? [header(panel.title, 4)] : []),
-      ...(panel.description
-        ? markdownContentToSlackBlocks(
-            md.paragraph(md.emphasis(panel.description))
-          )
-        : []),
-      ...renderSlack(panel.node),
-    ]);
-    return block.section
-      ? slackContainer(block.section.title, panels, { fallbackLevel: 3 })
-      : panels;
-  }),
+  ...blocksOf(node).flatMap((block) =>
+    node.slack?.layout === 'sideBySide'
+      ? sideBySide(block, node.title ?? 'Panels', renderSlack)
+      : stacked(block, renderSlack)
+  ),
 ];
 
 // `<Grid.Panel>` takes its node as its one child element, or as the `node` prop.

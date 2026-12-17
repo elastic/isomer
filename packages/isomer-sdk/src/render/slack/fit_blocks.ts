@@ -12,18 +12,26 @@ import {
   type SlackButtonElement,
   type SlackContainerBlock,
   type SlackImageElement,
+  type SlackLayoutBlock,
   type SlackMultiStaticSelectElement,
   type SlackOptionObject,
   type SlackStaticSelectElement,
 } from './blocks';
-import { containerWithChildren } from './container';
+import {
+  containerWithChildren,
+  isContainer,
+  nestsLayoutOrContainer,
+} from './container';
 import { contextBlock } from './context_block';
 import { fitDataVisualization } from './data_visualization';
 import { slackBlockRule, slackStandInFor } from './fallback';
 import { fitFields, SLACK_FIELD_LIMITS, withinCharLimit } from './field_limits';
 import { escapeMrkdwn } from './format';
+import { shapeLayout, stableSlackBlocks } from './layout';
+import { isLayout, listedLayout, mapLayoutItems } from './layout_shape';
 import { slackBlockProblems } from './limit_problems';
 import { fillEmptyCells, splitRichTextElement } from './rich_text';
+import { splitBlockCounts } from './split_block_counts';
 import { isUnmodeledSlackBlock } from './unmodeled';
 
 const fitsImageUrl = (image: { image_url?: string }): boolean =>
@@ -171,6 +179,8 @@ const fitModeledBlock = (block: SlackBlock): SlackBlock[] => {
       return [fitDataVisualization(block)];
     case 'data_table':
       return [fillEmptyCells(block)];
+    case 'layout':
+      return fitLayout(block);
     default:
       return fitImageUrls(block).map(fitBlockText);
   }
@@ -193,6 +203,40 @@ const fitContainer = (container: SlackContainerBlock): SlackBlock[] => {
     delete fitted.icon;
   }
   return containerWithChildren(fitted, child_blocks.flatMap(fitChild));
+};
+
+// Each item fits to one block, or the layout is listed; then its rows are
+// shaped to Slack's rules.
+const fitLayout = (layout: SlackLayoutBlock): SlackBlock[] => {
+  const fitted = fitFields(layout, SLACK_FIELD_LIMITS.layout);
+  if (layout.fallback) {
+    fitted.fallback = layout.fallback
+      .flatMap(stableSlackBlocks)
+      .flatMap(fitBlock)
+      .flatMap(splitBlockCounts)
+      .flatMap(stableSlackBlocks);
+  }
+  return mapLayoutItems(fitted, fitItem).flatMap((block) =>
+    isLayout(block) ? shapeLayout(block) : [block]
+  );
+};
+
+// An item is fitted and split as a top-level block would be, so the later
+// steps leave it one block. A layout in it, or two levels down, is listed.
+const fitItem = (block: SlackBlock): SlackBlock[] => {
+  if (isLayout(block)) {
+    return listedLayout(block).flatMap(fitItem);
+  }
+  const unnested =
+    isContainer(block) && nestsLayoutOrContainer(block)
+      ? containerWithChildren(
+          block,
+          block.child_blocks.flatMap((child) =>
+            isLayout(child) ? listedLayout(child) : [child]
+          )
+        )
+      : [block];
+  return unnested.flatMap(fitBlock).flatMap(splitBlockCounts);
 };
 
 // A top-level-only block stands down before fitting, and again if fitting

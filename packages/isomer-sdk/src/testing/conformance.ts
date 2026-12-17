@@ -378,9 +378,19 @@ export const primitiveConformanceCases: readonly PrimitiveConformanceCase[] = [
     run: (example, harness) => {
       for (const { type } of harness
         .renderSlack(example.node)
-        .flatMap((block): readonly SlackBlock[] =>
-          block.type === 'container' ? [block, ...block.child_blocks] : [block]
-        )
+        .flatMap(function nested(block): readonly SlackBlock[] {
+          return [
+            block,
+            ...(block.type === 'container'
+              ? block.child_blocks
+              : block.type === 'layout'
+                ? block.rows.flatMap(({ items }) =>
+                    items.map(({ block: item }) => item)
+                  )
+                : []
+            ).flatMap(nested),
+          ];
+        })
         .filter(isUnmodeledSlackBlock)) {
         assert.ok(
           !isModeledSlackBlockType(type),

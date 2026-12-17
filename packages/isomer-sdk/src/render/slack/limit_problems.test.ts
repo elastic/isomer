@@ -10,9 +10,14 @@ import { describe, expect, it } from 'vitest';
 import type {
   SlackActionElement,
   SlackBlock,
+  SlackContainerBlock,
   SlackContainerChildBlock,
   SlackDataTableBlock,
   SlackDataTableCell,
+  SlackLayoutBlock,
+  SlackLayoutChildBlock,
+  SlackLayoutFallbackBlock,
+  SlackLayoutItem,
   SlackOptionObject,
 } from './blocks';
 import { SLACK_LIMITS } from './blocks';
@@ -163,6 +168,36 @@ describe('slackLimitProblems', () => {
           () => ({ type: 'divider' as const })
         ),
       }),
+    ],
+    layoutLabelChars: [
+      {
+        type: 'layout',
+        label: over(SLACK_LIMITS.layoutLabelChars),
+        rows: [{ items: [{ block: { type: 'divider' } }] }],
+      },
+    ],
+    layoutRows: [
+      {
+        type: 'layout',
+        label: 'L',
+        rows: Array.from({ length: SLACK_LIMITS.layoutRows + 1 }, () => ({
+          items: [{ block: { type: 'divider' as const } }],
+        })),
+      },
+    ],
+    layoutRowItems: [
+      {
+        type: 'layout',
+        label: 'L',
+        rows: [
+          {
+            items: Array.from(
+              { length: SLACK_LIMITS.layoutRowItems + 1 },
+              () => ({ block: { type: 'divider' as const } })
+            ),
+          },
+        ],
+      },
     ],
     sectionTextChars: [
       { type: 'section', text: mrkdwn(over(SLACK_LIMITS.sectionTextChars)) },
@@ -739,6 +774,137 @@ describe('slackLimitProblems inside a container', () => {
       'blocks[0] (container) child_blocks[1] (divider) is wrapped in `unmodeledSlackBlock`, but Isomer models `divider` blocks: return it unwrapped so its limits are fitted.',
     ]);
     expect(unmodeledSlackBlockTypes(blocks)).toEqual(['carousel']);
+  });
+});
+
+describe('slackLimitProblems inside a layout', () => {
+  const divider = { type: 'divider' as const };
+  const layout = (
+    rows: SlackLayoutItem[][],
+    fields: Partial<SlackLayoutBlock> = {}
+  ): SlackLayoutBlock => ({
+    type: 'layout',
+    label: 'Board',
+    rows: rows.map((items) => ({ items })),
+    ...fields,
+  });
+  const container = (
+    child_blocks: SlackContainerChildBlock[]
+  ): SlackContainerBlock => ({
+    type: 'container',
+    title: plain('Box'),
+    child_blocks,
+  });
+
+  it('names a nested block under its row and item', () => {
+    expect(
+      slackLimitProblems({
+        text: 'T',
+        blocks: [
+          layout([
+            [
+              { block: divider },
+              {
+                block: {
+                  type: 'section',
+                  text: mrkdwn('s'.repeat(SLACK_LIMITS.sectionTextChars + 1)),
+                },
+              },
+            ],
+          ]),
+        ],
+      })
+    ).toEqual([
+      `blocks[0] (layout) rows[0] items[1] (section) text has ${SLACK_LIMITS.sectionTextChars + 1} characters; Slack allows ${SLACK_LIMITS.sectionTextChars}.`,
+    ]);
+  });
+
+  it('reports empty rows, two wide blocks in a row, and a chart with half its row or less', () => {
+    expect(
+      slackLimitProblems({
+        text: 'T',
+        blocks: [
+          layout([]),
+          layout([
+            [],
+            [{ block: pie() }, { block: dataTable([[raw('a')], [raw('1')]]) }],
+            [{ block: pie() }, { block: divider, width: 'wide' }],
+          ]),
+        ],
+      })
+    ).toEqual([
+      'blocks[0] (layout) rows is empty; Slack requires at least 1.',
+      'blocks[1] (layout) rows[0] items is empty; Slack requires at least 1.',
+      'blocks[1] (layout) rows[1] holds more than one carousel, data_table or data_visualization; Slack accepts one per row.',
+      'blocks[1] (layout) rows[1] gives its data_visualization half its width or less; Slack requires more than half.',
+      'blocks[1] (layout) rows[2] gives its data_visualization half its width or less; Slack requires more than half.',
+    ]);
+  });
+
+  it('reports a layout in a layout, and a container and layout nested three levels deep', () => {
+    const inner = layout([[{ block: divider }]]);
+    expect(
+      slackLimitProblems({
+        text: 'T',
+        blocks: [
+          layout([
+            [{ block: inner as unknown as SlackLayoutChildBlock }],
+            [{ block: container([inner]) }],
+          ]),
+          container([
+            layout([
+              [{ block: container([divider as SlackContainerChildBlock]) }],
+            ]),
+          ]),
+        ],
+      })
+    ).toEqual([
+      'blocks[0] (layout) rows[0] items[0] is a layout; Slack does not accept one inside another.',
+      'blocks[0] (layout) rows[1] items[0] nests too deep. Slack accepts a container and a layout nested in each other two levels deep at most.',
+      'blocks[1] (container) child_blocks[0] nests too deep. Slack accepts a container and a layout nested in each other two levels deep at most.',
+    ]);
+  });
+
+  it('reports a fallback block Slack does not accept there', () => {
+    expect(
+      slackLimitProblems({
+        text: 'T',
+        blocks: [
+          layout([[{ block: divider }]], {
+            fallback: [
+              divider,
+              container([divider]) as unknown as SlackLayoutFallbackBlock,
+            ],
+          }),
+        ],
+      })
+    ).toEqual([
+      'blocks[0] (layout) fallback[1] is a container; Slack accepts only context, divider, header, image, rich_text, section, table and video there.',
+    ]);
+  });
+
+  it('counts a layout as 1, every nested block and its fallback', () => {
+    // 1 + a container of 1 + 2 children + 1 more item + 2 fallback blocks = 7.
+    const board = layout(
+      [[{ block: container([divider, divider]) }, { block: divider }]],
+      { fallback: [divider, divider] }
+    );
+    const fill = (count: number): SlackBlock[] =>
+      Array.from({ length: count }, () => divider);
+    expect(
+      slackLimitProblems({
+        text: 'T',
+        blocks: [board, ...fill(SLACK_LIMITS.blocksPerMessage - 7)],
+      })
+    ).toEqual([]);
+    expect(
+      slackLimitProblems({
+        text: 'T',
+        blocks: [board, ...fill(SLACK_LIMITS.blocksPerMessage - 6)],
+      })
+    ).toEqual([
+      `The message blocks has ${SLACK_LIMITS.blocksPerMessage + 1}; Slack allows ${SLACK_LIMITS.blocksPerMessage}.`,
+    ]);
   });
 });
 

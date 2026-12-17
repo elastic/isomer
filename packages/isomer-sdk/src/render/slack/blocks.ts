@@ -26,6 +26,11 @@ export type {
   SlackHeaderLevel,
   SlackImageBlock,
   SlackImageElement,
+  SlackLayoutBlock,
+  SlackLayoutChildBlock,
+  SlackLayoutFallbackBlock,
+  SlackLayoutItem,
+  SlackLayoutRow,
   SlackMrkdwnTextObject,
   SlackMultiStaticSelectElement,
   SlackOptionGroup,
@@ -62,7 +67,7 @@ export type {
  * cannot silently trip Slack's validation.
  */
 export const SLACK_LIMITS = {
-  /** Top-level blocks; a `container`'s `child_blocks` do not count. */
+  /** Top-level blocks; a `container`'s `child_blocks` do not count, but a `layout`'s every nested block, and its `fallback`, do. */
   blocksPerMessage: 50,
   /** `container.title`, which is `plain_text`. */
   containerTitleChars: 150,
@@ -70,6 +75,15 @@ export const SLACK_LIMITS = {
   containerSubtitleChars: 150,
   /** `container.child_blocks`; Slack also requires at least one. */
   containerChildBlocks: 10,
+  /**
+   * `layout.label`.
+   * https://docs.slack.dev/reference/block-kit/blocks/layout-block
+   */
+  layoutLabelChars: 150,
+  /** `layout.rows`; Slack also requires at least one. */
+  layoutRows: 5,
+  /** Items per `layout` row; Slack also requires at least one. */
+  layoutRowItems: 3,
   /**
    * `data_visualization` blocks per message.
    * https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block

@@ -159,11 +159,11 @@ Findings are advice, not validation errors, and no surface runs the check: an ov
    - In a `rich_text` block, a section, quote, or preformatted element past `sectionTextChars` splits into adjacent elements of its type with nothing added between them, so its text is kept whole. A link or tag within that length stays whole; anything longer splits at grapheme boundaries (a grapheme past the length at code points) into inlines of its own type and style, so a long link becomes adjacent links to the same URL whose labels, or the URL where it has none, run on, and a long tag adjacent tags of its color. A list is left as is, and table cell text is not clamped.
 2. **Table limits.** Slack counts table cell characters across the whole message, not per block, so tables that individually fit can still push the message over. In document order, a table is kept if it has between one and `tableRows` rows, each with between one and `tableColumns` cells, and its cells fit what the tables kept before it left of `tableCellCharsPerMessage`. A `data_table` is kept if its cells fit what is left of `dataTableCellCharsPerMessage`. Slack does not say whether the two blocks share a budget, so every kept table and `data_table` spends one, and a `data_table` past it gives way to its fallback ([Blocks with a fallback](#blocks-with-a-fallback)), which is fitted as in step 1, counted toward its types' counts per message where the `data_table` was in document order, and then held to these table limits. The envelope never turns a `table` into a `data_table`: a renderer chooses one. Any other table is replaced by one `rich_text` block, and no cell is clamped. In a kept table, a `raw_text` cell with empty text, which Slack rejects, shows `—`, counted toward the budget. Each row prints its columns, to the wider of the header and the row, as `heading: cell`, the heading bold with its own styles, and a blank section parts the rows. A cell keeps its inlines, styles, sections, lists, quotes, and preformatted blocks as separate elements, and a list keeps its items as the cell gave them; a blank heading leaves its cell alone, a heading that is not one section prints its blocks, bold, above the cell. A table whose rows past the header have no cells prints its headings, and one with nothing to print, such as a table with no rows, is dropped. An empty row, or an empty element in a cell, prints nothing. A section ends its line before the next one unless its rendered text already ends in a line terminator. A section, quote, or preformatted element past `sectionTextChars` splits into adjacent elements of its type with nothing added between them. A link or tag within that length stays whole; anything longer splits at grapheme boundaries (a grapheme past the length at code points) into inlines of its own type and style, so a long link becomes adjacent links to the same URL whose labels, or the URL where it has none, run on, and a long tag adjacent tags of its color.
 3. **Count limits.** The envelope arranges nothing: the blocks stay in the order and shape the renderers returned, with no divider, spacer, or merged section added. Then a `context` block past `contextElements`, an `actions` block past `buttonsPerActions`, and a section past `fieldsPerSection` fields split into consecutive blocks of the same type, with nothing between them; only the first keeps the `block_id`, and a section's text and accessory stay on it.
-4. **Block budget.** If the block count still exceeds `blocksPerMessage`, the remainder is truncated and replaced with a trailing context block noting how many were elided.
+4. **Block budget.** If the blocks still count past `blocksPerMessage`, layouts are listed in reading order, from the last back, until they fit ([Side by side on Slack](#side-by-side-on-slack)); past it still, the remainder is truncated and replaced with a trailing context block noting how many were elided.
 
 `assets` is filtered to the requests whose placeholder block survived step 4 — a block `enforceBlockBudget` elides is never posted, so uploading its file would be wasted, orphaned work.
 
-A block from `unmodeledSlackBlock`, or of a type Isomer does not model, skips steps 1 to 3 and counts as one block in step 4. Slack counts the same way: `blocksPerMessage` limits top-level blocks, and blocks nested inside one, such as a `container`'s `child_blocks`, do not count toward it.
+A block from `unmodeledSlackBlock`, or of a type Isomer does not model, skips steps 1 to 3 and counts as one block in step 4. Slack counts the same way: `blocksPerMessage` limits top-level blocks, and blocks nested inside one, such as a `container`'s `child_blocks`, do not count toward it. A `layout` is the exception: Slack counts its label and every block nested in it, so it counts 1, plus every block in its items at any depth, plus each block of its `fallback`, which Slack does not say whether it counts.
 
 A `container` goes through every step with its children:
 
@@ -173,6 +173,8 @@ A `container` goes through every step with its children:
 - Step 4 counts it as one block, however many children it holds.
 
 A container nested in another is unwrapped into its parent, since Slack rejects one. A container any step leaves with no children, or more than `containerChildBlocks`, is unwrapped too: its title becomes a `header` (or its `rich_text_title` a `rich_text` block), its subtitle a `context` block, followed by its children.
+
+A `layout` goes through every step with its items, each item holding one block at every step ([Side by side on Slack](#side-by-side-on-slack)).
 
 ### Blocks with a fallback
 
@@ -210,7 +212,7 @@ With `collectAssets`, the dispatcher calls an asset type's `slack` renderer befo
 
 The fallback is held under a `Symbol.for` key, so it never reaches the JSON sent to Slack. The envelope drops it once it has placed every block, so the `blocks` it returns are plain JSON values that compare with `toEqual`, and a host cannot swap the fallbacks in later.
 
-`nativeBlocks: false` is how a host recovers when Slack refuses a message, for instance a workspace or client that does not accept a `data_visualization` or `data_table` yet. Every block that carries a fallback, at any depth, including inside a `container`, is replaced by its fallback before step 1, so the payload holds no block Slack might refuse. A block with no fallback is unchanged. With `collectAssets`, a picture fallback that is now posted has its upload request in `assets`, as any picture does. It defaults to `true`.
+`nativeBlocks: false` is how a host recovers when Slack refuses a message, for instance a workspace or client that does not accept a `data_visualization` or `data_table` yet. Every block that carries a fallback, at any depth, including inside a `container` or a `layout`'s items, is replaced by its fallback before step 1, so the payload holds no block Slack might refuse. A block with no fallback is unchanged. With `collectAssets`, a picture fallback that is now posted has its upload request in `assets`, as any picture does. It defaults to `true`.
 
 A host need not render twice to recover. When a posted block carries a fallback, the result's `withoutNativeBlocks` holds the `blocks` and `assets` that `nativeBlocks: false` renders, from the same render; the host posts them with the same `text` when Slack refuses the message. It is absent when that render would post the same blocks, as when no posted block carries a fallback because fitting has already swapped in the fallback of each block that carried one, and with `nativeBlocks: false`.
 
@@ -220,7 +222,7 @@ The Slack surface renders one `chat.postMessage` payload. A host that sends the 
 
 ### Checking a Slack payload
 
-`slackLimitProblems({ text, blocks })` lists where a payload breaks `SLACK_LIMITS`, one message per problem naming the block path, and is empty when Slack would accept it. For a `data_table` it reports Slack's rules too: a caption, 2 to `dataTableRows` rows of one length, no `rich_text` header cell, a finite `raw_number`, a whole-number `page_size` from 1 to `dataTablePageSize`, a `row_header_column_index` within the row, cells past `dataTableCellCharsPerMessage` across the message's `data_table` blocks, and one inside a container. It also reports a block wrapped in `unmodeledSlackBlock` whose type Isomer models. It cannot check a block of a type Isomer does not model; `unmodeledSlackBlockTypes(blocks)` names those types, a container's children included. The SDK's envelope tests hold every payload they render to it, and `isomer-studio check` runs it on each example's Slack output.
+`slackLimitProblems({ text, blocks })` lists where a payload breaks `SLACK_LIMITS`, one message per problem naming the block path, and is empty when Slack would accept it. For a `data_table` it reports Slack's rules too: a caption, 2 to `dataTableRows` rows of one length, no `rich_text` header cell, a finite `raw_number`, a whole-number `page_size` from 1 to `dataTablePageSize`, a `row_header_column_index` within the row, cells past `dataTableCellCharsPerMessage` across the message's `data_table` blocks, and one inside a container. For a `layout` it reports 1 to `layoutRows` rows of 1 to `layoutRowItems` items, an item with no block or holding a layout, more than one `carousel`, `data_table` or `data_visualization` in a row, a `data_visualization` with half its row's weight or less, a container and layout nested three levels deep, a `fallback` block Slack does not accept there, and counts the message's blocks as step 4 does. It also reports a block wrapped in `unmodeledSlackBlock` whose type Isomer models. It cannot check a block of a type Isomer does not model; `unmodeledSlackBlockTypes(blocks)` names those types, a container's children included. The SDK's envelope tests hold every payload they render to it, and `isomer-studio check` runs it on each example's Slack output.
 
 `slackBlockKitBuilderUrl(blocks)` returns a link that opens the blocks as a message in Slack's Block Kit Builder. The blocks travel in the URL's fragment, so they never reach a server, but the link holds the whole message, so a host logs it only outside production. Studio's Slack source view links to it.
 
@@ -240,6 +242,38 @@ slack: (node, { collector, scope }) =>
 ```
 
 The options are the container's own optional fields, `subtitle`, `icon`, `width`, `is_collapsible`, `default_collapsed`, `has_header_divider`, and `block_id`, plus `fallbackLevel`. The title is collapsed to one line and cut to `containerTitleChars`. When the body renders to no blocks, or to more than `containerChildBlocks`, the section falls back to a `header` at `fallbackLevel` followed by the blocks. A container among the children, such as a nested section's, is unwrapped into this one, since Slack does not accept a container inside another.
+
+## Side by side on Slack
+
+Slack's [`layout`](https://docs.slack.dev/reference/block-kit/blocks/layout-block/) block places up to 3 items side by side in each of up to 5 rows, each item one block, stacked on mobile. Unlike a `container`, it holds a `data_visualization` or `data_table`. `slackLayout` builds layouts from rows of cells, each cell the blocks one node rendered to:
+
+```ts
+import { slackLayout } from '@elastic/isomer-sdk/slack';
+
+slack: (node, { collector, scope }) =>
+  slackLayout(
+    node.title,
+    node.rows.map((row) =>
+      row.map((panel) => ({
+        title: panel.title,
+        blocks: scope.renderSlack(panel.node, collector),
+      }))
+    ),
+    { fallbackLevel: 4 }
+  ),
+```
+
+A cell becomes one item: its one block, a `container` under its title holding its blocks, or its title alone as a `header`. Its `width`, `narrow`, `standard` or `wide`, weighs its share of the row 1, 2 or 3. A cell holding a `data_visualization` or `data_table`, which a container cannot hold, takes a row of its own, its other blocks as one item beside that block, made `wide`; where its title is the block's own title or caption and it holds nothing else, the block is the item alone. A row holding a cell that cannot become items, such as one with several blocks and no title, or two charts, is listed in reading order between layouts instead, each cell's title a `header` at `fallbackLevel`. The options are the layout's `block_id`, `is_label_visible` and `grid_lines`, plus `fallbackLevel`. The label is what Slack shows above the layout only with `is_label_visible`, and is cut to `layoutLabelChars`.
+
+The envelope fits a layout, whoever built it, so it stays postable:
+
+- Step 1 fits each item's block as a top-level block, then splits a row past `layoutRowItems`, or holding a second `carousel`, `data_table` or `data_visualization`, into the next row. A `data_visualization` with half its row's weight or less is made `wide`, and the other items `narrow` if it still has too little. A layout past `layoutRows` rows continues in another; only the first keeps the `block_id` and shows the label.
+- Slack accepts a `container` and a `layout` nested in each other two levels deep at most, and neither directly in one of its own type, so a layout holding a container inside a container, and one inside a container inside a layout, are listed in their parent.
+- A `data_visualization` in an item counts toward `dataVisualizationsPerMessage` and a table toward the cell budget in document order, as at the top level, so a chart past the count is its fallback in its item.
+- Where an item can no longer be one block, as for a container past `containerChildBlocks` or a chart whose fallback is several blocks, the layout is listed: its label as a bold section where it is shown, then each item's blocks in reading order.
+- Last, the envelope fills the layout's `fallback`, the blocks a client that cannot draw a layout shows in its place, from what the layout holds, fitted and counted toward the cell budget: a container as its title and children, a block that carries a fallback as its fallback, and only the blocks Slack accepts there, so `actions` are left out. A picture the fallback shows is in `assets`. A `fallback` the renderer set is fitted and kept.
+
+`nativeBlocks: false` keeps layouts, with each native block in them replaced by its fallback.
 
 ## Slack blocks Isomer does not model yet
 

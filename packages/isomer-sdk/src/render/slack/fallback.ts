@@ -7,12 +7,9 @@
 
 import type { SurfaceMap } from '../../define/primitive_module';
 
-import {
-  SLACK_LIMITS,
-  type SlackBlock,
-  type SlackContainerChildBlock,
-} from './blocks';
+import { SLACK_LIMITS, type SlackBlock } from './blocks';
 import { escapeMrkdwn, type SlackLinkOptions } from './format';
+import { listedLayout, nestedBlocks, withNestedBlocks } from './layout_shape';
 import { dataTableAsTable } from './rich_text';
 import { isUnmodeledSlackBlock } from './unmodeled';
 
@@ -56,7 +53,7 @@ export const slackFallbackOf = (
 ): readonly SlackBlock[] | undefined =>
   (block as { [FALLBACK]?: readonly SlackBlock[] })[FALLBACK];
 
-/** `block`, and every block it holds, without the fallback {@link slackWithFallback} attached; `block` itself when none does. */
+/** `block`, and every block it holds, a layout's `fallback` included, without the fallback {@link slackWithFallback} attached; `block` itself when none does. */
 export const withoutSlackFallbacks = <TBlock extends SlackBlock>(
   block: TBlock
 ): TBlock => {
@@ -68,18 +65,18 @@ export const withoutSlackFallbacks = <TBlock extends SlackBlock>(
     [FALLBACK]?: readonly SlackBlock[];
     [NATIVE_ONLY]?: true;
   };
-  const { child_blocks } = rest as {
-    child_blocks?: SlackContainerChildBlock[];
-  };
-  const children =
-    block.type === 'container' ? child_blocks?.map(withoutSlackFallbacks) : [];
-  const unchanged = (children ?? []).every(
-    (child, index) => child === child_blocks?.[index]
-  );
+  const nested = nestedBlocks(block);
+  const children = nested.map(withoutSlackFallbacks);
+  const field = block.type === 'layout' ? block.fallback : undefined;
+  const fieldBlocks = field?.map(withoutSlackFallbacks);
+  const unchanged =
+    children.every((child, index) => child === nested[index]) &&
+    (fieldBlocks ?? []).every((entry, index) => entry === field?.[index]);
   if (!fallback && !nativeOnly && unchanged) {
     return block;
   }
-  return (unchanged ? rest : { ...rest, child_blocks: children }) as TBlock;
+  const stripped = withNestedBlocks(rest as unknown as TBlock, children);
+  return fieldBlocks ? { ...stripped, fallback: fieldBlocks } : stripped;
 };
 
 /** `options`' own {@link SlackNodeOptions}, leaving out those unset. */
@@ -102,8 +99,7 @@ const holdsUnappliedFallback = (block: SlackBlock): boolean => {
   const fallback = slackFallbackOf(block);
   return (
     (fallback !== undefined && fallback !== NO_FALLBACK) ||
-    (block.type === 'container' &&
-      (block.child_blocks ?? []).some(holdsUnappliedFallback))
+    nestedBlocks(block).some(holdsUnappliedFallback)
   );
 };
 
@@ -112,25 +108,19 @@ const withNoFallbacks = <TBlock extends SlackBlock>(block: TBlock): TBlock => {
   if (fallback !== undefined && fallback !== NO_FALLBACK) {
     return slackWithFallback(block, NO_FALLBACK);
   }
-  if (block.type !== 'container' || !holdsUnappliedFallback(block)) {
-    return block;
-  }
-  const { child_blocks = [] } = block as {
-    child_blocks?: SlackContainerChildBlock[];
-  };
-  return { ...block, child_blocks: child_blocks.map(withNoFallbacks) };
+  return holdsUnappliedFallback(block)
+    ? withNestedBlocks(block, nestedBlocks(block).map(withNoFallbacks))
+    : block;
 };
 
-/** `block`, and every block it holds, marked as {@link isSlackNativeOnly}; children too, so the mark survives a parent unwrapping it. */
+/** `block`, and every block it holds, marked as {@link isSlackNativeOnly}; children too, so the mark survives a parent unwrapping or listing it. */
 export const asNativeOnly = <TBlock extends SlackBlock>(
   block: TBlock
-): TBlock => ({
-  ...block,
-  [NATIVE_ONLY]: true,
-  ...(block.type === 'container' && {
-    child_blocks: (block.child_blocks ?? []).map(asNativeOnly),
-  }),
-});
+): TBlock =>
+  withNestedBlocks(
+    { ...block, [NATIVE_ONLY]: true },
+    nestedBlocks(block).map(asNativeOnly)
+  );
 
 /** One node's `blocks` with the fallbacks `kind` asks for, inside containers too; `blocks` itself for `'table'`, or when no block holds a fallback it has not already applied to. */
 export const withNativeFallback = (
@@ -153,6 +143,10 @@ const SLACK_BLOCK_RULES: {
   data_table: {
     topLevelOnly: true,
     standIn: (block) => [dataTableAsTable(block)],
+  },
+  layout: {
+    standIn: (block) =>
+      block.fallback ? [...block.fallback] : listedLayout(block),
   },
   data_visualization: {
     topLevelOnly: true,

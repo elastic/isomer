@@ -488,16 +488,40 @@ describe('surface parity', () => {
           collectAssets: true,
         })
       );
-      const pictured = output.assets.map(({ node }) => JSON.stringify(node));
-      const alts: string[] = [];
-      JSON.stringify(output.blocks, (_, value: unknown) => {
-        const image = value as { type?: unknown; alt_text?: unknown } | null;
-        if (image?.type === 'image' && typeof image.alt_text === 'string') {
-          alts.push(image.alt_text);
-        }
-        return value;
-      });
-      expect(alts).toHaveLength(output.assets.length);
+      // Each upload is an image posted, or one only a layout's `fallback`
+      // shows, as a native chart's picture is; only a posted one stands for
+      // its node.
+      const altByRef = new Map<string, string>();
+      const postedRefs = new Set<string>();
+      const readImages =
+        (inFallback: boolean) => (key: string, value: unknown) => {
+          if (key === 'fallback' && !inFallback) {
+            return undefined;
+          }
+          const image = value as {
+            type?: unknown;
+            alt_text?: unknown;
+            slack_file?: { ref?: unknown };
+          } | null;
+          if (
+            image?.type === 'image' &&
+            typeof image.alt_text === 'string' &&
+            typeof image.slack_file?.ref === 'string'
+          ) {
+            altByRef.set(image.slack_file.ref, image.alt_text);
+            if (!inFallback) {
+              postedRefs.add(image.slack_file.ref);
+            }
+          }
+          return value;
+        };
+      JSON.stringify(output.blocks, readImages(false));
+      JSON.stringify(output.blocks, readImages(true));
+      expect(altByRef.size).toBe(output.assets.length);
+      const pictured = output.assets
+        .filter(({ ref }) => postedRefs.has(ref))
+        .map(({ node }) => JSON.stringify(node));
+      const alts = output.assets.map(({ ref }) => altByRef.get(ref));
       output.assets.forEach(({ node }, index) => {
         expect(pack.slackAssetTypes).toContain(node.type);
         const text = runtime.surfaces.text.renderNode(node);

@@ -17,6 +17,8 @@ import {
   type SlackHeaderBlock,
   type SlackImageBlock,
   type SlackImageElement,
+  type SlackLayoutBlock,
+  type SlackLayoutRow,
   type SlackMultiStaticSelectElement,
   type SlackOptionGroup,
   type SlackOptionObject,
@@ -117,6 +119,11 @@ export const SLACK_FIELD_LIMITS = {
     },
     counts: { child_blocks: 'containerChildBlocks' },
   },
+  layout: {
+    chars: { label: clamp('layoutLabelChars') },
+    counts: { rows: 'layoutRows' },
+  },
+  layoutRow: { counts: { items: 'layoutRowItems' } },
   table: { counts: { rows: 'tableRows' } },
   dataVisualization: { chars: { title: clamp('dataVisualizationTitleChars') } },
   dataTable: { counts: { rows: 'dataTableRows' } },
@@ -175,6 +182,8 @@ export const SLACK_FIELD_LIMITS = {
   imageElement: SlackFieldLimits<SlackImageElement>;
   video: SlackFieldLimits<SlackVideoBlock>;
   container: SlackFieldLimits<SlackContainerBlock>;
+  layout: SlackFieldLimits<SlackLayoutBlock>;
+  layoutRow: SlackFieldLimits<SlackLayoutRow>;
   table: SlackFieldLimits<SlackTableBlock>;
   dataVisualization: SlackFieldLimits<SlackDataVisualizationBlock>;
   dataTable: SlackFieldLimits<SlackDataTableBlock>;

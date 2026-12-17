@@ -147,6 +147,17 @@ export const gridObjectWith = <
       description: z.string().optional(),
       panels,
       sections: sections.optional(),
+      slack: z
+        .strictObject({
+          layout: z
+            .enum(['stacked', 'sideBySide'])
+            .optional()
+            .describe(
+              "How Slack places the panels: `stacked`, one under another in reading order, or `sideBySide`, panels sharing a `y` in a row as Slack's `layout` block draws them, up to three across, which lets Slack draw a panel's chart natively beside its text. Clients that cannot draw a layout show its panels stacked. Absent means `stacked`."
+            ),
+        })
+        .optional()
+        .describe('How Slack draws the grid.'),
     })
     .describe(GRID_DESCRIPTION);
 
@@ -199,6 +210,10 @@ export interface GridNode<TNode = PrimitiveNode> extends PrimitiveNode {
   description?: string;
   panels: GridPanel<TNode>[];
   sections?: GridSection<TNode>[];
+  slack?: {
+    /** Absent means `stacked`. */
+    layout?: 'stacked' | 'sideBySide';
+  };
 }
 
 /** A panel in reading order, with where it sits in the grid. */

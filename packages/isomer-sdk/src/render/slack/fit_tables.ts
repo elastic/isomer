@@ -13,6 +13,7 @@ import {
 } from './blocks';
 import { containerWithChildren, isContainer } from './container';
 import { slackStandInFor } from './fallback';
+import { isLayout, mapLayoutItems } from './layout_shape';
 import {
   degradeTable,
   fillEmptyCells,
@@ -47,6 +48,9 @@ export const tableLimits = (
   const fit = (block: SlackBlock): SlackBlock[] => {
     if (isContainer(block)) {
       return containerWithChildren(block, block.child_blocks.flatMap(fit));
+    }
+    if (isLayout(block)) {
+      return mapLayoutItems(block, fit);
     }
     if (isUnmodeledSlackBlock(block)) {
       return [block];

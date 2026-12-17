@@ -8,6 +8,7 @@
 import { SLACK_LIMITS, type SlackBlock } from './blocks';
 import { containerWithChildren } from './container';
 import { SLACK_FIELD_LIMITS } from './field_limits';
+import { mapLayoutItems } from './layout_shape';
 import { isUnmodeledSlackBlock } from './unmodeled';
 
 const FIELDS_PER_SECTION =
@@ -30,6 +31,8 @@ export const splitBlockCounts = (block: SlackBlock): SlackBlock[] => {
         block,
         block.child_blocks.flatMap(splitBlockCounts)
       );
+    case 'layout':
+      return mapLayoutItems(block, splitBlockCounts);
     case 'context':
       return chunks(
         block.elements,

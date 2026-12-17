@@ -395,7 +395,54 @@ export type SlackContainerChildBlock =
   | SlackContextBlock
   | SlackActionsBlock
   | SlackRichTextBlock
-  | SlackTableBlock;
+  | SlackTableBlock
+  | SlackLayoutBlock;
+
+/** Blocks Slack accepts in a {@link SlackLayoutBlock}'s `fallback`, the stable blocks every client draws. */
+export type SlackLayoutFallbackBlock =
+  | SlackContextBlock
+  | SlackDividerBlock
+  | SlackHeaderBlock
+  | SlackImageBlock
+  | SlackRichTextBlock
+  | SlackSectionBlock
+  | SlackTableBlock
+  | SlackVideoBlock;
+
+/** Blocks a {@link SlackLayoutItem} holds: any but another layout. Slack also accepts `alert`, `card`, `carousel`, `file` and `input`, which this subset does not model. */
+export type SlackLayoutChildBlock = Exclude<SlackBlock, SlackLayoutBlock>;
+
+/** One cell of a {@link SlackLayoutRow}. */
+export interface SlackLayoutItem {
+  block: SlackLayoutChildBlock;
+  /** A weight within the row, 1, 2 and 3; defaults to `standard`. */
+  width?: 'narrow' | 'standard' | 'wide';
+  /** Omit to fill the cell. */
+  horizontal_alignment?: 'start' | 'center' | 'end';
+}
+
+/** Items side by side; between 1 and `SLACK_LIMITS.layoutRowItems`. */
+export interface SlackLayoutRow {
+  items: SlackLayoutItem[];
+}
+
+/**
+ * Blocks in rows of items side by side, stacked on mobile. Slack rejects more than two levels of `layout` and `container` nested in each other, a `carousel`, `data_table` or `data_visualization` sharing a row with another of them, and a `data_visualization` given half its row or less.
+ *
+ * https://docs.slack.dev/reference/block-kit/blocks/layout-block
+ */
+export interface SlackLayoutBlock {
+  type: 'layout';
+  block_id?: string;
+  /** Shown, in bold, only when `is_label_visible`; not an accessible name. */
+  label: string;
+  /** Between 1 and `SLACK_LIMITS.layoutRows`. */
+  rows: SlackLayoutRow[];
+  is_label_visible?: boolean;
+  grid_lines?: 'none' | 'rows' | 'outer';
+  /** What a client that cannot draw a layout shows in its place. Slack shows nothing when it is empty or absent. */
+  fallback?: SlackLayoutFallbackBlock[];
+}
 
 interface SlackContainerFields {
   type: 'container';

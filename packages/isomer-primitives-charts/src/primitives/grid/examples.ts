@@ -45,6 +45,35 @@ export const examples: PrimitiveExample<GridNode>[] = [
     },
   },
   {
+    name: 'Side by side on Slack',
+    description:
+      "Panels sharing a row sit side by side in Slack's layout block, where Slack draws the chart natively beside its text.",
+    node: {
+      type: 'grid',
+      title: '[Logs] Web Traffic',
+      slack: { layout: 'sideBySide' },
+      panels: [
+        { title: 'Requests', x: 0, y: 0, w: 16, h: 8, node: metricSingleValue },
+        {
+          title: 'Visitors',
+          x: 16,
+          y: 0,
+          w: 32,
+          h: 8,
+          node: metricSingleValue,
+        },
+        {
+          title: 'Requests over time',
+          x: 0,
+          y: 8,
+          w: 48,
+          h: 10,
+          node: xyTimeSeries,
+        },
+      ],
+    },
+  },
+  {
     name: 'Sections',
     description:
       'Top-level panels, then an open section and a collapsed one, with panel positions relative to their section. Panels are out of reading order in the array.',
