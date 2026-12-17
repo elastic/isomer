@@ -76,9 +76,15 @@ jobs:
           # Checked by the workspace plugin before semantic-release tags or publishes anything.
           RELEASE_SHA: ${{ inputs.sha }}
           RELEASE_VERSION: ${{ inputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           branch=$(node scripts/release_branches.js "$REF")
-          pnpm semantic-release ${{ inputs.dry_run && '--dry-run' || '' }} ${branch:+--branches "$branch"}
+          # A live run first checks the reviewed version in a dry run, which writes nothing: semantic-release adds an
+          # existing tag to a new channel before it calculates the version, so the live run alone would check too late.
+          pnpm semantic-release --dry-run ${branch:+--branches "$branch"}
+          if [ "$DRY_RUN" != true ]; then
+            pnpm semantic-release ${branch:+--branches "$branch"}
+          fi
 
   changes:
     name: Changes

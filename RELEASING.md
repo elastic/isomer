@@ -46,15 +46,19 @@ Open `X.Y` once `main`'s next release is a minor past it, at the line's latest r
 
 ```sh
 line=0.7
-git fetch origin --tags
-tag=$(git tag --list "v$line.*" --sort=-v:refname | head -1)
-git ls-remote --exit-code --heads origin "$line" > /dev/null ||
-  git push origin "$tag^{commit}:refs/heads/$line"
-gh label create "backport:$line" --color 0052cc \
-  --description "Backport to the $line maintenance branch" --force
+tag=$(git ls-remote --tags --refs origin "v$line.*" | sed 's|.*refs/tags/||' |
+  grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1) &&
+  : "${tag:?origin lists no v$line.* release tag}" &&
+  git fetch origin "+refs/tags/$tag:refs/tags/$tag" &&
+  { git ls-remote --exit-code --heads origin "$line" > /dev/null; found=$?; [ $found -le 2 ]; } &&
+  { [ $found = 0 ] || git push origin "refs/tags/$tag^{commit}:refs/heads/$line"; } &&
+  gh label create "backport:$line" --color 0052cc \
+    --description "Backport to the $line maintenance branch" --force
 ```
 
-An existing branch must hold its line's latest tag: `git fetch origin "$line" && git merge-base --is-ancestor "$tag" "origin/$line"`. One that does not, because `main` reverted its only feature and released a patch on that line itself after the branch opened, takes no more backports: release the line from `main` again, or open a new minor. The reverse case is in [Release a patch](#release-a-patch).
+The tag comes from the release tags `origin` lists, never a local one, and the fetch overwrites a local tag of that name. Each step runs only when the one before it succeeded: a failed lookup or fetch opens nothing, and an existing branch is left as it is.
+
+An existing branch must hold its line's latest tag, `$tag` from the block above: `git fetch origin "$line" && git merge-base --is-ancestor "$tag" "origin/$line"`. One that does not, because `main` reverted its only feature and released a patch on that line itself after the branch opened, takes no more backports: release the line from `main` again, or open a new minor. The reverse case is in [Release a patch](#release-a-patch).
 
 #### The release setup
 
@@ -131,9 +135,10 @@ This lists the `fix:` and `perf:` commits on `main` since the line's latest tag 
 
 ```sh
 line=0.6
-git fetch origin main --tags &&
-  tag=$(git tag --list "v$line.*" --sort=-v:refname | head -1) &&
-  : "${tag:?no v$line.* release tag}" &&
+tag=$(git ls-remote --tags --refs origin "v$line.*" | sed 's|.*refs/tags/||' |
+  grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1) &&
+  : "${tag:?origin lists no v$line.* release tag}" &&
+  git fetch origin main "+refs/tags/$tag:refs/tags/$tag" &&
   labeled=$(gh pr list --base main --state merged --label "backport:$line" --limit 500 \
     --json number --jq '"(#0)", (.[] | "(#\(.number))")') &&
   git log --format='%h %s' "$tag..origin/main" |

@@ -6,7 +6,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
@@ -150,6 +150,26 @@ describe('the dry-run guard', () => {
       ).not.toThrow();
     });
 
+    it('holds a dry run given the inputs to the same checks, so release.yml can check before a live run writes', () => {
+      checkout(OTHER);
+      expect(() =>
+        verifyConditions(
+          {},
+          {
+            cwd: repoRoot,
+            env: { RELEASE_SHA: SHA, RELEASE_VERSION: '0.6.2' },
+            options: { dryRun: true },
+          }
+        )
+      ).toThrow(`The dry run was of ${SHA}, but this run checked out ${OTHER}`);
+      expect(() =>
+        verifyConditions(
+          {},
+          { env: { RELEASE_SHA: SHA }, options: { dryRun: true } }
+        )
+      ).toThrow(/needs the sha and version/);
+    });
+
     it('asks a dry run for nothing', () => {
       expect(() =>
         verifyConditions({}, { env: {}, options: { dryRun: true } })
@@ -188,6 +208,23 @@ describe('the dry-run guard', () => {
       ).toThrow(/The dry run proposed 0\.6\.2.*Run a fresh dry run/);
     });
 
+    it('stops a dry run given the inputs that calculates another version, and writes no summary', () => {
+      const path = summaryFile();
+      expect(() =>
+        release(
+          '0.6.3',
+          SHA,
+          {
+            GITHUB_STEP_SUMMARY: path,
+            RELEASE_SHA: SHA,
+            RELEASE_VERSION: '0.6.2',
+          },
+          true
+        )
+      ).toThrow(/The dry run proposed 0\.6\.2/);
+      expect(existsSync(path)).toBe(false);
+    });
+
     it('writes the branch, commit, version and publish command to a dry run’s summary', () => {
       const path = summaryFile();
       release('0.6.2', SHA, { GITHUB_STEP_SUMMARY: path }, true);
@@ -201,6 +238,24 @@ describe('the dry-run guard', () => {
     });
   });
 
+  it('stops a run given the inputs that finds nothing to release', async () => {
+    vi.mocked(execFileSync).mockReturnValue('');
+    await expect(
+      analyzeCommits(
+        { preset: 'angular' },
+        {
+          cwd: repoRoot,
+          branch: { name: '0.6' },
+          env: { RELEASE_SHA: SHA, RELEASE_VERSION: '0.6.3' },
+          options: { dryRun: true },
+          commits: [],
+          lastRelease: { gitTag: 'v0.6.2' },
+          logger: { log: () => {} },
+        }
+      )
+    ).rejects.toThrow(/proposed 0\.6\.3, but this run finds nothing/);
+  });
+
   it('says in the summary when nothing releases', async () => {
     const path = summaryFile();
     vi.mocked(execFileSync).mockReturnValue('');
@@ -210,6 +265,7 @@ describe('the dry-run guard', () => {
         cwd: repoRoot,
         branch: { name: '0.6' },
         env: { GITHUB_STEP_SUMMARY: path },
+        options: { dryRun: true },
         commits: [],
         lastRelease: { gitTag: 'v0.6.2' },
         logger: { log: () => {} },

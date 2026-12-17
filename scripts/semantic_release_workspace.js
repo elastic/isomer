@@ -159,23 +159,35 @@ const summarize = ({ GITHUB_STEP_SUMMARY: path } = {}, lines) => {
 };
 
 /**
- * A live release ships only the dry run a maintainer reviewed: `release.yml` passes that run's commit and version as
- * `RELEASE_SHA` and `RELEASE_VERSION`. Stops before any analysis when either is missing or the checkout is another
- * commit, so a branch that advanced since the dry run releases nothing.
+ * The dry run a dispatch ships, from `release.yml`'s `sha` and `version` inputs, or `undefined` when it names none.
+ * A live release must name one. `release.yml` checks it first in a dry run of the same checkout: semantic-release adds
+ * an existing tag to a new channel, and runs the `addChannel` hooks, before it calculates the next version, so only a
+ * dry run can check the version before anything is written.
  */
-export const verifyConditions = (
-  _pluginConfig,
-  { cwd = repoRoot, env, options }
-) => {
-  if (options?.dryRun) {
-    return;
-  }
+const reviewedRelease = ({ env = {}, options }) => {
   const sha = env.RELEASE_SHA?.trim();
-  if (!sha || !env.RELEASE_VERSION?.trim()) {
+  const version = env.RELEASE_VERSION?.trim();
+  if (sha && version) {
+    return { sha, version };
+  }
+  if (sha || version || !options?.dryRun) {
     throw new Error(
       `A release needs the sha and version of the dry run it ships. ${FRESH_DRY_RUN}`
     );
   }
+  return undefined;
+};
+
+/** Stops before any analysis when the checkout is not the reviewed commit, so a branch that advanced releases nothing. */
+export const verifyConditions = (
+  _pluginConfig,
+  { cwd = repoRoot, env, options }
+) => {
+  const reviewed = reviewedRelease({ env, options });
+  if (reviewed === undefined) {
+    return;
+  }
+  const { sha } = reviewed;
   const head = git(cwd, ['rev-parse', 'HEAD']).trim();
   if (head !== sha) {
     throw new Error(
@@ -196,6 +208,12 @@ export const analyzeCommits = async (pluginConfig, context) => {
   );
   const type = await analyze(pluginConfig, { ...context, commits });
   if (!type) {
+    const reviewed = reviewedRelease(context);
+    if (reviewed !== undefined) {
+      throw new Error(
+        `The dry run proposed ${reviewed.version}, but this run finds nothing to release. ${FRESH_DRY_RUN}`
+      );
+    }
     summarize(context.env, [
       '### Nothing to release',
       '',
@@ -277,14 +295,14 @@ export const verifyRelease = (
       `${nextRelease.version} is not a patch to ${branch.name}: a maintenance branch takes only fixes; land features on main.`
     );
   }
-  if (!options?.dryRun) {
-    const reviewed = env.RELEASE_VERSION?.trim();
+  const reviewed = reviewedRelease({ env, options });
+  if (reviewed !== undefined) {
     if (
-      nextRelease.version !== reviewed ||
-      nextRelease.gitHead !== env.RELEASE_SHA?.trim()
+      nextRelease.version !== reviewed.version ||
+      nextRelease.gitHead !== reviewed.sha
     ) {
       throw new Error(
-        `The dry run proposed ${reviewed} at ${env.RELEASE_SHA}, but this run calculated ${nextRelease.version} at ${nextRelease.gitHead}. ${FRESH_DRY_RUN}`
+        `The dry run proposed ${reviewed.version} at ${reviewed.sha}, but this run calculated ${nextRelease.version} at ${nextRelease.gitHead}. ${FRESH_DRY_RUN}`
       );
     }
     return;
