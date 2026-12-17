@@ -409,33 +409,37 @@ const viewToolDescription = ({
       : []),
   ].join(' ');
 
-// The view's projected input, back as Zod so the tool keeps the field
-// descriptions and defaults. Input that is not an object, or a schema Zod
-// cannot read, takes any record and leaves validation to the view.
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+// The tool lists the view's projected input as metadata, so an agent reads its
+// descriptions, defaults, and required fields, while parsing checks `surface`
+// alone. The rest reaches `viewRegistry.request` untouched, which applies the
+// input budget, then the view's own schema and defaults.
 const viewInputSchema = (
   view: AuthoringViewSummary,
   surface: ZodType
 ): ZodObject => {
   const anyRecord = z.looseObject({ [SURFACE_FIELD]: surface });
-  if (view.inputSchema === undefined) {
+  const { inputSchema } = view;
+  if (inputSchema?.type !== 'object') {
     return anyRecord;
   }
-  let input: ZodType;
-  try {
-    input = z.fromJSONSchema(view.inputSchema);
-  } catch {
-    return anyRecord;
-  }
-  if (!(input instanceof z.ZodObject)) {
-    return anyRecord;
-  }
-  if (Object.hasOwn(input.shape, SURFACE_FIELD)) {
+  const { $schema: _input, ...projected } = inputSchema;
+  const properties = isRecord(projected.properties) ? projected.properties : {};
+  if (Object.hasOwn(properties, SURFACE_FIELD)) {
     throw new IsomerError(
       ISOMER_ERROR_CODES.VIEW_INPUT_INVALID,
       `View "${view.id}" declares an input field "${SURFACE_FIELD}", which its tool reserves; rename the field.`
     );
   }
-  return input.extend({ [SURFACE_FIELD]: surface });
+  const { $schema: _surface, ...surfaceSchema } = z.toJSONSchema(surface, {
+    io: 'input',
+  });
+  return anyRecord.meta({
+    ...projected,
+    properties: { ...properties, [SURFACE_FIELD]: surfaceSchema },
+  });
 };
 
 /**
@@ -444,8 +448,8 @@ const viewInputSchema = (
  * it, and renders it, so an agent answers a question in one call. Handlers never reject.
  *
  * Throws `DUPLICATE_FORMAT` when a host format takes a runtime format's name, `DUPLICATE_VIEW`
- * when two views derive the same tool name, and `VIEW_INPUT_INVALID` when a view's input declares
- * `surface`.
+ * when a view derives the same tool name as another view or as one of {@link ISOMER_TOOL_NAMES},
+ * and `VIEW_INPUT_INVALID` when a view's input declares `surface`.
  */
 export const createIsomerViewTools = <THostContext = unknown>(
   options: IsomerViewToolsOptions<THostContext>
@@ -458,17 +462,19 @@ export const createIsomerViewTools = <THostContext = unknown>(
     .optional()
     .describe('The output format; defaults to `markdown`.');
 
-  const names = new Map<string, string>();
+  const names = new Map<string, string>(
+    Object.values(ISOMER_TOOL_NAMES).map((name) => [name, `the ${name} tool`])
+  );
   return runtime.viewRegistry.list().map((view) => {
     const name = isomerViewToolName(view.id);
     const taken = names.get(name);
     if (taken !== undefined) {
       throw new IsomerError(
         ISOMER_ERROR_CODES.DUPLICATE_VIEW,
-        `Views "${taken}" and "${view.id}" both derive the tool name "${name}"; rename one.`
+        `View "${view.id}" derives the tool name "${name}", which ${taken} takes; rename it.`
       );
     }
-    names.set(name, view.id);
+    names.set(name, `view "${view.id}"`);
 
     return tool({
       name,

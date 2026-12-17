@@ -70,11 +70,11 @@ const tools = [...createIsomerViewTools({ runtime, hostContext }), ...createIsom
 | `name` | `isomerViewToolName(id)`: each run of characters outside `[A-Za-z0-9_-]` becomes `_`, cut to 64 characters, so `security.triage-open-alerts` is `security_triage-open-alerts`. Map over the tools to rename or namespace them |
 | `title` | `title` |
 | `description` | `description`, then `Answers questions like` and each of `answers` |
-| `inputSchema` | The view's projected `inputSchema`, read back with Zod's `z.fromJSONSchema` so field descriptions and defaults stay, plus an optional `surface`. A view with no schema, or one that is not an object, takes any record |
+| `inputSchema` | Lists the view's projected `inputSchema`, with its field descriptions, defaults, and required fields, plus an optional `surface`. Parsing it checks `surface` alone; the rest reaches `viewRegistry.request` as given, which applies the input budget and then the view's own schema and defaults. A view with no schema, or one that is not an object, lists any record |
 
 `surface` is one of the formats `isomer_render` offers, the host's included, and defaults to `markdown`. The handler requests the view with the rest of the input and `hostContext`, checks the composition with `frame` as `isomer_render` does, and renders it with `heading`. Input the view refuses returns `{ error, errors }` with `isError: true`, as `isomer_request_view` does; a built composition that fails validation returns `{ valid: false, errors }` with `isError: true`, as `isomer_render` does; any other failure returns its message with `isError: true`.
 
-It takes `runtime`, `frame`, `formats`, `heading`, and `hostContext` (`IsomerViewToolsOptions`) on the same terms as `createIsomerTools`. It throws an `IsomerError` with code `DUPLICATE_FORMAT` when a host format takes a runtime format's name, `DUPLICATE_VIEW` when two views derive the same tool name, and `VIEW_INPUT_INVALID` when a view's input declares `surface`.
+It takes `runtime`, `frame`, `formats`, `heading`, and `hostContext` (`IsomerViewToolsOptions`) on the same terms as `createIsomerTools`. It throws an `IsomerError` with code `DUPLICATE_FORMAT` when a host format takes a runtime format's name, `DUPLICATE_VIEW` when a view derives the same tool name as another view or as one of `ISOMER_TOOL_NAMES`, and `VIEW_INPUT_INVALID` when a view's input declares `surface`.
 
 ## Options
 

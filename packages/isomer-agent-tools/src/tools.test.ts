@@ -1020,13 +1020,51 @@ describe('createIsomerViewTools', () => {
     expect(render).toHaveBeenCalledOnce();
   });
 
-  it('rejects a surface it does not offer and input the view’s schema refuses', () => {
+  it('parses only surface, leaving the rest to the view', () => {
     const [triage] = createIsomerViewTools({ runtime: triageRuntime(titled) });
-    const parses = (input: Record<string, unknown>) =>
-      triage!.inputSchema.safeParse(input).success;
-    expect(parses({ surface: 'png' })).toBe(false);
-    expect(parses({ range: '1y' })).toBe(false);
-    expect(parses({ severity: [] })).toBe(false);
+    expect(triage!.inputSchema.safeParse({ surface: 'png' }).success).toBe(
+      false
+    );
+    const severity = [{ not: 'checked' }];
+    expect(triage!.inputSchema.parse({ severity })).toEqual({ severity });
+  });
+
+  it('evaluates the view’s own defaults on each call', async () => {
+    let calls = 0;
+    const build = vi.fn(
+      (_args: { input: { at: number } }) => oneSlide as Composition
+    );
+    const [stamped] = createIsomerViewTools({
+      runtime: createIsomerRuntime({
+        packs: [slidesPack],
+        views: [
+          defineView({
+            id: 'stamped',
+            title: 'Stamped',
+            answers: [],
+            input: z.object({ at: z.number().default(() => (calls += 1)) }),
+            build,
+          }),
+        ],
+      }),
+    });
+    await stamped!.handler(stamped!.inputSchema.parse({}));
+    await stamped!.handler(stamped!.inputSchema.parse({}));
+    const [first, second] = build.mock.calls.map(([{ input }]) => input.at);
+    expect(second).toBe(first! + 1);
+  });
+
+  it('refuses input past the input budget before the view’s schema reads it', async () => {
+    const build = vi.fn(titled);
+    const [triage] = createIsomerViewTools({ runtime: triageRuntime(build) });
+    const result = await triage!.handler(
+      triage!.inputSchema.parse({ severity: nested(MAX_INPUT_DEPTH) })
+    );
+    expect(build).not.toHaveBeenCalled();
+    expect(jsonOf(result)).toEqual({
+      error: 'Invalid input for view "security.triage-open-alerts":',
+      errors: [TOO_DEEP],
+    });
   });
 
   it('reports input the view refuses as its findings', async () => {
@@ -1115,20 +1153,34 @@ describe('createIsomerViewTools', () => {
     ).toThrow('"open_alerts"');
   });
 
-  it('throws VIEW_INPUT_INVALID when a view declares the surface field', () => {
+  it('throws DUPLICATE_VIEW when a view derives a generic tool’s name', () => {
     expect(() =>
       createIsomerViewTools({
-        runtime: twoViews({
-          id: 'alerts',
-          input: z.object({ surface: z.string() }),
-        }),
+        runtime: twoViews({ id: ISOMER_TOOL_NAMES.render }),
       })
     ).toThrow(
-      expect.objectContaining({
-        code: ISOMER_ERROR_CODES.VIEW_INPUT_INVALID,
-      })
+      expect.objectContaining({ code: ISOMER_ERROR_CODES.DUPLICATE_VIEW })
     );
   });
+
+  it.each([
+    ['an object', z.object({ surface: z.string() })],
+    [
+      'a defaulted object',
+      z.object({ surface: z.string() }).default({ surface: 'main' }),
+    ],
+  ])(
+    'throws VIEW_INPUT_INVALID when %s input declares the surface field',
+    (_label, input) => {
+      expect(() =>
+        createIsomerViewTools({ runtime: twoViews({ id: 'alerts', input }) })
+      ).toThrow(
+        expect.objectContaining({
+          code: ISOMER_ERROR_CODES.VIEW_INPUT_INVALID,
+        })
+      );
+    }
+  );
 
   it.each([
     ['security.triage_open_alerts', 'security_triage_open_alerts'],
