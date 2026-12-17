@@ -71,10 +71,7 @@ const shellScript = `(() => {
   const mount = (result) => {
     const meta = result && result._meta;
     const html = meta && meta[HTML_KEY];
-    if (typeof html !== 'string') {
-      return;
-    }
-    root.innerHTML = html;
+    root.innerHTML = typeof html === 'string' ? html : '';
     for (const inert of Array.from(root.querySelectorAll('script[data-isomer-script]'))) {
       const script = document.createElement('script');
       for (const { name, value } of Array.from(inert.attributes)) {
@@ -85,6 +82,20 @@ const shellScript = `(() => {
     }
     report();
   };
+
+  // Following a link would navigate the view's frame away, so the host opens it.
+  root.addEventListener('click', (event) => {
+    const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+    const href = link && link.getAttribute('href');
+    if (!href || href.startsWith('#') || event.defaultPrevented) {
+      return;
+    }
+    const url = new URL(href, document.baseURI);
+    if (url.protocol === 'http:' || url.protocol === 'https:' || url.protocol === 'mailto:') {
+      event.preventDefault();
+      request('ui/open-link', { url: url.href });
+    }
+  });
 
   window.addEventListener('message', (event) => {
     const data = event.source === window.parent ? event.data : undefined;
@@ -127,7 +138,7 @@ const shellScript = `(() => {
   });
 })();`;
 
-/** The shell page: it joins the host's `ui/initialize` handshake, mounts the HTML a tool result carries under {@link ISOMER_APP_HTML_META_KEY} so its enhancements run, and reports its size. */
+/** The shell page: it joins the host's `ui/initialize` handshake, mounts the HTML a tool result carries under {@link ISOMER_APP_HTML_META_KEY} so its enhancements run, opens links through the host, and reports its size. */
 export const buildIsomerAppShell = (): string =>
   [
     '<!doctype html>',
@@ -152,6 +163,9 @@ export interface IsomerAppResourceOptions {
   prefersBorder?: boolean | undefined;
 }
 
+// Enhancements such as a Copy button write to the clipboard.
+const PERMISSIONS = { clipboardWrite: {} };
+
 /** The shell page as an MCP App resource, with `_meta.ui` for the resource's `resources/read` contents. */
 export const createIsomerAppResource = ({
   uri = ISOMER_APP_URI,
@@ -162,7 +176,7 @@ export const createIsomerAppResource = ({
   title: 'Isomer view',
   description: 'Shows the rendered view a tool result carries.',
   mimeType: ISOMER_APP_MIME_TYPE,
-  _meta: { ui: { prefersBorder } },
+  _meta: { ui: { prefersBorder, permissions: PERMISSIONS } },
   read: buildIsomerAppShell,
 });
 

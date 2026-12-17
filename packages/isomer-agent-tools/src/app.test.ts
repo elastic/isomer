@@ -99,7 +99,9 @@ describe('createIsomerAppResource', () => {
     const resource = createIsomerAppResource();
     expect(resource.uri).toBe(ISOMER_APP_URI);
     expect(resource.mimeType).toBe(ISOMER_APP_MIME_TYPE);
-    expect(resource._meta).toEqual({ ui: { prefersBorder: false } });
+    expect(resource._meta).toEqual({
+      ui: { prefersBorder: false, permissions: { clipboardWrite: {} } },
+    });
     expect(resource.read()).toBe(buildIsomerAppShell());
   });
 });
@@ -181,6 +183,42 @@ describe('the shell', () => {
     shell.sendResult({ structuredContent: { html: '<p>model</p>' } });
     shell.sendResult(appResult('markdown', '<p>other</p>'), null);
     expect(shell.app.innerHTML).toBe('');
+  });
+
+  it('clears the view when a later result has no HTML', async () => {
+    const shell = openShell();
+    await shell.initialize();
+    shell.sendResult(appResult('markdown', '<p>first</p>'));
+    shell.sendResult({ content: [{ type: 'text', text: 'failed' }] });
+    expect(shell.app.innerHTML).toBe('');
+  });
+
+  it('opens a web link through the host, and leaves an in-page one alone', async () => {
+    const shell = openShell();
+    await shell.initialize();
+    shell.sendResult(
+      appResult(
+        'markdown',
+        '<a id="out" href="https://example.com/docs"><span>docs</span></a><a id="in" href="#top">top</a>'
+      )
+    );
+    const click = (selector: string) => {
+      const event = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+      });
+      shell.app.querySelector(selector)!.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(click('#out span')).toBe(true);
+    expect(click('#in')).toBe(false);
+    expect(shell.posted.at(-1)).toMatchObject({
+      method: 'ui/open-link',
+      params: { url: 'https://example.com/docs' },
+    });
+    expect(
+      shell.posted.filter(({ method }) => method === 'ui/open-link')
+    ).toHaveLength(1);
   });
 
   it('answers ping and teardown', async () => {
