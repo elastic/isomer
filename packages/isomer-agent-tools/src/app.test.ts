@@ -202,13 +202,23 @@ describe('the shell', () => {
         '<a id="out" href="https://example.com/docs"><span>docs</span></a><a id="in" href="#top">top</a>'
       )
     );
+    // Records whether the shell cancelled the click, then cancels it so jsdom does not navigate.
     const click = (selector: string) => {
-      const event = new MouseEvent('click', {
-        bubbles: true,
-        cancelable: true,
-      });
-      shell.app.querySelector(selector)!.dispatchEvent(event);
-      return event.defaultPrevented;
+      let prevented = false;
+      shell.window.addEventListener(
+        'click',
+        (event) => {
+          prevented = event.defaultPrevented;
+          event.preventDefault();
+        },
+        { once: true }
+      );
+      shell.app
+        .querySelector(selector)!
+        .dispatchEvent(
+          new MouseEvent('click', { bubbles: true, cancelable: true })
+        );
+      return prevented;
     };
     expect(click('#out span')).toBe(true);
     expect(click('#in')).toBe(false);
