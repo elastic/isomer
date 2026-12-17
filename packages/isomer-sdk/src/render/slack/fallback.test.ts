@@ -59,8 +59,6 @@ const section = (text: string): SlackSectionBlock => ({
   text: { type: 'mrkdwn', text },
 });
 
-const spacer = section(' ');
-
 const table = (rows: SlackTableBlock['rows']): SlackTableBlock => ({
   type: 'table',
   rows,
@@ -252,7 +250,7 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
   it('holds withoutNativeBlocks past dataVisualizationsPerMessage only while a chart that carries a fallback is posted', () => {
     const carried = slackWithFallback(pie(), [section('as text')]);
     const capped = () => [pie(), pie(), carried];
-    const posted = [pie(), spacer, pie(), spacer, section('as text')];
+    const posted = [pie(), pie(), section('as text')];
     expect(render(capped).blocks).toEqual(posted);
     expect(render(capped)).not.toHaveProperty('withoutNativeBlocks');
     const charted = () => [carried, carried, carried];
@@ -277,7 +275,7 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
       slackWithFallback(sized(10_100), [section('as text')]),
     ];
     const result = render(tabled);
-    expect(result.blocks).toEqual([sized(9_990), spacer, section('as text')]);
+    expect(result.blocks).toEqual([sized(9_990), section('as text')]);
     expect(result).not.toHaveProperty('withoutNativeBlocks');
   });
 

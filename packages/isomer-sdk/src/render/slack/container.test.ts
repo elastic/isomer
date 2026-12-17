@@ -26,10 +26,6 @@ const section = (text: string): SlackSectionBlock => ({
   type: 'section',
   text: mrkdwn(text),
 });
-const fieldSection = (text: string): SlackSectionBlock => ({
-  type: 'section',
-  fields: [mrkdwn(text)],
-});
 const sections = (count: number) =>
   Array.from({ length: count }, (_, index) => section(`s${index}`));
 const container = (
@@ -260,23 +256,6 @@ describe('the Slack envelope and containers', () => {
     const blocks = render([container([...sections(9), context])]);
     expect(blocks[0]).toEqual({ type: 'header', text: plain('Impact') });
     expect(blocks.some(({ type }) => type === 'container')).toBe(false);
-  });
-
-  it('coalesces field sections inside a container, not across its edge', () => {
-    const blocks = render([
-      fieldSection('a'),
-      container([fieldSection('b'), fieldSection('c')]),
-    ]);
-    expect(blocks).toEqual([
-      fieldSection('a'),
-      container([{ type: 'section', fields: [mrkdwn('b'), mrkdwn('c')] }]),
-    ]);
-  });
-
-  it('puts no spacer inside or beside a container', () => {
-    expect(
-      render([section('a'), container(sections(2)), section('b')])
-    ).toEqual([section('a'), container(sections(2)), section('b')]);
   });
 
   it('counts a container as one block, however many children it holds', () => {

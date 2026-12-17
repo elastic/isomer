@@ -15,7 +15,6 @@ import type { SlackEnvelopeDispatcher } from './envelope';
 import { slackWithFallback } from './fallback';
 import { slackLimitProblems } from './limit_problems';
 import { renderPostable } from './postable.fixtures';
-import { isSpacer } from './rhythm';
 import { unmodeledSlackBlock } from './unmodeled';
 
 const section = (text: string): SlackContainerChildBlock => ({
@@ -40,7 +39,7 @@ const render = (blocks: ReadonlyArray<readonly SlackBlock[]>) =>
     { type: 'view', body: blocks.map((_, index) => ({ type: `n${index}` })) },
     dispatcherFor(blocks),
     { heading: false }
-  ).blocks.filter((block) => !isSpacer(block));
+  ).blocks;
 
 const charted = (title: string) =>
   slackWithFallback(pie({ title }), [section(`${title} as text`)]);

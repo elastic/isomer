@@ -284,13 +284,6 @@ describe('slideSplitLayout output', () => {
         },
         {
           "text": {
-            "text": " ",
-            "type": "mrkdwn",
-          },
-          "type": "section",
-        },
-        {
-          "text": {
             "text": "\`\`\`
       npm run settle -- --nightly
       \`\`\`",

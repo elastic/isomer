@@ -112,13 +112,6 @@ describe('slideLanes', () => {
             "type": "section",
           },
           {
-            "text": {
-              "text": " ",
-              "type": "mrkdwn",
-            },
-            "type": "section",
-          },
-          {
             "fields": [
               {
                 "text": "*Card is instant*

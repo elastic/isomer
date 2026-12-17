@@ -8,7 +8,6 @@
 import { SLACK_LIMITS, type SlackBlock } from './blocks';
 import { contextBlock } from './context_block';
 import { italic } from './format';
-import { isSpacer } from './rhythm';
 
 const truncateWithNotice = (blocks: SlackBlock[]): SlackBlock[] => {
   const kept = blocks.slice(0, SLACK_LIMITS.blocksPerMessage - 1);
@@ -25,18 +24,5 @@ export const enforceBlockBudget = (blocks: SlackBlock[]): SlackBlock[] => {
   if (blocks.length <= SLACK_LIMITS.blocksPerMessage) {
     return blocks;
   }
-  const trimmed = [...blocks];
-  for (
-    let index = trimmed.length - 1;
-    index >= 0 && trimmed.length > SLACK_LIMITS.blocksPerMessage;
-    index -= 1
-  ) {
-    if (isSpacer(trimmed[index]!)) {
-      trimmed.splice(index, 1);
-    }
-  }
-  if (trimmed.length <= SLACK_LIMITS.blocksPerMessage) {
-    return trimmed;
-  }
-  return truncateWithNotice(trimmed);
+  return truncateWithNotice(blocks);
 };

@@ -174,23 +174,6 @@ describe('Slack envelope baseUrl', () => {
 });
 
 describe('Slack envelope transforms', () => {
-  it('coalesces consecutive one-field sections into a fields grid', () => {
-    const { blocks } = renderPostable(
-      { type: 'view', body: [{ type: 'a' }, { type: 'b' }] },
-      dispatcherFor([[fieldSection('A')], [fieldSection('B')]])
-    );
-    const fields = blocks.filter((block) => block.type === 'section');
-    expect(fields).toEqual([
-      {
-        type: 'section',
-        fields: [
-          { type: 'mrkdwn', text: 'A' },
-          { type: 'mrkdwn', text: 'B' },
-        ],
-      },
-    ]);
-  });
-
   it('opens with the body in the blocks and the fallback text when heading is false', () => {
     const { text, blocks } = renderPostable(
       {
@@ -232,15 +215,43 @@ describe('Slack envelope transforms', () => {
     ]);
   });
 
-  it('inserts spacers between consecutive content sections', () => {
+  it('posts the blocks as rendered, with no divider or spacer around level headers or a trailing actions block', () => {
+    const heading = (text: string): SlackBlock => ({
+      type: 'header',
+      text: { type: 'plain_text', text, emoji: true },
+      level: 2,
+    });
+    const actions: SlackBlock = {
+      type: 'actions',
+      elements: [
+        {
+          type: 'button',
+          action_id: 'open',
+          text: { type: 'plain_text', text: 'Open' },
+        },
+      ],
+    };
+    const body = [
+      heading('What happened'),
+      section('A'),
+      heading('Impact'),
+      section('B'),
+      section('C'),
+      fieldSection('D'),
+      fieldSection('E'),
+      actions,
+    ];
     const { blocks } = renderPostable(
-      { type: 'view', body: [{ type: 'a' }, { type: 'b' }] },
-      dispatcherFor([[section('A')], [section('B')]])
+      { type: 'view', title: 'Investigation', body: [{ type: 'a' }] },
+      dispatcherFor([body])
     );
     expect(blocks).toEqual([
-      section('A'),
-      { type: 'section', text: { type: 'mrkdwn', text: ' ' } },
-      section('B'),
+      {
+        type: 'header',
+        text: { type: 'plain_text', text: 'Investigation', emoji: true },
+        level: 1,
+      },
+      ...body,
     ]);
   });
 
@@ -1346,12 +1357,12 @@ describe('Slack envelope count limits', () => {
     );
   });
 
-  it('splits one actions block into consecutive blocks with no dividers between them', () => {
+  it('splits one actions block into consecutive blocks with nothing between them', () => {
     const elements = Array.from({ length: 626 }, (_, i) => button(`b${i}`));
     const blocks = render([section('lead'), { type: 'actions', elements }]);
     const actions = blocks.filter((b) => b.type === 'actions');
     expect(actions).toHaveLength(26);
-    expect(blocks.filter((b) => b.type === 'divider')).toHaveLength(1);
+    expect(blocks).toEqual([section('lead'), ...actions]);
     expect(
       actions.reduce(
         (sum, b) => sum + (b.type === 'actions' ? b.elements.length : 0),

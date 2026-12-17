@@ -20,7 +20,6 @@ import { renderSlackEnvelope } from '../render/slack/envelope';
 import { slackFallbackOf, slackWithFallback } from '../render/slack/fallback';
 import { link } from '../render/slack/format';
 import { gfmToSlackBlocks } from '../render/slack/markdown_content';
-import { isSpacer } from '../render/slack/rhythm';
 import type {
   CaptionNode,
   ChartNode,
@@ -498,10 +497,8 @@ describe('slack nativeFallback', () => {
     'posts the chart natively, and with %s its fallback is %j',
     (kind, fallback) => {
       const { blocks, withoutNativeBlocks } = render(kind);
-      const posted = (all: SlackBlock[] = []) =>
-        all.filter((block) => !isSpacer(block));
-      expect(posted(blocks)).toEqual([sentence, pie()]);
-      expect(posted(withoutNativeBlocks?.blocks)).toEqual(fallback);
+      expect(blocks).toEqual([sentence, pie()]);
+      expect(withoutNativeBlocks?.blocks ?? []).toEqual(fallback);
     }
   );
 
@@ -519,8 +516,7 @@ describe('slack nativeFallback', () => {
         }),
         { heading: false, collectAssets: true, nativeFallback }
       );
-      const posted = (all: SlackBlock[] = []) =>
-        all.filter((block) => !isSpacer(block)).map(({ type }) => type);
+      const posted = (all: SlackBlock[] = []) => all.map(({ type }) => type);
       expect(posted(blocks)).toEqual([sentence.type, 'data_visualization']);
       expect(posted(withoutNativeBlocks?.blocks)).toEqual(types);
       expect(withoutNativeBlocks?.assets).toHaveLength(uploads);

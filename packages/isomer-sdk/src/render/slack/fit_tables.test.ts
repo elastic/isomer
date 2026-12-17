@@ -154,11 +154,10 @@ describe('data_table blocks a renderer returns', () => {
     expect(types(blocks)).toEqual([
       'data_visualization',
       'data_visualization',
-      'divider',
       'header',
       'table',
     ]);
-    expect(blocks[3]).toMatchObject({
+    expect(blocks[2]).toMatchObject({
       text: { text: `${'h'.repeat(SLACK_LIMITS.headerTextChars - 1)}…` },
     });
   });
