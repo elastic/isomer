@@ -556,10 +556,10 @@ const asDrawn = (axis: SceneAxis | undefined, y: number) =>
  * Slack's points up while every nth can keep half of every nth at the fewest
  * n, ending as late as it can, the first such that keeps each
  * series' lowest and highest value, unless it keeps under half of every nth at
- * the fewest n ending on the last; then every nth at that fewest n, ending as
- * late as it can, with nothing, the first, the last or both added, the first
- * of those that holds them within Slack's points. Failing both, that wider
- * step; failing all, none.
+ * the fewest n ending on the last; then, n from the fewest up, every nth with
+ * the first, the last or both added, ending as late as it can, the first of
+ * those that holds them within Slack's points. Failing both, that wider step;
+ * failing all, none.
  */
 const thinnedIndices = (
   values: readonly (readonly { y: number | null }[])[],
@@ -588,23 +588,26 @@ const thinnedIndices = (
     Array.from({ length: to - from }, (_, index) => from + index);
   const fewest = Math.ceil(length / limit);
   const most = everyNth(fewest, 0).length;
-  const even = range(fewest, length)
-    .filter((step) => Math.ceil(length / step) * 2 >= most)
+  const steps = range(fewest, length).filter(
+    (step) => Math.ceil(length / step) * 2 >= most
+  );
+  const even = steps
     .flatMap((step) => range(0, step).map((offset) => everyNth(step, offset)))
     .find(holds);
   if (even && even.length * 2 >= most) {
     return even;
   }
-  const withEnds = range(0, fewest)
-    .flatMap((offset) => {
-      const base = everyNth(fewest, offset);
-      return [
-        base,
-        [0, ...base],
-        [...base, length - 1],
-        [0, ...base, length - 1],
-      ].filter((kept) => new Set(kept).size === kept.length);
-    })
+  const withEnds = steps
+    .flatMap((step) =>
+      [[0], [length - 1], [0, length - 1]].flatMap((ends) =>
+        range(0, step).flatMap((offset) => {
+          const base = everyNth(step, offset);
+          return ends.some((index) => base.includes(index))
+            ? []
+            : [[...base, ...ends]];
+        })
+      )
+    )
     .find((kept) => kept.length <= limit && holds(kept));
   return withEnds ?? even;
 };

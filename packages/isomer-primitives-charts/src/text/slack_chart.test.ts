@@ -1143,6 +1143,15 @@ describe('a thinned chart’s highest and lowest values', () => {
     );
   });
 
+  it('add the first point at a wider step when the fewest has no room for it', () => {
+    const node = minutesOf(60, (row) => row);
+    const kept = [0, ...every(3, 15, 4)];
+    expect(chartOf(node)?.axis_config.categories).toEqual(at(kept));
+    expect(noteOf(node)).toContain(
+      'Where Slack draws this chart, it shows every 4th point and the first'
+    );
+  });
+
   it('state the added end under the table that stands in for the chart', () => {
     const node = minutesOf(30, (row) => row);
     const { blocks } = slackOf([node], { nativeBlocks: false });
@@ -1159,8 +1168,8 @@ describe('a thinned chart’s highest and lowest values', () => {
     );
   });
 
-  it('draw every steady 21-to-40-point rise natively with its first and last values', () => {
-    for (let count = 21; count <= 40; count++) {
+  it('draw every steady 21-to-100-point rise natively with its first and last values', () => {
+    for (let count = 21; count <= 100; count++) {
       const data = chartOf(minutesOf(count, (row) => row))?.series[0]?.data;
       expect(data?.[0]?.value).toBe(0);
       expect(data?.at(-1)?.value).toBe(count - 1);
