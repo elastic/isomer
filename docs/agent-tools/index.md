@@ -99,12 +99,13 @@ How a format answers follows its `mimeType`. An `image/*` type answers as an ima
 An adapter maps the three lists onto a transport. On an MCP `McpServer`:
 
 ```ts
+const registered: Record<string, RegisteredTool> = {};
 for (const tool of tools) {
   const { name, title, description, inputSchema, _meta } = tool;
   if (Object.keys(inputSchema.shape).length === 0) {
-    server.registerTool(name, { title, description, _meta }, () => tool.handler(inputSchema.parse({})));
+    registered[name] = server.registerTool(name, { title, description, _meta }, () => tool.handler(inputSchema.parse({})));
   } else {
-    server.registerTool(name, { title, description, inputSchema, _meta }, (input) => tool.handler(input));
+    registered[name] = server.registerTool(name, { title, description, inputSchema, _meta }, (input) => tool.handler(input));
   }
 }
 for (const resource of resources) {
@@ -186,21 +187,29 @@ A host that only uses `createIsomerTools` passes `app: true` to show each reques
 
 The notice is escaped text in a `<p role="alert">`. Pass `{ uri }` when the shell is registered at a URI other than `ISOMER_APP_URI`.
 
-`_meta` is fixed when the tools are created, so build them per connection, after the client declares its capabilities:
+`_meta` is fixed when the tools are created, but the client declares its capabilities only after it connects, and an MCP `McpServer` cannot register a tool or resource once connected. So register the plain tools and the shell before connecting, as in [Adapters](#adapters), keeping what `registerTool` returns by name. Once the client has initialized, switch the tool over if it supports MCP Apps:
 
 ```ts
 const supportsApps = (capabilities?: { extensions?: Record<string, { mimeTypes?: string[] }> }) =>
   capabilities?.extensions?.['io.modelcontextprotocol/ui']?.mimeTypes?.includes(ISOMER_APP_MIME_TYPE) ?? false;
 
 server.server.oninitialized = () => {
-  const app = supportsApps(server.server.getClientCapabilities());
-  for (const tool of createIsomerTools({ runtime, app })) {
-    // register as in Adapters
+  if (!supportsApps(server.server.getClientCapabilities())) {
+    return;
+  }
+  const appTool = createIsomerTools({ runtime, app: true }).find(({ name }) => name === ISOMER_TOOL_NAMES.requestView);
+  if (appTool !== undefined) {
+    registered[appTool.name]?.update({
+      description: appTool.description,
+      _meta: appTool._meta,
+      callback: (input) => appTool.handler(input),
+    });
   }
 };
+await server.connect(transport);
 ```
 
-Register the shell with `createIsomerAppResource()` as above whenever `app` is set.
+Register the shell resource with `createIsomerAppResource()` before connecting too. `McpServer` serves one client, so a server for many clients builds one per connection.
 
 ## Model output is untrusted
 
