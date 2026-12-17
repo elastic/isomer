@@ -36,6 +36,26 @@ export const SlackSurface = ({ blocks }: { blocks: readonly SlackBlock[] }) => {
           font-size: 16px;
           line-height: 1.5;
         }
+        /* Slack's header sizes, measured in Block Kit Builder; the library's are larger (themashcodee/slack-blocks-to-jsx#160). */
+        #slack_blocks_to_jsx .slack_blocks_to_jsx__header [data-header-level] {
+          font-size: 15px;
+          font-weight: 900;
+          line-height: 22.5px;
+        }
+        #slack_blocks_to_jsx
+          .slack_blocks_to_jsx__header
+          [data-header-level='1'] {
+          font-size: 18px;
+        }
+        /* The library marks a header without a level as level 3, so it gets 3's weight, not Slack's 900. */
+        #slack_blocks_to_jsx
+          .slack_blocks_to_jsx__header
+          [data-header-level='3'],
+        #slack_blocks_to_jsx
+          .slack_blocks_to_jsx__header
+          [data-header-level='4'] {
+          font-weight: 700;
+        }
       `}>
       <Message
         blocks={toMessageBlocks(blocks)}

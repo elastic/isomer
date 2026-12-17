@@ -38,4 +38,33 @@ describe('SlackSurface', () => {
     expect(screen.getByText('High')).toBeInTheDocument();
     expect(screen.getByText('Open')).toBeInTheDocument();
   });
+
+  it("draws headers at Slack's sizes: level 1 larger, the rest body-sized", () => {
+    const header = (text: string, level?: 1 | 2 | 3 | 4): SlackBlock => ({
+      type: 'header',
+      text: { type: 'plain_text', text },
+      ...(level && { level }),
+    });
+    render(
+      <EuiProvider colorMode="light">
+        <SlackSurface
+          blocks={[
+            header('One', 1),
+            header('Two', 2),
+            header('Three', 3),
+            header('Plain'),
+          ]}
+        />
+      </EuiProvider>
+    );
+    const heading = (name: string) => screen.getByRole('heading', { name });
+
+    expect(heading('One')).toHaveStyle({ fontSize: '18px', fontWeight: '900' });
+    expect(heading('Two')).toHaveStyle({ fontSize: '15px', fontWeight: '900' });
+    expect(heading('Three')).toHaveStyle({
+      fontSize: '15px',
+      fontWeight: '700',
+    });
+    expect(heading('Plain')).toHaveStyle({ fontSize: '15px' });
+  });
 });
