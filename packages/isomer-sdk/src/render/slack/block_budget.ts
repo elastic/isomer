@@ -5,9 +5,14 @@
  * 2.0.
  */
 
-import { SLACK_LIMITS, type SlackBlock } from './blocks';
-import { containerWithChildren, isContainer } from './container';
+import {
+  SLACK_LIMITS,
+  type SlackBlock,
+  type SlackContainerChildBlock,
+} from './blocks';
+import { isContainer } from './container';
 import { contextBlock } from './context_block';
+import { fitBlock } from './fit_blocks';
 import { italic } from './format';
 import { slackBlockWeight } from './layout';
 import { isLayout, listedLayout } from './layout_shape';
@@ -19,18 +24,18 @@ const holdsLayout = (block: SlackBlock): boolean =>
   isLayout(block) || (isContainer(block) && block.child_blocks.some(isLayout));
 
 // A layout listed in reading order weighs less than the layout: its nested
-// blocks count once, and its `fallback` not at all. In a container, which
-// rejects a native block, it is its `fallback`, already fitted and counted.
+// blocks count once, and its `fallback` not at all. In a container, the
+// container is refitted, so a native block it rejects stands down fitted.
 const listLayouts = (block: SlackBlock): SlackBlock[] =>
   isLayout(block)
     ? listedLayout(block)
     : isContainer(block)
-      ? containerWithChildren(
-          block,
-          block.child_blocks.flatMap((child) =>
-            isLayout(child) ? (child.fallback ?? listedLayout(child)) : [child]
-          )
-        )
+      ? fitBlock({
+          ...block,
+          child_blocks: block.child_blocks.flatMap((child) =>
+            isLayout(child) ? listedLayout(child) : [child]
+          ) as SlackContainerChildBlock[],
+        })
       : [block];
 
 const truncateWithNotice = (blocks: readonly SlackBlock[]): SlackBlock[] => {

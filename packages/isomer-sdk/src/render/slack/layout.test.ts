@@ -351,11 +351,27 @@ describe('layout in the Slack envelope', () => {
 
   const tooLong = 'x'.repeat(SLACK_LIMITS.sectionTextChars + 1);
 
-  it('fits the fallback of a chart a layout inside a container leaves when it is listed for the block budget', () => {
+  it('fits the fallback of a chart, and keeps actions, in a layout inside a container listed for the block budget', () => {
     const chart = slackWithFallback(pie(), [section(tooLong)]);
-    render([
-      [container('Box', [layout([[section('a'), chart]])])],
+    const actions: SlackBlock = {
+      type: 'actions',
+      elements: [
+        {
+          type: 'button',
+          text: { type: 'plain_text', text: 'Go' },
+          action_id: 'go',
+        },
+      ],
+    };
+    const { blocks } = render([
+      [container('Box', [layout([[section('a'), chart], [actions]])])],
       ...Array.from({ length: 45 }, () => [{ type: 'divider' as const }]),
+    ]);
+    const [box] = blocks as [SlackContainerBlock];
+    expect(box.child_blocks.map(({ type }) => type)).toEqual([
+      'section',
+      'section',
+      'actions',
     ]);
   });
 
