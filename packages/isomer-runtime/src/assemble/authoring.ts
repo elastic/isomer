@@ -31,7 +31,9 @@ export type { HostCapabilities, PropDescriptor, SurfaceSupport };
 
 /** Options for the authoring material `getAuthoringContext` returns. */
 export interface RuntimeAuthoringOptions
-  extends AuthoringJsonSchemaOptions, AuthoringDeclarationsOptions {}
+  extends
+    Omit<AuthoringJsonSchemaOptions, 'surfaceNames'>,
+    AuthoringDeclarationsOptions {}
 
 /**
  * Everything a host hands an agent so it can answer a question with a view:
@@ -133,9 +135,13 @@ export const createRuntimeAuthoringContextFactory = (
   definitions: readonly AnyPrimitiveDefinition[],
   listViews: () => RegisteredViewSummary[],
   packs: readonly AnyPrimitivePack[],
-  { jsx, moduleName, ...runtimeAuthoring }: RuntimeAuthoringOptions = {}
+  { jsx, moduleName, ...runtimeAuthoring }: RuntimeAuthoringOptions = {},
+  surfaceNames?: readonly string[]
 ): (() => RuntimeAuthoringContext) => {
-  const options = mergePackAuthoring(packs, runtimeAuthoring);
+  const options = {
+    ...mergePackAuthoring(packs, runtimeAuthoring),
+    ...(surfaceNames === undefined ? {} : { surfaceNames }),
+  };
   const definitionsByType = new Map(
     definitions.map((definition) => [definition.type, definition])
   );

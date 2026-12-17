@@ -26,6 +26,7 @@ export {
   type RegisteredSurfaces,
   type RuntimeSurfaceDefinition,
   type RuntimeSurfaceHost,
+  defineRuntimeSurface,
 } from './assemble/surface_definition';
 export {
   type DefineViewOptions,

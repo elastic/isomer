@@ -8,7 +8,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import type { DisplayValue } from '../composition/structured_value';
-import { bodyNodeSurfacesSchema } from '../define/primitive_module';
 import { formatDisplayValue } from '../render/format_display_value';
 
 import {
@@ -27,12 +26,6 @@ describe('closed enum schemas', () => {
       'must be one of: auto, light, dark',
     ],
     ['namedColorSchema', namedColorSchema, 'x', /^must be one of: /],
-    [
-      'bodyNodeSurfacesSchema',
-      bodyNodeSurfacesSchema,
-      ['x'],
-      /^must be one of: react, snapshot/,
-    ],
   ])(
     '%s names the accepted values in its own message',
     (_name, schema, value, message) => {

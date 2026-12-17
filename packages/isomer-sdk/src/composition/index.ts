@@ -9,7 +9,10 @@ export { type ActionEventRef } from './action_event';
 export {
   type ChildNodeRef,
   type ChildNodeWalker,
+  type RegisteredSurfaceName,
   type SurfaceName,
+  type SurfaceVisibility,
+  SURFACE_NAME_PATTERN,
   SURFACE_NAMES,
   createChildNodeWalker,
   isVisibleOnSurface,

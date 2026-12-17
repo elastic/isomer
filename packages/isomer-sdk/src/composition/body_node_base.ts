@@ -22,12 +22,32 @@ export const SURFACE_NAMES = [
 /** One of the {@link SURFACE_NAMES}. */
 export type SurfaceName = (typeof SURFACE_NAMES)[number];
 
+/**
+ * A built-in {@link SurfaceName} or the name of a surface a runtime registers.
+ * Any {@link SURFACE_NAME_PATTERN} string is accepted, so a composition written
+ * for a runtime that registers a surface still validates on one that does not.
+ */
+export type RegisteredSurfaceName = SurfaceName | (string & {});
+
+/** The shape a registered surface's name, and every name in a node's `surfaces`, must have. */
+export const SURFACE_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_-]*$/;
+
+/**
+ * Who sees a node on a surface: the surface's own name, and for a registered
+ * surface, the built-in surface it is also visible as.
+ */
+export interface SurfaceVisibility {
+  name: RegisteredSurfaceName;
+  /** Also visible wherever a node's allowlist names this built-in surface. */
+  visibleAs?: SurfaceName;
+}
+
 /** The two fields every primitive node carries, whatever its pack. */
 export interface BodyNodeBase {
   /** Unique within a composition, which `validate` enforces and `parse` does not. */
   id?: string;
   /** Surfaces this node appears on. Absent means every surface. */
-  surfaces?: SurfaceName[];
+  surfaces?: RegisteredSurfaceName[];
 }
 
 /**
@@ -121,7 +141,7 @@ export const childNodePath = (parent: string, child: string): string =>
  */
 export const someBodyNode = (
   nodes: readonly unknown[],
-  surface: SurfaceName,
+  surface: RegisteredSurfaceName | SurfaceVisibility,
   predicate: (node: unknown) => boolean,
   walk: ChildNodeWalker
 ): boolean =>
@@ -140,16 +160,28 @@ export const someBodyNode = (
     );
   });
 
-/** Whether `node`'s own `surfaces` hint admits `surface`, ignoring its children. */
+/**
+ * Whether `node`'s own `surfaces` hint admits `surface`, ignoring its children.
+ * A {@link SurfaceVisibility} is admitted by its `visibleAs` name as well.
+ */
 export const isVisibleOnSurface = (
   node: unknown,
-  surface: SurfaceName
+  surface: RegisteredSurfaceName | SurfaceVisibility
 ): boolean => {
   if (!node || typeof node !== 'object') {
     return false;
   }
   const { surfaces } = node as { surfaces?: unknown };
-  return !Array.isArray(surfaces) || surfaces.includes(surface);
+  if (!Array.isArray(surfaces)) {
+    return true;
+  }
+  if (typeof surface === 'string') {
+    return surfaces.includes(surface);
+  }
+  return (
+    surfaces.includes(surface.name) ||
+    (surface.visibleAs !== undefined && surfaces.includes(surface.visibleAs))
+  );
 };
 
 /**
@@ -162,7 +194,7 @@ export const isVisibleOnSurface = (
  */
 export const rendersOnSurface = (
   node: unknown,
-  surface: SurfaceName,
+  surface: RegisteredSurfaceName | SurfaceVisibility,
   walk: ChildNodeWalker
 ): boolean => {
   if (!isVisibleOnSurface(node, surface)) {

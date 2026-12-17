@@ -34,6 +34,7 @@ export { type PrimitiveIcon, ICON_VARS } from './primitive_icon';
 export {
   type AnyPrimitiveDefinition,
   type DefaultPackTypes,
+  type ExtensionSurfaceName,
   type PackTypes,
   type PrimitiveCatalogEntry,
   type PrimitiveChildRef,
@@ -51,6 +52,8 @@ export {
   type SnapshotHeightOptions,
   type StyledRenderContext,
   type StyleHandle,
+  type SurfaceEntry,
+  type SurfaceExtensions,
   type SurfaceMap,
   type WithNodeFields,
   bodyNodeIdSchema,
@@ -73,5 +76,9 @@ export {
   type SlackTableCell,
   type SlackTagColor,
 } from './slack_blocks';
+export {
+  type AnySurfaceDefinition,
+  type SurfaceDefinition,
+} from './surface_definition';
 export { declaredFieldsNote, formatZodIssues } from './zod_format';
 export { requiredString, z } from './zod_helpers';

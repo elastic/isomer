@@ -40,11 +40,11 @@ Types: `PrimitiveDefinition`, `AnyPrimitiveDefinition`, `PrimitiveExample` (a na
 
 | Export | What it is |
 | --- | --- |
-| `createPrimitiveDispatcher` | Builds a `PrimitiveDispatcher` from a definition list; its options carry a `label` |
+| `createPrimitiveDispatcher` | Builds a `PrimitiveDispatcher` from a definition list; its options carry a `label` and the `surfaces` it registers beyond the built-in ones |
 | `createChildNodeWalker` | Builds a `ChildNodeWalker`, which yields a `ChildNodeRef` (`{ node, path }`) per nested node across a heterogeneous inventory |
 | `mapCompositionNodes` | `(composition, walk, fn)`: rebuilds a composition's body with `fn` applied to every node and every child `walk` yields, without recursion; a node nested in itself throws `CYCLIC_COMPOSITION` |
 | `someBodyNode` | Predicate over a body, following children |
-| `isVisibleOnSurface` | Surface-visibility check from a node's own `surfaces` hint |
+| `isVisibleOnSurface` | Surface-visibility check from a node's own `surfaces` hint; a `SurfaceVisibility` (`{ name, visibleAs? }`) is admitted by either name |
 | `nodeAnchor`, `NODE_ANCHOR_ATTRIBUTE` | Props a `react` renderer spreads on its root so its element can be found; empty unless the HTML surface, or outside it `context.anchors`, turns anchors on |
 | `layoutRoom`, `LAYOUT_ROOM_ATTRIBUTE` | Props a renderer spreads on an element inside its node, such as a frame's body, so `checkLayout` measures the nodes nested in it against that element; rendered when `nodeAnchor` would be |
 | `withNodeAnchors` | A view of a context with anchors on, as an enhancement declaring `anchors: true` turns them on |
@@ -54,13 +54,16 @@ Types: `PrimitiveDefinition`, `AnyPrimitiveDefinition`, `PrimitiveExample` (a na
 | `withLayoutWidth` | A view of a context that states that width: for a surface, a host's own `react` render, or a container giving a child less room. A context that is not an object carries none |
 | `styleScopeOf` | The token every context one Distillate render makes shares across both HTML passes, or `undefined`; for a renderer that caches output per render |
 | `checkLayout` | Where a measured render's nodes run past their room or onto a sibling, as `LayoutFinding`s over a `LayoutBox` tree |
-| `SURFACE_NAMES` | `['react','snapshot','text','markdown','slack']`, as const; `SurfaceName` is derived from it. The runtime's `html` surface wraps `react` in a document and is not a name here |
+| `SURFACE_NAMES` | `['react','snapshot','text','markdown','slack']`, as const; `SurfaceName` is derived from it. The runtime's `html` surface wraps `react` in a document and is not a name here. `RegisteredSurfaceName` is a `SurfaceName` or any other string, for a surface a runtime registers |
+| `SURFACE_NAME_PATTERN` | The shape every name in a node's `surfaces`, and every registered surface's name, must have: a letter, then letters, digits, `_`, or `-` |
+
+Types for [registered surfaces](dispatch.md#registered-surfaces): `SurfaceDefinition` (`{ name, renderer?, renderers?, fallback?, visibleAs? }`), `AnySurfaceDefinition` (its erased form), `SurfaceExtensions` (empty and augmentable, typing a registered surface's renderers), `ExtensionSurfaceName` (its keys), `SurfaceEntry` (a surface's `SurfaceMap` entry, or an open one for a surface no augmentation types), and `SurfaceVisibility`.
 
 ## Root entry — composition and validation
 
 | Export | What it is |
 | --- | --- |
-| `createCompositionValidator` | Trusted-input validator: the input budget, the schema, then semantic passes, including the `packVersions` check against its `packVersions` option, at most `MAX_PACK_VERSIONS` packs; returns `{ valid, errors, warnings, composition }`, where `composition` is the checked copy |
+| `createCompositionValidator` | Trusted-input validator: the input budget, the schema, then semantic passes, including the `packVersions` check against its `packVersions` option, at most `MAX_PACK_VERSIONS` packs; returns `{ valid, errors, warnings, composition }`, where `composition` is the checked copy. Its `surfaces` option names registered surfaces, which an allowlist may name and which get the empty-surface warning; any other unknown name is a warning for every surface it knows |
 | `createCompositionParser` | Untrusted-input parser: the input budget, then the schema only |
 | `checkInputBudget` | A plain copy of the input to parse in its place (`InputBudgetCheck`), or the refusal for input past `MAX_INPUT_DEPTH`, `MAX_INPUT_VALUES`, or `MAX_INPUT_CHARACTERS` (`INPUT_OVER_BUDGET`) or not plain data (`INPUT_NOT_PLAIN_DATA`); the validator and parser run it first |
 | `isInputRefusal` | Whether a `ValidationError` is a `checkInputBudget` refusal, which, like a schema failure, no validation mode collects |
@@ -72,7 +75,7 @@ Types: `PrimitiveDefinition`, `AnyPrimitiveDefinition`, `PrimitiveExample` (a na
 | `warningsForSurface` | Narrows warnings to one surface |
 | `getCompositionSchemaForDefinitions` | Memoized schema, keyed on array identity |
 | `buildCompositionJsonSchema` | The shape `validate` accepts as JSON Schema draft 2020-12 (`CompositionJsonSchemaOptions`), for a host that checks structure outside TypeScript or digests the schema it validates against; refinements, the input budget and duplicate ids stay the validator's, and a `.pipe` or `.transform` projects one side only |
-| `buildAuthoringJsonSchema` | Agent-facing projection: named shared defs, inlined scalars, no `id`/`surfaces` |
+| `buildAuthoringJsonSchema` | Agent-facing projection: named shared defs, inlined scalars, no `id`/`surfaces`; a nested allowlist lists `surfaceNames` (default `SURFACE_NAMES`) as its `enum` |
 | `authoringSchemaSubset` | The `$defs` some types reach in an authoring schema, with the body-node union stubbed |
 | `formatZodIssues` | Zod issues as `ValidationError`s |
 

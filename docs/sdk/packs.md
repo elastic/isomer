@@ -20,7 +20,7 @@ This page is the pack **contract**. Composing packs into a runtime is the [runti
 | ----------------- | ------------------------------------------------------------------------------ |
 | `id`              | Names the pack in capability reports and errors. Unique across composed packs. |
 | `version`         | Optional. The pack's schema version, a positive integer; see below.            |
-| `surfaces`        | The optional surfaces (only `slack`) every primitive here implements.          |
+| `surfaces`        | The optional surfaces (`slack`, or a registered one) the primitives implement. |
 | `primitives`      | The definitions. At least one, with unique types, or construction throws.      |
 | `enhancements`    | Progressive enhancements this vocabulary supports, by id.                      |
 | `slackAssetTypes` | Which of the pack's node types are pictures rather than text.                  |
@@ -36,7 +36,7 @@ What comes back adds `types`, a set for duplicate detection across packs, and `i
 
 ## `surfaces` reports an intent
 
-`slack` is the only member, and it stays optional per primitive: the dispatcher converts the mandatory markdown to Block Kit, so declaring it says what the pack aims at rather than imposing a requirement. Omit the field entirely for a pack that renders Slack through that fallback.
+Its members are `slack` and the names of [registered surfaces](dispatch.md#registered-surfaces) the pack's primitives carry renderers for. Each stays optional per primitive: the dispatcher converts the mandatory markdown to Block Kit, and a registered surface has its own `fallback`, so declaring one says what the pack aims at rather than imposing a requirement. Omit the field entirely for a pack that renders Slack through that fallback.
 
 There is nothing to declare for `snapshot`. Every pack reaches the `snapshot` surface through its `react` renderers, and whether a runtime _has_ that surface depends on a frame, which is a host input rather than a pack's to promise.
 

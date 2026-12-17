@@ -124,6 +124,8 @@ const result = runtime.validate(composition);
 const relevant = warningsForSurface(result, 'snapshot');
 ```
 
+A node's `surfaces` allowlist accepts any surface-shaped name, so a composition written for a runtime that [registers a surface](#adding-a-surface) still validates on one that does not. A name the runtime does not know is a warning instead: `unknown surface "slak" on body[2]; this runtime renders: react, snapshot, text, markdown, slack`. It concerns every render, so it is repeated once for each surface the runtime knows, and `warningsForSurface` returns it for any of them.
+
 ## A missing `snapshotHeight`
 
 A node whose primitive declares no `metrics.snapshotHeight` measures as 0, and a frame that sums those heights sizes short. The finding is on the `snapshot` result, for the frame that render uses, so it carries `path` and `message` and no `surface`:
@@ -178,6 +180,36 @@ A pack that declares neither field is styled by that adapter too, unless it decl
 | An agent transcript or chat reply | `markdown` |
 | A terminal, SMS, any low-capability host | `text` |
 | An image or a PDF | `snapshot`, then a rasterizer |
+
+## Adding a surface
+
+A surface Isomer does not ship registers with `createCoreIsomerRuntime` from `@elastic/isomer-runtime/core`, beside `htmlSurface` and `snapshotSurface`. No SDK or runtime change is needed. Its `RuntimeSurfaceDefinition` is a [`SurfaceDefinition`](../sdk/dispatch.md#registered-surfaces) with the `create` that builds `runtime.surfaces[name]`:
+
+```ts
+import { createCoreIsomerRuntime, defineRuntimeSurface } from '@elastic/isomer-runtime/core';
+
+const terminalSurface = defineRuntimeSurface({
+  name: 'terminal',
+  visibleAs: 'react',
+  fallback: (node, { scope }) => scope.renderText(node),
+  create: ({ dispatcher }) => ({
+    render: (nodes: readonly PrimitiveNode[], columns: number) =>
+      nodes.map((node) => dispatcher.renderOn('terminal', node, { columns }) ?? '').join('\n'),
+  }),
+});
+
+const runtime = createCoreIsomerRuntime({ packs, surfaces: [terminalSurface] });
+runtime.surfaces.terminal.render(composition.body, 80);
+```
+
+`defineRuntimeSurface` keeps the name a literal, so `runtime.surfaces.terminal` is typed. Nodes render on the surface by the dispatcher's rules: visibility, then `sanitize`, then a renderer, then `fallback`. A container's children get the same rules through `scope`. The rest of the runtime knows the name:
+
+- **Validation.** A node's allowlist may name it without a warning, and a body that renders nothing on it warns as for a built-in surface, counting `visibleAs`.
+- **Authoring.** Where the authoring schema shows an allowlist, its `enum` lists the surface beside the built-in ones, so an agent is steered to names this runtime renders.
+- **`getCapabilities`.** It lists the surface, and `support` reports each primitive as `native` when a renderer draws it, `fallback` when only `fallback` does, and leaves the primitive out when neither does.
+- **`rendererOverrides`.** An override can target it, and takes the place of the primitive's own renderer.
+
+`html` is registered the same way, but it sets `wraps: 'react'`: nodes target the surface whose output it wraps, so its name is not one an allowlist can use. A definition named for a built-in surface, such as `snapshotSurface`, supplies only that surface's API. With no surface registered, every pack, composition, and host behaves as before.
 
 ## Surfaces and formats
 

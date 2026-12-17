@@ -9,6 +9,9 @@ import { cloneElement, isValidElement, type ReactNode } from 'react';
 
 import {
   isVisibleOnSurface,
+  type RegisteredSurfaceName,
+  SURFACE_NAME_PATTERN,
+  SURFACE_NAMES,
   type SurfaceName,
 } from '../composition/body_node_base';
 import { IsomerError } from '../composition/error';
@@ -24,6 +27,7 @@ import {
   type SnapshotHeightOptions,
   type SurfaceMap,
 } from '../define/primitive_module';
+import type { AnySurfaceDefinition } from '../define/surface_definition';
 import { createNodeIssueFormatter } from '../validate/node_issues';
 import { assertBaseUrl } from '../validate/url';
 
@@ -118,7 +122,29 @@ export interface PrimitiveDispatcherOptions {
    * runtime from each pack's `slackAssetTypes`.
    */
   isSlackAssetType?: ((type: string) => boolean) | undefined;
+  /**
+   * Surfaces beyond the built-in {@link SURFACE_NAMES} that `renderOn` draws
+   * nodes on, each by its {@link SurfaceDefinition} rules.
+   */
+  surfaces?: readonly AnySurfaceDefinition[] | undefined;
 }
+
+const BUILT_IN_SURFACES: ReadonlySet<string> = new Set(SURFACE_NAMES);
+
+const isBuiltInSurface = (surface: string): surface is SurfaceName =>
+  BUILT_IN_SURFACES.has(surface);
+
+/** A renderer as the dispatcher calls it, every type erased. */
+type ErasedRenderer = (node: unknown, env: object) => unknown;
+
+/** `record[key]` when `record` holds it as its own, so a name such as `toString` reads nothing inherited. */
+const ownEntry = (
+  record: Readonly<Record<string, unknown>> | undefined,
+  key: string
+): ErasedRenderer | undefined =>
+  record !== undefined && Object.hasOwn(record, key)
+    ? (record[key] as ErasedRenderer | undefined)
+    : undefined;
 
 /**
  * Flattens `definitions` into one type-keyed inventory.
@@ -135,12 +161,12 @@ export const createPrimitiveDispatcher = <
   options: PrimitiveDispatcherOptions = {}
 ): PrimitiveDispatcher<TNode, T> => {
   const { isSlackAssetType } = options;
+  const label = options.label ? `${options.label}: ` : '';
   const formatIssues = createNodeIssueFormatter(definitions);
   const byType = new Map<string, AnyPrimitiveDefinition>();
   for (const definition of definitions) {
     const existing = byType.get(definition.type);
     if (existing) {
-      const label = options.label ? `${options.label}: ` : '';
       throw new IsomerError(
         'DUPLICATE_PRIMITIVE_TYPE',
         `${label}duplicate primitive type "${definition.type}" registered`
@@ -148,6 +174,7 @@ export const createPrimitiveDispatcher = <
     }
     byType.set(definition.type, definition);
   }
+  const registered = indexSurfaces(options.surfaces ?? [], byType, label);
 
   const getDefinition = (node: TNode): AnyPrimitiveDefinition => {
     const definition = byType.get(node.type);
@@ -277,6 +304,103 @@ export const createPrimitiveDispatcher = <
     });
   };
 
+  // `renderOn` for a surface that is not built in: one path for every
+  // registered surface, in the order `SurfaceDefinition` documents.
+  const renderRegistered = (
+    surface: AnySurfaceDefinition,
+    node: TNode,
+    extras: object
+  ): unknown => {
+    if (!isVisibleOnSurface(node, surface)) {
+      return undefined;
+    }
+    const definition = getDefinition(node);
+    const safeNode = sanitizeNode(definition, node);
+    if (safeNode === null) {
+      return undefined;
+    }
+    const renderers = definition.renderers as Readonly<Record<string, unknown>>;
+    const renderer =
+      ownEntry(renderers, surface.name) ??
+      ownEntry(surface.renderers, node.type) ??
+      (surface.renderer === undefined
+        ? undefined
+        : ownEntry(renderers, surface.renderer)) ??
+      (surface.fallback as ErasedRenderer | undefined);
+    return renderer?.(safeNode, {
+      ...extras,
+      scope: registeredScopeFor(surface, extras),
+    });
+  };
+
+  const renderAnyOn = (
+    surface: RegisteredSurfaceName,
+    node: TNode,
+    extras: object
+  ): unknown =>
+    isBuiltInSurface(surface)
+      ? renderOn(surface, node, extras as never)
+      : renderRegistered(
+          registered.get(surface) ?? { name: surface },
+          node,
+          extras
+        );
+
+  // Inside a reused renderer, what it asks of its own surface comes back to
+  // this one, as `snapshot`'s scope keeps a child on `snapshot`.
+  const registeredScopeFor = (
+    surface: AnySurfaceDefinition,
+    extras: object
+  ): RenderScope<T> => {
+    const { name, renderer: reused } = surface;
+    if (reused === undefined) {
+      return self;
+    }
+    const here = (node: PrimitiveNode, childExtras: object = extras) =>
+      renderAnyOn(name, node as TNode, childExtras);
+    return {
+      ...self,
+      renderOn: ((target, node, targetExtras) =>
+        renderAnyOn(
+          target === reused ? name : target,
+          node as TNode,
+          targetExtras
+        )) as RenderScope<T>['renderOn'],
+      ...(reused === 'react'
+        ? {
+            renderReact: (node, ...context) =>
+              here(node, { ...extras, context: context[0] ?? {} }) as ReactNode,
+          }
+        : {}),
+      ...(reused === 'text'
+        ? { renderText: (node) => (here(node) as string | undefined) ?? '' }
+        : {}),
+      ...(reused === 'markdown'
+        ? {
+            renderMarkdown: (node) =>
+              serializeMarkdown(
+                (here(node) as MarkdownContent | undefined) ?? []
+              ),
+            renderMarkdownContent: (node) =>
+              (here(node) as MarkdownContent | undefined) ?? [],
+          }
+        : {}),
+      ...(reused === 'slack'
+        ? {
+            renderSlack: (node) => {
+              const rendered = here(node) as
+                T['slackBlock'] | readonly T['slackBlock'][] | undefined;
+              return rendered === undefined
+                ? []
+                : isReadonlyArray(rendered)
+                  ? rendered
+                  : [rendered];
+            },
+          }
+        : {}),
+    } satisfies Partial<RenderScope<T>>;
+  };
+
   const renderMarkdownContent = (
     node: TNode,
     options: MarkdownNodeOptions = {}
@@ -325,7 +449,7 @@ export const createPrimitiveDispatcher = <
   self = {
     definitions,
     getDefinition,
-    renderOn: (surface, node, extras) => renderOn(surface, node, extras),
+    renderOn: (surface, node, extras) => renderAnyOn(surface, node, extras),
     // `{}` only ever runs when the argument was optional, which
     // `ReactContextArg` allows exactly when `{}` is a complete context.
     renderReact: (node, ...context) =>
@@ -446,3 +570,40 @@ const asSlackBlocks = <TSlackBlock>(
 const asSlackPayload = <TSlackBlock>(
   blocks: readonly SlackBlock[]
 ): readonly TSlackBlock[] => blocks as unknown as readonly TSlackBlock[];
+
+/**
+ * `surfaces` by name, after checking each name and that every key of its
+ * `renderers` names a primitive the inventory holds.
+ */
+const indexSurfaces = (
+  surfaces: readonly AnySurfaceDefinition[],
+  byType: ReadonlyMap<string, unknown>,
+  label: string
+): ReadonlyMap<string, AnySurfaceDefinition> => {
+  const indexed = new Map<string, AnySurfaceDefinition>();
+  for (const surface of surfaces) {
+    const { name } = surface;
+    if (typeof name !== 'string' || !SURFACE_NAME_PATTERN.test(name)) {
+      throw new IsomerError(
+        'INVALID_SURFACE_NAME',
+        `${label}surface name ${JSON.stringify(name)} must be a letter, then letters, digits, \`_\` or \`-\``
+      );
+    }
+    if (isBuiltInSurface(name) || indexed.has(name)) {
+      throw new IsomerError(
+        'DUPLICATE_SURFACE',
+        `${label}surface "${name}" is registered more than once`
+      );
+    }
+    for (const type of Object.keys(surface.renderers ?? {})) {
+      if (!byType.has(type)) {
+        throw new IsomerError(
+          'UNKNOWN_PRIMITIVE_TYPE',
+          `${label}surface "${name}" has a renderer for unregistered primitive type "${type}"`
+        );
+      }
+    }
+    indexed.set(name, surface);
+  }
+  return indexed;
+};

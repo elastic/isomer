@@ -11,7 +11,8 @@ import { z, type ZodObject, type ZodType } from 'zod';
 import type { ActionEventRef } from '../composition/action_event';
 import {
   type ChildNodeRef,
-  SURFACE_NAMES,
+  type RegisteredSurfaceName,
+  SURFACE_NAME_PATTERN,
   type SurfaceName,
 } from '../composition/body_node_base';
 import { ISOMER_ERROR_CODES, IsomerError } from '../composition/error';
@@ -23,7 +24,6 @@ import type { PrimitiveExample } from './primitive_example';
 import type { PrimitiveIcon } from './primitive_icon';
 import type { SlackAssetCollector } from './slack_assets';
 import type { SlackBlock } from './slack_blocks';
-import { oneOf } from './zod_format';
 import { requiredString } from './zod_helpers';
 import { unwrapZodOnce, zodObjectHasCatchall } from './zod_introspect';
 
@@ -170,11 +170,38 @@ export interface DefaultPackTypes extends PackTypes {
 }
 
 /**
+ * Renderer signatures for surfaces a runtime registers, empty until a package
+ * that defines a surface augments it:
+ *
+ * ```ts
+ * declare module '@elastic/isomer-sdk' {
+ *   interface SurfaceExtensions<T extends PackTypes> {
+ *     terminal: { env: { scope: RenderScope<T>; columns: number }; output: string };
+ *   }
+ * }
+ * ```
+ *
+ * Each key becomes an optional `renderers` entry on every primitive and a typed
+ * `scope.renderOn` target. The augmentation ships with the surface, so code
+ * that does not import it compiles as before.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-empty-object-type
+export interface SurfaceExtensions<T extends PackTypes> {}
+
+/** A surface {@link SurfaceExtensions} types, by name. */
+export type ExtensionSurfaceName = Extract<
+  keyof SurfaceExtensions<PackTypes>,
+  string
+>;
+
+/**
  * Each surface's renderer signature: the env bag it receives beyond the node,
  * and what it returns. A bag is additive: a new extra on a surface is not an
- * arity break.
+ * arity break. Includes every {@link SurfaceExtensions} entry.
  */
-export interface SurfaceMap<T extends PackTypes = DefaultPackTypes> {
+export interface SurfaceMap<
+  T extends PackTypes = DefaultPackTypes,
+> extends SurfaceExtensions<T> {
   react: {
     env: {
       context: T['context'];
@@ -227,6 +254,20 @@ export interface SurfaceMap<T extends PackTypes = DefaultPackTypes> {
 }
 
 /**
+ * A surface's {@link SurfaceMap} entry, or for a registered surface no
+ * {@link SurfaceExtensions} entry types, an open env bag and `unknown` output.
+ */
+export type SurfaceEntry<
+  T extends PackTypes,
+  S extends RegisteredSurfaceName,
+> = S extends keyof SurfaceMap<T>
+  ? SurfaceMap<T>[S]
+  : {
+      env: { scope: RenderScope<T> } & Readonly<Record<string, unknown>>;
+      output: unknown;
+    };
+
+/**
  * The dispatcher a renderer is given so a container can recurse into a child
  * owned by another pack, passed as `scope` on every renderer's env bag.
  * Erased to {@link PrimitiveNode} by default: a heterogeneous inventory has no
@@ -240,12 +281,16 @@ export interface RenderScope<
   readonly definitions: readonly AnyPrimitiveDefinition[];
   /** Throws for an unknown node type; a missing primitive is a bug, not a degradation. */
   getDefinition(node: TNode): AnyPrimitiveDefinition;
-  /** `undefined` when the node is hidden from `surface`, `sanitize` drops it, or its primitive declares no renderer for `surface`. */
-  renderOn<S extends SurfaceName>(
+  /**
+   * `undefined` when the node is hidden from `surface`, `sanitize` drops it, or
+   * neither its primitive nor a registered surface's renderers or `fallback`
+   * draw it on `surface`.
+   */
+  renderOn<S extends RegisteredSurfaceName>(
     surface: S,
     node: TNode,
-    extras: Omit<SurfaceMap<T>[S]['env'], 'scope'>
-  ): SurfaceMap<T>[S]['output'] | undefined;
+    extras: Omit<SurfaceEntry<T, S>['env'], 'scope'>
+  ): SurfaceEntry<T, S>['output'] | undefined;
   /**
    * The node's `react` renderer, or `undefined` when it is hidden or has none.
    * Inside a `snapshot` render, keeps snapshot visibility and the frame
@@ -289,7 +334,7 @@ export interface RenderScope<
 /** One surface's renderer for one node type, per {@link SurfaceMap}. */
 export type Renderer<
   TNode extends PrimitiveNode,
-  S extends SurfaceName,
+  S extends keyof SurfaceMap<T>,
   T extends PackTypes = DefaultPackTypes,
 > = (node: TNode, env: SurfaceMap<T>[S]['env']) => SurfaceMap<T>[S]['output'];
 
@@ -312,7 +357,7 @@ export type OptionalSurface = (typeof OPTIONAL_SURFACES)[number];
 // what lets a pack narrow the collector's node type.
 type MethodRenderer<
   TNode extends PrimitiveNode,
-  S extends SurfaceName,
+  S extends keyof SurfaceMap<T>,
   T extends PackTypes,
 > = {
   render(node: TNode, env: SurfaceMap<T>[S]['env']): SurfaceMap<T>[S]['output'];
@@ -323,7 +368,8 @@ type MethodRenderer<
  *
  * `react`, `text`, and `markdown` are always required: those three are what
  * make "every composition degrades" true. `react` serves the `snapshot` surface
- * too, so targeting images costs a primitive nothing.
+ * too, so targeting images costs a primitive nothing. Each
+ * {@link SurfaceExtensions} entry is optional, like `slack`.
  */
 export type Renderers<
   TNode extends PrimitiveNode,
@@ -334,7 +380,9 @@ export type Renderers<
     S,
     T
   >;
-} & { [S in OptionalSurface]?: MethodRenderer<TNode, S, T> };
+} & { [S in OptionalSurface]?: MethodRenderer<TNode, S, T> } & {
+  [S in ExtensionSurfaceName]?: MethodRenderer<TNode, S, T>;
+};
 
 /**
  * Measurements a frame can ask of a node before drawing it.
@@ -473,11 +521,17 @@ export interface AnyPrimitiveDefinition extends Pick<
 /** The `id` every node may carry, unique within a composition. */
 export const bodyNodeIdSchema = requiredString('must be a non-empty string');
 
-/** The `surfaces` allowlist on a node. Absent means every surface; empty is rejected. */
+/**
+ * The `surfaces` allowlist on a node. Absent means every surface; empty is
+ * rejected. Any identifier-shaped name is accepted, so a composition written for
+ * a runtime that registers a surface validates on one that does not; the
+ * validator warns about a name its runtime does not know.
+ */
 export const bodyNodeSurfacesSchema = z
   .array(
-    z.enum(SURFACE_NAMES, {
-      error: () => oneOf(SURFACE_NAMES),
+    z.string({ error: 'must be a surface name' }).regex(SURFACE_NAME_PATTERN, {
+      error:
+        'must be a surface name: a letter, then letters, digits, `_` or `-`',
     })
   )
   .min(1, { error: 'must contain at least one surface' });

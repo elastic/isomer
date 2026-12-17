@@ -9,6 +9,7 @@
 // primitive in it implements. Additive: a runtime composes any number of packs,
 // and nothing about a pack decides how a composition is framed.
 
+import type { RegisteredSurfaceName } from '../composition/body_node_base';
 import { IsomerError } from '../composition/error';
 import type { PrimitiveIcon } from '../define/primitive_icon';
 import type {
@@ -78,14 +79,15 @@ export interface PrimitivePackInput {
    */
   version?: number;
   /**
-   * The optional surfaces this pack's primitives implement.
+   * The optional surfaces this pack's primitives implement: `slack`, or a
+   * surface a runtime registers.
    *
-   * Only `slack`, and it stays optional per primitive: the dispatcher converts
-   * the mandatory markdown to Block Kit, so declaring it reports an intent
-   * rather than imposing a requirement. Omit it entirely for a pack that
-   * renders Slack through that fallback.
+   * Each stays optional per primitive: the dispatcher converts the mandatory
+   * markdown to Block Kit, and a registered surface has its own `fallback`, so
+   * declaring one reports an intent rather than imposing a requirement. Omit it
+   * entirely for a pack that renders Slack through that fallback.
    */
-  surfaces?: readonly OptionalSurface[];
+  surfaces?: readonly (OptionalSurface | RegisteredSurfaceName)[];
   /** This pack's vocabulary. Node types must be unique within it, or construction throws. */
   primitives: readonly AnyPrimitiveDefinition[];
   /**
@@ -170,7 +172,7 @@ export interface PrimitivePack<TTheme = unknown> {
   /** See {@link PrimitivePackInput.version}. Always set by {@link definePrimitivePack}; absent reads `1`. */
   readonly version?: number;
   /** See {@link PrimitivePackInput.surfaces}. */
-  readonly surfaces: readonly OptionalSurface[];
+  readonly surfaces: readonly (OptionalSurface | RegisteredSurfaceName)[];
   /** See {@link PrimitivePackInput.primitives}. */
   readonly primitives: readonly AnyPrimitiveDefinition[];
   /** Node types this pack owns, for duplicate detection across packs. */

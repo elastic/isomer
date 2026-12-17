@@ -8,6 +8,7 @@
 import type { ReactNode } from 'react';
 import {
   type AnyPrimitiveDefinition,
+  type ExtensionSurfaceName,
   IsomerError,
   type PrimitiveNode,
   type PrimitivePack,
@@ -20,7 +21,8 @@ import type { RuntimePackTypes } from '../pack_types';
 type ErasedSurfaceMap = SurfaceMap<RuntimePackTypes<unknown>>;
 
 /**
- * Surfaces a renderer override may target.
+ * Built-in surfaces a renderer override may target, beside every surface the
+ * runtime registers.
  *
  * No `snapshot`: that surface dispatches to the `react` renderer, so overriding
  * `react` already changes both.
@@ -48,26 +50,45 @@ interface OverridableRenderers {
   ): ErasedSurfaceMap['slack']['output'];
 }
 
+/** A registered surface's renderer, typed when `SurfaceExtensions` names it. */
+type ExtensionRenderers = {
+  [S in ExtensionSurfaceName]: {
+    render(
+      node: PrimitiveNode,
+      env: ErasedSurfaceMap[S]['env']
+    ): ErasedSurfaceMap[S]['output'];
+  }['render'];
+};
+
 /**
  * Per-primitive-type renderer replacements, keyed by primitive `type`.
  *
  * `applyRendererOverrides` already checks that the type and the surface key
- * are real; this closes the value side.
+ * are real; this closes the value side for the built-in surfaces and those
+ * `SurfaceExtensions` types. A registered surface's override takes the place of
+ * the primitive's own renderer for it, ahead of the surface's `renderers`.
  */
 export type RuntimeRendererOverrides = Readonly<
-  Record<string, Partial<OverridableRenderers>>
+  Record<
+    string,
+    Partial<OverridableRenderers> &
+      Partial<ExtensionRenderers> &
+      Readonly<Record<string, unknown>>
+  >
 >;
 
 /**
  * Returns `packs` with any matching entries in `overrides` merged into their
- * primitives' `renderers`. Throws if `overrides` targets a primitive type or a
- * surface key that no pack registers.
+ * primitives' `renderers`. Throws if `overrides` targets a primitive type no
+ * pack registers, or a surface that is neither overridable nor in
+ * `registeredSurfaces`.
  *
  * Assumes the runtime's construction guards have already run.
  */
 export const applyRendererOverrides = <TTheme>(
   packs: readonly PrimitivePack<TTheme>[],
-  overrides: RuntimeRendererOverrides | undefined
+  overrides: RuntimeRendererOverrides | undefined,
+  registeredSurfaces: readonly string[] = []
 ): readonly PrimitivePack<TTheme>[] => {
   if (!overrides || Object.keys(overrides).length === 0) {
     return packs;
@@ -78,7 +99,10 @@ export const applyRendererOverrides = <TTheme>(
       known.add(type);
     }
   }
-  const surfaces = new Set<string>(OVERRIDABLE_SURFACES);
+  const surfaces = new Set<string>([
+    ...OVERRIDABLE_SURFACES,
+    ...registeredSurfaces,
+  ]);
   for (const [type, override] of Object.entries(overrides)) {
     if (!known.has(type)) {
       throw new IsomerError(

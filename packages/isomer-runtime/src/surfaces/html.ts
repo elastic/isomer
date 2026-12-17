@@ -88,6 +88,7 @@ export const createHtmlSurface = <TRenderContext = PrimitiveRenderContext>(
  */
 export const htmlSurface: RuntimeSurfaceDefinition<'html', HtmlSurface> = {
   name: 'html',
+  wraps: 'react',
   create: ({
     dispatcher,
     validate,

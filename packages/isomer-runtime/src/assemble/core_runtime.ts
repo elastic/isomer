@@ -29,6 +29,7 @@ import {
   type PrimitivePack,
   type PrimitiveRenderContext,
   type PrimitiveStyleCollector,
+  SURFACE_NAMES,
 } from '@elastic/isomer-sdk';
 import { readAuthoredSpec } from '@elastic/isomer-sdk/author';
 import type { HTMLStyleAdapter } from '@elastic/isomer-sdk/html';
@@ -68,10 +69,11 @@ import {
   type RuntimeRendererOverrides,
 } from './overrides';
 import { resolveStyleAdapter } from './style_adapter';
-import type {
-  RegisteredSurfaces,
-  RuntimeSurfaceDefinition,
-  RuntimeSurfaceHost,
+import {
+  isNodeSurface,
+  type RegisteredSurfaces,
+  type RuntimeSurfaceDefinition,
+  type RuntimeSurfaceHost,
 } from './surface_definition';
 
 /**
@@ -147,6 +149,10 @@ export interface CoreIsomerRuntimeOptions<
    * `htmlSurface` from `@elastic/isomer-runtime/html` and `snapshotSurface`
    * from `@elastic/isomer-runtime/snapshot`. Each takes `surfaces[name]`, so a
    * runtime that registers neither still loads no `react-dom/server`.
+   *
+   * A surface Isomer does not ship registers here too: nodes render on it by
+   * its `SurfaceDefinition` rules, and validation, `getCapabilities`, and
+   * `rendererOverrides` know its name.
    */
   surfaces?: TSurfaces;
   /**
@@ -268,17 +274,24 @@ export interface AssembledCoreRuntime<THostContext, TRenderContext, TTheme> {
   };
 }
 
+const BUILT_IN_SURFACES: ReadonlySet<string> = new Set(SURFACE_NAMES);
+
 export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
   options: Omit<
     CoreIsomerRuntimeOptions<THostContext, TRenderContext, TTheme>,
     'surfaces'
   >,
   styleAdapter: RuntimeStyleAdapter<TRenderContext> | undefined,
-  frameFor: FrameResolver | undefined
+  frameFor: FrameResolver | undefined,
+  registered: readonly RuntimeSurfaceDefinition[] = []
 ): AssembledCoreRuntime<THostContext, TRenderContext, TTheme> => {
+  const nodeSurfaces = registered.filter((definition) =>
+    isNodeSurface(definition, BUILT_IN_SURFACES)
+  );
   const packs = applyRendererOverrides(
     options.packs,
-    options.rendererOverrides
+    options.rendererOverrides,
+    nodeSurfaces.map(({ name }) => name)
   );
   const { definitions, enhancements, slackAssetTypes } = composePacks(packs);
   const dispatcher = createPrimitiveDispatcher<
@@ -287,6 +300,7 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
   >(definitions, {
     label: 'runtime',
     isSlackAssetType: (type) => slackAssetTypes.has(type),
+    surfaces: nodeSurfaces,
   });
   // The packs' budget, with each limit the host sets taking its place.
   const budget = {
@@ -305,6 +319,7 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
   const validate = createCompositionValidator(definitions, {
     ...budget,
     packVersions,
+    surfaces: nodeSurfaces,
   });
   const parse = createCompositionParser(definitions, budget);
   const typesIn = createNodeTypeCollector(definitions);
@@ -317,7 +332,10 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
     definitions,
     viewRegistry.list,
     packs,
-    options.authoring
+    options.authoring,
+    nodeSurfaces.length === 0
+      ? undefined
+      : [...SURFACE_NAMES, ...nodeSurfaces.map(({ name }) => name)]
   );
   const defaultAriaLabel = options.defaultAriaLabel ?? 'View';
   const surfaces: CoreRuntimeSurfaces<TRenderContext> = {
@@ -350,6 +368,7 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
           .filter(([, surface]) => surface !== undefined)
           .map(([name]) => name),
         formats: options.formats ?? [],
+        registered: nodeSurfaces,
       };
       return {
         packs,
@@ -397,7 +416,12 @@ export const createCoreIsomerRuntime = <
 > => {
   const styleAdapter = resolveRuntimeStyling(options);
   const frameFor = createFrameResolver(options.frames, options.defaultFrame);
-  const core = assembleCoreRuntime(options, styleAdapter, frameFor);
+  const core = assembleCoreRuntime(
+    options,
+    styleAdapter,
+    frameFor,
+    options.surfaces
+  );
   const registered = createRegisteredSurfaces(
     options.surfaces ?? [],
     core.surfaces,

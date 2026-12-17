@@ -125,7 +125,7 @@ describe('createIsomerRuntime', () => {
           note: {
             // A typo in a surface key would otherwise merge silently.
             txt: () => 'unused',
-          } as Record<string, unknown>,
+          },
         },
       })
     ).toThrow(/targets unknown surface "txt"/);

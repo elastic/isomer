@@ -17,7 +17,7 @@ That table keeps its text, markdown, and Slack renderers. Only React changed —
 
 ## What can be overridden
 
-Four renderer keys: `react`, `text`, `markdown`, `slack`. There is no `snapshot` key, because that surface has no renderer of its own. The signatures are the ones the runtime holds, with the node union heterogeneous and theme and context erased. `env` and `output` are derived from the SDK's `SurfaceMap`, so the bags cannot drift. `RuntimeRendererOverrides` is the exported map type; index it to type an override written apart from the call:
+Four renderer keys: `react`, `text`, `markdown`, `slack`, plus the name of each surface the runtime [registers](surfaces.md#adding-a-surface). There is no `snapshot` key, because that surface has no renderer of its own. The signatures are the ones the runtime holds, with the node union heterogeneous and theme and context erased. `env` and `output` are derived from the SDK's `SurfaceMap`, so the bags cannot drift. `RuntimeRendererOverrides` is the exported map type; index it to type an override written apart from the call:
 
 ```ts
 import type { RuntimeRendererOverrides } from '@elastic/isomer-runtime';
@@ -34,7 +34,7 @@ They are declared method-style, which makes their parameters bivariant, so a hos
 Both halves of every entry, at construction:
 
 - The primitive type must be one some pack registers, or `renderer override targets unregistered primitive type "…"`.
-- The surface key must be one of the four, or `renderer override for "table" targets unknown surface "…"`. A typo would otherwise be merged into `renderers` as a field nothing ever reads.
+- The surface key must be one of the four or a registered surface, or `renderer override for "table" targets unknown surface "…"`. A typo would otherwise be merged into `renderers` as a field nothing ever reads.
 
 The value side is typed, so `{ table: { react: 42 } }` no longer type-checks its way to a render-time failure.
 

@@ -32,4 +32,5 @@ export {
   type RegisteredSurfaces,
   type RuntimeSurfaceDefinition,
   type RuntimeSurfaceHost,
+  defineRuntimeSurface,
 } from './surface_definition';

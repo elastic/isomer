@@ -7,7 +7,7 @@
 
 import { z, type ZodType } from 'zod';
 
-import type { SurfaceName } from '../composition/body_node_base';
+import type { RegisteredSurfaceName } from '../composition/body_node_base';
 import {
   type DefaultPackTypes,
   definePrimitiveFor,
@@ -29,35 +29,35 @@ export interface NoteNode {
   type: 'note';
   body: string;
   id?: string;
-  surfaces?: SurfaceName[];
+  surfaces?: RegisteredSurfaceName[];
 }
 
 export interface ChartNode {
   type: 'chart';
   label: string;
   id?: string;
-  surfaces?: SurfaceName[];
+  surfaces?: RegisteredSurfaceName[];
 }
 
 export interface CaptionNode {
   type: 'caption';
   body: string;
   id?: string;
-  surfaces?: SurfaceName[];
+  surfaces?: RegisteredSurfaceName[];
 }
 
 export interface StackNode {
   type: 'stack';
   items: FixtureNode[];
   id?: string;
-  surfaces?: SurfaceName[];
+  surfaces?: RegisteredSurfaceName[];
 }
 
 export interface GroupNode {
   type: 'group';
   items: FixtureNode[];
   id?: string;
-  surfaces?: SurfaceName[];
+  surfaces?: RegisteredSurfaceName[];
 }
 
 export type FixtureNode =
@@ -227,14 +227,14 @@ export interface TileNode {
   type: 'tile';
   body: string;
   id?: string;
-  surfaces?: SurfaceName[];
+  surfaces?: RegisteredSurfaceName[];
 }
 
 export interface TileGroupNode {
   type: 'tileGroup';
   items: TileNode[];
   id?: string;
-  surfaces?: SurfaceName[];
+  surfaces?: RegisteredSurfaceName[];
 }
 
 const tilePrimitive = definePrimitive<TileNode>({

@@ -102,7 +102,7 @@ runtime.getCapabilities();
 
 `surfaces` reports the surfaces that were actually built — a runtime with no [frame](frame.md) truthfully omits `snapshot`. `formats` is what the host can ship: every surface but `snapshot`, then whatever the host registered with `createIsomerRuntime({ formats })`, here a takumi backend's `png`, `svg`, and `pdf`. An agent deciding what its output becomes reads `formats`; see [Surfaces and formats](surfaces.md#surfaces-and-formats).
 
-`support` says how each of those surfaces renders each primitive. `slack` is `native` when the primitive has its own `slack` renderer, from its definition or a renderer override, and `fallback` when the dispatcher converts its markdown to Block Kit instead; a pack's `surfaces` declaration does not change it. Every other surface is `native`, since it renders from the `react`, `text`, or `markdown` renderer every primitive must have.
+`support` says how each of those surfaces renders each primitive. `slack` is `native` when the primitive has its own `slack` renderer, from its definition or a renderer override, and `fallback` when the dispatcher converts its markdown to Block Kit instead; a pack's `surfaces` declaration does not change it. Every other built-in surface is `native`, since it renders from the `react`, `text`, or `markdown` renderer every primitive must have. A [registered surface](surfaces.md#adding-a-surface) is `native` where a renderer draws the primitive and `fallback` where only its `fallback` does, and is left out of the primitive's entry when neither does.
 
 ## Next
 

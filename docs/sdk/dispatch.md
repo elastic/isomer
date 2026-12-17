@@ -9,7 +9,7 @@ const dispatcher = createPrimitiveDispatcher<MyNode, MyPackTypes>(definitions, {
 });
 ```
 
-Duplicate types throw at construction, with the label in front of the message so a composed runtime says which one.
+Duplicate types throw at construction, with the label in front of the message so a composed runtime says which one. `surfaces` adds [registered surfaces](#registered-surfaces) beyond the built-in five.
 
 ## What it exposes
 
@@ -49,6 +49,44 @@ text: (node, { scope }) =>
 ```
 
 `PrimitiveDispatcher` extends `RenderScope`, adding `renderSnapshot` and `renderSlack`'s `options`. The dispatcher's own methods (`renderText(node)`, `renderSlack(node, collector?)`, …) stay positional. On both the dispatcher and the scope, `renderReact`'s `context` is typed by `ReactContextArg`: it may be omitted only when `{}` is a complete context for the pack. A pack whose context has a required field makes its containers pass one, `scope.renderReact(child, context)`; a child does not inherit its parent's context. A React container that defers children into a component passes that component `scope`, since React invokes it after the parent renderer has returned.
+
+## Registered surfaces
+
+A surface Isomer does not ship, such as a native UI toolkit, an email-safe HTML subset, or another chat platform, renders through the same `renderOn` as the built-in ones. Its `SurfaceDefinition` goes in the dispatcher's `surfaces` option, which is what a runtime does with every surface registered through [`createCoreIsomerRuntime({ surfaces })`](../runtime/surfaces.md#adding-a-surface):
+
+```ts
+const terminal: SurfaceDefinition<'terminal'> = {
+  name: 'terminal',
+  visibleAs: 'react',
+  renderers: { table: renderTableForTerminal },
+  fallback: (node, { scope }) => scope.renderText(node),
+};
+
+dispatcher.renderOn('terminal', node, { columns: 80 });
+```
+
+`renderOn(name, node, extras)` applies these rules, in this order, at the root and to every child a container renders through `scope.renderOn(name, …)`:
+
+1. **Visibility.** The node's `surfaces` allowlist must name the surface, or its `visibleAs`. Without `visibleAs`, a node marked `surfaces: ['react', 'text']` is hidden from the new surface. With `visibleAs: 'react'`, a surface that draws interactive UI appears wherever `react` is listed, so a composition written before the surface existed loses no node on it.
+2. **`sanitize`.** A `null` result renders nothing.
+3. **A renderer.** The primitive's own `renderers[name]` comes first, then the surface's `renderers[type]`, then the primitive's `renderers[renderer]`, as `snapshot` reuses `react`.
+4. **`fallback`.** It draws a node nothing else draws, with the same env. Without one, the node renders nothing.
+
+Both places for a renderer are supported. A `renderers` table supplied with the surface keeps platform imports out of a pack's main entry, and one function can serve many types. A key no pack defines throws `UNKNOWN_PRIMITIVE_TYPE`. To put a renderer on the primitive itself, type it by augmenting `SurfaceExtensions`, which ships with the package that defines the surface:
+
+```ts
+declare module '@elastic/isomer-sdk' {
+  interface SurfaceExtensions<T extends PackTypes> {
+    terminal: { env: { scope: RenderScope<T>; columns: number }; output: string };
+  }
+}
+```
+
+Each key becomes an optional entry of every primitive's `Renderers`, and `scope.renderOn('terminal', …)` takes and returns that entry's types. Code that does not import the augmentation compiles as before. A surface with no entry still renders: its env is an open bag, and its output is `unknown`.
+
+Inside a reused renderer, `scope` keeps children on the registered surface: its `renderOn` for the reused name, and the matching method (`renderReact`, `renderText`, `renderMarkdown` and `renderMarkdownContent`, or `renderSlack`), render on the registered surface instead. So `{ name, renderer: 'react', visibleAs: 'snapshot' }` draws what `snapshot` draws, and `{ name, renderer: 'slack', visibleAs: 'slack', fallback }` with a Markdown `fallback` draws what `renderSlack` draws without a collector. A test holds both equivalences.
+
+A name must be a letter followed by letters, digits, `_`, or `-` (`SURFACE_NAME_PATTERN`), or construction throws `INVALID_SURFACE_NAME`. A built-in name, or one registered twice, throws `DUPLICATE_SURFACE`. Avoid `native`: a capability report already uses that word for how a surface supports a primitive.
 
 ## Slack: three behaviours the other surfaces do not have
 

@@ -8,6 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { z, type ZodType } from 'zod';
 
+import { SURFACE_NAMES } from '../composition/body_node_base';
 import type { Composition } from '../composition/composition';
 import { STRUCTURED_VALUE_FORMATS } from '../composition/structured_value';
 import type {
@@ -15,6 +16,7 @@ import type {
   PrimitiveNode,
 } from '../define/primitive_module';
 import {
+  bodyNodeSurfacesSchema,
   definePrimitive,
   unresolvedBodyNodeSchema,
 } from '../define/primitive_module';
@@ -336,6 +338,52 @@ describe('buildAuthoringJsonSchema', () => {
     expect(metric.properties?.id).toBeUndefined();
     expect(metric.properties?.surfaces).toBeUndefined();
     expect(metric.properties?.value).toBeDefined();
+  });
+
+  it('lists the surface names a nested allowlist may use, which validation leaves open', () => {
+    const filter = define({
+      type: 'filter',
+      catalog: {
+        type: 'filter',
+        purpose: '',
+        useWhen: [],
+        avoidWhen: [],
+        example: {},
+      },
+      examples: [],
+      schema: z.object({
+        type: z.literal('filter'),
+        shown: bodyNodeSurfacesSchema,
+      }),
+      renderers,
+    });
+    const itemsOf = (schema: Record<string, unknown>) => {
+      const defs = collectDefs(schema);
+      const deref = (value: unknown): Record<string, unknown> => {
+        const { $ref } = value as { $ref?: string };
+        return (
+          $ref === undefined ? value : defs[$ref.replace('#/$defs/', '')]
+        ) as Record<string, unknown>;
+      };
+      const filterDef = defs.filter as {
+        properties: Record<string, unknown>;
+      };
+      return JSON.stringify(deref(deref(filterDef.properties.shown).items));
+    };
+
+    expect(itemsOf(buildAuthoringJsonSchema([filter]))).toBe(
+      JSON.stringify({ type: 'string', enum: SURFACE_NAMES })
+    );
+    expect(
+      JSON.stringify(
+        buildAuthoringJsonSchema([filter], {
+          surfaceNames: [...SURFACE_NAMES, 'terminal'],
+        })
+      )
+    ).toContain(`"enum":${JSON.stringify([...SURFACE_NAMES, 'terminal'])}`);
+    expect(itemsOf(buildCompositionJsonSchema([filter]))).toContain(
+      '"pattern"'
+    );
   });
 
   it('copies a primitive description onto its def, including a schemaFor clone', () => {
