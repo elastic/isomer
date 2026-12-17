@@ -266,7 +266,9 @@ export const createCompositionParser = (
 /**
  * Whether a node puts anything on a surface. A built-in surface draws every
  * primitive; a registered one only those its renderers or `fallback` draw, so
- * a node it cannot draw renders nothing there, children included.
+ * a node it cannot draw renders nothing there, children included. Below a node
+ * it draws, visibility alone decides, since its renderer may draw children
+ * through another surface.
  */
 const createSurfaceRenderCheck = (
   definitions: readonly AnyPrimitiveDefinition[],
@@ -296,7 +298,7 @@ const createSurfaceRenderCheck = (
     return (
       children.length === 0 ||
       walk.hasOwnContent?.(node) === true ||
-      children.some(({ node: child }) => rendersOnRegistered(child, surface))
+      children.some(({ node: child }) => rendersOnSurface(child, surface, walk))
     );
   };
   return (node, surface) => {

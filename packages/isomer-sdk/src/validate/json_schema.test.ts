@@ -397,6 +397,38 @@ describe('buildAuthoringJsonSchema', () => {
     expect(composition.shown).not.toContain('x-isomer');
   });
 
+  it('keeps a field named like the surface-name mark in both projections', () => {
+    const marked = define({
+      type: 'marked',
+      catalog: {
+        type: 'marked',
+        purpose: '',
+        useWhen: [],
+        avoidWhen: [],
+        example: {},
+      },
+      examples: [],
+      schema: z.object({
+        type: z.literal('marked'),
+        'x-isomer-surface-name': z.boolean(),
+      }),
+      renderers,
+    });
+    for (const schema of [
+      buildCompositionJsonSchema([marked]),
+      buildAuthoringJsonSchema([marked]),
+    ]) {
+      const def = collectDefs(schema).marked as {
+        properties: Record<string, unknown>;
+        required: string[];
+      };
+      expect(def.properties['x-isomer-surface-name']).toEqual({
+        type: 'boolean',
+      });
+      expect(def.required).toContain('x-isomer-surface-name');
+    }
+  });
+
   it('copies a primitive description onto its def, including a schemaFor clone', () => {
     const note = define({
       type: 'note',

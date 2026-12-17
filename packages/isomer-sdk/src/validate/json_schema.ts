@@ -16,6 +16,7 @@ import {
   buildCompositionSchema,
   resolveVocabulary,
 } from './composition_schema';
+import { isJsonObject } from './json_helpers';
 
 type JsonSchema = Record<string, unknown>;
 
@@ -56,12 +57,24 @@ export const buildCompositionJsonSchema = (
     projectCompositionJsonSchema(definitions, options, 'input')
   );
 
+// Only the annotation on a string schema: a pack field or `$defs` entry may
+// share the name.
 const withoutSurfaceNameMarks = (schema: JsonSchema): JsonSchema =>
-  JSON.parse(
-    JSON.stringify(schema, (key, value: unknown) =>
-      key === SURFACE_NAME_SCHEMA_KEY ? undefined : value
-    )
-  ) as JsonSchema;
+  JSON.parse(JSON.stringify(schema), (_key, value: unknown) => {
+    if (isSurfaceNameMarked(value)) {
+      const { [SURFACE_NAME_SCHEMA_KEY]: _mark, ...rest } = value;
+      return rest;
+    }
+    return value;
+  }) as JsonSchema;
+
+/** Whether `value` is the projection of an allowlist's item schema. */
+export const isSurfaceNameMarked = (
+  value: unknown
+): value is Record<string, unknown> =>
+  isJsonObject(value) &&
+  value.type === 'string' &&
+  value[SURFACE_NAME_SCHEMA_KEY] === true;
 
 /** `output` is the shape a parse returns, which closes stripping objects. */
 export const projectCompositionJsonSchema = (

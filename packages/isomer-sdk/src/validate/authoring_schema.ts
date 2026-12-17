@@ -16,6 +16,7 @@ import {
 import { DEF_PREFIX, isJsonObject, ownDef, parseDefRef } from './json_helpers';
 import {
   type CompositionJsonSchemaOptions,
+  isSurfaceNameMarked,
   projectCompositionJsonSchema,
 } from './json_schema';
 import {
@@ -289,7 +290,7 @@ const listSurfaceNames = (
   names: readonly string[]
 ): void => {
   walkJson(schema, (node) => {
-    if (node[SURFACE_NAME_SCHEMA_KEY] === true) {
+    if (isSurfaceNameMarked(node)) {
       delete node[SURFACE_NAME_SCHEMA_KEY];
       delete node.pattern;
       node.enum = [...names];

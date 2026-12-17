@@ -226,5 +226,26 @@ describe('surface names a runtime does not know', () => {
     expect(
       emptyOnTerminal([{ type: 'stack', items: [{ type: 'note', body: 'A' }] }])
     ).toEqual([empty]);
+
+    // A container the surface draws may draw its children through another
+    // surface, so a visible child counts though nothing draws its type here.
+    const delegating = createCompositionValidator(fixtureDefinitions, {
+      surfaces: [{ name: 'terminal', renderers: { stack: () => '' } }],
+    });
+    const stackOf = (surfaces?: string[]) =>
+      view([
+        {
+          type: 'stack',
+          items: [
+            { type: 'caption', body: 'A', ...(surfaces && { surfaces }) },
+          ],
+        },
+      ]);
+    expect(warningsForSurface(delegating(stackOf()), 'terminal')).toEqual([]);
+    expect(
+      warningsForSurface(delegating(stackOf(['text'])), 'terminal').map(
+        ({ message }) => message
+      )
+    ).toEqual([empty]);
   });
 });
