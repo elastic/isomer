@@ -78,6 +78,10 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
+          if [ "$DRY_RUN" != true ] && { [ -z "$RELEASE_SHA" ] || [ -z "$RELEASE_VERSION" ]; }; then
+            echo "::error::A release needs the sha and version of the dry run it ships. Run a fresh dry run, then dispatch the release with the sha and version from its job summary."
+            exit 1
+          fi
           branch=$(node scripts/release_branches.js "$REF")
           # A live run first checks the reviewed version in a dry run, which writes nothing: semantic-release adds an
           # existing tag to a new channel before it calculates the version, so the live run alone would check too late.
