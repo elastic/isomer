@@ -1029,6 +1029,36 @@ describe('createIsomerViewTools', () => {
     expect(triage!.inputSchema.parse({ severity })).toEqual({ severity });
   });
 
+  it('lets surface past a record input’s key rule', async () => {
+    const build = vi.fn(() => oneSlide as Composition);
+    const [filtered] = createIsomerViewTools({
+      runtime: createIsomerRuntime({
+        packs: [slidesPack],
+        views: [
+          defineView({
+            id: 'filtered',
+            title: 'Filtered',
+            answers: [],
+            input: z.record(z.string().regex(/^filter_/), z.string()),
+            build,
+          }),
+        ],
+      }),
+    });
+    expect(z.toJSONSchema(filtered!.inputSchema)).toMatchObject({
+      propertyNames: {
+        anyOf: [{ pattern: '^filter_' }, { const: 'surface' }],
+      },
+      properties: { surface: { type: 'string' } },
+    });
+    await filtered!.handler(
+      filtered!.inputSchema.parse({ filter_query: 'alerts', surface: 'text' })
+    );
+    expect(build).toHaveBeenCalledWith(
+      expect.objectContaining({ input: { filter_query: 'alerts' } })
+    );
+  });
+
   it('evaluates the view’s own defaults on each call', async () => {
     let calls = 0;
     const build = vi.fn(
@@ -1220,6 +1250,43 @@ describe('payload budget', () => {
       })
     );
     expect(bytes(JSON.stringify(list))).toBeLessThan(4_200);
+  });
+
+  it('keeps a view tool’s tools/list entry under 830 bytes', () => {
+    const [entry] = createIsomerViewTools({
+      runtime: createIsomerRuntime({
+        packs: [slidesPack],
+        views: [
+          defineView({
+            id: 'security.triage-open-alerts',
+            title: 'Triage open alerts',
+            description: 'The open security alerts that need attention',
+            answers: [
+              'What security alerts need my attention?',
+              'Which alerts are critical right now?',
+            ],
+            input: z.object({
+              range: z
+                .enum(['24h', '7d', '30d'])
+                .default('7d')
+                .describe('How far back to look.'),
+              severity: z
+                .array(z.enum(['critical', 'high', 'medium', 'low']))
+                .min(1)
+                .optional()
+                .describe('The severities to include.'),
+            }),
+            build: () => oneSlide as Composition,
+          }),
+        ],
+      }),
+    }).map(({ name, title, description, inputSchema }) => ({
+      name,
+      title,
+      description,
+      inputSchema: z.toJSONSchema(inputSchema),
+    }));
+    expect(bytes(JSON.stringify(entry))).toBeLessThan(830);
   });
 
   it('keeps the authoring guide under 6,600 bytes', async () => {

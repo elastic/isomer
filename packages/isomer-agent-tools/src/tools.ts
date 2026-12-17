@@ -439,6 +439,14 @@ const viewInputSchema = (
   return anyRecord.meta({
     ...projected,
     properties: { ...properties, [SURFACE_FIELD]: surfaceSchema },
+    // A record's key rule constrains the view's keys, not the tool's own.
+    ...(projected.propertyNames === undefined
+      ? {}
+      : {
+          propertyNames: {
+            anyOf: [projected.propertyNames, { const: SURFACE_FIELD }],
+          },
+        }),
   });
 };
 
