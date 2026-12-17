@@ -1,0 +1,214 @@
+/*
+ * Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V. under one
+ * or more contributor license agreements. Licensed under the Elastic License
+ * 2.0; you may not use this file except in compliance with the Elastic License
+ * 2.0.
+ */
+
+// @vitest-environment jsdom
+
+import {
+  slideDeckPrimitives,
+  slidesPack,
+} from '@elastic/isomer-primitives-slides';
+import { createIsomerRuntime } from '@elastic/isomer-runtime';
+import type { Composition } from '@elastic/isomer-sdk';
+import { describe, expect, it } from 'vitest';
+
+import {
+  appResult,
+  buildIsomerAppShell,
+  createIsomerAppResource,
+  ISOMER_APP_HTML_META_KEY,
+  ISOMER_APP_MIME_TYPE,
+  ISOMER_APP_URI,
+  isomerAppToolMeta,
+  renderAppResult,
+} from './app';
+
+interface Message {
+  jsonrpc: string;
+  id?: number;
+  method?: string;
+  params?: Record<string, unknown>;
+  result?: unknown;
+}
+
+/** The shell in an iframe whose parent is the host: what it posts there is recorded, and `dispatch` posts to it as the host. */
+const openShell = () => {
+  const posted: Message[] = [];
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  const view = frame.contentWindow!;
+  const host = view.parent;
+  host.postMessage = (message: unknown) => {
+    posted.push(message as Message);
+  };
+  view.document.open();
+  view.document.write(buildIsomerAppShell());
+  view.document.close();
+  const dispatch = (data: unknown, source: MessageEventSource | null = host) =>
+    view.dispatchEvent(new MessageEvent('message', { data, source }));
+  const initialize = async (result: Record<string, unknown> = {}) => {
+    const { id } = posted.find(({ method }) => method === 'ui/initialize')!;
+    dispatch({ jsonrpc: '2.0', id, result });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+  const sendResult = (
+    params: object,
+    source: MessageEventSource | null = host
+  ) =>
+    dispatch(
+      { jsonrpc: '2.0', method: 'ui/notifications/tool-result', params },
+      source
+    );
+  return {
+    window: view,
+    posted,
+    dispatch,
+    initialize,
+    sendResult,
+    app: view.document.getElementById('isomer-app')!,
+  };
+};
+
+const runtime = createIsomerRuntime({ packs: [slidesPack] });
+
+const command = slideDeckPrimitives.find(({ type }) => type === 'slideCommand')!
+  .examples[0];
+
+const withCommand = {
+  type: 'view',
+  title: 'Install',
+  body: [command],
+} as Composition;
+
+describe('isomerAppToolMeta', () => {
+  it('links the shell under both the nested and the flat key', () => {
+    expect(isomerAppToolMeta()).toEqual({
+      ui: { resourceUri: ISOMER_APP_URI },
+      'ui/resourceUri': ISOMER_APP_URI,
+    });
+    expect(isomerAppToolMeta('ui://host/view')['ui/resourceUri']).toBe(
+      'ui://host/view'
+    );
+  });
+});
+
+describe('createIsomerAppResource', () => {
+  it('serves the shell as an MCP App page', () => {
+    const resource = createIsomerAppResource();
+    expect(resource.uri).toBe(ISOMER_APP_URI);
+    expect(resource.mimeType).toBe(ISOMER_APP_MIME_TYPE);
+    expect(resource._meta).toEqual({ ui: { prefersBorder: false } });
+    expect(resource.read()).toBe(buildIsomerAppShell());
+  });
+});
+
+describe('renderAppResult', () => {
+  it('gives the model Markdown and the view HTML, never structuredContent', () => {
+    const result = renderAppResult(runtime, withCommand);
+    expect(result).not.toHaveProperty('structuredContent');
+    expect(result.content).toEqual([
+      {
+        type: 'text',
+        text: runtime.surfaces.markdown.render(withCommand, { heading: true }),
+      },
+    ]);
+    const html = result._meta?.[ISOMER_APP_HTML_META_KEY] as string;
+    expect(html).toContain('<style');
+    expect(html).toContain('Install');
+  });
+
+  it('turns on every enhancement the packs declare', () => {
+    const html = renderAppResult(runtime, withCommand)._meta?.[
+      ISOMER_APP_HTML_META_KEY
+    ] as string;
+    expect(html).toContain('data-isomer-script');
+    expect(runtime.surfaces.html.render(withCommand).html).not.toContain(
+      'data-isomer-script'
+    );
+  });
+});
+
+describe('the shell', () => {
+  it('initializes, then reports itself initialized with its size', async () => {
+    const { posted, initialize, window } = openShell();
+    expect(posted).toEqual([
+      {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'ui/initialize',
+        params: {
+          appInfo: { name: 'isomer', version: '1.0.0' },
+          appCapabilities: {},
+          protocolVersion: '2026-01-26',
+        },
+      },
+    ]);
+    await initialize({ hostContext: { theme: 'dark' } });
+    expect(posted.slice(1).map(({ method }) => method)).toEqual([
+      'ui/notifications/initialized',
+      'ui/notifications/size-changed',
+    ]);
+    expect(window.document.documentElement.style.colorScheme).toBe('dark');
+  });
+
+  it('mounts the result’s HTML and runs its enhancement script once', async () => {
+    const shell = openShell();
+    await shell.initialize();
+    const html = `<section class="isomer"><p>view</p><script data-isomer-script="">(function (root) { root.setAttribute('data-ran', String(Number(root.getAttribute('data-ran') || 0) + 1)); })(document.currentScript.parentElement);</script></section>`;
+    shell.sendResult({
+      content: [{ type: 'text', text: 'markdown' }],
+      _meta: { [ISOMER_APP_HTML_META_KEY]: html },
+    });
+    expect(shell.app.querySelector('p')!.textContent).toBe('view');
+    expect(shell.app.querySelector('section')!.getAttribute('data-ran')).toBe(
+      '1'
+    );
+  });
+
+  it('mounts the HTML of a real render', async () => {
+    const shell = openShell();
+    await shell.initialize();
+    shell.sendResult(renderAppResult(runtime, withCommand));
+    expect(shell.app.querySelector('.isomer')).not.toBeNull();
+    expect(shell.app.textContent).toContain('Install');
+  });
+
+  it('ignores HTML outside `_meta`, and messages from anything but its parent', async () => {
+    const shell = openShell();
+    await shell.initialize();
+    shell.sendResult({ structuredContent: { html: '<p>model</p>' } });
+    shell.sendResult(appResult('markdown', '<p>other</p>'), null);
+    expect(shell.app.innerHTML).toBe('');
+  });
+
+  it('answers ping and teardown', async () => {
+    const shell = openShell();
+    await shell.initialize();
+    shell.dispatch({ jsonrpc: '2.0', id: 7, method: 'ping' });
+    shell.dispatch({
+      jsonrpc: '2.0',
+      id: 8,
+      method: 'ui/resource-teardown',
+      params: { reason: 'closed' },
+    });
+    expect(shell.posted.slice(-2)).toEqual([
+      { jsonrpc: '2.0', id: 7, result: {} },
+      { jsonrpc: '2.0', id: 8, result: {} },
+    ]);
+  });
+
+  it('applies a theme the host changes later', async () => {
+    const shell = openShell();
+    await shell.initialize();
+    shell.dispatch({
+      jsonrpc: '2.0',
+      method: 'ui/notifications/host-context-changed',
+      params: { theme: 'light' },
+    });
+    expect(shell.window.document.documentElement.style.colorScheme).toBe(
+      'light'
+    );
+  });
+});

@@ -29,6 +29,7 @@ const prompts = createIsomerPrompts({ runtime });
 | `buildIsomerAuthoringGuide(options)`, `buildPrimitiveDescriptions({ runtime, types })` | The text `isomer_authoring_guide` and `isomer_describe_primitives` return |
 | `textResult`, `jsonResult`, `imageResult` | Build results in the tools' shape, for a host's own tools. `imageResult(bytes, mimeType?)` defaults to `image/png`. `jsonResult` prints `null` for a value JSON cannot hold, and returns a value `JSON.stringify` throws on, such as a cycle or a `BigInt`, as a failed result with its message |
 | `ISOMER_TOOL_NAMES` | The six tool names below |
+| `createIsomerAppResource(options?)`, `isomerAppToolMeta(uri?)`, `renderAppResult(runtime, composition, options?)`, `appResult(markdown, html)` | Serve a host's own tools as [MCP Apps](#mcp-apps): the model reads Markdown while the user sees the HTML |
 
 `runtime` is declared structurally, as `IsomerToolsRuntime`, so only this package's tests import `@elastic/isomer-runtime`. Pass a real `IsomerRuntime`, which satisfies it.
 
@@ -133,6 +134,46 @@ const aiTools = Object.fromEntries(
   ])
 );
 ```
+
+## MCP Apps
+
+[MCP Apps](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx) let a tool's result show as an HTML view in the client while the model reads only its text. The model reads the Markdown surface, and the user sees the `html` surface, with its charts and enhancements, which never enters the context.
+
+The package provides a shell page and the declarations around it; the host's own tool decides which composition to show. Register the shell once, and link each tool that shows a view to it:
+
+```ts
+import {
+  createIsomerAppResource,
+  isomerAppToolMeta,
+  renderAppResult,
+} from '@elastic/isomer-agent-tools';
+
+const app = createIsomerAppResource();
+server.registerResource(app.name, app.uri, { title: app.title, description: app.description, mimeType: app.mimeType }, () => ({
+  contents: [{ uri: app.uri, mimeType: app.mimeType, text: app.read(), _meta: app._meta }],
+}));
+
+server.registerTool(
+  'show_alerts',
+  { title: 'Show alerts', description: 'Shows the open alerts.', inputSchema, _meta: isomerAppToolMeta() },
+  async (input) => {
+    const { composition } = await runtime.viewRegistry.request('alerts', hostContext, input);
+    return renderAppResult(runtime, composition);
+  }
+);
+```
+
+| Export | Shape |
+| --- | --- |
+| `createIsomerAppResource({ uri?, prefersBorder? })` | An `IsomerResource` at `ISOMER_APP_URI` (`ui://isomer/view`) with the MIME type `ISOMER_APP_MIME_TYPE` (`text/html;profile=mcp-app`), whose `read()` returns the shell page. Its `_meta`, `{ ui: { prefersBorder } }`, belongs on the `resources/read` contents. `prefersBorder` defaults to `false`, since a render draws its own frame |
+| `isomerAppToolMeta(uri?)` | A tool's `_meta`: `{ ui: { resourceUri }, 'ui/resourceUri': resourceUri }`, the nested key and the flat one older clients read |
+| `renderAppResult(runtime, composition, { theme?, heading? })` | `appResult` of the runtime's Markdown and HTML renders. The HTML inlines its CSS and turns on every enhancement the packs declare (`enhancements: true`). Needs a runtime with an `html` surface |
+| `appResult(markdown, html)` | `{ content: [{ type: 'text', text: markdown }], _meta: { 'isomer/html': html } }`. The HTML goes in `_meta` under `ISOMER_APP_HTML_META_KEY`, never in `structuredContent`, which some clients pass to the model |
+| `buildIsomerAppShell()` | The shell page itself, for a host that serves it another way |
+
+The shell sends `ui/initialize` and `ui/notifications/initialized`, follows the host's `theme` as the page's `color-scheme`, answers `ping` and `ui/resource-teardown`, and reports its size with `ui/notifications/size-changed` from a `ResizeObserver`. On `ui/notifications/tool-result` it mounts the HTML under the result's `_meta`, recreating the render's own `<script>` so its enhancements run, as the SDK's `mountHtml` does. It ignores any message whose source is not its parent window, and a result with no HTML leaves the view empty.
+
+Link a tool to the shell only when the client declares the `io.modelcontextprotocol/ui` extension with that MIME type; a client without it reads the same result as plain Markdown. The shell needs no network access, so the resource declares no CSP domains, and the HTML it mounts is what the runtime rendered, sanitized as on every surface.
 
 ## Model output is untrusted
 

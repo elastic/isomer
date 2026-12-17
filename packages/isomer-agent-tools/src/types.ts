@@ -29,10 +29,11 @@ export type IsomerToolContent =
       resource: { uri: string; mimeType: string; blob: string };
     };
 
-/** A tool's answer, shaped like an MCP `CallToolResult`. `isError` marks a call the model cannot use as-is. */
+/** A tool's answer, shaped like an MCP `CallToolResult`. `isError` marks a call the model cannot use as-is; `_meta` reaches an MCP App's view but not the model. */
 export interface IsomerToolResult {
   content: IsomerToolContent[];
   isError?: boolean;
+  _meta?: Record<string, unknown>;
 }
 
 /** A transport-neutral agent tool. */
@@ -44,13 +45,14 @@ export interface IsomerTool<TInput extends ZodObject = ZodObject> {
   handler(input: output<TInput>): Promise<IsomerToolResult>;
 }
 
-/** Text an agent reads by URI, such as an MCP resource. `read` is live, so registered views stay current. */
+/** Text an agent or host reads by URI, such as an MCP resource. `read` is live, so registered views stay current. `_meta` belongs on the read contents. */
 export interface IsomerResource {
   name: string;
   uri: string;
   title: string;
   description: string;
-  mimeType: 'text/markdown' | 'application/json';
+  mimeType: 'text/markdown' | 'application/json' | 'text/html;profile=mcp-app';
+  _meta?: Record<string, unknown>;
   read(): string;
 }
 
@@ -94,7 +96,12 @@ export interface IsomerToolsRuntime<THostContext = unknown> {
     html?: {
       render(
         composition: Composition,
-        options?: { theme?: RenderTheme; css?: 'inline'; heading?: boolean }
+        options?: {
+          theme?: RenderTheme;
+          css?: 'inline';
+          heading?: boolean;
+          enhancements?: true;
+        }
       ): { html: string };
     };
     slack: {

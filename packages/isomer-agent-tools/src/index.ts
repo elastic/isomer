@@ -5,6 +5,21 @@
  * 2.0.
  */
 
+export {
+  ISOMER_APP_HTML_META_KEY,
+  ISOMER_APP_MIME_TYPE,
+  ISOMER_APP_URI,
+  appResult,
+  buildIsomerAppShell,
+  createIsomerAppResource,
+  isomerAppToolMeta,
+  renderAppResult,
+} from './app';
+export type {
+  IsomerAppRenderOptions,
+  IsomerAppResourceOptions,
+  IsomerAppRuntime,
+} from './app';
 export { buildIsomerAuthoringGuide, buildPrimitiveDescriptions } from './guide';
 export {
   ISOMER_AUTHORING_GUIDE_URI,
