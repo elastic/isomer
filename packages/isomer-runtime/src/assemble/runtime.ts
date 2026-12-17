@@ -5,19 +5,13 @@
  * 2.0.
  */
 
-import {
-  bindFrame,
-  type BoundFrame,
-  type Frame,
-  IsomerError,
-  type PrimitiveRenderContext,
-} from '@elastic/isomer-sdk';
+import type { PrimitiveRenderContext } from '@elastic/isomer-sdk';
 
 import {
-  createHtmlSurface,
-  createSnapshotSurface,
   type HtmlSurface,
+  htmlSurface,
   type SnapshotSurface,
+  snapshotSurface,
 } from '../surfaces';
 
 import {
@@ -27,20 +21,21 @@ import {
   type CoreRuntimeSurfaces,
   resolveRuntimeStyling,
 } from './core_runtime';
-
-/** The frames a runtime can draw with, keyed by the name a render asks for. */
-export type FrameMap<TTheme> = Readonly<Record<string, Frame<TTheme>>>;
+import { createFrameResolver, type FrameMap } from './frames';
 
 /**
  * Options for {@link createIsomerRuntime}: the {@link CoreIsomerRuntimeOptions}
- * and the frames the `snapshot` surface draws. `TTheme` is the palette every
+ * but `surfaces`, which this runtime fills itself. `TTheme` is the palette every
  * pack and frame agree on.
  */
 export interface IsomerRuntimeOptions<
   THostContext = unknown,
   TRenderContext = PrimitiveRenderContext,
   TTheme = never,
-> extends CoreIsomerRuntimeOptions<THostContext, TRenderContext, TTheme> {
+> extends Omit<
+  CoreIsomerRuntimeOptions<THostContext, TRenderContext, TTheme>,
+  'surfaces'
+> {
   /**
    * The documents the `snapshot` surface can draw, keyed by the name a render asks
    * for. Omit it and `surfaces.snapshot` is `undefined`. `TTheme` is inferred from
@@ -126,120 +121,16 @@ export const createIsomerRuntime: CreateIsomerRuntime = (<
   options: IsomerRuntimeOptions<THostContext, TRenderContext, TTheme>
 ): IsomerRuntime<THostContext, TRenderContext, TTheme> => {
   const styleAdapter = resolveRuntimeStyling(options);
-  const frames = bindFrames(options.frames);
-  const defaultFrame = resolveDefaultFrame(
-    options.frames && frames,
-    options.defaultFrame
-  );
+  const frameFor = createFrameResolver(options.frames, options.defaultFrame);
   const {
-    dispatcher,
-    validate,
-    enhancements,
-    defaultAriaLabel,
-    surfaces,
+    surfaces: { react, ...textSurfaces },
+    host,
     finish,
-  } = assembleCoreRuntime(options, styleAdapter);
-  const { react, ...textSurfaces } = surfaces;
+  } = assembleCoreRuntime(options, styleAdapter, frameFor);
   return finish({
     react,
-    html: createHtmlSurface(
-      dispatcher,
-      validate,
-      styleAdapter,
-      enhancements,
-      defaultAriaLabel
-    ),
+    html: htmlSurface.create(host),
     ...textSurfaces,
-    snapshot:
-      defaultFrame === undefined
-        ? undefined
-        : createSnapshotSurface(
-            dispatcher,
-            validate,
-            (name) => {
-              const resolved = name ?? defaultFrame;
-              const frame = frameAt(frames, resolved);
-              if (frame === undefined) {
-                const registered = Object.keys(frames)
-                  .map((frameName) => `"${frameName}"`)
-                  .join(', ');
-                throw new IsomerError(
-                  'UNKNOWN_FRAME',
-                  `runtime: no frame named "${resolved}" (have ${registered})`
-                );
-              }
-              return { name: resolved, frame };
-            },
-            styleAdapter
-          ),
+    snapshot: frameFor === undefined ? undefined : snapshotSurface.create(host),
   });
 }) as CreateIsomerRuntime;
-
-const bindFrames = <TTheme>(
-  frames: FrameMap<TTheme> | undefined
-): Readonly<Record<string, BoundFrame>> =>
-  Object.fromEntries(
-    Object.entries(frames ?? {}).map(([name, value]) => [
-      name,
-      bindFrame(value),
-    ])
-  );
-
-/**
- * Own-property lookup: `frames` is caller-supplied, so a truthiness check would
- * treat `'constructor'` as a frame and fail later as an unrelated `TypeError`.
- */
-const frameAt = (
-  frames: Readonly<Record<string, BoundFrame>>,
-  name: string
-): BoundFrame | undefined =>
-  Object.hasOwn(frames, name) ? frames[name] : undefined;
-
-/**
- * Picks the frame a render uses when it names none.
- *
- * Defaulted rather than required for the one-frame case. Returns `undefined`
- * only when `frames` was omitted, which is what leaves the `snapshot` surface off;
- * an empty map throws, since the overloads type it as present.
- */
-const resolveDefaultFrame = (
-  frames: Readonly<Record<string, BoundFrame>> | undefined,
-  requested: string | undefined
-): string | undefined => {
-  if (frames === undefined) {
-    if (requested !== undefined) {
-      throw new IsomerError(
-        'UNKNOWN_FRAME',
-        `runtime: defaultFrame "${requested}" was given but no frames were supplied`
-      );
-    }
-    return undefined;
-  }
-  const names = Object.keys(frames);
-  if (names.length === 0) {
-    throw new IsomerError(
-      'EMPTY_FRAMES',
-      'runtime: frames is empty; omit it to build a runtime without the snapshot surface'
-    );
-  }
-  if (requested !== undefined) {
-    if (frameAt(frames, requested) === undefined) {
-      throw new IsomerError(
-        'UNKNOWN_FRAME',
-        `runtime: defaultFrame "${requested}" is not one of the supplied frames (${names
-          .map((name) => `"${name}"`)
-          .join(', ')})`
-      );
-    }
-    return requested;
-  }
-  if (names.length > 1) {
-    throw new IsomerError(
-      'AMBIGUOUS_FRAME',
-      `runtime: ${names.length} frames supplied (${names
-        .map((name) => `"${name}"`)
-        .join(', ')}), so defaultFrame is required`
-    );
-  }
-  return names[0];
-};

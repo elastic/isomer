@@ -26,6 +26,8 @@ const CORE = [
   '@elastic/isomer-sdk/author',
   '@elastic/isomer-runtime',
   '@elastic/isomer-runtime/core',
+  '@elastic/isomer-runtime/html',
+  '@elastic/isomer-runtime/snapshot',
   '@elastic/isomer-agent-tools',
   '@elastic/isomer-image-takumi',
 ];

@@ -31,6 +31,8 @@ import {
   type HTMLStyleAdapter,
 } from '@elastic/isomer-sdk/html';
 
+import type { NamedFrame } from '../assemble/frames';
+import type { RuntimeSurfaceDefinition } from '../assemble/surface_definition';
 import type { RuntimePackTypes } from '../pack_types';
 
 import { checkNode } from './check_node';
@@ -40,7 +42,7 @@ import {
   unmeasuredTypes,
 } from './snapshot_height';
 
-export type { SnapshotHeightWarning };
+export type { NamedFrame, SnapshotHeightWarning };
 
 /** Options for {@link SnapshotSurface.render} and {@link SnapshotSurface.renderPages}. */
 export interface SnapshotRenderOptions {
@@ -167,14 +169,6 @@ export interface SnapshotSurface {
     node: PrimitiveNode,
     options?: SnapshotRenderNodeOptions
   ): SnapshotRenderResult;
-}
-
-/**
- * A frame together with the name the host registered it under.
- */
-export interface NamedFrame {
-  readonly name: string;
-  readonly frame: BoundFrame;
 }
 
 /** `auto` resolves light: an image is one static frame with no media query to read. */
@@ -516,4 +510,25 @@ export const createSnapshotSurface = <TRenderContext = unknown>(
       };
     },
   };
+};
+
+/**
+ * Adds the `snapshot` surface to a core runtime: pass it in
+ * `createCoreIsomerRuntime`'s `surfaces`, with `frames`. Without `frames` it
+ * throws `EMPTY_FRAMES`, since a snapshot draws inside one.
+ */
+export const snapshotSurface: RuntimeSurfaceDefinition<
+  'snapshot',
+  SnapshotSurface
+> = {
+  name: 'snapshot',
+  create: ({ dispatcher, validate, frameFor, styleAdapter }) => {
+    if (frameFor === undefined) {
+      throw new IsomerError(
+        'EMPTY_FRAMES',
+        'runtime: the snapshot surface draws inside a frame; pass frames to register it'
+      );
+    }
+    return createSnapshotSurface(dispatcher, validate, frameFor, styleAdapter);
+  },
 };

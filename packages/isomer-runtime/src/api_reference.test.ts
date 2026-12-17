@@ -23,17 +23,20 @@ const exportedNames = (source: string): string[] =>
   );
 
 describe('docs/api.md', () => {
-  it.each(['./index.ts', './core.ts'])('names every export of %s', (entry) => {
-    const names = exportedNames(
-      readFileSync(fileURLToPath(new URL(entry, import.meta.url)), 'utf8')
-    );
-    const page = readFileSync(
-      fileURLToPath(new URL('../../../docs/runtime/api.md', import.meta.url)),
-      'utf8'
-    );
+  it.each(['./index.ts', './core.ts', './html.ts', './snapshot.ts'])(
+    'names every export of %s',
+    (entry) => {
+      const names = exportedNames(
+        readFileSync(fileURLToPath(new URL(entry, import.meta.url)), 'utf8')
+      );
+      const page = readFileSync(
+        fileURLToPath(new URL('../../../docs/runtime/api.md', import.meta.url)),
+        'utf8'
+      );
 
-    expect(names.length).toBeGreaterThan(0);
-    const missing = names.filter((name) => !page.includes(`\`${name}\``));
-    expect(missing).toEqual([]);
-  });
+      expect(names.length).toBeGreaterThan(0);
+      const missing = names.filter((name) => !page.includes(`\`${name}\``));
+      expect(missing).toEqual([]);
+    }
+  );
 });

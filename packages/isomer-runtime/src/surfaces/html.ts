@@ -21,6 +21,7 @@ import {
   renderHTMLWithDispatcher,
 } from '@elastic/isomer-sdk/html';
 
+import type { RuntimeSurfaceDefinition } from '../assemble/surface_definition';
 import type { RuntimePackTypes } from '../pack_types';
 
 export type { HTMLRenderOptions, HTMLRenderResult, HTMLStyleAdapter };
@@ -79,4 +80,26 @@ export const createHtmlSurface = <TRenderContext = PrimitiveRenderContext>(
     renderNode: (node, options = {}) =>
       renderHtml({ type: 'view', body: [node] }, options),
   };
+};
+
+/**
+ * Adds the `html` surface to a core runtime: pass it in
+ * `createCoreIsomerRuntime`'s `surfaces`.
+ */
+export const htmlSurface: RuntimeSurfaceDefinition<'html', HtmlSurface> = {
+  name: 'html',
+  create: ({
+    dispatcher,
+    validate,
+    styleAdapter,
+    enhancements,
+    defaultAriaLabel,
+  }) =>
+    createHtmlSurface(
+      dispatcher,
+      validate,
+      styleAdapter,
+      enhancements,
+      defaultAriaLabel
+    ),
 };

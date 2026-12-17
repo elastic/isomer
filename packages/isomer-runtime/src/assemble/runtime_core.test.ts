@@ -16,6 +16,12 @@ import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { defineView } from '../registry';
+import {
+  type HtmlSurface,
+  htmlSurface,
+  type SnapshotSurface,
+  snapshotSurface,
+} from '../surfaces';
 
 import {
   type CoreIsomerRuntime,
@@ -30,6 +36,8 @@ import {
   notePrimitive,
   packOf,
   plainPrimitive,
+  snapshotPackOf,
+  testFrame,
   view,
   wrapPrimitive,
 } from './runtime.fixtures';
@@ -113,6 +121,92 @@ describe('createCoreIsomerRuntime', () => {
     );
   });
 
+  it('adds the html and snapshot surfaces it registers, rendering as the full runtime does', () => {
+    const options = {
+      packs: [snapshotPackOf(notePrimitive)],
+      frames: { card: testFrame },
+    };
+    const core = createCoreIsomerRuntime({
+      ...options,
+      surfaces: [htmlSurface, snapshotSurface],
+    });
+    const full = createIsomerRuntime(options);
+    const spec = { ...view('Shared'), title: 'Both' };
+
+    expectTypeOf(core.surfaces.html).toEqualTypeOf<HtmlSurface>();
+    expectTypeOf(core.surfaces.snapshot).toEqualTypeOf<SnapshotSurface>();
+    expect(core.getCapabilities().surfaces).toEqual([
+      'react',
+      'text',
+      'markdown',
+      'slack',
+      'html',
+      'snapshot',
+    ]);
+    expect(core.surfaces.html.render(spec)).toEqual(
+      full.surfaces.html.render(spec)
+    );
+    const { element: _core, ...coreShot } = core.surfaces.snapshot.render(spec);
+    const { element: _full, ...fullShot } = full.surfaces.snapshot.render(spec);
+    expect(coreShot).toEqual(fullShot);
+  });
+
+  it('leaves out what it does not register, though it checks the frames it is given', () => {
+    const runtime = createCoreIsomerRuntime({
+      packs: [snapshotPackOf(notePrimitive)],
+      frames: { card: testFrame },
+      surfaces: [htmlSurface],
+    });
+
+    expect(Object.keys(runtime.surfaces)).toEqual([
+      'react',
+      'text',
+      'markdown',
+      'slack',
+      'html',
+    ]);
+    // @ts-expect-error -- `snapshot` was not registered.
+    expect(runtime.surfaces.snapshot).toBeUndefined();
+    expect(() =>
+      createCoreIsomerRuntime({
+        packs: [snapshotPackOf(notePrimitive)],
+        frames: { card: testFrame },
+        defaultFrame: 'slide',
+      })
+    ).toThrow(
+      expect.objectContaining({ name: 'IsomerError', code: 'UNKNOWN_FRAME' })
+    );
+  });
+
+  it('refuses snapshot without frames, and a surface registered twice', () => {
+    expect(() =>
+      createCoreIsomerRuntime({
+        packs: [packOf(notePrimitive)],
+        surfaces: [snapshotSurface],
+      })
+    ).toThrow(
+      expect.objectContaining({ name: 'IsomerError', code: 'EMPTY_FRAMES' })
+    );
+    expect(() =>
+      createCoreIsomerRuntime({
+        packs: [packOf(notePrimitive)],
+        surfaces: [htmlSurface, htmlSurface],
+      })
+    ).toThrow(
+      expect.objectContaining({
+        name: 'IsomerError',
+        code: 'DUPLICATE_SURFACE',
+        message: 'runtime: surface "html" is registered more than once',
+      })
+    );
+    expect(() =>
+      createCoreIsomerRuntime({
+        packs: [packOf(notePrimitive)],
+        surfaces: [{ name: 'text', create: () => ({}) }],
+      })
+    ).toThrow(expect.objectContaining({ code: 'DUPLICATE_SURFACE' }));
+  });
+
   it('is what a full runtime satisfies', () => {
     expectTypeOf<IsomerRuntime>().toExtend<CoreIsomerRuntime>();
     expectTypeOf(drawingRuntime(notePrimitive)).toExtend<CoreIsomerRuntime>();
@@ -134,10 +228,10 @@ describe('pack versions', () => {
     body: [{ type: 'wrap', items: [{ type: 'bold', text: 'In' }] }],
   };
 
-  it.each([
+  it.each<[string, (options: { packs: typeof packs }) => CoreIsomerRuntime]>([
     ['createCoreIsomerRuntime', createCoreIsomerRuntime],
     ['createIsomerRuntime', createIsomerRuntime],
-  ] as const)(
+  ])(
     '%s stamps the packs a body uses, nested ones too, keeping what is recorded unless it is lower or not an integer',
     (_, create) => {
       const runtime = create({ packs });

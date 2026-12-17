@@ -11,6 +11,7 @@ export {
   type HTMLStyleAdapter,
   type HtmlSurface,
   createHtmlSurface,
+  htmlSurface,
 } from './html';
 export {
   type MarkdownRenderNodeOptions,
@@ -44,6 +45,7 @@ export {
   type SnapshotRenderResult,
   type SnapshotSurface,
   createSnapshotSurface,
+  snapshotSurface,
 } from './snapshot';
 export {
   type TextRenderNodeOptions,
