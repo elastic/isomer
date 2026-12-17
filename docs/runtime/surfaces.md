@@ -204,7 +204,7 @@ runtime.surfaces.terminal.render(composition.body, 80);
 
 `defineRuntimeSurface` keeps the name a literal, so `runtime.surfaces.terminal` is typed. Nodes render on the surface by the dispatcher's rules: visibility, then `sanitize`, then a renderer, then `fallback`. A container's children get the same rules through `scope`. The rest of the runtime knows the name:
 
-- **Validation.** A node's allowlist may name it without a warning, and a body that renders nothing on it warns as for a built-in surface, counting `visibleAs`.
+- **Validation.** A node's allowlist may name it without a warning, and a body that renders nothing on it warns as for a built-in surface. A node counts only when the surface shows it, by name or `visibleAs`, and draws its type, by a renderer or `fallback`; a container nothing draws hides its children.
 - **Authoring.** Where the authoring schema shows an allowlist, its `enum` lists the surface beside the built-in ones, so an agent is steered to names this runtime renders.
 - **`getCapabilities`.** It lists the surface, and `support` reports each primitive as `native` when a renderer draws it, `fallback` when only `fallback` does, and leaves the primitive out when neither does.
 - **`rendererOverrides`.** An override can target it, and takes the place of the primitive's own renderer.

@@ -11,7 +11,6 @@ import {
   type PackTypes,
   type PrimitiveNode,
   type RenderScope,
-  SURFACE_NAME_PATTERN,
   unresolvedBodyNodeSchema,
   warningsForSurface,
 } from '@elastic/isomer-sdk';
@@ -24,6 +23,7 @@ import { htmlSurface } from '../surfaces';
 import {
   createCoreIsomerRuntime,
   defineRuntimeSurface,
+  type RuntimeRendererOverrides,
   type RuntimeSurfaceDefinition,
 } from './index';
 
@@ -278,7 +278,8 @@ describe('a surface registered from outside the SDK and runtime', () => {
       examples: [],
       schema: z.object({
         type: z.literal('filter'),
-        shown: z.array(z.string().regex(SURFACE_NAME_PATTERN)),
+        // The allowlist `definePrimitive` adds to every node.
+        shown: line.schema.shape.surfaces,
       }),
       renderers: { react: () => null, text: () => '', markdown: () => [] },
     });
@@ -298,6 +299,11 @@ describe('a surface registered from outside the SDK and runtime', () => {
   });
 
   it('takes a renderer override for its name', () => {
+    const notARenderer: RuntimeRendererOverrides = {
+      // @ts-expect-error an override for a surface no augmentation types is still a renderer
+      quote: { watch: 42 },
+    };
+    void notARenderer;
     const runtime = createCoreIsomerRuntime({
       packs: [pack],
       surfaces: [terminalSurface],

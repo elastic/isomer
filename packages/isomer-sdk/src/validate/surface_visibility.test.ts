@@ -180,7 +180,10 @@ describe('surface names a runtime does not know', () => {
 
   it('knows a registered surface, and warns about one the body draws nothing on', () => {
     const withTerminal = createCompositionValidator(fixtureDefinitions, {
-      surfaces: [{ name: 'terminal' }, { name: 'watch', visibleAs: 'react' }],
+      surfaces: [
+        { name: 'terminal' },
+        { name: 'watch', visibleAs: 'react', fallback: () => '' },
+      ],
     });
     const result = withTerminal(
       view([{ type: 'note', body: 'A', surfaces: ['react', 'slak'] }])
@@ -203,5 +206,25 @@ describe('surface names a runtime does not know', () => {
         view([{ type: 'note', body: 'A', surfaces: ['terminal'] }])
       ).warnings.filter(({ message }) => message.startsWith('unknown'))
     ).toEqual([]);
+  });
+
+  it('counts only the nodes a registered surface draws', () => {
+    const withTerminal = createCompositionValidator(fixtureDefinitions, {
+      surfaces: [{ name: 'terminal', renderers: { note: () => '' } }],
+    });
+    const emptyOnTerminal = (body: Array<NoteNode | CaptionNode | StackNode>) =>
+      warningsForSurface(withTerminal(view(body)), 'terminal').map(
+        ({ message }) => message
+      );
+    const empty = 'composition renders no nodes on surface "terminal"';
+
+    expect(emptyOnTerminal([{ type: 'caption', body: 'Aside' }])).toEqual([
+      empty,
+    ]);
+    expect(emptyOnTerminal([{ type: 'note', body: 'A' }])).toEqual([]);
+    // Nothing draws the stack, so nothing reaches its child.
+    expect(
+      emptyOnTerminal([{ type: 'stack', items: [{ type: 'note', body: 'A' }] }])
+    ).toEqual([empty]);
   });
 });

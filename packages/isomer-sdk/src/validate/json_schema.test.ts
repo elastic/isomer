@@ -8,7 +8,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { z, type ZodType } from 'zod';
 
-import { SURFACE_NAMES } from '../composition/body_node_base';
+import {
+  SURFACE_NAME_PATTERN,
+  SURFACE_NAMES,
+} from '../composition/body_node_base';
 import type { Composition } from '../composition/composition';
 import { STRUCTURED_VALUE_FORMATS } from '../composition/structured_value';
 import type {
@@ -354,6 +357,7 @@ describe('buildAuthoringJsonSchema', () => {
       schema: z.object({
         type: z.literal('filter'),
         shown: bodyNodeSurfacesSchema,
+        key: z.string().regex(SURFACE_NAME_PATTERN),
       }),
       renderers,
     });
@@ -368,12 +372,20 @@ describe('buildAuthoringJsonSchema', () => {
       const filterDef = defs.filter as {
         properties: Record<string, unknown>;
       };
-      return JSON.stringify(deref(deref(filterDef.properties.shown).items));
+      return {
+        shown: JSON.stringify(deref(deref(filterDef.properties.shown).items)),
+        key: JSON.stringify(deref(filterDef.properties.key)),
+      };
     };
+    const authoring = itemsOf(buildAuthoringJsonSchema([filter]));
+    const composition = itemsOf(buildCompositionJsonSchema([filter]));
 
-    expect(itemsOf(buildAuthoringJsonSchema([filter]))).toBe(
+    expect(authoring.shown).toBe(
       JSON.stringify({ type: 'string', enum: SURFACE_NAMES })
     );
+    // A field that only shares the pattern is not an allowlist.
+    expect(authoring.key).toBe(composition.key);
+    expect(authoring.key).toContain('"pattern"');
     expect(
       JSON.stringify(
         buildAuthoringJsonSchema([filter], {
@@ -381,9 +393,8 @@ describe('buildAuthoringJsonSchema', () => {
         })
       )
     ).toContain(`"enum":${JSON.stringify([...SURFACE_NAMES, 'terminal'])}`);
-    expect(itemsOf(buildCompositionJsonSchema([filter]))).toContain(
-      '"pattern"'
-    );
+    expect(composition.shown).toContain('"pattern"');
+    expect(composition.shown).not.toContain('x-isomer');
   });
 
   it('copies a primitive description onto its def, including a schemaFor clone', () => {

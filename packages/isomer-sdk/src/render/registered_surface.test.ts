@@ -7,7 +7,11 @@
 
 import { describe, expect, it } from 'vitest';
 
-import type { AnyPrimitiveDefinition } from '../define/primitive_module';
+import type { MarkdownContent } from '../define/markdown_content';
+import type {
+  AnyPrimitiveDefinition,
+  RenderScope,
+} from '../define/primitive_module';
 import type { SurfaceDefinition } from '../define/surface_definition';
 import type {
   CaptionNode,
@@ -19,6 +23,7 @@ import type {
 } from '../testing/sdk.fixtures';
 import { fixtureDefinitions } from '../testing/sdk.fixtures';
 
+import { md, serializeMarkdown } from './markdown/builder';
 import { createPrimitiveDispatcher } from './primitive_dispatch';
 import { markdownContentToEnvelopeBlocks } from './slack/markdown_content';
 
@@ -83,6 +88,48 @@ describe('the built-in surfaces as registered ones', () => {
     expect(dispatcher.renderOn('chat', caption, {})).toEqual(
       dispatcher.renderSlack(caption)
     );
+  });
+});
+
+describe('a surface that reuses markdown', () => {
+  it("keeps the render's baseUrl for a child a container renders through scope.renderOn", () => {
+    const linked = (
+      definition: AnyPrimitiveDefinition
+    ): AnyPrimitiveDefinition =>
+      definition.type === 'note'
+        ? {
+            ...definition,
+            renderers: {
+              ...definition.renderers,
+              markdown: (node: NoteNode, { baseUrl }: { baseUrl?: string }) =>
+                md.paragraph(`${node.body}@${baseUrl ?? 'none'}`),
+            },
+          }
+        : definition.type === 'stack'
+          ? {
+              ...definition,
+              renderers: {
+                ...definition.renderers,
+                markdown: (
+                  node: StackNode,
+                  { scope }: { scope: RenderScope }
+                ) =>
+                  node.items.map(
+                    (item) => scope.renderOn('markdown', item, {}) ?? []
+                  ),
+              },
+            }
+          : definition;
+    const dispatcher = createPrimitiveDispatcher<FixtureNode>(
+      fixtureDefinitions.map(linked),
+      { surfaces: [{ name: 'digest', renderer: 'markdown' }] }
+    );
+    const drawn = dispatcher.renderOn('digest', stack([note('Hi')]), {
+      baseUrl: 'https://example.com',
+    });
+    expect(
+      serializeMarkdown(drawn as MarkdownContent).replaceAll('\\', '')
+    ).toBe('Hi@https://example.com');
   });
 });
 

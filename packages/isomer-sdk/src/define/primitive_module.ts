@@ -522,6 +522,13 @@ export interface AnyPrimitiveDefinition extends Pick<
 export const bodyNodeIdSchema = requiredString('must be a non-empty string');
 
 /**
+ * Marks the JSON Schema projected from an allowlist's item, so the authoring
+ * projection lists surface names there and nowhere else; the projections
+ * remove it.
+ */
+export const SURFACE_NAME_SCHEMA_KEY = 'x-isomer-surface-name';
+
+/**
  * The `surfaces` allowlist on a node. Absent means every surface; empty is
  * rejected. Any identifier-shaped name is accepted, so a composition written for
  * a runtime that registers a surface validates on one that does not; the
@@ -529,10 +536,13 @@ export const bodyNodeIdSchema = requiredString('must be a non-empty string');
  */
 export const bodyNodeSurfacesSchema = z
   .array(
-    z.string({ error: 'must be a surface name' }).regex(SURFACE_NAME_PATTERN, {
-      error:
-        'must be a surface name: a letter, then letters, digits, `_` or `-`',
-    })
+    z
+      .string({ error: 'must be a surface name' })
+      .regex(SURFACE_NAME_PATTERN, {
+        error:
+          'must be a surface name: a letter, then letters, digits, `_` or `-`',
+      })
+      .meta({ [SURFACE_NAME_SCHEMA_KEY]: true })
   )
   .min(1, { error: 'must contain at least one surface' });
 

@@ -7,11 +7,11 @@
 
 import type { ZodType } from 'zod';
 
+import { SURFACE_NAMES } from '../composition/body_node_base';
 import {
-  SURFACE_NAME_PATTERN,
-  SURFACE_NAMES,
-} from '../composition/body_node_base';
-import type { AnyPrimitiveDefinition } from '../define/primitive_module';
+  type AnyPrimitiveDefinition,
+  SURFACE_NAME_SCHEMA_KEY,
+} from '../define/primitive_module';
 
 import { DEF_PREFIX, isJsonObject, ownDef, parseDefRef } from './json_helpers';
 import {
@@ -289,10 +289,8 @@ const listSurfaceNames = (
   names: readonly string[]
 ): void => {
   walkJson(schema, (node) => {
-    if (
-      node.type === 'string' &&
-      node.pattern === SURFACE_NAME_PATTERN.source
-    ) {
+    if (node[SURFACE_NAME_SCHEMA_KEY] === true) {
+      delete node[SURFACE_NAME_SCHEMA_KEY];
       delete node.pattern;
       node.enum = [...names];
     }

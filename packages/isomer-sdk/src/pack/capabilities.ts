@@ -11,7 +11,10 @@
 // same place; a pack must not have to depend on the assembly layer for it.
 
 import type { AnyPrimitiveDefinition } from '../define/primitive_module';
-import type { AnySurfaceDefinition } from '../define/surface_definition';
+import {
+  type AnySurfaceDefinition,
+  surfaceSupportOf,
+} from '../define/surface_definition';
 
 import type { AnyPrimitivePack } from './primitive_pack';
 
@@ -107,26 +110,14 @@ export const describeCapabilities = (
 };
 
 const supportOn = (
-  { type, renderers }: AnyPrimitiveDefinition,
+  definition: AnyPrimitiveDefinition,
   surface: string,
   registered: AnySurfaceDefinition | undefined
 ): SurfaceSupport | undefined => {
-  if (registered === undefined) {
-    return surface === 'slack' && renderers.slack === undefined
-      ? 'fallback'
-      : 'native';
+  if (registered !== undefined) {
+    return surfaceSupportOf(definition, registered);
   }
-  const has = (record: object | undefined, key: string | undefined) =>
-    record !== undefined &&
-    key !== undefined &&
-    Object.hasOwn(record, key) &&
-    (record as Record<string, unknown>)[key] !== undefined;
-  if (
-    has(renderers, registered.name) ||
-    has(registered.renderers, type) ||
-    has(renderers, registered.renderer)
-  ) {
-    return 'native';
-  }
-  return registered.fallback === undefined ? undefined : 'fallback';
+  return surface === 'slack' && definition.renderers.slack === undefined
+    ? 'fallback'
+    : 'native';
 };

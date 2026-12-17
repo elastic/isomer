@@ -7,7 +7,10 @@
 
 import { z, type ZodType } from 'zod';
 
-import type { AnyPrimitiveDefinition } from '../define/primitive_module';
+import {
+  type AnyPrimitiveDefinition,
+  SURFACE_NAME_SCHEMA_KEY,
+} from '../define/primitive_module';
 
 import {
   buildCompositionSchema,
@@ -48,7 +51,17 @@ export interface CompositionJsonSchemaOptions {
 export const buildCompositionJsonSchema = (
   definitions: readonly AnyPrimitiveDefinition[],
   options: CompositionJsonSchemaOptions = {}
-): JsonSchema => projectCompositionJsonSchema(definitions, options, 'input');
+): JsonSchema =>
+  withoutSurfaceNameMarks(
+    projectCompositionJsonSchema(definitions, options, 'input')
+  );
+
+const withoutSurfaceNameMarks = (schema: JsonSchema): JsonSchema =>
+  JSON.parse(
+    JSON.stringify(schema, (key, value: unknown) =>
+      key === SURFACE_NAME_SCHEMA_KEY ? undefined : value
+    )
+  ) as JsonSchema;
 
 /** `output` is the shape a parse returns, which closes stripping objects. */
 export const projectCompositionJsonSchema = (

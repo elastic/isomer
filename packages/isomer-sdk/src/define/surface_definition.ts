@@ -12,6 +12,7 @@ import type {
 import type { PrimitiveNode } from '../composition/node';
 
 import type {
+  AnyPrimitiveDefinition,
   DefaultPackTypes,
   PackTypes,
   SurfaceEntry,
@@ -75,3 +76,27 @@ export type AnySurfaceDefinition = SurfaceDefinition<
   RegisteredSurfaceName,
   PackTypes
 >;
+
+/**
+ * How `surface` draws a node of `definition`'s type: `native` through a
+ * renderer, `fallback` through only its `fallback`, `undefined` when nothing
+ * draws it.
+ */
+export const surfaceSupportOf = (
+  { type, renderers }: Pick<AnyPrimitiveDefinition, 'type' | 'renderers'>,
+  surface: AnySurfaceDefinition
+): 'native' | 'fallback' | undefined => {
+  const has = (record: object | undefined, key: string | undefined) =>
+    record !== undefined &&
+    key !== undefined &&
+    Object.hasOwn(record, key) &&
+    (record as Record<string, unknown>)[key] !== undefined;
+  if (
+    has(renderers, surface.name) ||
+    has(surface.renderers, type) ||
+    has(renderers, surface.renderer)
+  ) {
+    return 'native';
+  }
+  return surface.fallback === undefined ? undefined : 'fallback';
+};

@@ -360,12 +360,16 @@ export const createPrimitiveDispatcher = <
       renderAnyOn(name, node as TNode, childExtras);
     return {
       ...self,
+      // A child on this surface keeps what the render was given, as
+      // `baseUrl` reaches a built-in surface's children through its scope.
       renderOn: ((target, node, targetExtras) =>
-        renderAnyOn(
-          target === reused ? name : target,
-          node as TNode,
-          targetExtras
-        )) as RenderScope<T>['renderOn'],
+        target === reused
+          ? here(node, { ...extras, ...targetExtras })
+          : renderAnyOn(
+              target,
+              node as TNode,
+              targetExtras
+            )) as RenderScope<T>['renderOn'],
       ...(reused === 'react'
         ? {
             renderReact: (node, ...context) =>

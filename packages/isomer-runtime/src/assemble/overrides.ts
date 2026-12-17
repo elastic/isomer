@@ -60,12 +60,22 @@ type ExtensionRenderers = {
   }['render'];
 };
 
+/** A registered surface's renderer where no `SurfaceExtensions` entry types it. */
+type OpenRenderer = {
+  render(
+    node: PrimitiveNode,
+    env: { scope: ErasedSurfaceMap['text']['env']['scope'] } & Readonly<
+      Record<string, unknown>
+    >
+  ): unknown;
+}['render'];
+
 /**
  * Per-primitive-type renderer replacements, keyed by primitive `type`.
  *
  * `applyRendererOverrides` already checks that the type and the surface key
- * are real; this closes the value side for the built-in surfaces and those
- * `SurfaceExtensions` types. A registered surface's override takes the place of
+ * are real; this closes the value side: the built-in surfaces and those
+ * `SurfaceExtensions` types by their signatures, any other key as a renderer. A registered surface's override takes the place of
  * the primitive's own renderer for it, ahead of the surface's `renderers`.
  */
 export type RuntimeRendererOverrides = Readonly<
@@ -73,7 +83,7 @@ export type RuntimeRendererOverrides = Readonly<
     string,
     Partial<OverridableRenderers> &
       Partial<ExtensionRenderers> &
-      Readonly<Record<string, unknown>>
+      Readonly<Record<string, OpenRenderer | undefined>>
   >
 >;
 

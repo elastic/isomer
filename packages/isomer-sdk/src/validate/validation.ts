@@ -8,6 +8,7 @@
 import {
   childNodePath,
   createChildNodeWalker,
+  isVisibleOnSurface,
   type RegisteredSurfaceName,
   rendersOnSurface,
   SURFACE_NAMES,
@@ -21,6 +22,10 @@ import {
   type ValidationError,
 } from '../composition/validation_error';
 import type { AnyPrimitiveDefinition } from '../define/primitive_module';
+import {
+  type AnySurfaceDefinition,
+  surfaceSupportOf,
+} from '../define/surface_definition';
 
 import {
   getCompositionSchemaForDefinitions,
@@ -132,10 +137,11 @@ export interface CompositionValidatorOptions {
   packVersions?: Readonly<Record<string, number>>;
   /**
    * Surfaces the runtime registers beyond the built-in {@link SURFACE_NAMES}.
-   * Each is checked for a body that renders nothing on it, honouring its
-   * `visibleAs`, and a node's `surfaces` naming one is not unknown.
+   * Each is checked for a body that renders nothing on it, counting only the
+   * nodes it shows, by name or `visibleAs`, and draws, by a renderer or its
+   * `fallback`; a node's `surfaces` naming one is not unknown.
    */
-  surfaces?: readonly SurfaceVisibility[];
+  surfaces?: readonly AnySurfaceDefinition[];
 }
 
 /** The body's nodes, as {@link IssueRoot}s for a node issue formatter. */
@@ -167,6 +173,11 @@ export const createCompositionValidator = <
     ...SURFACE_NAMES.map((name) => ({ name })),
     ...(options.surfaces ?? []),
   ];
+  const rendersOn = createSurfaceRenderCheck(
+    definitions,
+    options.surfaces ?? [],
+    walk
+  );
   return (composition) => {
     const checked = checkInputBudget(composition, options.inputBudget);
     if (!checked.valid) {
@@ -186,7 +197,7 @@ export const createCompositionValidator = <
         ...collectDuplicateNodeIdErrors(body, walk),
       ];
       const warnings = [
-        ...collectEmptySurfaceWarnings(body, walk, surfaces),
+        ...collectEmptySurfaceWarnings(body, surfaces, rendersOn),
         ...collectUnknownSurfaceWarnings(body, walk, surfaces),
       ];
       return {
@@ -252,16 +263,58 @@ export const createCompositionParser = (
   };
 };
 
+/**
+ * Whether a node puts anything on a surface. A built-in surface draws every
+ * primitive; a registered one only those its renderers or `fallback` draw, so
+ * a node it cannot draw renders nothing there, children included.
+ */
+const createSurfaceRenderCheck = (
+  definitions: readonly AnyPrimitiveDefinition[],
+  registered: readonly AnySurfaceDefinition[],
+  walk: ReturnType<typeof createChildNodeWalker>
+): ((node: unknown, surface: SurfaceVisibility) => boolean) => {
+  const byType = new Map(
+    definitions.map((definition) => [definition.type, definition])
+  );
+  const byName = new Map(registered.map((surface) => [surface.name, surface]));
+  const drawn = (node: unknown, surface: AnySurfaceDefinition): boolean => {
+    const { type } = node as { type?: unknown };
+    const definition = typeof type === 'string' ? byType.get(type) : undefined;
+    return (
+      definition !== undefined &&
+      surfaceSupportOf(definition, surface) !== undefined
+    );
+  };
+  const rendersOnRegistered = (
+    node: unknown,
+    surface: AnySurfaceDefinition
+  ): boolean => {
+    if (!isVisibleOnSurface(node, surface) || !drawn(node, surface)) {
+      return false;
+    }
+    const children = walk(node);
+    return (
+      children.length === 0 ||
+      walk.hasOwnContent?.(node) === true ||
+      children.some(({ node: child }) => rendersOnRegistered(child, surface))
+    );
+  };
+  return (node, surface) => {
+    const definition = byName.get(surface.name);
+    return definition === undefined
+      ? rendersOnSurface(node, surface, walk)
+      : rendersOnRegistered(node, definition);
+  };
+};
+
 /** Warns once per surface that the whole body renders nothing on. */
 const collectEmptySurfaceWarnings = (
   body: readonly unknown[],
-  walk: ReturnType<typeof createChildNodeWalker>,
-  surfaces: readonly SurfaceVisibility[]
+  surfaces: readonly SurfaceVisibility[],
+  rendersOn: (node: unknown, surface: SurfaceVisibility) => boolean
 ): ValidationWarning[] =>
   surfaces
-    .filter(
-      (surface) => !body.some((node) => rendersOnSurface(node, surface, walk))
-    )
+    .filter((surface) => !body.some((node) => rendersOn(node, surface)))
     .map(({ name }) => ({
       surface: name,
       message: `composition renders no nodes on surface "${name}"`,
