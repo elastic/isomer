@@ -13933,7 +13933,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ---
 
-This product depends on slack-blocks-to-jsx@1.6.3, licensed under MIT.
+This product depends on slack-blocks-to-jsx@1.7.0, licensed under MIT.
 
 MIT License
 

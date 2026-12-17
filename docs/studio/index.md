@@ -111,5 +111,5 @@ These docs build in two places, and the app only in one:
 
 - **PNGs of edited compositions.** A static site has PNGs for the examples it prerendered and nothing else; an edited composition shows "PNG previews of edited compositions need `isomer-studio dev`". See [Static sites](commands.md#static-sites).
 - **PDFs on a static site.** Only `dev` writes PDFs, so an app's `renderPdf` is `undefined` in a static build.
-- **Slack `tag` elements.** `slack-blocks-to-jsx` cannot draw rich-text `tag` elements, so toned values render blank in the Slack preview. The Block Kit is valid, so `check` passes it.
+- **Slack dates in `verbatim` text.** `slack-blocks-to-jsx` draws a `mrkdwn` object with `verbatim: true` as typed, so a `<!date^…>` token in one, such as a context item's time, shows raw in the Slack preview. Slack itself formats the date.
 - **Web fonts in the app.** The app loads no web fonts, so EUI's Inter falls back to the system font.

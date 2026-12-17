@@ -80,7 +80,7 @@
     "prettier": "3.10.2",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "slack-blocks-to-jsx": "1.6.3",
+    "slack-blocks-to-jsx": "1.7.0",
     "tsx": "4.23.15",
     "vite": "8.4.2"
   },

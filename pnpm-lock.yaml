@@ -535,8 +535,8 @@ importers:
         specifier: ^18.2.0
         version: 18.3.1(react@18.3.1)
       slack-blocks-to-jsx:
-        specifier: 1.6.3
-        version: 1.6.3(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 1.7.0
+        version: 1.7.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       tsx:
         specifier: 4.23.15
         version: 4.23.15
@@ -4848,8 +4848,8 @@ packages:
     resolution: {integrity: sha512-kUMbT1oBJCpgrnKoSr0o6wPtvRWT9W9UKvGLwfJYO2WuahZRHOpEyL1ckyMGgMWh0UdpmaoFqKKD29WTomNEGA==}
     engines: {node: '>=8'}
 
-  slack-blocks-to-jsx@1.6.3:
-    resolution: {integrity: sha512-rRmwJzM2HZqly95xqRse/HXZo2EAclLjTCw12nE/cEiOyo8A2t46DDMR+gCEAm/hkRU4QU52KVcNRDGTvKnLDw==}
+  slack-blocks-to-jsx@1.7.0:
+    resolution: {integrity: sha512-6aSK134rpcS0OT/LojdyZLfXG91Tk3sA0bv5dqBGkctOyugF8q3kwvMlfBMUVve/idRHlRKLyB44ebF9XMjCKw==}
     peerDependencies:
       react: ^17 || ^18 || ^19
       react-dom: ^17 || ^18 || ^19
@@ -10367,7 +10367,7 @@ snapshots:
     dependencies:
       unicode-emoji-modifier-base: 1.0.0
 
-  slack-blocks-to-jsx@1.6.3(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
+  slack-blocks-to-jsx@1.7.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
     dependencies:
       node-emoji: 2.2.0
       react: 18.3.1
