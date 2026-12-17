@@ -21,7 +21,7 @@
       "MALLOC_ARENA_MAX": null,
       "UV_THREADPOOL_SIZE": null
     },
-    "commit": "10c4631621339bf4a296961a0cce2077fc1ae343",
+    "commit": "601a8f93f6c2de4a7c9cba117c41ae916ae052c0",
     "uncommitted": false,
     "packages": {
       "@elastic/isomer-sdk": "0.0.0-development",
@@ -33,7 +33,7 @@
       "@elastic/isomer-primitives-slides": "0.0.0-development",
       "react": "18.3.1",
       "react-dom": "18.3.1",
-      "zod": "4.6.5"
+      "zod": "4.6.7"
     }
   },
   "packs": [
@@ -138,6 +138,14 @@
       "about": ""
     },
     {
+      "name": "@elastic/isomer-runtime/html",
+      "about": ""
+    },
+    {
+      "name": "@elastic/isomer-runtime/snapshot",
+      "about": ""
+    },
+    {
       "name": "@elastic/isomer-agent-tools",
       "about": ""
     },
@@ -181,51 +189,51 @@
   "runs": [
     {
       "scenario": "@elastic/isomer-sdk",
-      "peakRssMb": 53.921875,
-      "nodeKb": 185.3740234375,
-      "nodeGzipKb": 59.9775390625,
-      "browserKb": 150.51171875,
-      "browserGzipKb": 47.9833984375,
-      "ownKb": 42.1611328125,
+      "peakRssMb": 54.15625,
+      "nodeKb": 192.087890625,
+      "nodeGzipKb": 62.3076171875,
+      "browserKb": 157.2255859375,
+      "browserGzipKb": 50.28515625,
+      "ownKb": 45.1962890625,
       "ownPackage": "@elastic/isomer-sdk",
-      "nodePackages": "{\"@elastic/isomer-sdk\":43173,\"mdast-util-to-string\":500,\"character-entities\":35745,\"decode-named-character-reference\":70,\"micromark-util-chunked\":300,\"micromark-util-combine-extensions\":369,\"micromark-util-decode-numeric-character-reference\":207,\"micromark-util-normalize-identifier\":99,\"micromark-util-character\":433,\"micromark-factory-space\":187,\"micromark\":9401,\"micromark-util-classify-character\":67,\"micromark-util-resolve-all\":124,\"micromark-core-commonmark\":27308,\"micromark-util-subtokenize\":3533,\"micromark-factory-destination\":925,\"micromark-factory-label\":635,\"micromark-factory-title\":595,\"micromark-factory-whitespace\":172,\"micromark-util-html-tag-name\":528,\"micromark-util-decode-string\":262,\"unist-util-stringify-position\":310,\"mdast-util-from-markdown\":10235,\"ccount\":172,\"escape-string-regexp\":147,\"unist-util-is\":766,\"unist-util-visit-parents\":871,\"mdast-util-find-and-replace\":1174,\"mdast-util-gfm-autolink-literal\":2097,\"mdast-util-gfm-footnote\":1645,\"mdast-util-gfm-strikethrough\":751,\"markdown-table\":1571,\"mdast-util-phrasing\":218,\"zwitch\":278,\"mdast-util-to-markdown\":24062,\"longest-streak\":199,\"unist-util-visit\":205,\"mdast-util-gfm-table\":1774,\"mdast-util-gfm-task-list-item\":1147,\"mdast-util-gfm\":110,\"micromark-extension-gfm-autolink-literal\":3733,\"micromark-extension-gfm-footnote\":4029,\"micromark-extension-gfm-strikethrough\":1553,\"micromark-extension-gfm-table\":5614,\"micromark-extension-gfm-task-list-item\":827,\"micromark-extension-gfm\":54}"
+      "nodePackages": "{\"@elastic/isomer-sdk\":46281,\"mdast-util-to-string\":500,\"character-entities\":35745,\"decode-named-character-reference\":70,\"micromark-util-chunked\":300,\"micromark-util-combine-extensions\":369,\"micromark-util-decode-numeric-character-reference\":207,\"micromark-util-normalize-identifier\":99,\"micromark-util-character\":433,\"micromark-factory-space\":368,\"micromark\":9464,\"micromark-util-edit-map\":647,\"micromark-util-classify-character\":67,\"micromark-util-resolve-all\":124,\"micromark-core-commonmark\":26990,\"micromark-util-subtokenize\":3533,\"micromark-factory-destination\":925,\"micromark-factory-label\":635,\"micromark-factory-title\":595,\"micromark-factory-whitespace\":172,\"micromark-util-html-tag-name\":528,\"micromark-util-decode-string\":262,\"unist-util-stringify-position\":310,\"mdast-util-from-markdown\":11038,\"ccount\":172,\"escape-string-regexp\":147,\"unist-util-is\":766,\"unist-util-visit-parents\":871,\"mdast-util-find-and-replace\":1174,\"mdast-util-gfm-autolink-literal\":2097,\"mdast-util-gfm-footnote\":1645,\"mdast-util-gfm-strikethrough\":751,\"markdown-table\":1571,\"mdast-util-phrasing\":218,\"zwitch\":278,\"mdast-util-to-markdown\":26350,\"longest-streak\":199,\"unist-util-visit\":205,\"mdast-util-gfm-table\":1774,\"mdast-util-gfm-task-list-item\":1147,\"mdast-util-gfm\":110,\"micromark-extension-gfm-autolink-literal\":3733,\"micromark-extension-gfm-footnote\":4029,\"micromark-extension-gfm-strikethrough\":1553,\"micromark-extension-gfm-table\":5638,\"micromark-extension-gfm-task-list-item\":827,\"micromark-extension-gfm\":54}"
     },
     {
       "scenario": "@elastic/isomer-sdk/schema",
-      "peakRssMb": 51.5625,
+      "peakRssMb": 51.921875,
       "nodeKb": 1.7451171875,
-      "nodeGzipKb": 1.0537109375,
+      "nodeGzipKb": 1.0546875,
       "browserKb": 1.7451171875,
-      "browserGzipKb": 1.0537109375,
+      "browserGzipKb": 1.0546875,
       "ownKb": 1.6025390625,
       "ownPackage": "@elastic/isomer-sdk",
       "nodePackages": "{\"@elastic/isomer-sdk\":1641}"
     },
     {
       "scenario": "@elastic/isomer-sdk/html",
-      "peakRssMb": 52.359375,
-      "nodeKb": 135.396484375,
-      "nodeGzipKb": 40.9697265625,
-      "browserKb": 135.396484375,
-      "browserGzipKb": 40.9697265625,
-      "ownKb": 17.0537109375,
+      "peakRssMb": 53.34375,
+      "nodeKb": 136.9375,
+      "nodeGzipKb": 41.6044921875,
+      "browserKb": 136.9375,
+      "browserGzipKb": 41.6044921875,
+      "ownKb": 18.0576171875,
       "ownPackage": "@elastic/isomer-sdk",
-      "nodePackages": "{\"@elastic/isomer-sdk\":17463,\"acorn\":121084}"
+      "nodePackages": "{\"@elastic/isomer-sdk\":18491,\"acorn\":121634}"
     },
     {
       "scenario": "@elastic/isomer-sdk/slack",
-      "peakRssMb": 53.5,
-      "nodeKb": 153.7568359375,
-      "nodeGzipKb": 48.1767578125,
-      "browserKb": 118.89453125,
-      "browserGzipKb": 36.1796875,
-      "ownKb": 24.7783203125,
+      "peakRssMb": 53.734375,
+      "nodeKb": 167.24609375,
+      "nodeGzipKb": 52.7685546875,
+      "browserKb": 132.3837890625,
+      "browserGzipKb": 40.71875,
+      "ownKb": 30.2197265625,
       "ownPackage": "@elastic/isomer-sdk",
-      "nodePackages": "{\"@elastic/isomer-sdk\":25373,\"mdast-util-to-string\":500,\"character-entities\":35745,\"decode-named-character-reference\":70,\"micromark-util-chunked\":300,\"micromark-util-combine-extensions\":369,\"micromark-util-decode-numeric-character-reference\":207,\"micromark-util-normalize-identifier\":100,\"micromark-util-character\":433,\"micromark-factory-space\":187,\"micromark\":9414,\"micromark-util-classify-character\":67,\"micromark-util-resolve-all\":124,\"micromark-core-commonmark\":27313,\"micromark-util-subtokenize\":3533,\"micromark-factory-destination\":925,\"micromark-factory-label\":635,\"micromark-factory-title\":595,\"micromark-factory-whitespace\":172,\"micromark-util-html-tag-name\":528,\"micromark-util-decode-string\":262,\"unist-util-stringify-position\":310,\"mdast-util-from-markdown\":10238,\"ccount\":172,\"escape-string-regexp\":147,\"unist-util-is\":766,\"unist-util-visit-parents\":871,\"mdast-util-find-and-replace\":1174,\"mdast-util-gfm-autolink-literal\":2097,\"mdast-util-gfm-footnote\":1647,\"mdast-util-gfm-strikethrough\":751,\"markdown-table\":1571,\"mdast-util-phrasing\":218,\"mdast-util-to-markdown\":10879,\"longest-streak\":199,\"unist-util-visit\":205,\"mdast-util-gfm-table\":1774,\"mdast-util-gfm-task-list-item\":1147,\"mdast-util-gfm\":110,\"micromark-extension-gfm-autolink-literal\":3733,\"micromark-extension-gfm-footnote\":4032,\"micromark-extension-gfm-strikethrough\":1553,\"micromark-extension-gfm-table\":5614,\"micromark-extension-gfm-task-list-item\":827,\"micromark-extension-gfm\":54}"
+      "nodePackages": "{\"@elastic/isomer-sdk\":30945,\"mdast-util-to-string\":500,\"character-entities\":35745,\"decode-named-character-reference\":70,\"micromark-util-chunked\":300,\"micromark-util-combine-extensions\":369,\"micromark-util-decode-numeric-character-reference\":207,\"micromark-util-normalize-identifier\":100,\"micromark-util-character\":433,\"micromark-factory-space\":368,\"micromark\":9477,\"micromark-util-edit-map\":647,\"micromark-util-classify-character\":67,\"micromark-util-resolve-all\":124,\"micromark-core-commonmark\":26995,\"micromark-util-subtokenize\":3533,\"micromark-factory-destination\":925,\"micromark-factory-label\":635,\"micromark-factory-title\":595,\"micromark-factory-whitespace\":172,\"micromark-util-html-tag-name\":528,\"micromark-util-decode-string\":262,\"unist-util-stringify-position\":310,\"mdast-util-from-markdown\":11041,\"ccount\":172,\"escape-string-regexp\":147,\"unist-util-is\":766,\"unist-util-visit-parents\":871,\"mdast-util-find-and-replace\":1174,\"mdast-util-gfm-autolink-literal\":2097,\"mdast-util-gfm-footnote\":1647,\"mdast-util-gfm-strikethrough\":751,\"markdown-table\":1571,\"mdast-util-phrasing\":218,\"mdast-util-to-markdown\":17629,\"longest-streak\":199,\"unist-util-visit\":205,\"mdast-util-gfm-table\":1774,\"mdast-util-gfm-task-list-item\":1147,\"mdast-util-gfm\":110,\"micromark-extension-gfm-autolink-literal\":3733,\"micromark-extension-gfm-footnote\":4032,\"micromark-extension-gfm-strikethrough\":1553,\"micromark-extension-gfm-table\":5638,\"micromark-extension-gfm-task-list-item\":827,\"micromark-extension-gfm\":54}"
     },
     {
       "scenario": "@elastic/isomer-sdk/text",
-      "peakRssMb": 51.578125,
+      "peakRssMb": 51.46875,
       "nodeKb": 0.1669921875,
       "nodeGzipKb": 0.1572265625,
       "browserKb": 0.1669921875,
@@ -236,192 +244,214 @@
     },
     {
       "scenario": "@elastic/isomer-sdk/markdown",
-      "peakRssMb": 53.796875,
-      "nodeKb": 151.974609375,
-      "nodeGzipKb": 47.111328125,
-      "browserKb": 117.1123046875,
-      "browserGzipKb": 35.1337890625,
-      "ownKb": 10.1962890625,
+      "peakRssMb": 54.15625,
+      "nodeKb": 158.87109375,
+      "nodeGzipKb": 49.47265625,
+      "browserKb": 124.0087890625,
+      "browserGzipKb": 37.5048828125,
+      "ownKb": 13.462890625,
       "ownPackage": "@elastic/isomer-sdk",
-      "nodePackages": "{\"@elastic/isomer-sdk\":10441,\"mdast-util-to-string\":500,\"character-entities\":35745,\"decode-named-character-reference\":70,\"micromark-util-chunked\":299,\"micromark-util-combine-extensions\":369,\"micromark-util-decode-numeric-character-reference\":207,\"micromark-util-normalize-identifier\":99,\"micromark-util-character\":433,\"micromark-factory-space\":187,\"micromark\":9396,\"micromark-util-classify-character\":66,\"micromark-util-resolve-all\":124,\"micromark-core-commonmark\":27287,\"micromark-util-subtokenize\":3533,\"micromark-factory-destination\":925,\"micromark-factory-label\":635,\"micromark-factory-title\":595,\"micromark-factory-whitespace\":172,\"micromark-util-html-tag-name\":528,\"micromark-util-decode-string\":262,\"unist-util-stringify-position\":310,\"mdast-util-from-markdown\":10233,\"ccount\":172,\"escape-string-regexp\":147,\"unist-util-is\":766,\"unist-util-visit-parents\":871,\"mdast-util-find-and-replace\":1174,\"mdast-util-gfm-autolink-literal\":2097,\"mdast-util-gfm-footnote\":1645,\"mdast-util-gfm-strikethrough\":751,\"markdown-table\":1571,\"mdast-util-phrasing\":218,\"zwitch\":278,\"mdast-util-to-markdown\":24056,\"longest-streak\":199,\"unist-util-visit\":205,\"mdast-util-gfm-table\":1774,\"mdast-util-gfm-task-list-item\":1147,\"mdast-util-gfm\":110,\"micromark-extension-gfm-autolink-literal\":3733,\"micromark-extension-gfm-footnote\":4029,\"micromark-extension-gfm-strikethrough\":1551,\"micromark-extension-gfm-table\":5614,\"micromark-extension-gfm-task-list-item\":827,\"micromark-extension-gfm\":54}"
+      "nodePackages": "{\"@elastic/isomer-sdk\":13786,\"mdast-util-to-string\":500,\"character-entities\":35745,\"decode-named-character-reference\":70,\"micromark-util-chunked\":299,\"micromark-util-combine-extensions\":369,\"micromark-util-decode-numeric-character-reference\":207,\"micromark-util-normalize-identifier\":99,\"micromark-util-character\":433,\"micromark-factory-space\":368,\"micromark\":9463,\"micromark-util-edit-map\":647,\"micromark-util-classify-character\":66,\"micromark-util-resolve-all\":124,\"micromark-core-commonmark\":26977,\"micromark-util-subtokenize\":3533,\"micromark-factory-destination\":925,\"micromark-factory-label\":635,\"micromark-factory-title\":595,\"micromark-factory-whitespace\":172,\"micromark-util-html-tag-name\":528,\"micromark-util-decode-string\":262,\"unist-util-stringify-position\":310,\"mdast-util-from-markdown\":11025,\"ccount\":172,\"escape-string-regexp\":147,\"unist-util-is\":766,\"unist-util-visit-parents\":871,\"mdast-util-find-and-replace\":1174,\"mdast-util-gfm-autolink-literal\":2097,\"mdast-util-gfm-footnote\":1645,\"mdast-util-gfm-strikethrough\":751,\"markdown-table\":1571,\"mdast-util-phrasing\":218,\"zwitch\":278,\"mdast-util-to-markdown\":26344,\"longest-streak\":199,\"unist-util-visit\":205,\"mdast-util-gfm-table\":1774,\"mdast-util-gfm-task-list-item\":1147,\"mdast-util-gfm\":110,\"micromark-extension-gfm-autolink-literal\":3733,\"micromark-extension-gfm-footnote\":4029,\"micromark-extension-gfm-strikethrough\":1551,\"micromark-extension-gfm-table\":5638,\"micromark-extension-gfm-task-list-item\":827,\"micromark-extension-gfm\":54}"
     },
     {
       "scenario": "@elastic/isomer-sdk/react",
-      "peakRssMb": 54.0625,
-      "nodeKb": 141.5888671875,
-      "nodeGzipKb": 44.3115234375,
-      "browserKb": 106.7265625,
-      "browserGzipKb": 32.3046875,
-      "ownKb": 12.8310546875,
+      "peakRssMb": 53.75,
+      "nodeKb": 149.845703125,
+      "nodeGzipKb": 47.26171875,
+      "browserKb": 114.9833984375,
+      "browserGzipKb": 35.2177734375,
+      "ownKb": 13.11328125,
       "ownPackage": "@elastic/isomer-sdk",
-      "nodePackages": "{\"@elastic/isomer-sdk\":13139,\"mdast-util-to-string\":500,\"character-entities\":35745,\"decode-named-character-reference\":70,\"micromark-util-chunked\":299,\"micromark-util-combine-extensions\":369,\"micromark-util-decode-numeric-character-reference\":207,\"micromark-util-normalize-identifier\":99,\"micromark-util-character\":433,\"micromark-factory-space\":187,\"micromark\":9400,\"micromark-util-classify-character\":67,\"micromark-util-resolve-all\":124,\"micromark-core-commonmark\":27297,\"micromark-util-subtokenize\":3533,\"micromark-factory-destination\":925,\"micromark-factory-label\":635,\"micromark-factory-title\":595,\"micromark-factory-whitespace\":172,\"micromark-util-html-tag-name\":528,\"micromark-util-decode-string\":262,\"unist-util-stringify-position\":310,\"mdast-util-from-markdown\":10235,\"ccount\":172,\"escape-string-regexp\":147,\"unist-util-is\":766,\"unist-util-visit-parents\":871,\"mdast-util-find-and-replace\":1174,\"mdast-util-gfm-autolink-literal\":2097,\"mdast-util-gfm-footnote\":1645,\"mdast-util-gfm-strikethrough\":751,\"markdown-table\":1571,\"mdast-util-phrasing\":218,\"mdast-util-to-markdown\":10879,\"longest-streak\":199,\"unist-util-visit\":205,\"mdast-util-gfm-table\":1774,\"mdast-util-gfm-task-list-item\":1147,\"mdast-util-gfm\":110,\"micromark-extension-gfm-autolink-literal\":3733,\"micromark-extension-gfm-footnote\":4029,\"micromark-extension-gfm-strikethrough\":1553,\"micromark-extension-gfm-table\":5614,\"micromark-extension-gfm-task-list-item\":827,\"micromark-extension-gfm\":54}"
+      "nodePackages": "{\"@elastic/isomer-sdk\":13428,\"mdast-util-to-string\":500,\"character-entities\":35745,\"decode-named-character-reference\":70,\"micromark-util-chunked\":299,\"micromark-util-combine-extensions\":369,\"micromark-util-decode-numeric-character-reference\":207,\"micromark-util-normalize-identifier\":99,\"micromark-util-character\":433,\"micromark-factory-space\":368,\"micromark\":9463,\"micromark-util-edit-map\":647,\"micromark-util-classify-character\":67,\"micromark-util-resolve-all\":124,\"micromark-core-commonmark\":26979,\"micromark-util-subtokenize\":3533,\"micromark-factory-destination\":925,\"micromark-factory-label\":635,\"micromark-factory-title\":595,\"micromark-factory-whitespace\":172,\"micromark-util-html-tag-name\":528,\"micromark-util-decode-string\":262,\"unist-util-stringify-position\":310,\"mdast-util-from-markdown\":11038,\"ccount\":172,\"escape-string-regexp\":147,\"unist-util-is\":766,\"unist-util-visit-parents\":871,\"mdast-util-find-and-replace\":1174,\"mdast-util-gfm-autolink-literal\":2097,\"mdast-util-gfm-footnote\":1645,\"mdast-util-gfm-strikethrough\":751,\"markdown-table\":1571,\"mdast-util-phrasing\":218,\"mdast-util-to-markdown\":17629,\"longest-streak\":199,\"unist-util-visit\":205,\"mdast-util-gfm-table\":1774,\"mdast-util-gfm-task-list-item\":1147,\"mdast-util-gfm\":110,\"micromark-extension-gfm-autolink-literal\":3733,\"micromark-extension-gfm-footnote\":4029,\"micromark-extension-gfm-strikethrough\":1553,\"micromark-extension-gfm-table\":5638,\"micromark-extension-gfm-task-list-item\":827,\"micromark-extension-gfm\":54}"
     },
     {
       "scenario": "@elastic/isomer-sdk/author",
-      "peakRssMb": 51.65625,
-      "nodeKb": 35.451171875,
-      "nodeGzipKb": 13.4169921875,
-      "browserKb": 35.451171875,
-      "browserGzipKb": 13.4169921875,
-      "ownKb": 35.1201171875,
+      "peakRssMb": 52.25,
+      "nodeKb": 35.9501953125,
+      "nodeGzipKb": 13.6064453125,
+      "browserKb": 35.9501953125,
+      "browserGzipKb": 13.6064453125,
+      "ownKb": 35.619140625,
       "ownPackage": "@elastic/isomer-sdk",
-      "nodePackages": "{\"@elastic/isomer-sdk\":35963}"
+      "nodePackages": "{\"@elastic/isomer-sdk\":36474}"
     },
     {
       "scenario": "@elastic/isomer-runtime",
-      "peakRssMb": 55.59375,
-      "nodeKb": 341.4794921875,
-      "nodeGzipKb": 107.291015625,
-      "browserKb": 306.6171875,
-      "browserGzipKb": 95.306640625,
-      "ownKb": 12.8837890625,
+      "peakRssMb": 55.84375,
+      "nodeKb": 356.609375,
+      "nodeGzipKb": 112.5478515625,
+      "browserKb": 321.7470703125,
+      "browserGzipKb": 100.5712890625,
+      "ownKb": 13.9775390625,
       "ownPackage": "@elastic/isomer-runtime",
-      "nodePackages": "{\"@elastic/isomer-sdk\":69725,\"mdast-util-to-string\":500,\"character-entities\":35745,\"decode-named-character-reference\":70,\"micromark-util-chunked\":302,\"micromark-util-combine-extensions\":370,\"micromark-util-decode-numeric-character-reference\":207,\"micromark-util-normalize-identifier\":100,\"micromark-util-character\":435,\"micromark-factory-space\":187,\"micromark\":9433,\"micromark-util-classify-character\":67,\"micromark-util-resolve-all\":124,\"micromark-core-commonmark\":27338,\"micromark-util-subtokenize\":3534,\"micromark-factory-destination\":925,\"micromark-factory-label\":635,\"micromark-factory-title\":595,\"micromark-factory-whitespace\":172,\"micromark-util-html-tag-name\":528,\"micromark-util-decode-string\":262,\"unist-util-stringify-position\":310,\"mdast-util-from-markdown\":10266,\"ccount\":172,\"escape-string-regexp\":147,\"unist-util-is\":766,\"unist-util-visit-parents\":871,\"mdast-util-find-and-replace\":1174,\"mdast-util-gfm-autolink-literal\":2097,\"mdast-util-gfm-footnote\":1647,\"mdast-util-gfm-strikethrough\":751,\"markdown-table\":1571,\"mdast-util-phrasing\":218,\"zwitch\":278,\"mdast-util-to-markdown\":24065,\"longest-streak\":199,\"unist-util-visit\":205,\"mdast-util-gfm-table\":1774,\"mdast-util-gfm-task-list-item\":1147,\"mdast-util-gfm\":110,\"micromark-extension-gfm-autolink-literal\":3741,\"micromark-extension-gfm-footnote\":4032,\"micromark-extension-gfm-strikethrough\":1556,\"micromark-extension-gfm-table\":5614,\"micromark-extension-gfm-task-list-item\":827,\"micromark-extension-gfm\":54,\"@elastic/isomer-runtime\":13193,\"acorn\":121385}"
+      "nodePackages": "{\"@elastic/isomer-sdk\":79854,\"mdast-util-to-string\":500,\"character-entities\":35745,\"decode-named-character-reference\":70,\"micromark-util-chunked\":302,\"micromark-util-combine-extensions\":370,\"micromark-util-decode-numeric-character-reference\":207,\"micromark-util-normalize-identifier\":100,\"micromark-util-character\":435,\"micromark-factory-space\":368,\"micromark\":9494,\"micromark-util-edit-map\":647,\"micromark-util-classify-character\":67,\"micromark-util-resolve-all\":124,\"micromark-core-commonmark\":27020,\"micromark-util-subtokenize\":3534,\"micromark-factory-destination\":925,\"micromark-factory-label\":635,\"micromark-factory-title\":595,\"micromark-factory-whitespace\":172,\"micromark-util-html-tag-name\":528,\"micromark-util-decode-string\":262,\"unist-util-stringify-position\":310,\"mdast-util-from-markdown\":11068,\"ccount\":172,\"escape-string-regexp\":147,\"unist-util-is\":766,\"unist-util-visit-parents\":871,\"mdast-util-find-and-replace\":1174,\"mdast-util-gfm-autolink-literal\":2097,\"mdast-util-gfm-footnote\":1647,\"mdast-util-gfm-strikethrough\":751,\"markdown-table\":1571,\"mdast-util-phrasing\":218,\"zwitch\":278,\"mdast-util-to-markdown\":26353,\"longest-streak\":199,\"unist-util-visit\":205,\"mdast-util-gfm-table\":1774,\"mdast-util-gfm-task-list-item\":1147,\"mdast-util-gfm\":110,\"micromark-extension-gfm-autolink-literal\":3741,\"micromark-extension-gfm-footnote\":4032,\"micromark-extension-gfm-strikethrough\":1556,\"micromark-extension-gfm-table\":5638,\"micromark-extension-gfm-task-list-item\":827,\"micromark-extension-gfm\":54,\"@elastic/isomer-runtime\":14313,\"acorn\":121944}"
     },
     {
       "scenario": "@elastic/isomer-runtime/core",
-      "peakRssMb": 55.171875,
-      "nodeKb": 213.4033203125,
-      "nodeGzipKb": 69.4169921875,
-      "browserKb": 178.541015625,
-      "browserGzipKb": 57.4150390625,
-      "ownKb": 8.3056640625,
+      "peakRssMb": 55.359375,
+      "nodeKb": 229.1689453125,
+      "nodeGzipKb": 74.787109375,
+      "browserKb": 194.306640625,
+      "browserGzipKb": 62.7470703125,
+      "ownKb": 10.3984375,
       "ownPackage": "@elastic/isomer-runtime",
-      "nodePackages": "{\"@elastic/isomer-sdk\":64718,\"mdast-util-to-string\":500,\"character-entities\":35745,\"decode-named-character-reference\":70,\"micromark-util-chunked\":300,\"micromark-util-combine-extensions\":369,\"micromark-util-decode-numeric-character-reference\":207,\"micromark-util-normalize-identifier\":100,\"micromark-util-character\":433,\"micromark-factory-space\":187,\"micromark\":9430,\"micromark-util-classify-character\":67,\"micromark-util-resolve-all\":124,\"micromark-core-commonmark\":27313,\"micromark-util-subtokenize\":3533,\"micromark-factory-destination\":925,\"micromark-factory-label\":635,\"micromark-factory-title\":595,\"micromark-factory-whitespace\":172,\"micromark-util-html-tag-name\":528,\"micromark-util-decode-string\":262,\"unist-util-stringify-position\":310,\"mdast-util-from-markdown\":10240,\"ccount\":172,\"escape-string-regexp\":147,\"unist-util-is\":766,\"unist-util-visit-parents\":871,\"mdast-util-find-and-replace\":1174,\"mdast-util-gfm-autolink-literal\":2097,\"mdast-util-gfm-footnote\":1647,\"mdast-util-gfm-strikethrough\":751,\"markdown-table\":1571,\"mdast-util-phrasing\":218,\"zwitch\":278,\"mdast-util-to-markdown\":24062,\"longest-streak\":199,\"unist-util-visit\":205,\"mdast-util-gfm-table\":1774,\"mdast-util-gfm-task-list-item\":1147,\"mdast-util-gfm\":110,\"micromark-extension-gfm-autolink-literal\":3733,\"micromark-extension-gfm-footnote\":4032,\"micromark-extension-gfm-strikethrough\":1553,\"micromark-extension-gfm-table\":5614,\"micromark-extension-gfm-task-list-item\":827,\"micromark-extension-gfm\":54,\"@elastic/isomer-runtime\":8505}"
+      "nodePackages": "{\"@elastic/isomer-sdk\":75019,\"mdast-util-to-string\":500,\"character-entities\":35745,\"decode-named-character-reference\":70,\"micromark-util-chunked\":302,\"micromark-util-combine-extensions\":370,\"micromark-util-decode-numeric-character-reference\":207,\"micromark-util-normalize-identifier\":100,\"micromark-util-character\":433,\"micromark-factory-space\":368,\"micromark\":9494,\"micromark-util-edit-map\":647,\"micromark-util-classify-character\":67,\"micromark-util-resolve-all\":124,\"micromark-core-commonmark\":26999,\"micromark-util-subtokenize\":3534,\"micromark-factory-destination\":925,\"micromark-factory-label\":635,\"micromark-factory-title\":595,\"micromark-factory-whitespace\":172,\"micromark-util-html-tag-name\":528,\"micromark-util-decode-string\":262,\"unist-util-stringify-position\":310,\"mdast-util-from-markdown\":11043,\"ccount\":172,\"escape-string-regexp\":147,\"unist-util-is\":766,\"unist-util-visit-parents\":871,\"mdast-util-find-and-replace\":1174,\"mdast-util-gfm-autolink-literal\":2097,\"mdast-util-gfm-footnote\":1647,\"mdast-util-gfm-strikethrough\":751,\"markdown-table\":1571,\"mdast-util-phrasing\":218,\"zwitch\":278,\"mdast-util-to-markdown\":26350,\"longest-streak\":199,\"unist-util-visit\":205,\"mdast-util-gfm-table\":1774,\"mdast-util-gfm-task-list-item\":1147,\"mdast-util-gfm\":110,\"micromark-extension-gfm-autolink-literal\":3733,\"micromark-extension-gfm-footnote\":4032,\"micromark-extension-gfm-strikethrough\":1556,\"micromark-extension-gfm-table\":5638,\"micromark-extension-gfm-task-list-item\":827,\"micromark-extension-gfm\":54,\"@elastic/isomer-runtime\":10648}"
+    },
+    {
+      "scenario": "@elastic/isomer-runtime/html",
+      "peakRssMb": 53.03125,
+      "nodeKb": 136.130859375,
+      "nodeGzipKb": 41.2431640625,
+      "browserKb": 136.130859375,
+      "browserGzipKb": 41.2431640625,
+      "ownKb": 0.3583984375,
+      "ownPackage": "@elastic/isomer-runtime",
+      "nodePackages": "{\"@elastic/isomer-sdk\":17370,\"acorn\":121634,\"@elastic/isomer-runtime\":367}"
+    },
+    {
+      "scenario": "@elastic/isomer-runtime/snapshot",
+      "peakRssMb": 53.21875,
+      "nodeKb": 8.1298828125,
+      "nodeGzipKb": 3.412109375,
+      "browserKb": 8.1298828125,
+      "browserGzipKb": 3.412109375,
+      "ownKb": 3.5380859375,
+      "ownPackage": "@elastic/isomer-runtime",
+      "nodePackages": "{\"@elastic/isomer-runtime\":3623,\"@elastic/isomer-sdk\":4671}"
     },
     {
       "scenario": "@elastic/isomer-agent-tools",
-      "peakRssMb": 52.59375,
-      "nodeKb": 13.9951171875,
-      "nodeGzipKb": 5.373046875,
-      "browserKb": 13.9951171875,
-      "browserGzipKb": 5.373046875,
+      "peakRssMb": 53.0625,
+      "nodeKb": 14.0751953125,
+      "nodeGzipKb": 5.3896484375,
+      "browserKb": 14.0751953125,
+      "browserGzipKb": 5.3896484375,
       "ownKb": 7.8662109375,
       "ownPackage": "@elastic/isomer-agent-tools",
-      "nodePackages": "{\"@elastic/isomer-sdk\":5960,\"@elastic/isomer-agent-tools\":8055}"
+      "nodePackages": "{\"@elastic/isomer-sdk\":6042,\"@elastic/isomer-agent-tools\":8055}"
     },
     {
       "scenario": "@elastic/isomer-image-takumi",
-      "peakRssMb": 51.609375,
-      "nodeKb": 59.2705078125,
-      "nodeGzipKb": 18.064453125,
-      "ownKb": 6.484375,
+      "peakRssMb": 51.96875,
+      "nodeKb": 59.869140625,
+      "nodeGzipKb": 18.32421875,
+      "ownKb": 7.0537109375,
       "ownPackage": "@elastic/isomer-image-takumi",
-      "nodePackages": "{\"@elastic/isomer-image-takumi\":6640,\"@takumi-rs/core\":30317,\"@takumi-rs/helpers\":22798}"
+      "nodePackages": "{\"@elastic/isomer-image-takumi\":7223,\"@takumi-rs/core\":30322,\"@takumi-rs/helpers\":22798}"
     },
     {
       "scenario": "@elastic/isomer-primitives-slides",
-      "peakRssMb": 61.328125,
-      "nodeKb": 544.384765625,
-      "nodeGzipKb": 175.244140625,
-      "browserKb": 509.5224609375,
-      "browserGzipKb": 163.2890625,
-      "ownKb": 314.66015625,
+      "peakRssMb": 60.546875,
+      "nodeKb": 550.736328125,
+      "nodeGzipKb": 177.34375,
+      "browserKb": 515.8740234375,
+      "browserGzipKb": 165.3798828125,
+      "ownKb": 314.697265625,
       "ownPackage": "@elastic/isomer-primitives-slides",
-      "nodePackages": "{\"@elastic/isomer-sdk\":52297,\"mdast-util-to-string\":500,\"character-entities\":35745,\"decode-named-character-reference\":70,\"micromark-util-chunked\":302,\"micromark-util-combine-extensions\":370,\"micromark-util-decode-numeric-character-reference\":207,\"micromark-util-normalize-identifier\":100,\"micromark-util-character\":437,\"micromark-factory-space\":190,\"micromark\":9571,\"micromark-util-classify-character\":68,\"micromark-util-resolve-all\":124,\"micromark-core-commonmark\":27529,\"micromark-util-subtokenize\":3534,\"micromark-factory-destination\":926,\"micromark-factory-label\":636,\"micromark-factory-title\":596,\"micromark-factory-whitespace\":174,\"micromark-util-html-tag-name\":528,\"micromark-util-decode-string\":262,\"unist-util-stringify-position\":310,\"mdast-util-from-markdown\":10375,\"ccount\":172,\"escape-string-regexp\":147,\"unist-util-is\":766,\"unist-util-visit-parents\":871,\"mdast-util-find-and-replace\":1176,\"mdast-util-gfm-autolink-literal\":2097,\"mdast-util-gfm-footnote\":1647,\"mdast-util-gfm-strikethrough\":751,\"markdown-table\":1578,\"mdast-util-phrasing\":218,\"zwitch\":278,\"mdast-util-to-markdown\":24065,\"longest-streak\":199,\"unist-util-visit\":205,\"mdast-util-gfm-table\":1774,\"mdast-util-gfm-task-list-item\":1147,\"mdast-util-gfm\":110,\"micromark-extension-gfm-autolink-literal\":3747,\"micromark-extension-gfm-footnote\":4038,\"micromark-extension-gfm-strikethrough\":1556,\"micromark-extension-gfm-table\":5654,\"micromark-extension-gfm-task-list-item\":830,\"micromark-extension-gfm\":54,\"@elastic/isomer-primitives-slides\":322212,\"@elastic/distillate\":32821,\"stylis\":3535}"
+      "nodePackages": "{\"@elastic/isomer-sdk\":55112,\"mdast-util-to-string\":500,\"character-entities\":35745,\"decode-named-character-reference\":70,\"micromark-util-chunked\":302,\"micromark-util-combine-extensions\":370,\"micromark-util-decode-numeric-character-reference\":207,\"micromark-util-normalize-identifier\":100,\"micromark-util-character\":437,\"micromark-factory-space\":373,\"micromark\":9623,\"micromark-util-edit-map\":647,\"micromark-util-classify-character\":68,\"micromark-util-resolve-all\":124,\"micromark-core-commonmark\":27201,\"micromark-util-subtokenize\":3534,\"micromark-factory-destination\":926,\"micromark-factory-label\":636,\"micromark-factory-title\":596,\"micromark-factory-whitespace\":174,\"micromark-util-html-tag-name\":528,\"micromark-util-decode-string\":262,\"unist-util-stringify-position\":310,\"mdast-util-from-markdown\":11180,\"ccount\":172,\"escape-string-regexp\":147,\"unist-util-is\":766,\"unist-util-visit-parents\":871,\"mdast-util-find-and-replace\":1174,\"mdast-util-gfm-autolink-literal\":2097,\"mdast-util-gfm-footnote\":1647,\"mdast-util-gfm-strikethrough\":751,\"markdown-table\":1571,\"mdast-util-phrasing\":218,\"zwitch\":278,\"mdast-util-to-markdown\":26353,\"longest-streak\":199,\"unist-util-visit\":205,\"mdast-util-gfm-table\":1774,\"mdast-util-gfm-task-list-item\":1147,\"mdast-util-gfm\":110,\"micromark-extension-gfm-autolink-literal\":3747,\"micromark-extension-gfm-footnote\":4038,\"micromark-extension-gfm-strikethrough\":1556,\"micromark-extension-gfm-table\":5672,\"micromark-extension-gfm-task-list-item\":830,\"micromark-extension-gfm\":54,\"@elastic/isomer-primitives-slides\":322250,\"@elastic/distillate\":32821,\"stylis\":3530}"
     },
     {
       "scenario": "@elastic/isomer-primitives-charts",
-      "peakRssMb": 56.625,
-      "nodeKb": 399.017578125,
-      "nodeGzipKb": 128.8837890625,
-      "browserKb": 364.1552734375,
-      "browserGzipKb": 116.9755859375,
-      "ownKb": 207.7294921875,
+      "peakRssMb": 57.6875,
+      "nodeKb": 434.0380859375,
+      "nodeGzipKb": 141.9716796875,
+      "browserKb": 399.17578125,
+      "browserGzipKb": 130.0361328125,
+      "ownKb": 232.25390625,
       "ownPackage": "@elastic/isomer-primitives-charts",
-      "nodePackages": "{\"@elastic/isomer-primitives-charts\":212715,\"@elastic/isomer-sdk\":26457,\"mdast-util-to-string\":500,\"character-entities\":35745,\"decode-named-character-reference\":70,\"micromark-util-chunked\":302,\"micromark-util-combine-extensions\":370,\"micromark-util-decode-numeric-character-reference\":207,\"micromark-util-normalize-identifier\":100,\"micromark-util-character\":436,\"micromark-factory-space\":187,\"micromark\":9405,\"micromark-util-classify-character\":68,\"micromark-util-resolve-all\":124,\"micromark-core-commonmark\":27338,\"micromark-util-subtokenize\":3534,\"micromark-factory-destination\":926,\"micromark-factory-label\":635,\"micromark-factory-title\":595,\"micromark-factory-whitespace\":172,\"micromark-util-html-tag-name\":528,\"micromark-util-decode-string\":262,\"unist-util-stringify-position\":310,\"mdast-util-from-markdown\":10281,\"ccount\":172,\"escape-string-regexp\":147,\"unist-util-is\":766,\"unist-util-visit-parents\":871,\"mdast-util-find-and-replace\":1174,\"mdast-util-gfm-autolink-literal\":2097,\"mdast-util-gfm-footnote\":1647,\"mdast-util-gfm-strikethrough\":751,\"markdown-table\":1571,\"mdast-util-phrasing\":218,\"mdast-util-to-markdown\":10879,\"longest-streak\":199,\"unist-util-visit\":205,\"mdast-util-gfm-table\":1774,\"mdast-util-gfm-task-list-item\":1147,\"mdast-util-gfm\":110,\"micromark-extension-gfm-autolink-literal\":3747,\"micromark-extension-gfm-footnote\":4036,\"micromark-extension-gfm-strikethrough\":1556,\"micromark-extension-gfm-table\":5616,\"micromark-extension-gfm-task-list-item\":828,\"micromark-extension-gfm\":54,\"@elastic/distillate\":31949,\"stylis\":3519}"
+      "nodePackages": "{\"@elastic/isomer-primitives-charts\":237828,\"@elastic/isomer-sdk\":28974,\"mdast-util-to-string\":500,\"character-entities\":35745,\"decode-named-character-reference\":70,\"micromark-util-chunked\":302,\"micromark-util-combine-extensions\":370,\"micromark-util-decode-numeric-character-reference\":207,\"micromark-util-normalize-identifier\":100,\"micromark-util-character\":436,\"micromark-factory-space\":368,\"micromark\":9469,\"micromark-util-edit-map\":647,\"micromark-util-classify-character\":68,\"micromark-util-resolve-all\":124,\"micromark-core-commonmark\":27022,\"micromark-util-subtokenize\":3534,\"micromark-factory-destination\":926,\"micromark-factory-label\":635,\"micromark-factory-title\":595,\"micromark-factory-whitespace\":172,\"micromark-util-html-tag-name\":528,\"micromark-util-decode-string\":262,\"unist-util-stringify-position\":310,\"mdast-util-from-markdown\":11052,\"ccount\":172,\"escape-string-regexp\":147,\"unist-util-is\":766,\"unist-util-visit-parents\":871,\"mdast-util-find-and-replace\":1174,\"mdast-util-gfm-autolink-literal\":2097,\"mdast-util-gfm-footnote\":1647,\"mdast-util-gfm-strikethrough\":751,\"markdown-table\":1571,\"mdast-util-phrasing\":218,\"mdast-util-to-markdown\":17632,\"longest-streak\":199,\"unist-util-visit\":205,\"mdast-util-gfm-table\":1774,\"mdast-util-gfm-task-list-item\":1147,\"mdast-util-gfm\":110,\"micromark-extension-gfm-autolink-literal\":3747,\"micromark-extension-gfm-footnote\":4036,\"micromark-extension-gfm-strikethrough\":1556,\"micromark-extension-gfm-table\":5640,\"micromark-extension-gfm-task-list-item\":828,\"micromark-extension-gfm\":54,\"@elastic/distillate\":31949,\"stylis\":3519}"
     },
     {
       "scenario": "@elastic/isomer-primitives-charts/schema",
-      "peakRssMb": 52.484375,
-      "nodeKb": 123.7060546875,
-      "nodeGzipKb": 37.203125,
-      "browserKb": 123.7060546875,
-      "browserGzipKb": 37.203125,
-      "ownKb": 120.3798828125,
+      "peakRssMb": 53.109375,
+      "nodeKb": 133.494140625,
+      "nodeGzipKb": 40.5341796875,
+      "browserKb": 133.494140625,
+      "browserGzipKb": 40.5341796875,
+      "ownKb": 130.146484375,
       "ownPackage": "@elastic/isomer-primitives-charts",
-      "nodePackages": "{\"@elastic/isomer-primitives-charts\":123269,\"@elastic/isomer-sdk\":1615}"
+      "nodePackages": "{\"@elastic/isomer-primitives-charts\":133270,\"@elastic/isomer-sdk\":1615}"
     },
     {
       "scenario": "@elastic/isomer-primitives-charts/scene",
-      "peakRssMb": 52.328125,
-      "nodeKb": 47.1923828125,
-      "nodeGzipKb": 17.3154296875,
-      "browserKb": 47.1923828125,
-      "browserGzipKb": 17.3154296875,
-      "ownKb": 12.6162109375,
+      "peakRssMb": 52.25,
+      "nodeKb": 47.3984375,
+      "nodeGzipKb": 17.419921875,
+      "browserKb": 47.3984375,
+      "browserGzipKb": 17.419921875,
+      "ownKb": 12.8046875,
       "ownPackage": "@elastic/isomer-primitives-charts",
-      "nodePackages": "{\"@elastic/isomer-primitives-charts\":12919,\"@elastic/distillate\":31727,\"stylis\":3415}"
+      "nodePackages": "{\"@elastic/isomer-primitives-charts\":13112,\"@elastic/distillate\":31727,\"stylis\":3415}"
     },
     {
       "scenario": "@elastic/isomer-primitives-charts/resolve",
-      "peakRssMb": 51.8125,
-      "nodeKb": 51.482421875,
-      "nodeGzipKb": 20.009765625,
-      "browserKb": 51.482421875,
-      "browserGzipKb": 20.009765625,
-      "ownKb": 51.455078125,
+      "peakRssMb": 52,
+      "nodeKb": 52.640625,
+      "nodeGzipKb": 20.4921875,
+      "browserKb": 52.640625,
+      "browserGzipKb": 20.4921875,
+      "ownKb": 52.61328125,
       "ownPackage": "@elastic/isomer-primitives-charts",
-      "nodePackages": "{\"@elastic/isomer-primitives-charts\":52690}"
+      "nodePackages": "{\"@elastic/isomer-primitives-charts\":53876}"
     },
     {
       "scenario": "@elastic/isomer-charts-elastic",
-      "peakRssMb": 52.09375,
-      "nodeKb": 66.025390625,
-      "nodeGzipKb": 24.4599609375,
-      "browserKb": 66.025390625,
-      "browserGzipKb": 24.4599609375,
-      "ownKb": 25.7099609375,
+      "peakRssMb": 52.890625,
+      "nodeKb": 79.6015625,
+      "nodeGzipKb": 30.142578125,
+      "browserKb": 79.6015625,
+      "browserGzipKb": 30.142578125,
+      "ownKb": 39.0478515625,
       "ownPackage": "@elastic/isomer-charts-elastic",
-      "nodePackages": "{\"@elastic/isomer-charts-elastic\":26327,\"@elastic/isomer-primitives-charts\":5989,\"@elastic/distillate\":31752,\"stylis\":3440}"
+      "nodePackages": "{\"@elastic/isomer-charts-elastic\":39985,\"@elastic/isomer-primitives-charts\":6152,\"@elastic/distillate\":31757,\"stylis\":3446}"
     },
     {
       "scenario": "@elastic/isomer-charts-elastic/engine",
-      "peakRssMb": 52.25,
-      "nodeKb": 64.806640625,
-      "nodeGzipKb": 24.115234375,
-      "browserKb": 64.806640625,
-      "browserGzipKb": 24.115234375,
-      "ownKb": 24.4248046875,
+      "peakRssMb": 52.671875,
+      "nodeKb": 77.556640625,
+      "nodeGzipKb": 29.3115234375,
+      "browserKb": 77.556640625,
+      "browserGzipKb": 29.3115234375,
+      "ownKb": 36.9990234375,
       "ownPackage": "@elastic/isomer-charts-elastic",
-      "nodePackages": "{\"@elastic/isomer-charts-elastic\":25011,\"@elastic/isomer-primitives-charts\":5992,\"@elastic/distillate\":31731,\"stylis\":3440}"
+      "nodePackages": "{\"@elastic/isomer-primitives-charts\":6141,\"@elastic/distillate\":31757,\"stylis\":3446,\"@elastic/isomer-charts-elastic\":37887}"
     },
     {
       "scenario": "@elastic/isomer-charts-elastic/node",
-      "peakRssMb": 51.703125,
-      "nodeKb": 66.54296875,
-      "nodeGzipKb": 24.80078125,
-      "ownKb": 26.255859375,
+      "peakRssMb": 52.328125,
+      "nodeKb": 80.9326171875,
+      "nodeGzipKb": 30.837890625,
+      "ownKb": 40.4697265625,
       "ownPackage": "@elastic/isomer-charts-elastic",
-      "nodePackages": "{\"@elastic/isomer-charts-elastic\":26886,\"@elastic/isomer-primitives-charts\":5989,\"@elastic/distillate\":31746,\"stylis\":3440}"
+      "nodePackages": "{\"@elastic/isomer-charts-elastic\":41441,\"@elastic/isomer-primitives-charts\":6152,\"@elastic/distillate\":31757,\"stylis\":3446}"
     }
   ],
   "summary": {
     "@elastic/isomer-sdk": {
       "nodeKb": {
-        "median": 185.3740234375,
-        "min": 185.3740234375,
-        "max": 185.3740234375
+        "median": 192.087890625,
+        "min": 192.087890625,
+        "max": 192.087890625
       },
       "nodeGzipKb": {
-        "median": 59.9775390625,
-        "min": 59.9775390625,
-        "max": 59.9775390625
+        "median": 62.3076171875,
+        "min": 62.3076171875,
+        "max": 62.3076171875
       },
       "browserKb": {
-        "median": 150.51171875,
-        "min": 150.51171875,
-        "max": 150.51171875
+        "median": 157.2255859375,
+        "min": 157.2255859375,
+        "max": 157.2255859375
       },
       "browserGzipKb": {
-        "median": 47.9833984375,
-        "min": 47.9833984375,
-        "max": 47.9833984375
+        "median": 50.28515625,
+        "min": 50.28515625,
+        "max": 50.28515625
       },
       "ownKb": {
-        "median": 42.1611328125,
-        "min": 42.1611328125,
-        "max": 42.1611328125
+        "median": 45.1962890625,
+        "min": 45.1962890625,
+        "max": 45.1962890625
       }
     },
     "@elastic/isomer-sdk/schema": {
@@ -431,9 +461,9 @@
         "max": 1.7451171875
       },
       "nodeGzipKb": {
-        "median": 1.0537109375,
-        "min": 1.0537109375,
-        "max": 1.0537109375
+        "median": 1.0546875,
+        "min": 1.0546875,
+        "max": 1.0546875
       },
       "browserKb": {
         "median": 1.7451171875,
@@ -441,9 +471,9 @@
         "max": 1.7451171875
       },
       "browserGzipKb": {
-        "median": 1.0537109375,
-        "min": 1.0537109375,
-        "max": 1.0537109375
+        "median": 1.0546875,
+        "min": 1.0546875,
+        "max": 1.0546875
       },
       "ownKb": {
         "median": 1.6025390625,
@@ -453,56 +483,56 @@
     },
     "@elastic/isomer-sdk/html": {
       "nodeKb": {
-        "median": 135.396484375,
-        "min": 135.396484375,
-        "max": 135.396484375
+        "median": 136.9375,
+        "min": 136.9375,
+        "max": 136.9375
       },
       "nodeGzipKb": {
-        "median": 40.9697265625,
-        "min": 40.9697265625,
-        "max": 40.9697265625
+        "median": 41.6044921875,
+        "min": 41.6044921875,
+        "max": 41.6044921875
       },
       "browserKb": {
-        "median": 135.396484375,
-        "min": 135.396484375,
-        "max": 135.396484375
+        "median": 136.9375,
+        "min": 136.9375,
+        "max": 136.9375
       },
       "browserGzipKb": {
-        "median": 40.9697265625,
-        "min": 40.9697265625,
-        "max": 40.9697265625
+        "median": 41.6044921875,
+        "min": 41.6044921875,
+        "max": 41.6044921875
       },
       "ownKb": {
-        "median": 17.0537109375,
-        "min": 17.0537109375,
-        "max": 17.0537109375
+        "median": 18.0576171875,
+        "min": 18.0576171875,
+        "max": 18.0576171875
       }
     },
     "@elastic/isomer-sdk/slack": {
       "nodeKb": {
-        "median": 153.7568359375,
-        "min": 153.7568359375,
-        "max": 153.7568359375
+        "median": 167.24609375,
+        "min": 167.24609375,
+        "max": 167.24609375
       },
       "nodeGzipKb": {
-        "median": 48.1767578125,
-        "min": 48.1767578125,
-        "max": 48.1767578125
+        "median": 52.7685546875,
+        "min": 52.7685546875,
+        "max": 52.7685546875
       },
       "browserKb": {
-        "median": 118.89453125,
-        "min": 118.89453125,
-        "max": 118.89453125
+        "median": 132.3837890625,
+        "min": 132.3837890625,
+        "max": 132.3837890625
       },
       "browserGzipKb": {
-        "median": 36.1796875,
-        "min": 36.1796875,
-        "max": 36.1796875
+        "median": 40.71875,
+        "min": 40.71875,
+        "max": 40.71875
       },
       "ownKb": {
-        "median": 24.7783203125,
-        "min": 24.7783203125,
-        "max": 24.7783203125
+        "median": 30.2197265625,
+        "min": 30.2197265625,
+        "max": 30.2197265625
       }
     },
     "@elastic/isomer-sdk/text": {
@@ -534,159 +564,213 @@
     },
     "@elastic/isomer-sdk/markdown": {
       "nodeKb": {
-        "median": 151.974609375,
-        "min": 151.974609375,
-        "max": 151.974609375
+        "median": 158.87109375,
+        "min": 158.87109375,
+        "max": 158.87109375
       },
       "nodeGzipKb": {
-        "median": 47.111328125,
-        "min": 47.111328125,
-        "max": 47.111328125
+        "median": 49.47265625,
+        "min": 49.47265625,
+        "max": 49.47265625
       },
       "browserKb": {
-        "median": 117.1123046875,
-        "min": 117.1123046875,
-        "max": 117.1123046875
+        "median": 124.0087890625,
+        "min": 124.0087890625,
+        "max": 124.0087890625
       },
       "browserGzipKb": {
-        "median": 35.1337890625,
-        "min": 35.1337890625,
-        "max": 35.1337890625
+        "median": 37.5048828125,
+        "min": 37.5048828125,
+        "max": 37.5048828125
       },
       "ownKb": {
-        "median": 10.1962890625,
-        "min": 10.1962890625,
-        "max": 10.1962890625
+        "median": 13.462890625,
+        "min": 13.462890625,
+        "max": 13.462890625
       }
     },
     "@elastic/isomer-sdk/react": {
       "nodeKb": {
-        "median": 141.5888671875,
-        "min": 141.5888671875,
-        "max": 141.5888671875
+        "median": 149.845703125,
+        "min": 149.845703125,
+        "max": 149.845703125
       },
       "nodeGzipKb": {
-        "median": 44.3115234375,
-        "min": 44.3115234375,
-        "max": 44.3115234375
+        "median": 47.26171875,
+        "min": 47.26171875,
+        "max": 47.26171875
       },
       "browserKb": {
-        "median": 106.7265625,
-        "min": 106.7265625,
-        "max": 106.7265625
+        "median": 114.9833984375,
+        "min": 114.9833984375,
+        "max": 114.9833984375
       },
       "browserGzipKb": {
-        "median": 32.3046875,
-        "min": 32.3046875,
-        "max": 32.3046875
+        "median": 35.2177734375,
+        "min": 35.2177734375,
+        "max": 35.2177734375
       },
       "ownKb": {
-        "median": 12.8310546875,
-        "min": 12.8310546875,
-        "max": 12.8310546875
+        "median": 13.11328125,
+        "min": 13.11328125,
+        "max": 13.11328125
       }
     },
     "@elastic/isomer-sdk/author": {
       "nodeKb": {
-        "median": 35.451171875,
-        "min": 35.451171875,
-        "max": 35.451171875
+        "median": 35.9501953125,
+        "min": 35.9501953125,
+        "max": 35.9501953125
       },
       "nodeGzipKb": {
-        "median": 13.4169921875,
-        "min": 13.4169921875,
-        "max": 13.4169921875
+        "median": 13.6064453125,
+        "min": 13.6064453125,
+        "max": 13.6064453125
       },
       "browserKb": {
-        "median": 35.451171875,
-        "min": 35.451171875,
-        "max": 35.451171875
+        "median": 35.9501953125,
+        "min": 35.9501953125,
+        "max": 35.9501953125
       },
       "browserGzipKb": {
-        "median": 13.4169921875,
-        "min": 13.4169921875,
-        "max": 13.4169921875
+        "median": 13.6064453125,
+        "min": 13.6064453125,
+        "max": 13.6064453125
       },
       "ownKb": {
-        "median": 35.1201171875,
-        "min": 35.1201171875,
-        "max": 35.1201171875
+        "median": 35.619140625,
+        "min": 35.619140625,
+        "max": 35.619140625
       }
     },
     "@elastic/isomer-runtime": {
       "nodeKb": {
-        "median": 341.4794921875,
-        "min": 341.4794921875,
-        "max": 341.4794921875
+        "median": 356.609375,
+        "min": 356.609375,
+        "max": 356.609375
       },
       "nodeGzipKb": {
-        "median": 107.291015625,
-        "min": 107.291015625,
-        "max": 107.291015625
+        "median": 112.5478515625,
+        "min": 112.5478515625,
+        "max": 112.5478515625
       },
       "browserKb": {
-        "median": 306.6171875,
-        "min": 306.6171875,
-        "max": 306.6171875
+        "median": 321.7470703125,
+        "min": 321.7470703125,
+        "max": 321.7470703125
       },
       "browserGzipKb": {
-        "median": 95.306640625,
-        "min": 95.306640625,
-        "max": 95.306640625
+        "median": 100.5712890625,
+        "min": 100.5712890625,
+        "max": 100.5712890625
       },
       "ownKb": {
-        "median": 12.8837890625,
-        "min": 12.8837890625,
-        "max": 12.8837890625
+        "median": 13.9775390625,
+        "min": 13.9775390625,
+        "max": 13.9775390625
       }
     },
     "@elastic/isomer-runtime/core": {
       "nodeKb": {
-        "median": 213.4033203125,
-        "min": 213.4033203125,
-        "max": 213.4033203125
+        "median": 229.1689453125,
+        "min": 229.1689453125,
+        "max": 229.1689453125
       },
       "nodeGzipKb": {
-        "median": 69.4169921875,
-        "min": 69.4169921875,
-        "max": 69.4169921875
+        "median": 74.787109375,
+        "min": 74.787109375,
+        "max": 74.787109375
       },
       "browserKb": {
-        "median": 178.541015625,
-        "min": 178.541015625,
-        "max": 178.541015625
+        "median": 194.306640625,
+        "min": 194.306640625,
+        "max": 194.306640625
       },
       "browserGzipKb": {
-        "median": 57.4150390625,
-        "min": 57.4150390625,
-        "max": 57.4150390625
+        "median": 62.7470703125,
+        "min": 62.7470703125,
+        "max": 62.7470703125
       },
       "ownKb": {
-        "median": 8.3056640625,
-        "min": 8.3056640625,
-        "max": 8.3056640625
+        "median": 10.3984375,
+        "min": 10.3984375,
+        "max": 10.3984375
+      }
+    },
+    "@elastic/isomer-runtime/html": {
+      "nodeKb": {
+        "median": 136.130859375,
+        "min": 136.130859375,
+        "max": 136.130859375
+      },
+      "nodeGzipKb": {
+        "median": 41.2431640625,
+        "min": 41.2431640625,
+        "max": 41.2431640625
+      },
+      "browserKb": {
+        "median": 136.130859375,
+        "min": 136.130859375,
+        "max": 136.130859375
+      },
+      "browserGzipKb": {
+        "median": 41.2431640625,
+        "min": 41.2431640625,
+        "max": 41.2431640625
+      },
+      "ownKb": {
+        "median": 0.3583984375,
+        "min": 0.3583984375,
+        "max": 0.3583984375
+      }
+    },
+    "@elastic/isomer-runtime/snapshot": {
+      "nodeKb": {
+        "median": 8.1298828125,
+        "min": 8.1298828125,
+        "max": 8.1298828125
+      },
+      "nodeGzipKb": {
+        "median": 3.412109375,
+        "min": 3.412109375,
+        "max": 3.412109375
+      },
+      "browserKb": {
+        "median": 8.1298828125,
+        "min": 8.1298828125,
+        "max": 8.1298828125
+      },
+      "browserGzipKb": {
+        "median": 3.412109375,
+        "min": 3.412109375,
+        "max": 3.412109375
+      },
+      "ownKb": {
+        "median": 3.5380859375,
+        "min": 3.5380859375,
+        "max": 3.5380859375
       }
     },
     "@elastic/isomer-agent-tools": {
       "nodeKb": {
-        "median": 13.9951171875,
-        "min": 13.9951171875,
-        "max": 13.9951171875
+        "median": 14.0751953125,
+        "min": 14.0751953125,
+        "max": 14.0751953125
       },
       "nodeGzipKb": {
-        "median": 5.373046875,
-        "min": 5.373046875,
-        "max": 5.373046875
+        "median": 5.3896484375,
+        "min": 5.3896484375,
+        "max": 5.3896484375
       },
       "browserKb": {
-        "median": 13.9951171875,
-        "min": 13.9951171875,
-        "max": 13.9951171875
+        "median": 14.0751953125,
+        "min": 14.0751953125,
+        "max": 14.0751953125
       },
       "browserGzipKb": {
-        "median": 5.373046875,
-        "min": 5.373046875,
-        "max": 5.373046875
+        "median": 5.3896484375,
+        "min": 5.3896484375,
+        "max": 5.3896484375
       },
       "ownKb": {
         "median": 7.8662109375,
@@ -696,225 +780,225 @@
     },
     "@elastic/isomer-image-takumi": {
       "nodeKb": {
-        "median": 59.2705078125,
-        "min": 59.2705078125,
-        "max": 59.2705078125
+        "median": 59.869140625,
+        "min": 59.869140625,
+        "max": 59.869140625
       },
       "nodeGzipKb": {
-        "median": 18.064453125,
-        "min": 18.064453125,
-        "max": 18.064453125
+        "median": 18.32421875,
+        "min": 18.32421875,
+        "max": 18.32421875
       },
       "ownKb": {
-        "median": 6.484375,
-        "min": 6.484375,
-        "max": 6.484375
+        "median": 7.0537109375,
+        "min": 7.0537109375,
+        "max": 7.0537109375
       }
     },
     "@elastic/isomer-primitives-slides": {
       "nodeKb": {
-        "median": 544.384765625,
-        "min": 544.384765625,
-        "max": 544.384765625
+        "median": 550.736328125,
+        "min": 550.736328125,
+        "max": 550.736328125
       },
       "nodeGzipKb": {
-        "median": 175.244140625,
-        "min": 175.244140625,
-        "max": 175.244140625
+        "median": 177.34375,
+        "min": 177.34375,
+        "max": 177.34375
       },
       "browserKb": {
-        "median": 509.5224609375,
-        "min": 509.5224609375,
-        "max": 509.5224609375
+        "median": 515.8740234375,
+        "min": 515.8740234375,
+        "max": 515.8740234375
       },
       "browserGzipKb": {
-        "median": 163.2890625,
-        "min": 163.2890625,
-        "max": 163.2890625
+        "median": 165.3798828125,
+        "min": 165.3798828125,
+        "max": 165.3798828125
       },
       "ownKb": {
-        "median": 314.66015625,
-        "min": 314.66015625,
-        "max": 314.66015625
+        "median": 314.697265625,
+        "min": 314.697265625,
+        "max": 314.697265625
       }
     },
     "@elastic/isomer-primitives-charts": {
       "nodeKb": {
-        "median": 399.017578125,
-        "min": 399.017578125,
-        "max": 399.017578125
+        "median": 434.0380859375,
+        "min": 434.0380859375,
+        "max": 434.0380859375
       },
       "nodeGzipKb": {
-        "median": 128.8837890625,
-        "min": 128.8837890625,
-        "max": 128.8837890625
+        "median": 141.9716796875,
+        "min": 141.9716796875,
+        "max": 141.9716796875
       },
       "browserKb": {
-        "median": 364.1552734375,
-        "min": 364.1552734375,
-        "max": 364.1552734375
+        "median": 399.17578125,
+        "min": 399.17578125,
+        "max": 399.17578125
       },
       "browserGzipKb": {
-        "median": 116.9755859375,
-        "min": 116.9755859375,
-        "max": 116.9755859375
+        "median": 130.0361328125,
+        "min": 130.0361328125,
+        "max": 130.0361328125
       },
       "ownKb": {
-        "median": 207.7294921875,
-        "min": 207.7294921875,
-        "max": 207.7294921875
+        "median": 232.25390625,
+        "min": 232.25390625,
+        "max": 232.25390625
       }
     },
     "@elastic/isomer-primitives-charts/schema": {
       "nodeKb": {
-        "median": 123.7060546875,
-        "min": 123.7060546875,
-        "max": 123.7060546875
+        "median": 133.494140625,
+        "min": 133.494140625,
+        "max": 133.494140625
       },
       "nodeGzipKb": {
-        "median": 37.203125,
-        "min": 37.203125,
-        "max": 37.203125
+        "median": 40.5341796875,
+        "min": 40.5341796875,
+        "max": 40.5341796875
       },
       "browserKb": {
-        "median": 123.7060546875,
-        "min": 123.7060546875,
-        "max": 123.7060546875
+        "median": 133.494140625,
+        "min": 133.494140625,
+        "max": 133.494140625
       },
       "browserGzipKb": {
-        "median": 37.203125,
-        "min": 37.203125,
-        "max": 37.203125
+        "median": 40.5341796875,
+        "min": 40.5341796875,
+        "max": 40.5341796875
       },
       "ownKb": {
-        "median": 120.3798828125,
-        "min": 120.3798828125,
-        "max": 120.3798828125
+        "median": 130.146484375,
+        "min": 130.146484375,
+        "max": 130.146484375
       }
     },
     "@elastic/isomer-primitives-charts/scene": {
       "nodeKb": {
-        "median": 47.1923828125,
-        "min": 47.1923828125,
-        "max": 47.1923828125
+        "median": 47.3984375,
+        "min": 47.3984375,
+        "max": 47.3984375
       },
       "nodeGzipKb": {
-        "median": 17.3154296875,
-        "min": 17.3154296875,
-        "max": 17.3154296875
+        "median": 17.419921875,
+        "min": 17.419921875,
+        "max": 17.419921875
       },
       "browserKb": {
-        "median": 47.1923828125,
-        "min": 47.1923828125,
-        "max": 47.1923828125
+        "median": 47.3984375,
+        "min": 47.3984375,
+        "max": 47.3984375
       },
       "browserGzipKb": {
-        "median": 17.3154296875,
-        "min": 17.3154296875,
-        "max": 17.3154296875
+        "median": 17.419921875,
+        "min": 17.419921875,
+        "max": 17.419921875
       },
       "ownKb": {
-        "median": 12.6162109375,
-        "min": 12.6162109375,
-        "max": 12.6162109375
+        "median": 12.8046875,
+        "min": 12.8046875,
+        "max": 12.8046875
       }
     },
     "@elastic/isomer-primitives-charts/resolve": {
       "nodeKb": {
-        "median": 51.482421875,
-        "min": 51.482421875,
-        "max": 51.482421875
+        "median": 52.640625,
+        "min": 52.640625,
+        "max": 52.640625
       },
       "nodeGzipKb": {
-        "median": 20.009765625,
-        "min": 20.009765625,
-        "max": 20.009765625
+        "median": 20.4921875,
+        "min": 20.4921875,
+        "max": 20.4921875
       },
       "browserKb": {
-        "median": 51.482421875,
-        "min": 51.482421875,
-        "max": 51.482421875
+        "median": 52.640625,
+        "min": 52.640625,
+        "max": 52.640625
       },
       "browserGzipKb": {
-        "median": 20.009765625,
-        "min": 20.009765625,
-        "max": 20.009765625
+        "median": 20.4921875,
+        "min": 20.4921875,
+        "max": 20.4921875
       },
       "ownKb": {
-        "median": 51.455078125,
-        "min": 51.455078125,
-        "max": 51.455078125
+        "median": 52.61328125,
+        "min": 52.61328125,
+        "max": 52.61328125
       }
     },
     "@elastic/isomer-charts-elastic": {
       "nodeKb": {
-        "median": 66.025390625,
-        "min": 66.025390625,
-        "max": 66.025390625
+        "median": 79.6015625,
+        "min": 79.6015625,
+        "max": 79.6015625
       },
       "nodeGzipKb": {
-        "median": 24.4599609375,
-        "min": 24.4599609375,
-        "max": 24.4599609375
+        "median": 30.142578125,
+        "min": 30.142578125,
+        "max": 30.142578125
       },
       "browserKb": {
-        "median": 66.025390625,
-        "min": 66.025390625,
-        "max": 66.025390625
+        "median": 79.6015625,
+        "min": 79.6015625,
+        "max": 79.6015625
       },
       "browserGzipKb": {
-        "median": 24.4599609375,
-        "min": 24.4599609375,
-        "max": 24.4599609375
+        "median": 30.142578125,
+        "min": 30.142578125,
+        "max": 30.142578125
       },
       "ownKb": {
-        "median": 25.7099609375,
-        "min": 25.7099609375,
-        "max": 25.7099609375
+        "median": 39.0478515625,
+        "min": 39.0478515625,
+        "max": 39.0478515625
       }
     },
     "@elastic/isomer-charts-elastic/engine": {
       "nodeKb": {
-        "median": 64.806640625,
-        "min": 64.806640625,
-        "max": 64.806640625
+        "median": 77.556640625,
+        "min": 77.556640625,
+        "max": 77.556640625
       },
       "nodeGzipKb": {
-        "median": 24.115234375,
-        "min": 24.115234375,
-        "max": 24.115234375
+        "median": 29.3115234375,
+        "min": 29.3115234375,
+        "max": 29.3115234375
       },
       "browserKb": {
-        "median": 64.806640625,
-        "min": 64.806640625,
-        "max": 64.806640625
+        "median": 77.556640625,
+        "min": 77.556640625,
+        "max": 77.556640625
       },
       "browserGzipKb": {
-        "median": 24.115234375,
-        "min": 24.115234375,
-        "max": 24.115234375
+        "median": 29.3115234375,
+        "min": 29.3115234375,
+        "max": 29.3115234375
       },
       "ownKb": {
-        "median": 24.4248046875,
-        "min": 24.4248046875,
-        "max": 24.4248046875
+        "median": 36.9990234375,
+        "min": 36.9990234375,
+        "max": 36.9990234375
       }
     },
     "@elastic/isomer-charts-elastic/node": {
       "nodeKb": {
-        "median": 66.54296875,
-        "min": 66.54296875,
-        "max": 66.54296875
+        "median": 80.9326171875,
+        "min": 80.9326171875,
+        "max": 80.9326171875
       },
       "nodeGzipKb": {
-        "median": 24.80078125,
-        "min": 24.80078125,
-        "max": 24.80078125
+        "median": 30.837890625,
+        "min": 30.837890625,
+        "max": 30.837890625
       },
       "ownKb": {
-        "median": 26.255859375,
-        "min": 26.255859375,
-        "max": 26.255859375
+        "median": 40.4697265625,
+        "min": 40.4697265625,
+        "max": 40.4697265625
       }
     }
   }
