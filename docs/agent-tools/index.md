@@ -187,7 +187,7 @@ A host that only uses `createIsomerTools` passes `app: true` to show each reques
 
 The notice is escaped text in a `<p role="alert">`. Pass `{ uri }` when the shell is registered at a URI other than `ISOMER_APP_URI`.
 
-`_meta` is fixed when the tools are created, but the client declares its capabilities only after it connects, and an MCP `McpServer` cannot register a tool or resource once connected. So register the plain tools and the shell before connecting, as in [Adapters](#adapters), keeping what `registerTool` returns by name. Once the client has initialized, switch the tool over if it supports MCP Apps:
+`_meta` is fixed when the tools are created, but the client declares its capabilities only after it connects, and an MCP `McpServer` cannot register a tool or resource once connected. So register the plain tools and the shell before connecting, as in [Adapters](#adapters), keeping what `registerTool` returns by name. Once the client has initialized, switch the tool over if it supports MCP Apps, rebuilding it from the same options the plain tools took (`toolOptions`) so `hostContext`, `frame`, and `heading` carry over:
 
 ```ts
 const supportsApps = (capabilities?: { extensions?: Record<string, { mimeTypes?: string[] }> }) =>
@@ -197,7 +197,7 @@ server.server.oninitialized = () => {
   if (!supportsApps(server.server.getClientCapabilities())) {
     return;
   }
-  const appTool = createIsomerTools({ runtime, app: true }).find(({ name }) => name === ISOMER_TOOL_NAMES.requestView);
+  const appTool = createIsomerTools({ ...toolOptions, app: true }).find(({ name }) => name === ISOMER_TOOL_NAMES.requestView);
   if (appTool !== undefined) {
     registered[appTool.name]?.update({
       description: appTool.description,
