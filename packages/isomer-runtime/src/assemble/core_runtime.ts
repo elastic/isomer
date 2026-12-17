@@ -80,14 +80,13 @@ import type {
  * `THostContext` is what the host passes to `viewRegistry.request` and a view's
  * `build` receives. `TRenderContext` is what a pack's `react` renderers
  * receive. `TTheme` is the palette every pack agrees on. `TSurfaces` is the
- * surface definitions the runtime adds.
+ * surface definitions the runtime adds, none unless named.
  */
 export interface CoreIsomerRuntimeOptions<
   THostContext = unknown,
   TRenderContext = PrimitiveRenderContext,
   TTheme = never,
-  TSurfaces extends readonly RuntimeSurfaceDefinition[] =
-    readonly RuntimeSurfaceDefinition[],
+  TSurfaces extends readonly RuntimeSurfaceDefinition[] = readonly [],
 > {
   /**
    * Primitive packs this runtime dispatches, validates, and renders.
@@ -270,7 +269,10 @@ export interface AssembledCoreRuntime<THostContext, TRenderContext, TTheme> {
 }
 
 export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
-  options: CoreIsomerRuntimeOptions<THostContext, TRenderContext, TTheme>,
+  options: Omit<
+    CoreIsomerRuntimeOptions<THostContext, TRenderContext, TTheme>,
+    'surfaces'
+  >,
   styleAdapter: RuntimeStyleAdapter<TRenderContext> | undefined,
   frameFor: FrameResolver | undefined
 ): AssembledCoreRuntime<THostContext, TRenderContext, TTheme> => {

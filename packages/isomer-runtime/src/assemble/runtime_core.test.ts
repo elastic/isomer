@@ -10,6 +10,7 @@ import {
   definePrimitive,
   definePrimitivePack,
   type PrimitiveNode,
+  type PrimitiveRenderContext,
 } from '@elastic/isomer-sdk';
 import { fromNodeChildren } from '@elastic/isomer-sdk/author';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
@@ -25,6 +26,7 @@ import {
 
 import {
   type CoreIsomerRuntime,
+  type CoreIsomerRuntimeOptions,
   createCoreIsomerRuntime,
   createIsomerRuntime,
   type IsomerRuntime,
@@ -205,6 +207,17 @@ describe('createCoreIsomerRuntime', () => {
         surfaces: [{ name: 'text', create: () => ({}) }],
       })
     ).toThrow(expect.objectContaining({ code: 'DUPLICATE_SURFACE' }));
+  });
+
+  it('forwards annotated options through a wrapper that names its type arguments', () => {
+    const wrap = (
+      options: CoreIsomerRuntimeOptions<unknown, PrimitiveRenderContext>
+    ): CoreIsomerRuntime<unknown, PrimitiveRenderContext> =>
+      createCoreIsomerRuntime<unknown, PrimitiveRenderContext>(options);
+
+    expect(
+      Object.keys(wrap({ packs: [packOf(notePrimitive)] }).surfaces)
+    ).toEqual(['react', 'text', 'markdown', 'slack']);
   });
 
   it('is what a full runtime satisfies', () => {
