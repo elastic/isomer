@@ -123,6 +123,10 @@ const NODE_ONLY_ENTRIES = new Set([
 
 /** Entries that load optional peers, and those peers; every other entry imports without them. */
 const OPTIONAL_PEER_ENTRIES = new Map([
+  ['@elastic/isomer-runtime', ['react-dom']],
+  ['@elastic/isomer-runtime/html', ['react-dom']],
+  ['@elastic/isomer-runtime/snapshot', ['react-dom']],
+  ['@elastic/isomer-runtime/testing', ['react-dom']],
   [
     '@elastic/isomer-primitives-charts/testing',
     ['@elastic/isomer-runtime', 'react-dom'],
@@ -271,11 +275,20 @@ try {
       }
       checkDeclarations(plainEntries, isolatedConsumer);
     }
+    // A packed package these entries load that declares the same peer, even as optional, needs it too.
+    const loaded = [
+      ...Object.keys(pkg.manifest.dependencies ?? {}),
+      ...optionalPeers,
+    ].flatMap((name) => packages.get(name) ?? []);
     for (const peer of optionalPeers) {
-      linkDirectory(
-        packages.get(peer)?.dir ?? resolve(repoRoot, 'node_modules', peer),
-        join(pkg.dir, 'node_modules', peer)
-      );
+      const installedPeer =
+        packages.get(peer)?.dir ?? resolve(repoRoot, 'node_modules', peer);
+      linkDirectory(installedPeer, join(pkg.dir, 'node_modules', peer));
+      for (const other of loaded) {
+        if (other.manifest.peerDependencies?.[peer]) {
+          linkDirectory(installedPeer, join(other.dir, 'node_modules', peer));
+        }
+      }
     }
     if (optionalPeerEntries.length > 0) {
       requireEntries(optionalPeerEntries, consumerDir);
@@ -322,7 +335,7 @@ try {
     );
   }
 
-  // The packed `./core` must load no React DOM by either module system.
+  // The packed `./core` must load no React DOM by either module system, though React DOM is installed.
   const runtimeName = '@elastic/isomer-runtime';
   if (packages.has(runtimeName)) {
     const loadsReactDom = (load) =>

@@ -12,7 +12,7 @@ const runtime = createIsomerRuntime({
 
 Build one per process, at module scope. It is a plain object with no lifecycle and nothing to dispose. `packs` is required.
 
-A host where `react-dom/server` cannot load, such as React Native or an edge worker, builds with `createCoreIsomerRuntime` from `@elastic/isomer-runtime/core`: the same runtime, options, and refusals, without `frames`, `html`, or `snapshot` ([API](api.md#the-core-entry)). `createIsomerRuntime` is that runtime with `html` and `snapshot` added.
+A host where `react-dom/server` cannot load, such as React Native or an edge worker, builds with `createCoreIsomerRuntime` from `@elastic/isomer-runtime/core`: the same runtime, options, and refusals, without `html` or `snapshot`. A host that wraps the runtime in one factory for its browser and server code builds on `./core` too, and its server registers `htmlSurface` and `snapshotSurface` from `./html` and `./snapshot` through `surfaces` ([API](api.md#adding-html-and-snapshot)). `createIsomerRuntime` is that runtime with `html` and `snapshot` added.
 
 ## Options
 
@@ -84,6 +84,8 @@ Composition errors throw from `createIsomerRuntime` at host startup as `IsomerEr
 | At least one pack | `EMPTY_PACKS` | `at least one primitive pack is required` |
 | `frames`, when given, is non-empty | `EMPTY_FRAMES` | `frames is empty; omit it to build a runtime without the snapshot surface` |
 | `defaultFrame` is given only with `frames` | `UNKNOWN_FRAME` | `defaultFrame "…" was given but no frames were supplied` |
+| On the core runtime, `snapshotSurface` is registered only with `frames` | `EMPTY_FRAMES` | `the snapshot surface draws inside a frame; pass frames to register it` |
+| On the core runtime, each surface is registered once, and none of `react`, `text`, `markdown`, or `slack` | `DUPLICATE_SURFACE` | `surface "html" is registered more than once` |
 | No two packs share an `id` | `DUPLICATE_PACK_ID` | `"components" names more than one pack; pack ids must be unique` |
 | No node type owned by two packs | `DUPLICATE_PRIMITIVE_TYPE` | `primitive type "table" registered by "components" and "charts"` |
 | No enhancement id owned by two packs | `DUPLICATE_ENHANCEMENT` | `enhancement "tableSort" registered by "components" and "charts"` |

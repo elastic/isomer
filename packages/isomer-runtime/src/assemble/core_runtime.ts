@@ -59,22 +59,34 @@ import {
   type RuntimeAuthoringOptions,
 } from './authoring';
 import {
+  createFrameResolver,
+  type FrameMap,
+  type FrameResolver,
+} from './frames';
+import {
   applyRendererOverrides,
   type RuntimeRendererOverrides,
 } from './overrides';
 import { resolveStyleAdapter } from './style_adapter';
+import type {
+  RegisteredSurfaces,
+  RuntimeSurfaceDefinition,
+  RuntimeSurfaceHost,
+} from './surface_definition';
 
 /**
  * Options for {@link createCoreIsomerRuntime}.
  *
  * `THostContext` is what the host passes to `viewRegistry.request` and a view's
  * `build` receives. `TRenderContext` is what a pack's `react` renderers
- * receive. `TTheme` is the palette every pack agrees on.
+ * receive. `TTheme` is the palette every pack agrees on. `TSurfaces` is the
+ * surface definitions the runtime adds, none unless named.
  */
 export interface CoreIsomerRuntimeOptions<
   THostContext = unknown,
   TRenderContext = PrimitiveRenderContext,
   TTheme = never,
+  TSurfaces extends readonly RuntimeSurfaceDefinition[] = readonly [],
 > {
   /**
    * Primitive packs this runtime dispatches, validates, and renders.
@@ -130,6 +142,22 @@ export interface CoreIsomerRuntimeOptions<
    * never less than the SDK's default.
    */
   inputBudget?: InputBudget;
+  /**
+   * Surfaces to add beyond the core four, each from an entry of its own:
+   * `htmlSurface` from `@elastic/isomer-runtime/html` and `snapshotSurface`
+   * from `@elastic/isomer-runtime/snapshot`. Each takes `surfaces[name]`, so a
+   * runtime that registers neither still loads no `react-dom/server`.
+   */
+  surfaces?: TSurfaces;
+  /**
+   * The documents the `snapshot` surface can draw, keyed by the name a render
+   * asks for. Checked whether or not `snapshotSurface` is registered, so one
+   * set of options builds a browser runtime and a server one; registering
+   * `snapshotSurface` without them throws `EMPTY_FRAMES`.
+   */
+  frames?: FrameMap<TTheme>;
+  /** Frame used when a render names none; defaults to the sole entry. */
+  defaultFrame?: string;
 }
 
 /** The surfaces that load no `react-dom/server`; each exposes `render` and `renderNode`. */
@@ -143,12 +171,15 @@ export interface CoreRuntimeSurfaces<TRenderContext = PrimitiveRenderContext> {
 /**
  * What {@link createCoreIsomerRuntime} returns: the composed packs, one
  * validator and parser over their inventory, a view registry, the
- * {@link CoreRuntimeSurfaces}, and the authoring material an agent is handed.
+ * {@link CoreRuntimeSurfaces} and any registered ones, and the authoring
+ * material an agent is handed. `TRegistered` is the registered surfaces, by
+ * name.
  */
 export interface CoreIsomerRuntime<
   THostContext = unknown,
   TRenderContext = PrimitiveRenderContext,
   TTheme = never,
+  TRegistered extends object = Record<never, never>,
 > {
   /**
    * The packs this runtime was built from, with renderer overrides applied.
@@ -162,8 +193,8 @@ export interface CoreIsomerRuntime<
   readonly enhancements: readonly EnhancementDefinition[];
   /** Product-owned views, requested by id; the `views` option pre-registers. */
   readonly viewRegistry: ViewRegistry<THostContext, PrimitiveNode>;
-  /** One render surface per output format. */
-  readonly surfaces: CoreRuntimeSurfaces<TRenderContext>;
+  /** One render surface per output format: the core four and each registered one. */
+  readonly surfaces: CoreRuntimeSurfaces<TRenderContext> & TRegistered;
   /** Authoring material (schema, declarations, catalog, views) for this runtime; all but `views` is shared across calls. */
   getAuthoringContext(): RuntimeAuthoringContext;
   /** Reports the primitive types, surfaces, and formats this runtime supports. */
@@ -224,6 +255,8 @@ export interface AssembledCoreRuntime<THostContext, TRenderContext, TTheme> {
   enhancements: readonly EnhancementDefinition[];
   defaultAriaLabel: string;
   surfaces: CoreRuntimeSurfaces<TRenderContext>;
+  /** What a {@link RuntimeSurfaceDefinition} builds from. */
+  host: RuntimeSurfaceHost<TRenderContext>;
   /** The runtime over `surfaces`, whose present keys `getCapabilities` reports in order. */
   finish: <TSurfaces extends CoreRuntimeSurfaces<TRenderContext>>(
     surfaces: TSurfaces
@@ -236,8 +269,12 @@ export interface AssembledCoreRuntime<THostContext, TRenderContext, TTheme> {
 }
 
 export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
-  options: CoreIsomerRuntimeOptions<THostContext, TRenderContext, TTheme>,
-  styleAdapter: RuntimeStyleAdapter<TRenderContext> | undefined
+  options: Omit<
+    CoreIsomerRuntimeOptions<THostContext, TRenderContext, TTheme>,
+    'surfaces'
+  >,
+  styleAdapter: RuntimeStyleAdapter<TRenderContext> | undefined,
+  frameFor: FrameResolver | undefined
 ): AssembledCoreRuntime<THostContext, TRenderContext, TTheme> => {
   const packs = applyRendererOverrides(
     options.packs,
@@ -299,6 +336,14 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
     enhancements,
     defaultAriaLabel,
     surfaces,
+    host: {
+      dispatcher,
+      validate,
+      styleAdapter,
+      enhancements,
+      defaultAriaLabel,
+      frameFor,
+    },
     finish: (runtimeSurfaces) => {
       const sources = {
         surfaces: Object.entries(runtimeSurfaces)
@@ -328,17 +373,59 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
 /**
  * Builds a {@link CoreIsomerRuntime} from primitive packs: everything
  * `createIsomerRuntime` builds but the `html` and `snapshot` surfaces, so
- * nothing it loads reaches `react-dom/server`.
+ * nothing it loads reaches `react-dom/server`. A server adds them through
+ * `surfaces`, from their own entries, and `runtime.surfaces` is typed with
+ * what it registers.
  */
 export const createCoreIsomerRuntime = <
   THostContext = unknown,
   TRenderContext = PrimitiveRenderContext,
   TTheme = never,
+  const TSurfaces extends readonly RuntimeSurfaceDefinition[] = readonly [],
 >(
-  options: CoreIsomerRuntimeOptions<THostContext, TRenderContext, TTheme>
-): CoreIsomerRuntime<THostContext, TRenderContext, TTheme> => {
-  const core = assembleCoreRuntime(options, resolveRuntimeStyling(options));
-  return core.finish(core.surfaces);
+  options: CoreIsomerRuntimeOptions<
+    THostContext,
+    TRenderContext,
+    TTheme,
+    TSurfaces
+  >
+): CoreIsomerRuntime<
+  THostContext,
+  TRenderContext,
+  TTheme,
+  RegisteredSurfaces<TSurfaces>
+> => {
+  const styleAdapter = resolveRuntimeStyling(options);
+  const frameFor = createFrameResolver(options.frames, options.defaultFrame);
+  const core = assembleCoreRuntime(options, styleAdapter, frameFor);
+  const registered = createRegisteredSurfaces(
+    options.surfaces ?? [],
+    core.surfaces,
+    core.host
+  ) as RegisteredSurfaces<TSurfaces>;
+  return core.finish({ ...core.surfaces, ...registered });
+};
+
+/** Builds each definition's surface, refusing a name the runtime already has. */
+const createRegisteredSurfaces = <TRenderContext>(
+  definitions: readonly RuntimeSurfaceDefinition[],
+  coreSurfaces: CoreRuntimeSurfaces<TRenderContext>,
+  host: RuntimeSurfaceHost<TRenderContext>
+): Record<string, unknown> => {
+  const names = new Set(Object.keys(coreSurfaces));
+  return Object.fromEntries(
+    definitions.map((definition) => {
+      const { name } = definition;
+      if (names.has(name)) {
+        throw new IsomerError(
+          'DUPLICATE_SURFACE',
+          `runtime: surface "${name}" is registered more than once`
+        );
+      }
+      names.add(name);
+      return [name, definition.create(host)];
+    })
+  );
 };
 
 /** Each node in `nodes`, its walked children and its `fromNodeChildren` fields included. */

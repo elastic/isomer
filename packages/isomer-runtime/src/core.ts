@@ -20,7 +20,13 @@ export {
   type CoreRuntimeSurfaces,
   createCoreIsomerRuntime,
 } from './assemble/core_runtime';
+export { type FrameMap, type NamedFrame } from './assemble/frames';
 export { type RuntimeRendererOverrides } from './assemble/overrides';
+export {
+  type RegisteredSurfaces,
+  type RuntimeSurfaceDefinition,
+  type RuntimeSurfaceHost,
+} from './assemble/surface_definition';
 export {
   type DefineViewOptions,
   type JsonSchema,

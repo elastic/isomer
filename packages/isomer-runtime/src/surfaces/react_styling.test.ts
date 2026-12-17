@@ -21,7 +21,11 @@ import { md } from '@elastic/isomer-sdk/markdown';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { createCoreIsomerRuntime, createIsomerRuntime } from '../assemble';
+import {
+  type CoreIsomerRuntime,
+  createCoreIsomerRuntime,
+  createIsomerRuntime,
+} from '../assemble';
 
 interface BoxNode extends PrimitiveNode {
   type: 'box';
@@ -195,15 +199,23 @@ describe('react surface styling', () => {
     expect(warn.mock.calls[0]?.[0]).toContain('without `wrapper`');
   });
 
-  it.each([
-    ['createIsomerRuntime', createIsomerRuntime],
-    ['createCoreIsomerRuntime', createCoreIsomerRuntime],
-  ] as const)(
+  it.each<
+    [
+      string,
+      (options: {
+        packs: [typeof styledPack];
+      }) => CoreIsomerRuntime<unknown, StyledRenderContext>,
+    ]
+  >([
+    ['createIsomerRuntime', createIsomerRuntime<unknown, StyledRenderContext>],
+    [
+      'createCoreIsomerRuntime',
+      createCoreIsomerRuntime<unknown, StyledRenderContext>,
+    ],
+  ])(
     "%s hands out the adapter's live context for a shadow root, whose CSS stays in that root",
     async (_, create) => {
-      const runtime = create<unknown, StyledRenderContext>({
-        packs: [styledPack],
-      });
+      const runtime = create({ packs: [styledPack] });
       const shadow = document
         .createElement('div')
         .attachShadow({ mode: 'open' });

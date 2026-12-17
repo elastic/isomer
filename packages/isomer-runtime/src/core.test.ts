@@ -59,7 +59,10 @@ describe('@elastic/isomer-runtime/core', () => {
     expect(runtime.surfaces.slack.render(composition).text).toBe('Hi');
   });
 
-  it('is what the root entry is not', async () => {
-    await expect(import('./index')).rejects.toThrow(/mocking a module/);
-  });
+  it.each(['./index', './html', './snapshot'])(
+    'is what the %s entry is not',
+    async (entry) => {
+      await expect(import(entry)).rejects.toThrow(/mocking a module/);
+    }
+  );
 });
