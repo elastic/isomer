@@ -189,6 +189,18 @@ export const appResult = (
   _meta: { [ISOMER_APP_HTML_META_KEY]: html },
 });
 
+const HTML_ESCAPES: Readonly<Record<string, string>> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+/** A short notice the shell shows when a tool has no view to show, with `message` escaped. */
+export const appErrorHtml = (message: string): string =>
+  `<p role="alert" style="margin:0;padding:12px 16px;font:14px/1.4 system-ui,sans-serif">${message.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]!)}</p>`;
+
 /** The part of the runtime {@link renderAppResult} uses: Markdown and HTML surfaces. */
 export interface IsomerAppRuntime {
   surfaces: Pick<IsomerToolsRuntime['surfaces'], 'markdown'> & {

@@ -23,7 +23,7 @@ const prompts = createIsomerPrompts({ runtime });
 
 | Export | Shape |
 | --- | --- |
-| `createIsomerTools(options)` | `IsomerTool[]`: `name`, `title`, `description`, a Zod `inputSchema`, and `handler`, which receives what `inputSchema` parsed and resolves to `{ content, isError? }`. It never rejects: a failure resolves with its message and `isError: true`. Each content block is text, a base64 image, or an embedded resource with a base64 `blob`, the same shape as an MCP `CallToolResult`. Throws an `IsomerError` with code `DUPLICATE_FORMAT` when a host format is named `text`, `markdown`, `html`, or `slack` |
+| `createIsomerTools(options)` | `IsomerTool[]`: `name`, `title`, `description`, a Zod `inputSchema`, an optional `_meta` to register with the tool, and `handler`, which receives what `inputSchema` parsed and resolves to `{ content, isError?, _meta? }`. It never rejects: a failure resolves with its message and `isError: true`. Each content block is text, a base64 image, or an embedded resource with a base64 `blob`, the same shape as an MCP `CallToolResult`. Throws an `IsomerError` with code `DUPLICATE_FORMAT` when a host format is named `text`, `markdown`, `html`, or `slack` |
 | `createIsomerResources(options)` | `IsomerResource[]`: the guide as `ISOMER_AUTHORING_GUIDE_URI` (`isomer://authoring-guide`, `text/markdown`) and the whole composition JSON Schema as `ISOMER_COMPOSITION_SCHEMA_URI` (`isomer://composition-schema`, `application/json`), each with a live `read()` |
 | `createIsomerPrompts(options)` | `IsomerPrompt[]`: `ISOMER_COMPOSE_PROMPT` (`compose`), whose `build({ request? })` returns the guide followed by the request. A host without prompts uses it as a system or user message |
 | `buildIsomerAuthoringGuide(options)`, `buildPrimitiveDescriptions({ runtime, types })` | The text `isomer_authoring_guide` and `isomer_describe_primitives` return |
@@ -42,7 +42,7 @@ const prompts = createIsomerPrompts({ runtime });
 | `isomer_validate` | `composition` | `{ valid, errors, warnings }` as JSON. An invalid composition is a normal answer, not a failed call |
 | `isomer_render` | `composition`, `format`, `theme?` | Text, Markdown, HTML with its CSS inline, Slack Block Kit as JSON, or any format the host registers in `formats`. `theme` overrides the composition's own in HTML and reaches each host format's `render`. An invalid composition returns its errors with `isError: true` |
 | `isomer_list_views` | none | The registered views, with the questions each answers and its input schema |
-| `isomer_request_view` | `id` (1–200 characters), `input?` | `{ composition, valid, errors, warnings }` as JSON; a built composition that fails validation is a normal answer. `composition` is left out when the input budget refuses the built composition. Input that fails the input budget or the view's schema, or a `CompositionValidationError` the view throws, returns `{ error, errors }` with `isError: true`. Any other failure returns its message with `isError: true` |
+| `isomer_request_view` | `id` (1–200 characters), `input?` | `{ composition, valid, errors, warnings }` as JSON; a built composition that fails validation is a normal answer. `composition` is left out when the input budget refuses the built composition. Input that fails the input budget or the view's schema, or a `CompositionValidationError` the view throws, returns `{ error, errors }` with `isError: true`. Any other failure returns its message with `isError: true`. With the `app` option, each answer also carries the view's HTML for the [MCP App](#requested-views-as-mcp-apps) shell |
 
 The two view tools are offered only when the runtime lists a view when the tools are created.
 
@@ -52,7 +52,7 @@ The tools check a composition once with the SDK's `checkComposition` from `@elas
 
 The guide indexes the catalog rather than inlining it, so it stays small as packs grow. JSON Schema is printed compact, without indentation. A host that wants the whole schema reads the `isomer://composition-schema` resource, which is large (about 59 KB for the slides pack), so its description sends a model to the index and `isomer_describe_primitives` instead.
 
-Tests hold the slides pack's `tools/list`, guide, and each one-type describe under byte ceilings, so a change that grows what an agent reads shows up in review.
+Tests hold the slides pack's `tools/list`, with and without views in app mode, the guide, and each one-type describe under byte ceilings, so a change that grows what an agent reads shows up in review.
 
 ## Options
 
@@ -67,6 +67,7 @@ Tests hold the slides pack's `tools/list`, guide, and each one-type describe und
 | `formats` | Formats `isomer_render` offers after the runtime's, by name. Each is an `IsomerToolsFormat`, `{ mimeType, render(composition, { theme }) }`; see [Host formats](#host-formats) |
 | `heading` | Whether `isomer_render` draws the title and subtitle. Defaults to `true`; pass `false` when the body draws its own, as a slide does. Host formats do not receive it |
 | `hostContext` | Passed to `viewRegistry.request`. Required when the runtime's host context does not accept `undefined`; build the tools per caller when it differs between callers |
+| `app` | `true`, or `{ uri }` for a shell registered at another URI, answers `isomer_request_view` as an [MCP App](#requested-views-as-mcp-apps) when the runtime has an `html` surface. Defaults to `false`; set it per connection, only for a client that supports MCP Apps |
 
 `createIsomerResources` and `createIsomerPrompts` take `runtime`, `guide`, `rules`, `examples`, and `profile` (`IsomerGuideOptions`).
 
@@ -99,11 +100,11 @@ An adapter maps the three lists onto a transport. On an MCP `McpServer`:
 
 ```ts
 for (const tool of tools) {
-  const { name, title, description, inputSchema } = tool;
+  const { name, title, description, inputSchema, _meta } = tool;
   if (Object.keys(inputSchema.shape).length === 0) {
-    server.registerTool(name, { title, description }, () => tool.handler(inputSchema.parse({})));
+    server.registerTool(name, { title, description, _meta }, () => tool.handler(inputSchema.parse({})));
   } else {
-    server.registerTool(name, { title, description, inputSchema }, (input) => tool.handler(input));
+    server.registerTool(name, { title, description, inputSchema, _meta }, (input) => tool.handler(input));
   }
 }
 for (const resource of resources) {
@@ -174,6 +175,32 @@ server.registerTool(
 The shell sends `ui/initialize` and `ui/notifications/initialized`, follows the host's `theme` as the page's `color-scheme`, answers `ping` and `ui/resource-teardown`, and reports its size with `ui/notifications/size-changed` from a `ResizeObserver`. On `ui/notifications/tool-result` it mounts the HTML under the result's `_meta`, recreating the render's own `<script>` so its enhancements run, as the SDK's `mountHtml` does. A click on an `http:`, `https:`, or `mailto:` link sends `ui/open-link` rather than navigating the view's frame away. It ignores any message whose source is not its parent window, and a result with no HTML empties the view.
 
 Link a tool to the shell only when the client declares the `io.modelcontextprotocol/ui` extension with that MIME type; a client without it reads the same result as plain Markdown. The shell needs no network access, so the resource declares no CSP domains, and the HTML it mounts is what the runtime rendered, sanitized as on every surface.
+
+### Requested views as MCP Apps
+
+A host that only uses `createIsomerTools` passes `app: true` to show each requested view, as long as the runtime has an `html` surface. The tool then declares `_meta: isomerAppToolMeta(uri)`, and its description says the user sees the view. The model's answer does not change: it still reads `{ composition, valid, errors, warnings }`, so it can edit the view and render it again. Each result adds the HTML under `_meta['isomer/html']`:
+
+- A valid view: the `html` surface's render, with its CSS inline, the `heading` option, and every enhancement the packs declare.
+- A built composition that fails validation, or one the input budget refuses: a short notice with the first finding.
+- A refused input, a view that throws, or an unknown id: a short notice with the first line of the error.
+
+The notice is escaped text in a `<p role="alert">`. Pass `{ uri }` when the shell is registered at a URI other than `ISOMER_APP_URI`.
+
+`_meta` is fixed when the tools are created, so build them per connection, after the client declares its capabilities:
+
+```ts
+const supportsApps = (capabilities?: { extensions?: Record<string, { mimeTypes?: string[] }> }) =>
+  capabilities?.extensions?.['io.modelcontextprotocol/ui']?.mimeTypes?.includes(ISOMER_APP_MIME_TYPE) ?? false;
+
+server.server.oninitialized = () => {
+  const app = supportsApps(server.server.getClientCapabilities());
+  for (const tool of createIsomerTools({ runtime, app })) {
+    // register as in Adapters
+  }
+};
+```
+
+Register the shell with `createIsomerAppResource()` as above whenever `app` is set.
 
 ## Model output is untrusted
 

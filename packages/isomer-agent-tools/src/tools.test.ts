@@ -28,6 +28,7 @@ import { checkComposition } from '@elastic/isomer-sdk/author';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { z } from 'zod';
 
+import { ISOMER_APP_HTML_META_KEY, isomerAppToolMeta } from './app';
 import { ISOMER_TOOL_NAMES } from './names';
 import { createIsomerTools } from './tools';
 import type {
@@ -770,6 +771,138 @@ describe('createIsomerTools', () => {
       expect(result.isError).toBe(true);
       expect(textOf(result)).toContain('missing');
     });
+
+    it('carries no app meta unless asked', () => {
+      const requestView = tools.find(
+        ({ name }) => name === ISOMER_TOOL_NAMES.requestView
+      )!;
+      expect(requestView._meta).toBeUndefined();
+      expect(requestView.description).toContain('Render it with');
+    });
+  });
+
+  describe('isomer_request_view as an MCP App', () => {
+    const appTools = (
+      build: () => Composition = () => oneSlide as Composition,
+      app: NonNullable<Parameters<typeof createIsomerTools>[0]['app']> = true
+    ) =>
+      createIsomerTools({
+        runtime: createIsomerRuntime({
+          packs: [slidesPack],
+          views: [
+            defineView({ id: 'built', title: 'Built', answers: [], build }),
+          ],
+        }),
+        frame: slideDeckFrame,
+        app,
+      });
+
+    const requestViewOf = (list: readonly IsomerTool[]) =>
+      list.find(({ name }) => name === ISOMER_TOOL_NAMES.requestView)!;
+
+    const htmlOf = ({ _meta }: IsomerToolResult) =>
+      _meta?.[ISOMER_APP_HTML_META_KEY];
+
+    it('links the tool to the shell, at its own URI when given', () => {
+      expect(requestViewOf(appTools())._meta).toEqual(isomerAppToolMeta());
+      expect(
+        requestViewOf(appTools(undefined, { uri: 'ui://host/view' }))._meta
+      ).toEqual(isomerAppToolMeta('ui://host/view'));
+      expect(requestViewOf(appTools()).description).toContain(
+        'shows it to the user'
+      );
+    });
+
+    it('keeps the JSON answer, and adds the rendered HTML for the shell', async () => {
+      const result = await call(appTools(), ISOMER_TOOL_NAMES.requestView, {
+        id: 'built',
+      });
+      const plain = await call(
+        createIsomerTools({ runtime }),
+        ISOMER_TOOL_NAMES.requestView,
+        { id: 'one-slide', input: { title: 'Hello' } }
+      );
+      expect(result.isError).toBeUndefined();
+      expect(result.content).toEqual(plain.content);
+      expect(htmlOf(result)).toBe(
+        runtime.surfaces.html.render(oneSlide as Composition, {
+          css: 'inline',
+          heading: true,
+          enhancements: true,
+        }).html
+      );
+    });
+
+    it('shows an escaped error when the view throws', async () => {
+      const result = await call(
+        appTools(() => {
+          throw new Error('<b>offline</b>\nstack');
+        }),
+        ISOMER_TOOL_NAMES.requestView,
+        { id: 'built' }
+      );
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).toBe('<b>offline</b>\nstack');
+      expect(htmlOf(result)).toBe(
+        '<p role="alert" style="margin:0;padding:12px 16px;font:14px/1.4 system-ui,sans-serif">&lt;b&gt;offline&lt;/b&gt;</p>'
+      );
+    });
+
+    it('shows the first finding of a view that fails validation', async () => {
+      const result = await call(
+        appTools(() => ({ type: 'view', body: [slide, slide] }) as Composition),
+        ISOMER_TOOL_NAMES.requestView,
+        { id: 'built' }
+      );
+      expect(result.isError).toBeUndefined();
+      expect(jsonOf(result)).toMatchObject({ valid: false });
+      expect(htmlOf(result)).toMatch(/The view is not valid: .*exactly one/);
+    });
+
+    it('shows the first finding of a refused built composition', async () => {
+      const result = await call(
+        appTools(
+          () => ({ type: 'view', body: nested(MAX_INPUT_DEPTH) }) as Composition
+        ),
+        ISOMER_TOOL_NAMES.requestView,
+        { id: 'built' }
+      );
+      expect(htmlOf(result)).toContain(`The view is not valid: ${TOO_DEEP}`);
+    });
+
+    it('shows the first finding of input the view refuses', async () => {
+      const result = await call(
+        createIsomerTools({ runtime, app: true }),
+        ISOMER_TOOL_NAMES.requestView,
+        { id: 'one-slide', input: {} }
+      );
+      expect(result.isError).toBe(true);
+      expect(htmlOf(result)).toMatch(
+        /Invalid input for view &quot;one-slide&quot;: title /
+      );
+    });
+
+    it('stays plain on a runtime with no html surface', async () => {
+      const core = createIsomerTools({
+        runtime: createCoreIsomerRuntime({
+          packs: [slidesPack],
+          views: [
+            defineView({
+              id: 'built',
+              title: 'Built',
+              answers: [],
+              build: () => oneSlide as Composition,
+            }),
+          ],
+        }),
+        app: true,
+      });
+      expect(requestViewOf(core)._meta).toBeUndefined();
+      const result = await call(core, ISOMER_TOOL_NAMES.requestView, {
+        id: 'built',
+      });
+      expect(result._meta).toBeUndefined();
+    });
   });
 });
 
@@ -788,6 +921,20 @@ describe('payload budget', () => {
       inputSchema: z.toJSONSchema(inputSchema),
     }));
     expect(bytes(JSON.stringify(list))).toBeLessThan(3_000);
+  });
+
+  it('keeps tools/list with views, as an MCP App, under 4,200 bytes', () => {
+    const appTools = createIsomerTools({ runtime, app: true });
+    const list = appTools.map(
+      ({ name, title, description, inputSchema, _meta }) => ({
+        name,
+        title,
+        description,
+        inputSchema: z.toJSONSchema(inputSchema),
+        ...(_meta === undefined ? {} : { _meta }),
+      })
+    );
+    expect(bytes(JSON.stringify(list))).toBeLessThan(4_200);
   });
 
   it('keeps the authoring guide under 6,600 bytes', async () => {

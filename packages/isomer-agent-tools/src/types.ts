@@ -42,6 +42,8 @@ export interface IsomerTool<TInput extends ZodObject = ZodObject> {
   title: string;
   description: string;
   inputSchema: TInput;
+  /** The tool's own `_meta`, such as an MCP App's `isomerAppToolMeta()`; register it with the tool. */
+  _meta?: Record<string, unknown>;
   handler(input: output<TInput>): Promise<IsomerToolResult>;
 }
 
@@ -154,6 +156,13 @@ export interface IsomerToolsBaseOptions<THostContext = unknown> {
   formats?: Readonly<Record<string, IsomerToolsFormat>> | undefined;
   /** Whether `isomer_render` draws the title and subtitle in the runtime's formats. Defaults to `true`. */
   heading?: boolean | undefined;
+  /**
+   * Answers `isomer_request_view` as an MCP App, when the runtime has an `html` surface: the tool
+   * links to the shell at `uri` (defaults to `ISOMER_APP_URI`), and each result carries the view's
+   * HTML, or a short error, in `_meta`. Set it only for a client that declares
+   * `io.modelcontextprotocol/ui`. Defaults to `false`.
+   */
+  app?: boolean | { uri?: string | undefined } | undefined;
 }
 
 /** Options for {@link createIsomerTools}. `hostContext` reaches `viewRegistry.request`, and is required when the runtime's host context excludes `undefined`. */

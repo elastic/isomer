@@ -18,6 +18,12 @@ import {
 import { checkComposition } from '@elastic/isomer-sdk/author';
 import { z, type ZodObject } from 'zod';
 
+import {
+  appErrorHtml,
+  ISOMER_APP_HTML_META_KEY,
+  ISOMER_APP_URI,
+  isomerAppToolMeta,
+} from './app';
 import { buildIsomerAuthoringGuide, buildPrimitiveDescriptions } from './guide';
 import { ISOMER_TOOL_NAMES } from './names';
 import { errorMessage, formatResult, jsonResult, textResult } from './result';
@@ -107,11 +113,32 @@ const viewErrorResult = (error: unknown): IsomerToolResult =>
       )
     : textResult(errorMessage(error), true);
 
+// The first line of what went wrong, for the person looking at the frame.
+const viewErrorSummary = (error: unknown): string =>
+  hasValidationErrors(error)
+    ? `${error.message.split('\n')[0]} ${formatValidationError(error.errors[0]!)}`
+    : errorMessage(error).split('\n')[0]!;
+
+const withAppHtml = (
+  result: IsomerToolResult,
+  html: string
+): IsomerToolResult => ({
+  ...result,
+  _meta: { ...result._meta, [ISOMER_APP_HTML_META_KEY]: html },
+});
+
 /** The agent tools for `runtime`, whose handlers never reject. The view tools are included only when the registry lists a view at creation. Throws `DUPLICATE_FORMAT` when a host format takes a runtime format's name. */
 export const createIsomerTools = <THostContext = unknown>(
   options: IsomerToolsOptions<THostContext>
 ): IsomerTool[] => {
-  const { runtime, frame, formats = {}, hostContext, heading = true } = options;
+  const {
+    runtime,
+    frame,
+    formats = {},
+    hostContext,
+    heading = true,
+    app = false,
+  } = options;
   const hostFormats = Object.keys(formats);
   const shadowed = hostFormats.filter(isRuntimeFormat);
   if (shadowed.length > 0) {
@@ -263,10 +290,20 @@ export const createIsomerTools = <THostContext = unknown>(
     handler: () => Promise.resolve(jsonResult(runtime.viewRegistry.list())),
   });
 
+  const appHtml = app === false ? undefined : runtime.surfaces.html;
+  const appUri =
+    app === true || app === false
+      ? ISOMER_APP_URI
+      : (app.uri ?? ISOMER_APP_URI);
+
   const requestView = tool({
     name: ISOMER_TOOL_NAMES.requestView,
     title: 'Request a registered view',
-    description: `Builds a registered view by id with its input, and returns the composition with its validation result. Render it with \`${ISOMER_TOOL_NAMES.render}\`.`,
+    description:
+      appHtml === undefined
+        ? `Builds a registered view by id with its input, and returns the composition with its validation result. Render it with \`${ISOMER_TOOL_NAMES.render}\`.`
+        : `Builds a registered view by id with its input, shows it to the user, and returns the composition with its validation result. Render it with \`${ISOMER_TOOL_NAMES.render}\` only for another format.`,
+    ...(appHtml === undefined ? {} : { _meta: isomerAppToolMeta(appUri) }),
     inputSchema: z.object({
       id: z
         .string()
@@ -288,14 +325,32 @@ export const createIsomerTools = <THostContext = unknown>(
         );
         const { valid, errors, warnings, composition = built } = check(built);
         const refused = errors.some(isInputRefusal);
-        return jsonResult({
+        const result = jsonResult({
           ...(refused ? {} : { composition }),
           valid,
           errors: errors.map(formatValidationError),
           warnings: warnings.map(formatWarning),
         });
+        if (appHtml === undefined) {
+          return result;
+        }
+        return withAppHtml(
+          result,
+          valid
+            ? appHtml.render(composition, {
+                css: 'inline',
+                heading,
+                enhancements: true,
+              }).html
+            : appErrorHtml(
+                `The view is not valid: ${formatValidationError(errors[0]!)}`
+              )
+        );
       } catch (error) {
-        return viewErrorResult(error);
+        const result = viewErrorResult(error);
+        return appHtml === undefined
+          ? result
+          : withAppHtml(result, appErrorHtml(viewErrorSummary(error)));
       }
     },
   });

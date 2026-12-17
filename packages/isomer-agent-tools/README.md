@@ -10,7 +10,7 @@
 </p>
 <!-- markdownlint-enable MD033 -->
 
-Turns any Isomer runtime into transport-neutral agent tools, resources, and a prompt. The tools read the authoring guide, look up the primitives it indexes, validate a composition, render it to text, Markdown, HTML, Slack, or, with a host rasterizer, PNG, and, when the runtime registers views, list and request them. A host's own tools can also answer as [MCP Apps](https://elastic.github.io/isomer/agent-tools/#mcp-apps), showing the user the HTML while the model reads Markdown. The host brings the transport: an MCP server, the AI SDK, or its own agent framework.
+Turns any Isomer runtime into transport-neutral agent tools, resources, and a prompt. The tools read the authoring guide, look up the primitives it indexes, validate a composition, render it to text, Markdown, HTML, Slack, or, with a host rasterizer, PNG, and, when the runtime registers views, list and request them. A host's own tools, and `isomer_request_view` with the `app` option, can also answer as [MCP Apps](https://elastic.github.io/isomer/agent-tools/#mcp-apps), showing the user the HTML. The host brings the transport: an MCP server, the AI SDK, or its own agent framework.
 
 It is not published to npm yet; it lives in this repository until its API settles.
 
