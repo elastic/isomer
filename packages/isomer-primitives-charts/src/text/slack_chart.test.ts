@@ -347,7 +347,7 @@ describe('charts Slack draws itself', () => {
     expect(event).toBeLessThan(chart);
     const categories = Array.from(
       { length: 12 },
-      (_, index) => `14:${String(index * 5).padStart(2, '0')} UTC`
+      (_, index) => `14:${String(index * 5).padStart(2, '0')}`
     );
     expect(blocks[chart]).toEqual({
       type: 'data_visualization',
@@ -361,7 +361,11 @@ describe('charts Slack draws itself', () => {
             value: nightshiftEvidence.data.rows[row]![column + 1],
           })),
         })),
-        axis_config: { categories, x_label: 'Nov 3', y_label: 'Errors (%)' },
+        axis_config: {
+          categories,
+          x_label: 'Nov 3, UTC',
+          y_label: 'Errors (%)',
+        },
       },
     });
   });
@@ -549,24 +553,62 @@ const DAY_AND_TIME = {
 } as const;
 
 describe('time labels on Slack', () => {
-  it('drops the fields every category shares, though the format’s labels fit, and states the date once', () => {
+  it('drops the fields and zone name every category shares, though the format’s labels fit, and states them once', () => {
     const node = timeSeries(
       Array.from({ length: 5 }, (_, index) => T0 + index * FIVE_MINUTES),
       DAY_AND_TIME
     );
     expect(axisConfigOf(node)).toEqual({
-      categories: [
-        '14:00 UTC',
-        '14:05 UTC',
-        '14:10 UTC',
-        '14:15 UTC',
-        '14:20 UTC',
-      ],
-      x_label: 'Nov 3',
+      categories: ['14:00', '14:05', '14:10', '14:15', '14:20'],
+      x_label: 'Nov 3, UTC',
     });
     expect(
       axisConfigOf({ ...node, axes: { x: { title: 'Time' } } })?.x_label
-    ).toBe('Time (Nov 3)');
+    ).toBe('Time (Nov 3, UTC)');
+  });
+
+  it('keeps the zone name on each label where stating it would pass Slack’s 50 characters', () => {
+    const node = timeSeries(
+      Array.from({ length: 2 }, (_, index) => T0 + index * FIVE_MINUTES),
+      DAY_AND_TIME
+    );
+    expect(
+      axisConfigOf({
+        ...node,
+        axes: { x: { title: 'Checkout requests per minute, by region' } },
+      })
+    ).toEqual({
+      categories: ['14:00 UTC', '14:05 UTC'],
+      x_label: 'Checkout requests per minute, by region (Nov 3)',
+    });
+  });
+
+  it('keeps the zone name on each label where it changes, as at a daylight saving change', () => {
+    // 1 November 2026, 06:00 UTC is 01:00 in New York on standard time, after 01:00 on daylight time.
+    const node = timeSeries(
+      [4, 5, 6, 7].map((hour) => Date.UTC(2026, 10, 1, hour)),
+      { ...DAY_AND_TIME, timeZone: 'America/New_York' }
+    );
+    expect(axisConfigOf(node)).toEqual({
+      categories: ['00:00 EDT', '01:00 EDT', '01:00 EST', '02:00 EST'],
+      x_label: 'Nov 1',
+    });
+  });
+
+  it('keeps the zone name on display strings', () => {
+    const node = timeSeries(
+      Array.from({ length: 2 }, (_, index) => T0 + index * FIVE_MINUTES),
+      DAY_AND_TIME
+    );
+    node.data.display = {
+      x: [
+        'Tuesday, November 3 at 14:00 UTC',
+        'Tuesday, November 3 at 14:05 UTC',
+      ],
+    };
+    expect(axisConfigOf(node)).toEqual({
+      categories: ['14:00 UTC', '14:05 UTC'],
+    });
   });
 
   it('keeps a format that prints only the time', () => {
@@ -592,12 +634,16 @@ describe('time labels on Slack', () => {
     );
     expect(axisConfigOf(node)).toEqual({
       categories: [
-        'Nov 3, 22:00 UTC',
-        'Nov 3, 23:00 UTC',
-        'Nov 4, 00:00 UTC',
-        'Nov 4, 01:00 UTC',
+        'Nov 3, 22:00',
+        'Nov 3, 23:00',
+        'Nov 4, 00:00',
+        'Nov 4, 01:00',
       ],
+      x_label: 'UTC',
     });
+    expect(
+      axisConfigOf({ ...node, axes: { x: { title: 'Time' } } })?.x_label
+    ).toBe('Time (UTC)');
   });
 
   it('keeps labels that fit and would lose no field they print', () => {
@@ -641,7 +687,7 @@ describe('time labels on Slack', () => {
     });
   });
 
-  it('keeps the zone a time style prints', () => {
+  it('states once the zone a time style prints', () => {
     const node = timeSeries([T0, T0 + FIVE_MINUTES], {
       kind: 'date',
       timeStyle: 'long',
@@ -649,7 +695,8 @@ describe('time labels on Slack', () => {
       timeZone: 'UTC',
     });
     expect(axisConfigOf(node)).toEqual({
-      categories: ['14:00 UTC', '14:05 UTC'],
+      categories: ['14:00', '14:05'],
+      x_label: 'UTC',
     });
   });
 
@@ -699,7 +746,7 @@ describe('time labels on Slack', () => {
     ).toEqual({ categories: ['Dec 30, 2026', 'Dec 31, 2026', 'Jan 1, 2027'] });
   });
 
-  it('keeps the format’s time zone name', () => {
+  it('states the format’s time zone name with the date', () => {
     const node = timeSeries(
       Array.from({ length: 2 }, (_, index) => T0 + index * FIVE_MINUTES),
       {
@@ -713,7 +760,10 @@ describe('time labels on Slack', () => {
         timeZoneName: 'short',
       }
     );
-    expect(categoriesOf(node)).toEqual(['19:30 GMT+5:30', '19:35 GMT+5:30']);
+    expect(axisConfigOf(node)).toEqual({
+      categories: ['19:30', '19:35'],
+      x_label: 'Nov 3, GMT+5:30',
+    });
   });
 
   it('drops the seconds every category shares', () => {
@@ -1537,7 +1587,7 @@ describe('charts Slack draws itself, across a bucket no row reaches', () => {
       const [chart] = charts(node) as unknown as {
         chart: { axis_config: { categories: string[] } };
       }[];
-      expect(chart!.chart.axis_config.categories[4]).toBe('14:20 UTC');
+      expect(chart!.chart.axis_config.categories[4]).toBe('14:20');
     }
   );
 

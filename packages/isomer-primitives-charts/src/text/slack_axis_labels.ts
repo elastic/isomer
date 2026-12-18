@@ -126,14 +126,20 @@ const fits = (labels: readonly string[]): boolean =>
 
 export interface CategoryLabels {
   readonly labels: string[];
-  /** The date the x format prints that `labels` leave out, the same at every category. */
+  /** The date, time zone name, or both, the x format prints that `labels` leave out, the same at every category. */
   readonly shared?: string;
 }
+
+/** Whether `shared` fits the x label, alone or after `title` in parentheses. */
+const captionFits = (title: string | undefined, shared: string): boolean =>
+  (title ? `${title} (${shared})` : shared).length <=
+  SLACK_LIMITS.dataVisualizationAxisLabelChars;
 
 /**
  * On a time axis, the fewest date and time fields that tell every category
  * apart, with the format's time zone name: always for labels in the x format,
- * and for `display` strings only when they do not fit Slack.
+ * and for `display` strings only when they do not fit Slack. A zone name every
+ * label in the x format shares is stated once, with the date they share.
  */
 export const categoryLabels = ({
   axes: { x },
@@ -171,7 +177,7 @@ export const categoryLabels = ({
   const compared: readonly string[] = shown.has('fractionalSecond')
     ? [...DATE_FIELDS, 'fractionalSecond']
     : DATE_FIELDS;
-  const { timeZone } = x;
+  const { timeZone, title } = x;
   const fields = dateFormat('en', {
     ...DATE,
     ...SECONDS,
@@ -198,46 +204,79 @@ export const categoryLabels = ({
         ? 'long'
         : 'short'
       : undefined);
+  const zones = new Set(
+    formatted && shown.has('timeZoneName')
+      ? epochs.map(
+          (epoch) =>
+            own.formatToParts(epoch).find(({ type }) => type === 'timeZoneName')
+              ?.value
+        )
+      : []
+  );
+  const [zone] = zones.size === 1 ? zones : [];
+
+  const labelled = (
+    rung: Intl.DateTimeFormatOptions,
+    zoned: boolean
+  ): CategoryLabels | undefined => {
+    const format = dateFormat(locale, {
+      ...rung,
+      hour12,
+      timeZone,
+      ...(timeZoneName && zoned ? { timeZoneName } : {}),
+    });
+    const short = epochs.map((epoch) => format.format(epoch));
+    if (!fits(short)) {
+      return undefined;
+    }
+    const dropped = SHARED_FIELDS.filter(
+      (field) => shown.has(field) && !(field in rung)
+    );
+    let date: string | undefined;
+    if (dropped.length > 0) {
+      const options: Intl.DateTimeFormatOptions = {
+        ...(dropped.some((field) => field !== 'year') ? DAY : {}),
+        ...(dropped.includes('year') ? { year: DATE.year } : {}),
+        timeZone,
+      };
+      const caption = dateFormat(locale, options);
+      // Calendars other than the Gregorian can change year or month where it does not.
+      const captions = new Set(epochs.map((epoch) => caption.format(epoch)));
+      if (captions.size === 1) {
+        date = zoned
+          ? caption.format(first)
+          : dateFormat(locale, { ...options, timeZoneName }).format(first);
+      }
+    }
+    if (zoned) {
+      return date ? { labels: short, shared: date } : { labels: short };
+    }
+    const shared = date ?? zone!;
+    return captionFits(title, shared) ? { labels: short, shared } : undefined;
+  };
+
   for (const rung of LABEL_RUNGS) {
     const ambiguous = compared.some(
       (field) =>
         !(field in rung) &&
         parts.some((part) => part[field] !== parts[0]![field])
     );
-    // Labels that fit lose a field they print, and gain none.
-    const narrower =
-      !fit ||
-      (Object.keys(rung).every((field) => shown.has(field)) &&
-        DATE_FIELDS.some((field) => shown.has(field) && !(field in rung)));
-    if (ambiguous || !narrower) {
+    if (ambiguous) {
       continue;
     }
-    const format = dateFormat(locale, {
-      ...rung,
-      hour12,
-      timeZone,
-      ...(timeZoneName ? { timeZoneName } : {}),
-    });
-    const short = epochs.map((epoch) => format.format(epoch));
-    if (!fits(short)) {
-      continue;
-    }
-    const dropped = SHARED_FIELDS.filter(
+    const within = Object.keys(rung).every((field) => shown.has(field));
+    const dropsField = DATE_FIELDS.some(
       (field) => shown.has(field) && !(field in rung)
     );
-    if (dropped.length === 0) {
-      return { labels: short };
+    // Labels that fit lose a field they print, or a zone name they share, and gain none.
+    const result =
+      (zone !== undefined && (!fit || within)
+        ? labelled(rung, false)
+        : undefined) ??
+      (!fit || (within && dropsField) ? labelled(rung, true) : undefined);
+    if (result) {
+      return result;
     }
-    const caption = dateFormat(locale, {
-      ...(dropped.some((field) => field !== 'year') ? DAY : {}),
-      ...(dropped.includes('year') ? { year: DATE.year } : {}),
-      timeZone,
-    });
-    // Calendars other than the Gregorian can change year or month where it does not.
-    const captions = new Set(epochs.map((epoch) => caption.format(epoch)));
-    return captions.size === 1
-      ? { labels: short, shared: caption.format(first) }
-      : { labels: short };
   }
   return { labels };
 };

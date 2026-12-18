@@ -12,7 +12,11 @@ import type { XyChartNode } from '../primitives/xy_chart/schema';
 
 import { categoryLabels } from './slack_axis_labels';
 
-const labelsIn = (locale: string, epochs: readonly number[]) => {
+const labelsIn = (
+  locale: string,
+  epochs: readonly number[],
+  timeZoneName?: 'short'
+) => {
   const node: XyChartNode = {
     type: 'xyChart',
     data: {
@@ -31,6 +35,7 @@ const labelsIn = (locale: string, epochs: readonly number[]) => {
             minute: '2-digit',
             hour12: false,
             timeZone: 'UTC',
+            ...(timeZoneName ? { timeZoneName } : {}),
           },
         },
         { id: 'v', label: 'Requests', type: 'number', role: 'metric' },
@@ -49,6 +54,13 @@ describe('the date time labels leave out, in other calendars', () => {
       labels: ['14:00', '14:05'],
       shared: '2026年九月25',
     });
+  });
+
+  it('states a shared zone name with the date, in the locale’s form', () => {
+    const t0 = Date.UTC(2026, 10, 3, 14);
+    expect(labelsIn('zh-CN-u-ca-chinese', [t0, t0 + 300_000], 'short')).toEqual(
+      { labels: ['14:00', '14:05'], shared: '2026年九月25 UTC' }
+    );
   });
 
   it('states no year that changes in the calendar, though not in the Gregorian', () => {
