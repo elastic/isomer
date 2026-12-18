@@ -95,7 +95,7 @@ export interface RegisteredView<
   input?: ZodType<TInput>;
   /**
    * Known-good inputs, checked at `register` against the input budget and
-   * `input` as a request's input is. Throws {@link RegisteredViewInputError}
+   * `input` as a request's input is, and refused when JSON can't express them. Throws {@link RegisteredViewInputError}
    * on one that fails, or {@link IsomerError} (`DUPLICATE_VIEW_EXAMPLE`) on a
    * repeated `name`.
    */
@@ -283,6 +283,15 @@ const checkExamples = <THostContext, TInput>(
     const checked = checkInputBudget(input, inputBudget);
     if (!checked.valid) {
       throw new RegisteredViewInputError(id, at([checked.error]));
+    }
+    // Hosts list and edit examples as JSON; the budget admits a bigint, which JSON can't write.
+    try {
+      JSON.stringify(checked.value);
+    } catch {
+      throw new RegisteredViewInputError(
+        id,
+        at([{ path: '', message: 'must be expressible as JSON' }])
+      );
     }
     if (schema) {
       const result = schema.safeParse(checked.value, { reportInput: true });

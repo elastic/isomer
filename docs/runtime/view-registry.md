@@ -94,7 +94,7 @@ defineView({
 });
 ```
 
-`register` checks each example's `input` as `request` checks a request's: against the input budget, then the view's schema. One that fails throws `RegisteredViewInputError`, with each error's `path` under `examples[<index>].input`, and a `name` used twice throws `IsomerError` with `DUPLICATE_VIEW_EXAMPLE`; either way the view is not registered. The summary carries the plain copies the budget built, as `examples`, absent when the view declares none. `group` is a heading to list an example under, such as where a run stands.
+`register` checks each example's `input` as `request` checks a request's: against the input budget, then the view's schema, and refuses one JSON can't express, such as a `bigint`, since hosts list and edit examples as JSON. One that fails throws `RegisteredViewInputError`, with each error's `path` under `examples[<index>].input`, and a `name` used twice throws `IsomerError` with `DUPLICATE_VIEW_EXAMPLE`; either way the view is not registered. The summary carries the plain copies the budget built, as `examples`, absent when the view declares none. `group` is a heading to list an example under, such as where a run stands.
 
 An example is a valid input, not a promise that `build` succeeds on it: that depends on the `context` and the data behind it. The [Studio](../studio/index.md#views) offers a view's examples in a picker and opens on the first, and `isomer-studio check` requests every one.
 

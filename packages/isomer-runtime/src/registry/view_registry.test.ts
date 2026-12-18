@@ -436,6 +436,33 @@ describe('view examples', () => {
     );
   });
 
+  it('refuses an example JSON cannot express, at register', () => {
+    const registry = createViewRegistry(validateComposition);
+    expect(() =>
+      registry.register(
+        defineView({
+          id: 'test.bigint',
+          title: 'Bigint',
+          answers: [],
+          input: z.object({ id: z.bigint() }),
+          examples: [{ name: 'Big', input: { id: 1n } }],
+          build: () => textComposition('big'),
+        })
+      )
+    ).toThrow(
+      expect.objectContaining({
+        code: 'VIEW_INPUT_INVALID',
+        errors: [
+          {
+            path: 'examples[0].input',
+            message: 'must be expressible as JSON',
+          },
+        ],
+      })
+    );
+    expect(registry.get('test.bigint')).toBeUndefined();
+  });
+
   it('refuses two examples with the same name', () => {
     const registry = createViewRegistry(validateComposition);
     expect(() =>
