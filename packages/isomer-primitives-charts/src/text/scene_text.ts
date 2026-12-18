@@ -43,25 +43,18 @@ export const sceneEventTexts = (scene: Scene): SceneEventText[] =>
           return [];
         }
         const { annotation } = layer;
-        const { color } = annotation;
-        if (annotation.kind === 'point') {
-          const name = annotation.label ?? annotation.text;
-          return [
-            {
-              ...(name ? { name } : {}),
-              when: annotation.atText,
-              span: false,
-              color,
-            },
-          ];
-        }
-        const when = `${annotation.fromText} to ${annotation.toText}`;
+        const point = annotation.kind === 'point';
+        const name = point
+          ? (annotation.label ?? annotation.text)
+          : annotation.label;
         return [
           {
-            ...(annotation.label ? { name: annotation.label } : {}),
-            when,
-            span: true,
-            color,
+            ...(name ? { name } : {}),
+            when: point
+              ? annotation.atText
+              : `${annotation.fromText} to ${annotation.toText}`,
+            span: !point,
+            color: annotation.color,
           },
         ];
       });

@@ -5,6 +5,7 @@
  * 2.0.
  */
 
+import { type MarkdownBlock, md } from '@elastic/isomer-sdk/markdown';
 import {
   markdownContentToEnvelopeBlocks,
   SLACK_LIMITS,
@@ -26,7 +27,6 @@ import type { XyChartNode } from '../primitives/xy_chart/schema';
 import type { Scene, SceneColor } from '../scene';
 
 import {
-  type SceneEventText,
   sceneEventTexts,
   sceneMarkdownParts,
   sceneReferenceLines,
@@ -630,10 +630,9 @@ const colorCircle = (color: SceneColor): string => {
   );
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
-  const light = (max + min) / 2;
   const chroma = max - min;
   if (chroma < 0.15) {
-    return light < 0.5 ? '\u26AB' : '\u26AA';
+    return max + min < 1 ? '\u26AB' : '\u26AA';
   }
   const hue =
     60 *
@@ -646,7 +645,7 @@ const colorCircle = (color: SceneColor): string => {
     return '\u{1F534}';
   }
   if (hue < 40) {
-    return light < 0.35 ? '\u{1F7E4}' : '\u{1F7E0}';
+    return '\u{1F7E0}';
   }
   if (hue < 70) {
     return '\u{1F7E1}';
@@ -654,38 +653,34 @@ const colorCircle = (color: SceneColor): string => {
   return hue < 170 ? '\u{1F7E2}' : hue < 260 ? '\u{1F535}' : '\u{1F7E3}';
 };
 
-/** `text` with the three characters `mrkdwn` reads as markup escaped, so it stays literal. */
-const escapeMrkdwn = (text: string) =>
-  text.replace(/&/gu, '&amp;').replace(/</gu, '&lt;').replace(/>/gu, '&gt;');
-
-/** One line per distinct name, resolved color and span: its circle, bold name, then when each happened. */
-const eventLines = (events: readonly SceneEventText[]): string[] => {
+/** A paragraph per annotation name and resolved color: its circle, bold name, then each time. */
+const eventParagraphs = (scene: Scene): MarkdownBlock[] => {
   const groups = new Map<
     string,
-    { head: string; whens: string[]; span: boolean }
+    { name: string; color: SceneColor; whens: string[] }
   >();
-  for (const { name, when, span, color } of events) {
-    const key = `${color}|${span}|${name ?? ''}`;
-    const group = groups.get(key) ?? {
-      head: `${colorCircle(color)} *${escapeMrkdwn(name ?? 'Event')}*`,
-      whens: [],
-      span,
-    };
-    group.whens.push(escapeMrkdwn(when));
+  for (const { name = 'Event', when, color } of sceneEventTexts(scene)) {
+    const key = `${color}|${name}`;
+    const group = groups.get(key) ?? { name, color, whens: [] };
+    group.whens.push(when);
     groups.set(key, group);
   }
-  return [...groups.values()].map(
-    ({ head, whens, span }) =>
-      `${head} \u00B7 ${whens.join(span ? '; ' : ', ')}`
+  return [...groups.values()].map(({ name, color, whens }) =>
+    md.paragraph(
+      `${colorCircle(color)} `,
+      md.strong(name),
+      ` \u00B7 ${whens.join(', ')}`
+    )
   );
 };
 
 /**
  * A chart Scene on Slack: its sentences, then the chart Slack draws, carrying
  * its table as the fallback, a line counting any values it fills in, a line
- * naming in full any labels it shortens to fit Slack, and with
- * `summary` or `annotations` `'below'` those as captions, then its link; or its
- * Markdown as Block Kit when Slack cannot draw it.
+ * naming in full any labels it shortens to fit Slack, the summary as a caption
+ * with `summary: 'below'`, its annotations and reference lines unless
+ * `annotations: 'above'`, then its link; or its Markdown as Block Kit when
+ * Slack cannot draw it.
  */
 export const chartSceneToSlack = (
   scene: Scene,
@@ -707,20 +702,7 @@ export const chartSceneToSlack = (
   // A sentence past a context element's limit stays above the chart, where Markdown splits it.
   const fits = (texts: readonly string[]) =>
     texts.every(({ length }) => length <= SLACK_LIMITS.contextElementChars);
-  const annotationsBelow = slack.annotations !== 'above';
-  const lines = annotationsBelow
-    ? eventLines(sceneEventTexts(scene)).join('\n')
-    : '';
-  const refs = annotationsBelow ? sceneReferenceLines(scene) : [];
-  const below =
-    annotationsBelow &&
-    lines.length <= SLACK_LIMITS.sectionTextChars &&
-    fits(refs);
-  const caption = below ? refs : [];
-  const marked: SlackBlock[] =
-    below && lines
-      ? [{ type: 'section', text: { type: 'mrkdwn', text: lines } }]
-      : [];
+  const below = slack.annotations !== 'above';
   const placement =
     slack.summary === 'below' && !fits([scene.summary])
       ? 'above'
@@ -750,8 +732,15 @@ export const chartSceneToSlack = (
     ...context(placement === 'below' ? [scene.summary] : []),
     ...context(drawn.note ? [drawn.note] : []),
     ...context(drawn.shortened ? [drawn.shortened] : []),
-    ...marked,
-    ...context(caption),
-    ...markdownContentToEnvelopeBlocks(link, options),
+    ...markdownContentToEnvelopeBlocks(
+      below
+        ? [
+            eventParagraphs(scene),
+            sceneReferenceLines(scene).map((line) => md.paragraph(line)),
+            link,
+          ]
+        : link,
+      options
+    ),
   ];
 };

@@ -86,7 +86,7 @@ const eventsOf = (scene: Scene, grouped = false): string[] => {
       ? [annotation.label ?? annotation.text ?? '', annotation.atText]
       : [annotation.label ?? '', annotation.fromText, annotation.toText];
   });
-  // Slack groups points of one name on one line: the name, then each time.
+  // Slack groups annotations of one name on one line: the name, then each time.
   const byName = new Map<string, string[]>();
   for (const layer of scene.layers) {
     if (layer.kind !== 'annotation') {
@@ -97,9 +97,8 @@ const eventsOf = (scene: Scene, grouped = false): string[] => {
     const name = point
       ? (annotation.label ?? annotation.text ?? '')
       : (annotation.label ?? '');
-    const key = `${annotation.kind}|${name}`;
-    byName.set(key, [
-      ...(byName.get(key) ?? [name]),
+    byName.set(name, [
+      ...(byName.get(name) ?? [name]),
       ...(point
         ? [annotation.atText]
         : [annotation.fromText, annotation.toText]),

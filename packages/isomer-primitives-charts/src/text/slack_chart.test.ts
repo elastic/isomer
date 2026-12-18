@@ -332,14 +332,14 @@ describe('charts Slack draws itself', () => {
     expect(charts(node)).toEqual([]);
   });
 
-  it('draws Nightshift’s evidence chart natively, above its event section', () => {
+  it('draws Nightshift’s evidence chart natively, above its annotation', () => {
     expect(
       runtime.validate({ type: 'view', body: [nightshiftEvidence] }).errors
     ).toEqual([]);
     const { blocks } = slackOf([nightshiftEvidence]);
     const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
     const event = blocks.findIndex((block) =>
-      JSON.stringify(block).includes('*payments-api deploy* · Nov 3, 14:07 UTC')
+      JSON.stringify(block).includes('payments-api deploy')
     );
     expect(event).toBe(chart + 1);
     const categories = Array.from(
@@ -1240,30 +1240,50 @@ describe('annotations and reference lines below a chart Slack draws', () => {
   };
   const EVENT = 'Event: payments-api deploy at Nov 3, 14:07 UTC.';
   const LINE = 'Reference line: SLO at 10%.';
+  // Each paragraph's text after `index`, its runs joined.
+  const paragraphsAfter = (
+    blocks: readonly { type: string }[],
+    index: number
+  ) =>
+    blocks
+      .slice(index + 1)
+      .flatMap(
+        (block) =>
+          JSON.stringify(block).match(/"text":"(?:[^"\\]|\\.)*"/gu) ?? []
+      )
+      .map((run) => JSON.parse(run.slice(7)) as string)
+      .join('')
+      .split('\n')
+      .filter(Boolean);
+  const withEvents = (
+    events: NonNullable<
+      Extract<XyChartNode['layers'][number], { kind: 'annotations' }>['events']
+    >
+  ): XyChartNode => ({
+    ...helpers,
+    layers: [data!, { kind: 'annotations', events }],
+  });
 
-  it('are a marked section, then a caption, between the chart and its link', () => {
-    const node: XyChartNode = { ...helpers, slack: { annotations: 'below' } };
-    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
-    const { blocks } = slackOf([node]);
-    const types = blocks.map(({ type }) => type);
-    const chart = types.indexOf('data_visualization');
-    const [marked] = blocks.slice(chart + 1);
-    expect(marked).toMatchObject({ type: 'section' });
-    expect(JSON.stringify(marked)).toMatch(
-      /"text":"\S+ \*payments-api deploy\* · Nov 3, 14:07 UTC"/u
+  it('are paragraphs between the chart and its link by default, each name in bold', () => {
+    expect(runtime.validate({ type: 'view', body: [helpers] }).errors).toEqual(
+      []
     );
-    expect(blocks[chart + 2]).toEqual({
-      type: 'context',
-      elements: [{ type: 'plain_text', text: LINE }],
-    });
-    expect(JSON.stringify(blocks.slice(chart + 3))).toContain(
-      'https://example.com/a'
+    const { blocks } = slackOf([helpers]);
+    const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
+    expect(paragraphsAfter(blocks, chart)).toEqual([
+      expect.stringMatching(/^\S+ payments-api deploy · Nov 3, 14:07 UTC$/u),
+      LINE,
+      'Open',
+    ]);
+    expect(JSON.stringify(blocks.slice(chart + 1))).toContain(
+      '"text":"payments-api deploy","style":{"bold":true}'
     );
     expect(JSON.stringify(blocks.slice(0, chart))).not.toContain(
       'payments-api deploy'
     );
     expect(JSON.stringify(blocks.slice(0, chart))).not.toContain('SLO');
-    expect(charts(node)).toEqual(charts(helpers));
+    const above: XyChartNode = { ...helpers, slack: { annotations: 'above' } };
+    expect(charts(helpers)).toEqual(charts(above));
   });
 
   it('group annotations of one name and color on one line', () => {
@@ -1272,107 +1292,79 @@ describe('annotations and reference lines below a chart Slack draws', () => {
       at: T0 + minutes * 60_000,
       label,
     });
-    const node: XyChartNode = {
-      ...helpers,
-      layers: [
-        data!,
-        {
-          kind: 'annotations',
-          events: [at(1, 'Delayed'), at(2, 'Cancelled'), at(3, 'Delayed')],
-        },
-      ],
-      slack: { annotations: 'below' },
-    };
-    const sections = slackOf([node]).blocks.filter(
-      ({ type }) => type === 'section'
-    );
-    expect(sections).toHaveLength(1);
-    const lines = JSON.stringify(sections[0]).split('\\n');
-    expect(lines.filter((line) => line.includes('*Delayed*'))).toHaveLength(1);
-    expect(lines.filter((line) => line.includes('*Cancelled*'))).toHaveLength(
-      1
-    );
-  });
-
-  it('escape `mrkdwn` markup in a name', () => {
-    const [data] = helpers.layers;
-    const node: XyChartNode = {
-      ...helpers,
-      layers: [
-        data!,
-        {
-          kind: 'annotations',
-          events: [
-            { kind: 'point', at: T0 + 60_000, label: '<!channel> & co' },
-          ],
-        },
-      ],
-    };
-    const text = JSON.stringify(
-      slackOf([node]).blocks.find(({ type }) => type === 'section')
-    );
-    expect(text).toContain('&lt;!channel&gt; &amp; co');
-    expect(text).not.toContain('<!channel>');
+    const node = withEvents([
+      at(1, 'Delayed'),
+      at(2, 'Cancelled'),
+      at(3, 'Delayed'),
+    ]);
+    const { blocks } = slackOf([node]);
+    const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
+    expect(paragraphsAfter(blocks, chart)).toEqual([
+      expect.stringMatching(
+        /^\S+ Delayed · Nov 3, 14:01 UTC, Nov 3, 14:03 UTC$/u
+      ),
+      expect.stringMatching(/^\S+ Cancelled · Nov 3, 14:02 UTC$/u),
+      'Open',
+    ]);
   });
 
   it('keep annotations of one name but different colors on separate lines', () => {
-    const [data] = helpers.layers;
     const at = (minutes: number, hex: string) => ({
       kind: 'point' as const,
       at: T0 + minutes * 60_000,
       label: 'Deploy',
       color: { light: hex, dark: hex },
     });
-    const node: XyChartNode = {
-      ...helpers,
-      layers: [
-        data!,
-        {
-          kind: 'annotations',
-          events: [at(1, '#0000ff'), at(2, '#0088ff')],
-        },
-      ],
-    };
-    const section = slackOf([node]).blocks.find(
-      ({ type }) => type === 'section'
-    );
+    const { blocks } = slackOf([
+      withEvents([at(1, '#0000ff'), at(2, '#0088ff')]),
+    ]);
+    const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
     expect(
-      JSON.stringify(section)
-        .split('\\n')
-        .filter((line) => line.includes('*Deploy*'))
+      paragraphsAfter(blocks, chart).filter((line) => line.includes('Deploy'))
     ).toHaveLength(2);
   });
 
-  it('stay a caption under the chart’s fallback', () => {
-    const node: XyChartNode = { ...helpers, slack: { annotations: 'below' } };
-    const { blocks } = slackOf([node], { nativeBlocks: false });
-    const table = blocks.findIndex(({ type }) => type === 'table');
-    expect(table).toBeGreaterThan(-1);
-    expect(blocks[table + 1]).toMatchObject({ type: 'section' });
-    expect(blocks[table + 2]).toMatchObject({ type: 'context' });
-    expect(JSON.stringify(blocks.slice(0, table))).not.toContain(EVENT);
+  it('lead each line with the circle nearest its color', () => {
+    const at = (minutes: number, label: string, hex: string) => ({
+      kind: 'point' as const,
+      at: T0 + minutes * 60_000,
+      label,
+      color: { light: hex, dark: hex },
+    });
+    const { blocks } = slackOf([
+      withEvents([
+        at(1, 'Red', '#e7664c'),
+        at(2, 'Magenta', '#c71585'),
+        at(3, 'Grey', '#69707d'),
+      ]),
+    ]);
+    const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
+    expect(paragraphsAfter(blocks, chart).slice(0, 3)).toEqual([
+      '\u{1F534} Red · Nov 3, 14:01 UTC',
+      '\u{1F7E3} Magenta · Nov 3, 14:02 UTC',
+      '\u26AB Grey · Nov 3, 14:03 UTC',
+    ]);
   });
 
-  it('stay sentences above it when one is past a caption’s limit', () => {
-    const label = 'x'.repeat(SLACK_LIMITS.sectionTextChars);
-    const [data] = helpers.layers;
-    const long: XyChartNode = {
-      ...helpers,
-      layers: [
-        data!,
-        {
-          kind: 'annotations',
-          events: [{ kind: 'point', at: T0 + 7 * 60_000, label }],
-        },
-      ],
-    };
-    const below: XyChartNode = { ...long, slack: { annotations: 'below' } };
-    expect(runtime.validate({ type: 'view', body: [below] }).errors).toEqual(
-      []
+  it('keep Slack markup in a name literal', () => {
+    const { blocks } = slackOf([
+      withEvents([{ kind: 'point', at: T0 + 60_000, label: '<!channel> *x*' }]),
+    ]);
+    const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
+    expect(paragraphsAfter(blocks, chart)[0]).toMatch(/<!channel> \*x\* · /u);
+    expect(JSON.stringify(blocks)).not.toContain('mrkdwn');
+  });
+
+  it('stay under the chart’s fallback', () => {
+    const { blocks } = slackOf([helpers], { nativeBlocks: false });
+    const table = blocks.findIndex(({ type }) => type === 'table');
+    expect(table).toBeGreaterThan(-1);
+    expect(JSON.stringify(blocks.slice(0, table))).not.toContain(
+      'payments-api deploy'
     );
-    const { blocks } = slackOf([below]);
-    expect(blocks).toEqual(slackOf([long]).blocks);
-    expect(JSON.stringify(blocks)).not.toContain('"type":"section"');
+    expect(JSON.stringify(blocks.slice(table + 1))).toContain(
+      'payments-api deploy'
+    );
   });
 
   it('stay sentences above it with `above`', () => {
@@ -1381,7 +1373,7 @@ describe('annotations and reference lines below a chart Slack draws', () => {
     const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
     expect(JSON.stringify(blocks.slice(0, chart))).toContain(EVENT);
     expect(JSON.stringify(blocks.slice(0, chart))).toContain(LINE);
-    expect(blocks.map(({ type }) => type)).not.toContain('context');
+    expect(paragraphsAfter(blocks, chart)).toEqual(['Open']);
   });
 
   it('stay sentences where Slack cannot draw the chart', () => {
@@ -1389,8 +1381,8 @@ describe('annotations and reference lines below a chart Slack draws', () => {
       ...helpers,
       style: { interpolation: 'stepped' },
     };
-    const below: XyChartNode = { ...stepped, slack: { annotations: 'below' } };
-    expect(slackOf([below]).blocks).toEqual(slackOf([stepped]).blocks);
+    const above: XyChartNode = { ...stepped, slack: { annotations: 'above' } };
+    expect(slackOf([stepped]).blocks).toEqual(slackOf([above]).blocks);
   });
 });
 
