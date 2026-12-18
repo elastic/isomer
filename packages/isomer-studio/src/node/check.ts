@@ -23,11 +23,11 @@ import { readExamples } from '../model/read_examples';
 
 export type CheckStatus = 'passed' | 'failed' | 'skipped';
 
-/** What one result checked: a primitive's icon, an example's props, or one surface. */
-export type CheckName = StudioSurface | 'icon' | 'png' | 'props';
+/** What one result checked: a primitive's icon, an example's props, a view example's request, or one surface. */
+export type CheckName = StudioSurface | 'icon' | 'png' | 'props' | 'request';
 
 export interface CheckResult {
-  /** A primitive's type, or `app:<id>` for a Studio app's checks. */
+  /** A primitive's type, `view:<id>` for a registered view's examples, or `app:<id>` for a Studio app's checks. */
   primitive: string;
   /** Absent for checks on the primitive itself, such as `icon`. */
   example?: string | undefined;
@@ -149,8 +149,9 @@ const summarize = (
 };
 
 /**
- * Validates and renders every example of every primitive, composed as the Studio composes it, on every surface
- * the runtime has. Surfaces the runtime or a primitive lacks are skipped, not failed.
+ * Validates and renders every example of every primitive, composed as the Studio composes it, and every example of
+ * every registered view, as `request` builds it, on every surface the runtime has. Surfaces the runtime or a
+ * primitive lacks are skipped, not failed.
  */
 export const checkStudio = async (
   config: LoadedStudioConfig,
@@ -252,6 +253,62 @@ export const checkStudio = async (
               };
           results.push({ primitive, example, check: 'png', ...outcome });
         }
+      }
+    }
+  }
+
+  for (const { id, examples = [] } of runtime.viewRegistry.list()) {
+    const primitive = `view:${id}`;
+    for (const { name: example, input } of examples) {
+      const checks = [...surfaces, ...(rasterizePng ? (['png'] as const) : [])];
+      let composition: Composition | undefined;
+      let request: Outcome;
+      try {
+        const response = await runtime.viewRegistry.request(
+          id,
+          undefined,
+          input
+        );
+        composition = response.composition;
+        request = fromProblems(
+          response.validation.errors.map(formatValidationError)
+        );
+      } catch (error) {
+        request = { status: 'failed', message: describeError(error) };
+      }
+      results.push({ primitive, example, check: 'request', ...request });
+      if (request.status === 'failed' || composition === undefined) {
+        checks.forEach((check) =>
+          results.push({
+            primitive,
+            example,
+            check,
+            status: 'skipped',
+            message: 'The view could not be built.',
+          })
+        );
+        continue;
+      }
+
+      const built = composition;
+      for (const surface of surfaces) {
+        results.push({
+          primitive,
+          example,
+          check: surface,
+          ...attempt(() =>
+            renderSurface(runtime, surface, built, renderToString)
+          ),
+        });
+      }
+      if (rasterizePng) {
+        const outcome: Outcome = available.includes('snapshot')
+          ? await attemptAsync(() => rasterizePng(built))
+          : {
+              status: 'skipped',
+              message: 'The runtime has no snapshot surface.',
+            };
+        results.push({ primitive, example, check: 'png', ...outcome });
       }
     }
   }

@@ -18,7 +18,8 @@ export const serviceHealthView = defineView({
     environment: z.string().optional().describe('Environment, e.g. "prod".'),
     range: z.string().optional().describe('Time range, e.g. "last 24h".'),
   }),
-  build: async ({ context, input }) => buildComposition(await load(context, input)),
+  build: async ({ context, input }) =>
+    buildComposition(await load(context, input)),
 });
 ```
 
@@ -67,9 +68,39 @@ await runtime.viewRegistry.request('checkout.snapshot', ctx, { range: 42 });
 
 Catch it by `name` and `code`, or by import: `RegisteredViewInputError` is exported from the package entry.
 
+## Examples
+
+A view whose input is an id, or anything else its schema can't invent, can list known-good inputs, such as fixtures, as `examples`:
+
+```ts
+defineView({
+  id: 'investigation.run',
+  title: 'Investigation run',
+  answers: ['Where does this investigation stand?'],
+  input: z.object({ investigation_id: z.string().min(1) }),
+  examples: [
+    {
+      name: 'Gathering evidence',
+      group: 'Running',
+      input: { investigation_id: 'fixture-1' },
+    },
+    {
+      name: 'Root cause found',
+      group: 'Finished',
+      input: { investigation_id: 'fixture-2' },
+    },
+  ],
+  build: async ({ context, input }) => buildRun(await loadRun(context, input)),
+});
+```
+
+`register` checks each example's `input` as `request` checks a request's: against the input budget, then the view's schema. One that fails throws `RegisteredViewInputError`, with each error's `path` under `examples[<index>].input`, and a `name` used twice throws `IsomerError` with `DUPLICATE_VIEW_EXAMPLE`; either way the view is not registered. The summary carries the plain copies the budget built, as `examples`, absent when the view declares none. `group` is a heading to list an example under, such as where a run stands.
+
+An example is a valid input, not a promise that `build` succeeds on it: that depends on the `context` and the data behind it. The [Studio](../studio/index.md#views) offers a view's examples in a picker and opens on the first, and `isomer-studio check` requests every one.
+
 ## What an agent sees
 
-`list()` and `get(id)` return summaries — id, title, description, answers, and an `inputSchema` projected from the Zod input to draft-2020-12 JSON Schema. The projection describes what a caller sends: it carries each `.describe()` text, and a `.default()` field is optional and carries its `default`. The projection runs once, at `register`; every read hands back that summary. That projection is why a view declares its input once: the same schema gates the request and describes it to a model, so the two can never drift.
+`list()` and `get(id)` return summaries — id, title, description, answers, any [examples](#examples), and an `inputSchema` projected from the Zod input to draft-2020-12 JSON Schema. The projection describes what a caller sends: it carries each `.describe()` text, and a `.default()` field is optional and carries its `default`. The projection runs once, at `register`; every read hands back that summary. That projection is why a view declares its input once: the same schema gates the request and describes it to a model, so the two can never drift.
 
 A view with no input schema is legal; its input passes through unvalidated and its summary carries no `inputSchema`.
 

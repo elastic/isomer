@@ -57,6 +57,7 @@ const runtime = createIsomerRuntime({
       title: 'One slide',
       answers: ['show a slide'],
       input: z.object({ title: z.string() }),
+      examples: [{ name: 'Fixture', input: { title: 'Fixture' } }],
       build: () => oneSlide as Composition,
     }),
   ],
@@ -550,11 +551,14 @@ describe('createIsomerTools', () => {
   });
 
   describe('views', () => {
-    it('lists registered views', async () => {
+    it('lists registered views, without their examples', async () => {
       const views = JSON.parse(
         textOf(await call(tools, ISOMER_TOOL_NAMES.listViews))
-      ) as Array<{ id: string }>;
-      expect(views.map(({ id }) => id)).toEqual(['one-slide']);
+      ) as Array<Record<string, unknown>>;
+      expect(views.map((view) => Object.keys(view))).toEqual([
+        ['id', 'title', 'description', 'answers', 'inputSchema'],
+      ]);
+      expect(views[0]?.id).toBe('one-slide');
     });
 
     it('returns a requested view with its validation', async () => {

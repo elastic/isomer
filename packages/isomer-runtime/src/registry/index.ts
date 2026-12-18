@@ -11,6 +11,7 @@ export {
   type RegisteredView,
   type RegisteredViewSummary,
   type ViewBuildArgs,
+  type ViewExample,
   type ViewInput,
   type ViewRegistry,
   type ViewResponse,

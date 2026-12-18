@@ -349,3 +349,107 @@ describe('defineView', () => {
     expect(view.input).toBe(inputSchema);
   });
 });
+
+describe('view examples', () => {
+  const exampleView = (
+    examples: { name: string; group?: string; input: ViewInput }[]
+  ) =>
+    defineView({
+      id: 'test.examples',
+      title: 'Examples',
+      answers: [],
+      input: z.object({ id: z.string().min(1) }),
+      examples,
+      build: ({ input: { id } }) => textComposition(id),
+    });
+
+  it('lists examples on the summary as plain copies, and they request cleanly', async () => {
+    const registry = createViewRegistry(validateComposition);
+    const input = { id: 'run-1' };
+    registry.register(
+      exampleView([
+        { name: 'Running', group: 'Active', input },
+        { name: 'Done', input: { id: 'run-2' } },
+      ])
+    );
+
+    const { examples } = registry.get('test.examples')!;
+    expect(examples).toEqual([
+      { name: 'Running', group: 'Active', input: { id: 'run-1' } },
+      { name: 'Done', input: { id: 'run-2' } },
+    ]);
+    expect(examples?.[0]?.input).not.toBe(input);
+    const response = await registry.request(
+      'test.examples',
+      undefined,
+      examples?.[0]?.input
+    );
+    expect(response.composition.body).toEqual([
+      { type: 'text', body: 'run-1' },
+    ]);
+  });
+
+  it('omits examples from a summary when the view declares none', () => {
+    const registry = createViewRegistry(validateComposition);
+    registry.register(exampleView([]));
+    expect(registry.get('test.examples')).not.toHaveProperty('examples');
+  });
+
+  it('refuses an example its input schema rejects, at register', () => {
+    const registry = createViewRegistry(validateComposition);
+    const register = () =>
+      registry.register(
+        exampleView([
+          { name: 'Good', input: { id: 'run-1' } },
+          { name: 'Empty', input: { id: '' } },
+        ])
+      );
+    expect(register).toThrow(
+      expect.objectContaining({
+        name: 'RegisteredViewInputError',
+        code: 'VIEW_INPUT_INVALID',
+        viewId: 'test.examples',
+        errors: [expect.objectContaining({ path: 'examples[1].input.id' })],
+      })
+    );
+    expect(registry.get('test.examples')).toBeUndefined();
+  });
+
+  it('refuses an example over the input budget, at register', () => {
+    const registry = createViewRegistry(validateComposition, {
+      inputBudget: { characters: 4 },
+    });
+    expect(() =>
+      registry.register(
+        exampleView([{ name: 'Long', input: { id: 'too long' } }])
+      )
+    ).toThrow(
+      expect.objectContaining({
+        code: 'VIEW_INPUT_INVALID',
+        errors: [
+          expect.objectContaining({
+            code: 'INPUT_OVER_BUDGET',
+            path: 'examples[0].input',
+          }),
+        ],
+      })
+    );
+  });
+
+  it('refuses two examples with the same name', () => {
+    const registry = createViewRegistry(validateComposition);
+    expect(() =>
+      registry.register(
+        exampleView([
+          { name: 'Same', input: { id: 'a' } },
+          { name: 'Same', input: { id: 'b' } },
+        ])
+      )
+    ).toThrow(
+      expect.objectContaining({
+        name: 'IsomerError',
+        code: 'DUPLICATE_VIEW_EXAMPLE',
+      })
+    );
+  });
+});

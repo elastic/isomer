@@ -9,7 +9,7 @@
 
 import { renderToString } from 'react-dom/server';
 import type { IsomerRuntimeOptions } from '@elastic/isomer-runtime';
-import { createIsomerRuntime } from '@elastic/isomer-runtime';
+import { createIsomerRuntime, defineView } from '@elastic/isomer-runtime';
 import type {
   DefaultPackTypes,
   StyledRenderContext,
@@ -294,6 +294,65 @@ describe('checkStudio', () => {
           message === 'The runtime has no snapshot surface.'
       )
     ).toBe(true);
+  });
+
+  it('requests every view example and renders what it builds, failing and skipping past one that cannot build', async () => {
+    const runs = defineView({
+      id: 'runs',
+      title: 'Runs',
+      answers: [],
+      input: z.object({ run: z.string() }),
+      examples: [
+        { name: 'Good', input: { run: 'good' } },
+        { name: 'Missing', input: { run: 'missing' } },
+        { name: 'Invalid', input: { run: 'invalid' } },
+      ],
+      build: ({ input: { run } }) => {
+        if (run === 'missing') {
+          throw new Error('No run "missing".');
+        }
+        return {
+          type: 'view',
+          body: [
+            run === 'invalid'
+              ? emptyCallout
+              : { type: 'callout', title: 'Run', body: run },
+          ],
+        };
+      },
+    });
+    const { results } = await checkStudio(
+      {
+        runtime: createIsomerRuntime<unknown, StyledRenderContext>({
+          packs: [componentsPack],
+          views: [runs],
+        }),
+      },
+      { renderToString, surfaces: ['text', 'slack'] }
+    );
+    const summarize = (example: string) =>
+      find(results, { primitive: 'view:runs', example }).map(
+        ({ check, status }) => `${check}:${status}`
+      );
+
+    expect(summarize('Good')).toEqual([
+      'request:passed',
+      'text:passed',
+      'slack:passed',
+    ]);
+    expect(summarize('Missing')).toEqual([
+      'request:failed',
+      'text:skipped',
+      'slack:skipped',
+    ]);
+    expect(
+      find(results, { example: 'Missing', check: 'request' })[0]?.message
+    ).toBe('No run "missing".');
+    expect(summarize('Invalid')).toEqual([
+      'request:failed',
+      'text:skipped',
+      'slack:skipped',
+    ]);
   });
 
   it('renders only the surfaces asked for', async () => {

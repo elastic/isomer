@@ -8,7 +8,8 @@
 import { EuiProvider } from '@elastic/eui';
 import { createIsomerRuntime, defineView } from '@elastic/isomer-runtime';
 import type { StyledRenderContext } from '@elastic/isomer-sdk';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { z } from 'zod';
 
 import { componentsPack } from '../fixtures/components_pack';
 import { createShim } from '../model/compile_jsx';
@@ -47,9 +48,25 @@ const ok = defineView({
   }),
 });
 
+const fixtures = defineView({
+  id: 'fixtures',
+  title: 'Fixture view',
+  answers: [],
+  input: z.object({ run: z.string().min(1) }),
+  examples: [
+    { name: 'First run', group: 'Active', input: { run: 'first' } },
+    { name: 'Loose run', input: { run: 'loose' } },
+    { name: 'Second run', group: 'Active', input: { run: 'second' } },
+  ],
+  build: ({ input: { run } }) => ({
+    type: 'view',
+    body: [{ type: 'callout', title: `Run ${run}`, body: 'Built.' }],
+  }),
+});
+
 const runtime = createIsomerRuntime<unknown, StyledRenderContext>({
   packs: [componentsPack],
-  views: [broken, empty, ok],
+  views: [broken, empty, ok, fixtures],
 });
 
 const value: StudioContextValue = {
@@ -96,6 +113,44 @@ describe('ViewPage', () => {
     expect(
       screen.queryByText('The view could not be built')
     ).not.toBeInTheDocument();
+  });
+
+  it('opens on the first example and loads the one picked, grouped by group', async () => {
+    renderPage('fixtures');
+    // EUI's test build gives every form row the same generated id, so labels can't tell the two apart.
+    const editor = document.querySelector('textarea')!;
+    expect(JSON.parse(editor.value)).toEqual({
+      run: 'first',
+    });
+    await waitFor(() =>
+      expect(document.body.textContent).toContain('Run first')
+    );
+
+    const picker = screen.getByRole('combobox');
+    expect(picker).toHaveValue('First run');
+    fireEvent.click(picker);
+    const listbox = await screen.findByRole('listbox');
+    expect(
+      [...listbox.querySelectorAll('[role="option"], .euiComboBoxTitle')].map(
+        ({ textContent }) => textContent
+      )
+    ).toEqual(['Active', 'First run', 'Second run', 'Loose run']);
+    fireEvent.click(screen.getByRole('option', { name: 'Second run' }));
+
+    expect(JSON.parse(editor.value)).toEqual({
+      run: 'second',
+    });
+    await waitFor(() =>
+      expect(document.body.textContent).toContain('Run second')
+    );
+
+    fireEvent.change(editor, { target: { value: '{"run": "edited"}' } });
+    expect(picker).toHaveValue('');
+  });
+
+  it('shows no example picker for a view without examples', () => {
+    renderPage('ok');
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
 
   it('says so for an unregistered view', () => {

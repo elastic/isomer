@@ -108,14 +108,14 @@ A static site has no server, so two things work differently from `dev`:
 npx @elastic/isomer-studio check --format junit --report studio-report.xml --png
 ```
 
-Validates and renders every example of every primitive, composed through the config's `compose` or `previewExample`, without a browser. It prints each failure and the totals, and exits 1 on any failure.
+Validates and renders every example of every primitive, composed through the config's `compose` or `previewExample`, and every example of every registered view, without a browser. It prints each failure and the totals, and exits 1 on any failure.
 
-| Option                 | Default                       | What it does                                                                             |
-| ---------------------- | ----------------------------- | ---------------------------------------------------------------------------------------- |
-| `--report <file>`      | None                          | Also writes the report to a file.                                                        |
-| `--format json\|junit` | `json`                        | The report's format. JUnit has a test suite per primitive and a test case per check.     |
-| `--png`                | Off                           | Also rasterizes every example. Needs a snapshot surface, and refuses `images: false`.    |
-| `--surfaces <list>`    | Every surface the runtime has | A comma-separated subset of `react`, `html`, `snapshot`, `slack`, `markdown` and `text`. |
+| Option                 | Default                       | What it does                                                                                 |
+| ---------------------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
+| `--report <file>`      | None                          | Also writes the report to a file.                                                            |
+| `--format json\|junit` | `json`                        | The report's format. JUnit has a test suite per primitive or view and a test case per check. |
+| `--png`                | Off                           | Also rasterizes every example. Needs a snapshot surface, and refuses `images: false`.        |
+| `--surfaces <list>`    | Every surface the runtime has | A comma-separated subset of `react`, `html`, `snapshot`, `slack`, `markdown` and `text`.     |
 
 For each primitive and example, `check` runs:
 
@@ -123,5 +123,10 @@ For each primitive and example, `check` runs:
 - **`props`:** the composed example validates against the runtime. When it throws or the composition is invalid, every surface for that example is skipped.
 - **One check per surface:** the surface renders without throwing. React renders through `react-dom/server` from the config's React. Slack output is also held to `SLACK_LIMITS` through `slackLimitProblems` from `@elastic/isomer-sdk/slack`, and fails on a block wrapped in `unmodeledSlackBlock` whose type Isomer now models. A surface the primitive has no native renderer for is skipped, not failed.
 - **`png`,** with `--png`: the composition rasterizes.
+
+For each [example](../runtime/view-registry.md#examples) of each registered view, reported as `view:<id>`, `check` runs:
+
+- **`request`:** `runtime.viewRegistry.request` builds the example with an `undefined` context, as the Studio's view page does, and the composition validates. When it throws or the composition is invalid, every surface for that example is skipped.
+- **One check per surface,** and **`png`** with `--png`, as for a primitive's example. A view's composition mixes primitives, so a surface is rendered, with its fallbacks, rather than skipped.
 
 `check` renders the light theme.

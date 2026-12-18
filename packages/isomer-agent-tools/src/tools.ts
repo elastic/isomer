@@ -302,7 +302,21 @@ export const createIsomerTools = <THostContext = unknown>(
     description:
       'Lists the host’s registered views: prebuilt compositions requested by id, with the questions each answers and its input schema. Prefer one over composing from scratch when it answers the question.',
     inputSchema: z.object({}),
-    handler: () => Promise.resolve(jsonResult(runtime.viewRegistry.list())),
+    // A view's `examples` are fixtures for reviewers, not inputs an agent can count on, so they stay out.
+    handler: () =>
+      Promise.resolve(
+        jsonResult(
+          runtime.viewRegistry
+            .list()
+            .map(({ id, title, description, answers, inputSchema }) => ({
+              id,
+              title,
+              description,
+              answers,
+              inputSchema,
+            }))
+        )
+      ),
   });
 
   const appHtml = app === false ? undefined : runtime.surfaces.html;

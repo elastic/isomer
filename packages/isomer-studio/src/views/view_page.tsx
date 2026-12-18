@@ -10,6 +10,8 @@ import {
   EuiButton,
   EuiCallOut,
   EuiCodeBlock,
+  EuiComboBox,
+  type EuiComboBoxOptionOption,
   EuiFlexGroup,
   EuiFlexItem,
   EuiFormRow,
@@ -20,6 +22,7 @@ import {
   EuiTitle,
   useEuiTheme,
 } from '@elastic/eui';
+import type { ViewExample } from '@elastic/isomer-runtime';
 import type { ValidationResult } from '@elastic/isomer-sdk';
 import { css } from '@emotion/react';
 
@@ -46,6 +49,36 @@ const parseInput = (text: string): Record<string, unknown> | string => {
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }
+};
+
+const toJson = (value: unknown): string => JSON.stringify(value, null, 2);
+
+/** Ungrouped examples in place, grouped ones under their group where it first appears. */
+const exampleOptions = (
+  examples: readonly ViewExample[]
+): EuiComboBoxOptionOption<string>[] => {
+  const options: EuiComboBoxOptionOption<string>[] = [];
+  const groups = new Map<string, EuiComboBoxOptionOption<string>[]>();
+  for (const { name, group } of examples) {
+    const option = { label: name, value: name };
+    if (group === undefined) {
+      options.push(option);
+      continue;
+    }
+    const members = groups.get(group);
+    if (members) {
+      members.push(option);
+    } else {
+      const created = [option];
+      groups.set(group, created);
+      options.push({
+        label: group,
+        isGroupLabelOption: true,
+        options: created,
+      });
+    }
+  }
+  return options;
 };
 
 const Findings = ({
@@ -82,10 +115,12 @@ export const ViewPage = ({ id }: { id: string }) => {
     docs: { surfaces: supported },
   } = useStudio();
   const view = useMemo(() => runtime.viewRegistry.get(id), [runtime, id]);
+  const examples = useMemo(() => view?.examples ?? [], [view]);
   const seed = useMemo(
-    () => JSON.stringify(seedInput(view?.inputSchema), null, 2),
-    [view]
+    () => toJson(examples[0]?.input ?? seedInput(view?.inputSchema)),
+    [view, examples]
   );
+  const options = useMemo(() => exampleOptions(examples), [examples]);
   const [text, setText] = useState(seed);
   const textRef = useRef(text);
   textRef.current = text;
@@ -161,6 +196,8 @@ export const ViewPage = ({ id }: { id: string }) => {
   }
 
   const { title, description, answers, inputSchema } = view;
+  // The picked example is whichever one the editor holds, so an edit clears it.
+  const picked = examples.find(({ input }) => toJson(input) === text);
   return (
     <div
       css={css`
@@ -190,6 +227,30 @@ export const ViewPage = ({ id }: { id: string }) => {
           css={css`
             min-inline-size: 280px;
           `}>
+          {examples.length ? (
+            <EuiFormRow label="Example" fullWidth>
+              <EuiComboBox
+                fullWidth
+                isClearable={false}
+                placeholder="Edited input"
+                singleSelection={{ asPlainText: true }}
+                options={options}
+                selectedOptions={
+                  picked ? [{ label: picked.name, value: picked.name }] : []
+                }
+                onChange={([option]) => {
+                  const example = examples.find(
+                    ({ name }) => name === option?.value
+                  );
+                  if (example) {
+                    const json = toJson(example.input);
+                    setText(json);
+                    void request(json);
+                  }
+                }}
+              />
+            </EuiFormRow>
+          ) : null}
           <EuiFormRow label="Input (JSON)" fullWidth>
             <EuiTextArea
               fullWidth

@@ -50,6 +50,19 @@ export class RegisteredViewInputError extends Error {
   }
 }
 
+/**
+ * A known-good input for a view, such as a fixture, that a host can list and
+ * request: the Studio's view page offers them in a picker.
+ */
+export interface ViewExample {
+  /** Unique within the view. */
+  name: string;
+  /** Heading the example is listed under, e.g. where a run stands. */
+  group?: string;
+  /** The record to pass to {@link ViewRegistry.request}. */
+  input: ViewInput;
+}
+
 /** What a view's `build` receives. */
 export interface ViewBuildArgs<THostContext, TInput> {
   /** Whatever the host passes to `request`: a session, a request, a services bundle. */
@@ -80,6 +93,13 @@ export interface RegisteredView<
    * plain copy of the record.
    */
   input?: ZodType<TInput>;
+  /**
+   * Known-good inputs, checked at `register` against the input budget and
+   * `input` as a request's input is. Throws {@link RegisteredViewInputError}
+   * on one that fails, or {@link IsomerError} (`DUPLICATE_VIEW_EXAMPLE`) on a
+   * repeated `name`.
+   */
+  examples?: readonly ViewExample[];
   /**
    * Builds the view's composition. Method syntax on purpose: parameter
    * bivariance lets a view typed for its own input sit in a list typed for
@@ -112,6 +132,8 @@ export interface RegisteredViewSummary {
   answers: string[];
   /** JSON Schema for the view's input, derived from its Zod schema when present. */
   inputSchema?: JsonSchema;
+  /** The view's examples, as the input budget's plain copies; absent when it declares none. */
+  examples?: ViewExample[];
 }
 
 /** Result of {@link ViewRegistry.request}: the built composition plus its validation result. */
@@ -129,7 +151,7 @@ export interface ViewRegistry<
   THostContext = unknown,
   TNode extends PrimitiveNode = PrimitiveNode,
 > {
-  /** Registers a view. Throws if `view.id` is already registered. */
+  /** Registers a view. Throws if `view.id` is already registered or an example fails. */
   register: <TInput>(view: RegisteredView<THostContext, TInput, TNode>) => void;
   /** Lists summaries for all registered views. */
   list: () => RegisteredViewSummary[];
@@ -190,7 +212,7 @@ export const createViewRegistry = <
       }
       views.set(view.id, {
         view: view as RegisteredView<THostContext, ViewInput, TNode>,
-        summary: toSummary(view),
+        summary: toSummary(view, inputBudget),
       });
     },
     list: () => [...views.values()].map(({ summary }) => summary),
@@ -239,9 +261,51 @@ const validateAndParseInput = (
   return result.data as ViewInput;
 };
 
+const checkExamples = <THostContext, TInput>(
+  { id, input: schema, examples }: RegisteredView<THostContext, TInput>,
+  inputBudget: InputBudget | undefined
+): ViewExample[] => {
+  const names = new Set<string>();
+  return (examples ?? []).map(({ name, group, input }, index) => {
+    if (names.has(name)) {
+      throw new IsomerError(
+        'DUPLICATE_VIEW_EXAMPLE',
+        `View "${id}" has two examples named "${name}"`
+      );
+    }
+    names.add(name);
+
+    const at = (errors: ValidationError[]): ValidationError[] =>
+      errors.map((error) => ({
+        ...error,
+        path: `examples[${index}].input${error.path ? `.${error.path}` : ''}`,
+      }));
+    const checked = checkInputBudget(input, inputBudget);
+    if (!checked.valid) {
+      throw new RegisteredViewInputError(id, at([checked.error]));
+    }
+    if (schema) {
+      const result = schema.safeParse(checked.value, { reportInput: true });
+      if (!result.success) {
+        throw new RegisteredViewInputError(
+          id,
+          at(formatZodIssues(result.error.issues))
+        );
+      }
+    }
+    return {
+      name,
+      ...(group === undefined ? {} : { group }),
+      input: checked.value as ViewInput,
+    };
+  });
+};
+
 const toSummary = <THostContext, TInput>(
-  view: RegisteredView<THostContext, TInput>
+  view: RegisteredView<THostContext, TInput>,
+  inputBudget: InputBudget | undefined
 ): RegisteredViewSummary => {
+  const examples = checkExamples(view, inputBudget);
   const summary: RegisteredViewSummary = {
     id: view.id,
     title: view.title,
@@ -251,6 +315,9 @@ const toSummary = <THostContext, TInput>(
 
   if (view.input) {
     summary.inputSchema = toInputJsonSchema(view.input);
+  }
+  if (examples.length) {
+    summary.examples = examples;
   }
 
   return summary;
