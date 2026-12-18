@@ -19,6 +19,20 @@ import { StudioContextProvider } from '../studio_context';
 
 import { ViewPage } from './view_page';
 
+const boardThemes = vi.hoisted(() => [] as unknown[]);
+
+vi.mock('../surfaces/surface_board', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../surfaces/surface_board')>();
+  return {
+    ...actual,
+    SurfaceBoard: (props: Parameters<typeof actual.SurfaceBoard>[0]) => {
+      boardThemes.push(props.composition.theme);
+      return actual.SurfaceBoard(props);
+    },
+  };
+});
+
 const broken = defineView({
   id: 'broken',
   title: 'Broken view',
@@ -64,9 +78,20 @@ const fixtures = defineView({
   }),
 });
 
+const themed = defineView({
+  id: 'themed',
+  title: 'Themed view',
+  answers: [],
+  build: () => ({
+    type: 'view',
+    theme: 'light',
+    body: [{ type: 'callout', title: 'Lit', body: 'Always light.' }],
+  }),
+});
+
 const runtime = createIsomerRuntime<unknown, StyledRenderContext>({
   packs: [componentsPack],
-  views: [broken, empty, ok, fixtures],
+  views: [broken, empty, ok, fixtures, themed],
 });
 
 const value: StudioContextValue = {
@@ -79,10 +104,10 @@ const value: StudioContextValue = {
   compose: (nodes) => ({ type: 'view', body: [...nodes] }),
 };
 
-const renderPage = (id: string) =>
+const renderPage = (id: string, theme: StudioContextValue['theme'] = 'light') =>
   render(
     <EuiProvider>
-      <StudioContextProvider {...{ value }}>
+      <StudioContextProvider value={{ ...value, theme }}>
         <ViewPage {...{ id }} />
       </StudioContextProvider>
     </EuiProvider>
@@ -113,6 +138,20 @@ describe('ViewPage', () => {
     expect(
       screen.queryByText('The view could not be built')
     ).not.toBeInTheDocument();
+  });
+
+  it("draws a view without a theme in the Studio's theme", async () => {
+    boardThemes.length = 0;
+    renderPage('ok', 'dark');
+    await waitFor(() => expect(boardThemes).not.toHaveLength(0));
+    expect(new Set(boardThemes)).toEqual(new Set(['dark']));
+  });
+
+  it('keeps the theme a view sets', async () => {
+    boardThemes.length = 0;
+    renderPage('themed', 'dark');
+    await waitFor(() => expect(boardThemes).not.toHaveLength(0));
+    expect(new Set(boardThemes)).toEqual(new Set(['light']));
   });
 
   it('opens on the first example and loads the one picked, grouped by group', async () => {

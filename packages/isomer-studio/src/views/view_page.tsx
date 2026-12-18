@@ -113,6 +113,7 @@ export const ViewPage = ({ id }: { id: string }) => {
     runtime,
     rasterizePng,
     docs: { surfaces: supported },
+    theme,
   } = useStudio();
   const view = useMemo(() => runtime.viewRegistry.get(id), [runtime, id]);
   const examples = useMemo(() => view?.examples ?? [], [view]);
@@ -128,6 +129,12 @@ export const ViewPage = ({ id }: { id: string }) => {
   const generation = useRef(0);
   const [outcome, setOutcome] = useState<Outcome>({ status: 'loading' });
   const surfaces = previewSurfaces(supported, Boolean(rasterizePng), true);
+  // A view rarely knows which theme the Studio shows, so one without a theme is drawn in it.
+  const built = outcome.status === 'built' ? outcome.composition : undefined;
+  const display = useMemo(
+    () => (built && !built.theme ? { ...built, theme } : built),
+    [built, theme]
+  );
 
   const request = useCallback(
     async (source: string) => {
@@ -310,7 +317,7 @@ export const ViewPage = ({ id }: { id: string }) => {
               <SurfaceBoard
                 surfaces={surfaces}
                 headingLevel={2}
-                composition={outcome.composition}
+                composition={display ?? outcome.composition}
                 validation={outcome.validation}
                 view="render"
                 zoom="fit"
