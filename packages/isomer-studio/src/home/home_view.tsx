@@ -48,6 +48,10 @@ import type { PrimitiveDoc } from '../model/describe_runtime';
 import { pickFeatured } from '../model/featured';
 import { SURFACE_CATALOG } from '../model/surface_catalog';
 import { useStudio } from '../studio_context';
+import {
+  PaintedCanvas,
+  usePreviewBackground,
+} from '../surfaces/preview_background';
 import { ReactSurface } from '../surfaces/react_surface';
 import { ScaledPreview } from '../surfaces/scaled_preview';
 import { SURFACE_ICONS } from '../surfaces/surface_logos';
@@ -91,14 +95,25 @@ const FeaturedPreview = ({
       return undefined;
     }
   }, [compose, example]);
+  const background = usePreviewBackground();
   return composition ? (
     <div
       aria-hidden={true}
-      css={previewStyles}
+      css={[
+        previewStyles,
+        background,
+        css`
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+        `,
+      ]}
       ref={(element) => element?.setAttribute('inert', '')}>
-      <ScaledPreview>
-        <ReactSurface {...{ composition }} />
-      </ScaledPreview>
+      <PaintedCanvas.Provider value={true}>
+        <ScaledPreview>
+          <ReactSurface {...{ composition }} />
+        </ScaledPreview>
+      </PaintedCanvas.Provider>
     </div>
   ) : (
     <EuiFlexGroup
