@@ -24,6 +24,8 @@ export interface ScaledPreviewProps {
   maxHeight?: number | undefined;
   /** Told the width the content lays out in, in whole pixels, once measured and whenever it changes. */
   onLayoutWidth?: ((width: number) => void) | undefined;
+  /** Frames the content at its own width, as an image has, rather than filling the layout width. */
+  isIntrinsic?: boolean | undefined;
   children: ReactNode;
 }
 
@@ -65,6 +67,7 @@ export const ScaledPreview = ({
   zoom = 'fit',
   maxHeight,
   onLayoutWidth,
+  isIntrinsic = false,
   children,
 }: ScaledPreviewProps) => {
   const background = usePreviewBackground();
@@ -86,7 +89,9 @@ export const ScaledPreview = ({
     const measure = () => {
       setAvailable(outerElement.clientWidth);
       const next = {
-        width: innerElement.scrollWidth,
+        width: isIntrinsic
+          ? contentElement.offsetWidth
+          : innerElement.scrollWidth,
         height: innerElement.scrollHeight,
       };
       setContent((current) => (sameSize(current, next) ? current : next));
@@ -99,7 +104,7 @@ export const ScaledPreview = ({
     observer.observe(outerElement);
     observer.observe(contentElement);
     return () => observer.disconnect();
-  }, []);
+  }, [isIntrinsic]);
 
   const isMeasured = available > 0 && content.width > 0;
   const layoutWidth = zoom === 'fit' ? available : available / zoom;
@@ -109,7 +114,9 @@ export const ScaledPreview = ({
     }
   }, [available, layoutWidth, onLayoutWidth]);
   const scale = isMeasured ? scaleFor(zoom, available, content, maxHeight) : 1;
-  const width = Math.max(content.width, layoutWidth);
+  const width = isIntrinsic
+    ? content.width
+    : Math.max(content.width, layoutWidth);
 
   // At `fit` the content is scaled to the width it reports, so the only
   // overflow is the frame between a resize and the remeasure that follows it,
@@ -151,7 +158,15 @@ export const ScaledPreview = ({
                 `
               : undefined
           }>
-          <div ref={contentBox} css={contentBoxStyles}>
+          <div
+            ref={contentBox}
+            css={
+              isIntrinsic
+                ? css`
+                    width: fit-content;
+                  `
+                : contentBoxStyles
+            }>
             {children}
           </div>
         </div>

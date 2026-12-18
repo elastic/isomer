@@ -141,13 +141,8 @@ const SurfaceCard = ({
               ? undefined
               : css`
                   ${
-                    // The ratio holds inside any padding, so a fitted slide fills
-                    // the inset area exactly.
                     isVisualSurface(surface)
-                      ? css`
-                          box-sizing: content-box;
-                          aspect-ratio: 16 / 9;
-                        `
+                      ? ''
                       : css`
                           min-height: 16rem;
                           max-height: 30rem;

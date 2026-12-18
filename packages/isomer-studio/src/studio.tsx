@@ -23,7 +23,7 @@ import { activeAppPage } from './chrome/app_pages';
 import type { ColorModePreference } from './chrome/color_mode';
 import { useColorMode } from './chrome/color_mode';
 import { ConfigProblems } from './chrome/config_problems';
-import { DEV_TINT } from './chrome/dev_tint';
+import { DEV_NAV_SELECTION, DEV_TINT } from './chrome/dev_tint';
 import { StudioHeader } from './chrome/header';
 import { NAV_WIDTH, StudioNav } from './chrome/nav';
 import type { StudioRouter } from './chrome/route';
@@ -353,7 +353,10 @@ const Layout = ({
         />
       </EuiThemeProvider>
       <div css={body}>
-        <EuiThemeProvider colorMode="dark" wrapperProps={darkWrapper}>
+        <EuiThemeProvider
+          colorMode="dark"
+          modify={look === 'dev' ? DEV_NAV_SELECTION : NO_TINT}
+          wrapperProps={darkWrapper}>
           <StudioNav
             {...{ page, view }}
             app={app?.id}

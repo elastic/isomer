@@ -188,6 +188,7 @@ export const SurfacePreview = ({
   enhancements,
 }: SurfacePreviewProps) => {
   const { runtime, postSlack } = useStudio();
+  const { euiTheme } = useEuiTheme();
   const [layoutWidth, setLayoutWidth] = useState<number>();
   const width = surface === 'html' ? layoutWidth : undefined;
   const output = useMemo(
@@ -222,32 +223,44 @@ export const SurfacePreview = ({
           }
         />
       ) : (
-        <SurfaceFrame {...{ frameCss }}>
-          {view === 'source' ? (
-            <>
-              <SourceView {...{ output }} />
-              {slack ? (
-                <EuiText size="s">
-                  <EuiSpacer size="xs" />
-                  <EuiLink
-                    href={slackBlockKitBuilderUrl(slack.blocks)}
-                    target="_blank"
-                    external>
-                    Open in Block Kit Builder
-                  </EuiLink>
-                </EuiText>
-              ) : null}
-              {slack && postSlack ? (
-                <SlackPost {...{ postSlack, ...slack }} />
-              ) : null}
-            </>
-          ) : (
-            <Rendered
-              {...{ surface, composition, output, zoom, heading, enhancements }}
-              onLayoutWidth={setLayoutWidth}
-            />
-          )}
-        </SurfaceFrame>
+        <>
+          <SurfaceFrame {...{ frameCss }}>
+            {view === 'source' ? (
+              <>
+                <SourceView {...{ output }} />
+                {slack && postSlack ? (
+                  <SlackPost {...{ postSlack, ...slack }} />
+                ) : null}
+              </>
+            ) : (
+              <Rendered
+                {...{
+                  surface,
+                  composition,
+                  output,
+                  zoom,
+                  heading,
+                  enhancements,
+                }}
+                onLayoutWidth={setLayoutWidth}
+              />
+            )}
+          </SurfaceFrame>
+          {slack ? (
+            <EuiText
+              size="s"
+              css={css`
+                padding: ${euiTheme.size.s} ${euiTheme.size.m};
+              `}>
+              <EuiLink
+                href={slackBlockKitBuilderUrl(slack.blocks)}
+                target="_blank"
+                external>
+                Open in Block Kit Builder
+              </EuiLink>
+            </EuiText>
+          ) : null}
+        </>
       )}
       {warnings.length ? (
         <>

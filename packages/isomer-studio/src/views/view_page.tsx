@@ -29,6 +29,8 @@ import { css } from '@emotion/react';
 import { isRecord } from '../model/is_record';
 import { useStudio } from '../studio_context';
 import { SurfaceBoard } from '../surfaces/surface_board';
+import type { SurfaceView } from '../surfaces/surface_preview';
+import { SurfaceViewToggle } from '../surfaces/surface_preview';
 import { previewSurfaces } from '../surfaces/surface_select';
 
 import { seedInput } from './seed_input';
@@ -128,6 +130,7 @@ export const ViewPage = ({ id }: { id: string }) => {
   const seeded = useRef(seed);
   const generation = useRef(0);
   const [outcome, setOutcome] = useState<Outcome>({ status: 'loading' });
+  const [surfaceView, setSurfaceView] = useState<SurfaceView>('render');
   const surfaces = previewSurfaces(supported, Boolean(rasterizePng), true);
   // A view rarely knows which theme the Studio shows, so one without a theme is drawn in it.
   const built = outcome.status === 'built' ? outcome.composition : undefined;
@@ -314,12 +317,18 @@ export const ViewPage = ({ id }: { id: string }) => {
                 items={outcome.validation.warnings}
               />
               <EuiSpacer size="m" />
+              <SurfaceViewToggle
+                view={surfaceView}
+                onChange={setSurfaceView}
+                legend="Output view"
+              />
+              <EuiSpacer size="m" />
               <SurfaceBoard
                 surfaces={surfaces}
                 headingLevel={2}
                 composition={display ?? outcome.composition}
                 validation={outcome.validation}
-                view="render"
+                view={surfaceView}
                 zoom="fit"
               />
             </>

@@ -154,6 +154,18 @@ describe('ViewPage', () => {
     expect(new Set(boardThemes)).toEqual(new Set(['light']));
   });
 
+  it('switches every output between its render and its source', async () => {
+    renderPage('ok');
+    await waitFor(() =>
+      expect(document.body.textContent).toContain('All good')
+    );
+    expect(document.body.textContent).not.toContain('**All good**');
+    fireEvent.click(screen.getByRole('button', { name: 'Output source' }));
+    await waitFor(() =>
+      expect(document.body.textContent).toContain('**All good**')
+    );
+  });
+
   it('opens on the first example and loads the one picked, grouped by group', async () => {
     renderPage('fixtures');
     // EUI's test build gives every form row the same generated id, so labels can't tell the two apart.

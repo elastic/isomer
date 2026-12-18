@@ -8,7 +8,11 @@
 import { EuiThemeBorealis } from '@elastic/eui-theme-borealis';
 import { describe, expect, it } from 'vitest';
 
-import { DEV_DARK_COLORS as dark, tintNeutral } from './dev_tint';
+import {
+  DEV_DARK_COLORS as dark,
+  DEV_NAV_SELECTION,
+  tintNeutral,
+} from './dev_tint';
 import { hexToOklch, oklchToHex } from './oklch';
 
 describe('DEV_TINT', () => {
@@ -66,5 +70,22 @@ describe('tintNeutral', () => {
   it('keeps grays gray', () => {
     expect(tintNeutral('#FFFFFF', 160)).toBe('#FFFFFF');
     expect(tintNeutral('#000000', 160)).toBe('#000000');
+  });
+});
+
+describe('DEV_NAV_SELECTION', () => {
+  it('moves the selection onto the dev shell green', () => {
+    const colors = (DEV_NAV_SELECTION.colors?.DARK ?? {}) as Record<
+      string,
+      string
+    >;
+    const { h: green } = hexToOklch(dark.backgroundBasePlain ?? '');
+    for (const key of [
+      'textPrimary',
+      'backgroundBaseInteractiveSelect',
+      'backgroundBaseInteractiveSelectHover',
+    ]) {
+      expect(Math.abs(hexToOklch(colors[key] ?? '').h - green)).toBeLessThan(5);
+    }
   });
 });

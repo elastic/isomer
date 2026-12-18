@@ -1090,7 +1090,7 @@ describe('SurfaceBoard', () => {
     });
 
     for (const name of ['Web preview', 'PNG preview']) {
-      expect(declaredOf(frameOf(name), 'aspect-ratio')).toBe('16/9');
+      expect(declaredOf(frameOf(name), 'aspect-ratio')).toBeUndefined();
       expect(declaredOf(frameOf(name), 'justify-content')).toBe('safe center');
       expect(declaredOf(frameOf(name), 'padding')).toBe('24px');
     }

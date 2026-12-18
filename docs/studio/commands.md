@@ -49,7 +49,7 @@ The server runs on Vite. When the config or anything it imports changes, the Stu
 
 ### Posting to Slack
 
-The Slack output's Source view has **Open in Block Kit Builder** in every mode and, under `dev` alone, **Post to Slack**, which posts the message as shown to a channel through Slack's `chat.postMessage`. The server posts it with `ISOMER_STUDIO_SLACK_TOKEN`, a bot token with `chat:write`, to `ISOMER_STUDIO_SLACK_CHANNEL`, a channel ID the bot is in. When either is unset, the Studio asks for a token and channel and keeps them in the browser's local storage, on the dev server's origin, until **Forget saved token**; the environment wins when both are set. The server refuses a message `slackLimitProblems` faults, and shows Slack's own error when Slack refuses one. It only accepts a post from the Studio page itself, and a built site has no button.
+The Slack output has **Open in Block Kit Builder** under every view and in every mode, and its Source view has, under `dev` alone, **Post to Slack**, which posts the message as shown to a channel through Slack's `chat.postMessage`. The server posts it with `ISOMER_STUDIO_SLACK_TOKEN`, a bot token with `chat:write`, to `ISOMER_STUDIO_SLACK_CHANNEL`, a channel ID the bot is in. When either is unset, the Studio asks for a token and channel and keeps them in the browser's local storage, on the dev server's origin, until **Forget saved token**; the environment wins when both are set. The server refuses a message `slackLimitProblems` faults, and shows Slack's own error when Slack refuses one. It only accepts a post from the Studio page itself, and a built site has no button.
 
 ```sh
 ISOMER_STUDIO_SLACK_TOKEN=xoxb-… ISOMER_STUDIO_SLACK_CHANNEL=C0123456789 npx @elastic/isomer-studio dev

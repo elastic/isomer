@@ -118,7 +118,7 @@ export const PngSurface = ({
               css={css`
                 opacity: ${isLoading ? 0.6 : 1};
               `}>
-              <ScaledPreview {...{ zoom }}>
+              <ScaledPreview {...{ zoom }} isIntrinsic>
                 <img
                   src={image.url}
                   alt="PNG preview"

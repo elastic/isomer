@@ -50,3 +50,24 @@ export const DEV_DARK_COLORS: Readonly<Record<string, string>> =
 export const DEV_TINT: EuiThemeModifications = {
   colors: { DARK: DEV_DARK_COLORS },
 };
+
+/** The dev nav's selection: Borealis dark's selection and primary tokens moved onto the dev shell's green. */
+export const DEV_NAV_SELECTION: EuiThemeModifications = {
+  colors: {
+    DARK: Object.fromEntries(
+      (
+        [
+          'textPrimary',
+          'backgroundLightPrimary',
+          'backgroundBaseInteractiveSelect',
+          'backgroundBaseInteractiveSelectHover',
+        ] as const
+      ).flatMap((key) => {
+        const value = DARK[key];
+        return typeof value === 'string' && HEX.test(value)
+          ? [[key, oklchToHex({ ...hexToOklch(value), h: DEV_HUE })]]
+          : [];
+      })
+    ),
+  },
+};
