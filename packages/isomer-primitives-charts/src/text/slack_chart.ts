@@ -623,11 +623,12 @@ const sceneToSlackChart = (
   );
 };
 
-/** A bulleted item per annotation name: the name in bold, then each of its times. */
+/** A bulleted item per annotation name, in bold, then its times; an unlabelled one is named as Kibana names it. */
 const eventList = (scene: Scene): MarkdownBlock[] => {
   const whensByName = new Map<string, string[]>();
-  for (const { name = 'Event', when } of sceneEventTexts(scene)) {
-    whensByName.set(name, [...(whensByName.get(name) ?? []), when]);
+  for (const { name, span, when } of sceneEventTexts(scene)) {
+    const shown = name ?? (span ? 'Event range' : 'Event');
+    whensByName.set(shown, [...(whensByName.get(shown) ?? []), when]);
   }
   return whensByName.size === 0
     ? []
@@ -644,9 +645,9 @@ const eventList = (scene: Scene): MarkdownBlock[] => {
  * A chart Scene on Slack: its sentences, then the chart Slack draws, carrying
  * its table as the fallback, a line counting any values it fills in, a line
  * naming in full any labels it shortens to fit Slack, the summary as a caption
- * with `summary: 'below'`, its annotations and reference lines unless
- * `annotations: 'above'`, then its link; or its Markdown as Block Kit when
- * Slack cannot draw it.
+ * with `summary: 'below'`, its annotations and reference lines, which go above
+ * it instead with `annotations: 'above'`, then its link; or its Markdown as
+ * Block Kit when Slack cannot draw it.
  */
 export const chartSceneToSlack = (
   scene: Scene,
@@ -661,10 +662,13 @@ export const chartSceneToSlack = (
   const {
     summary,
     sentences: described,
-    events,
     table,
     link,
   } = sceneMarkdownParts(scene);
+  const stated = [
+    eventList(scene),
+    sceneReferenceLines(scene).map((line) => md.paragraph(line)),
+  ];
   // A sentence past a context element's limit stays above the chart, where Markdown splits it.
   const fits = (texts: readonly string[]) =>
     texts.every(({ length }) => length <= SLACK_LIMITS.contextElementChars);
@@ -685,7 +689,7 @@ export const chartSceneToSlack = (
       : [];
   return [
     ...markdownContentToEnvelopeBlocks(
-      below ? sentences : [sentences, events],
+      below ? sentences : [sentences, stated],
       options
     ),
     slackWithFallback(
@@ -698,15 +702,6 @@ export const chartSceneToSlack = (
     ...context(placement === 'below' ? [scene.summary] : []),
     ...context(drawn.note ? [drawn.note] : []),
     ...context(drawn.shortened ? [drawn.shortened] : []),
-    ...markdownContentToEnvelopeBlocks(
-      below
-        ? [
-            eventList(scene),
-            sceneReferenceLines(scene).map((line) => md.paragraph(line)),
-            link,
-          ]
-        : link,
-      options
-    ),
+    ...markdownContentToEnvelopeBlocks(below ? [stated, link] : link, options),
   ];
 };

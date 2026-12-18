@@ -1238,7 +1238,6 @@ describe('annotations and reference lines below a chart Slack draws', () => {
     ],
     interactions: { link: { href: 'https://example.com/a', label: 'Open' } },
   };
-  const EVENT = 'Event: payments-api deploy at Nov 3, 14:07 UTC.';
   const LINE = 'Reference line: SLO at 10%.';
   type RichText = { type: string; text?: string; elements?: RichText[] };
   const textOf = ({ text = '', elements = [] }: RichText): string =>
@@ -1323,13 +1322,30 @@ describe('annotations and reference lines below a chart Slack draws', () => {
     );
   });
 
-  it('stay sentences above it with `above`', () => {
+  it('are the same list and sentence above it with `above`', () => {
     const above: XyChartNode = { ...helpers, slack: { annotations: 'above' } };
     const { blocks } = slackOf([above]);
     const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
-    expect(JSON.stringify(blocks.slice(0, chart))).toContain(EVENT);
+    expect(itemsAfter(blocks.slice(0, chart), -1)).toEqual(
+      itemsAfter(slackOf([helpers]).blocks, chart)
+    );
     expect(JSON.stringify(blocks.slice(0, chart))).toContain(LINE);
     expect(itemsAfter(blocks, chart)).toEqual([]);
+    expect(JSON.stringify(blocks)).not.toContain('Event: ');
+  });
+
+  it('name an unlabelled point and range as Kibana does', () => {
+    const { blocks } = slackOf([
+      withEvents([
+        { kind: 'point', at: T0 + 60_000 },
+        { kind: 'range', from: T0 + 120_000, to: T0 + 180_000 },
+      ]),
+    ]);
+    const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
+    expect(itemsAfter(blocks, chart)).toEqual([
+      'Event · Nov 3, 14:01 UTC',
+      'Event range · Nov 3, 14:02 UTC to Nov 3, 14:03 UTC',
+    ]);
   });
 
   it('stay sentences where Slack cannot draw the chart', () => {
@@ -1656,7 +1672,7 @@ describe('charts Slack draws itself, when the host also uploads pictures', () =>
 describe('the summary of a chart Slack draws', () => {
   const SUMMARY =
     'Checkout error rate: checkout and payments-api and cart by Time, from 0% to 22.5%.';
-  const EVENT = 'Event: payments-api deploy at Nov 3, 14:07 UTC.';
+  const EVENT = '"text":"payments-api deploy"';
   const at = (node: XyChartNode, options: SlackEnvelopeOptions = {}) => {
     const blocks = slackOf([node], options).blocks;
     const chart = blocks.findIndex(({ type }) =>
