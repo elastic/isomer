@@ -634,7 +634,7 @@ const eventList = (scene: Scene): MarkdownBlock[] => {
     : [
         md.list(
           [...whensByName].map(([name, whens]) =>
-            md.paragraph(md.strong(name), ` \u00B7 ${whens.join(', ')}`)
+            md.paragraph(md.strong(name), ` \u00B7 ${whens.join('; ')}`)
           )
         ),
       ];

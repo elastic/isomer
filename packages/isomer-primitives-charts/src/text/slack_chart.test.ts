@@ -1295,7 +1295,7 @@ describe('annotations and reference lines below a chart Slack draws', () => {
     const { blocks } = slackOf([node]);
     const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
     expect(itemsAfter(blocks, chart)).toEqual([
-      'Delayed · Nov 3, 14:01 UTC, Nov 3, 14:03 UTC',
+      'Delayed · Nov 3, 14:01 UTC; Nov 3, 14:03 UTC',
       'Cancelled · Nov 3, 14:02 UTC',
     ]);
   });
