@@ -654,17 +654,24 @@ const colorCircle = (color: SceneColor): string => {
   return hue < 170 ? '\u{1F7E2}' : hue < 260 ? '\u{1F535}' : '\u{1F7E3}';
 };
 
-/** One line per distinct name, color and span: its circle, bold name, then when each happened. */
+/** `text` with the three characters `mrkdwn` reads as markup escaped, so it stays literal. */
+const escapeMrkdwn = (text: string) =>
+  text.replace(/&/gu, '&amp;').replace(/</gu, '&lt;').replace(/>/gu, '&gt;');
+
+/** One line per distinct name, resolved color and span: its circle, bold name, then when each happened. */
 const eventLines = (events: readonly SceneEventText[]): string[] => {
   const groups = new Map<
     string,
     { head: string; whens: string[]; span: boolean }
   >();
   for (const { name, when, span, color } of events) {
-    const head = `${colorCircle(color)} *${name ?? 'Event'}*`;
-    const key = `${head}|${span}`;
-    const group = groups.get(key) ?? { head, whens: [], span };
-    group.whens.push(when);
+    const key = `${color}|${span}|${name ?? ''}`;
+    const group = groups.get(key) ?? {
+      head: `${colorCircle(color)} *${escapeMrkdwn(name ?? 'Event')}*`,
+      whens: [],
+      span,
+    };
+    group.whens.push(escapeMrkdwn(when));
     groups.set(key, group);
   }
   return [...groups.values()].map(
@@ -701,19 +708,19 @@ export const chartSceneToSlack = (
   const fits = (texts: readonly string[]) =>
     texts.every(({ length }) => length <= SLACK_LIMITS.contextElementChars);
   const annotationsBelow = slack.annotations !== 'above';
-  const lines = annotationsBelow ? eventLines(sceneEventTexts(scene)) : [];
+  const lines = annotationsBelow
+    ? eventLines(sceneEventTexts(scene)).join('\n')
+    : '';
   const refs = annotationsBelow ? sceneReferenceLines(scene) : [];
   const below =
     annotationsBelow &&
-    lines.every(({ length }) => length <= SLACK_LIMITS.sectionTextChars) &&
+    lines.length <= SLACK_LIMITS.sectionTextChars &&
     fits(refs);
   const caption = below ? refs : [];
-  const marked: SlackBlock[] = below
-    ? lines.map((text): SlackBlock => ({
-        type: 'section',
-        text: { type: 'mrkdwn', text },
-      }))
-    : [];
+  const marked: SlackBlock[] =
+    below && lines
+      ? [{ type: 'section', text: { type: 'mrkdwn', text: lines } }]
+      : [];
   const placement =
     slack.summary === 'below' && !fits([scene.summary])
       ? 'above'

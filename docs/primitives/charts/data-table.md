@@ -7,15 +7,15 @@ description: Rows and columns to read exactly, as Lens's data table and Discover
 
 Rows and columns to read exactly, on the [chart core](core.md). Lens data tables and Discover sessions materialize into it. Each row of `data` is one table row.
 
-| Field | What it is |
-| --- | --- |
-| `columns` | The columns shown, in order: `column`, `alignment?`, `width?`, `decoration?`, `summary?`. Absent means every data column in data order |
-| `columns[].width` | Pixels at the drawn width. Columns without one share what the set widths leave, each at least `CHARTS_THEME.table.minColumnWidth` (100, as EUI's data grid). When the columns are wider than the table, each keeps its width and the table is clipped on the right, as a static drawing of Kibana's grid is |
-| `columns[].decoration` | `{ kind: 'text' \| 'background' \| 'badge', colors }`, colored by value range (`bands`) or cell value (`byKey`); or `{ kind: 'bar', color?, colors?, min?, max?, baseline? }` |
-| `columns[].summary` | A footer: `kind` (`sum`, `avg`, `count`, `min`, `max`) and `label?` |
-| `pageSize` | Rows per page. Absent means one page |
-| `density` | `compact`, `default` or `expanded` |
-| `interactions`, `emphasis` | Selectable `cell`s, a link, the starting `initial.sort`, and static highlights: [Interactions](interactions.md) |
+| Field                      | What it is                                                                                                                                                                                                                                                                                                  |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `columns`                  | The columns shown, in order: `column`, `alignment?`, `width?`, `decoration?`, `summary?`. Absent means every data column in data order                                                                                                                                                                      |
+| `columns[].width`          | Pixels at the drawn width. Columns without one share what the set widths leave, each at least `CHARTS_THEME.table.minColumnWidth` (100, as EUI's data grid). When the columns are wider than the table, each keeps its width and the table is clipped on the right, as a static drawing of Kibana's grid is |
+| `columns[].decoration`     | `{ kind: 'text' \| 'background' \| 'badge', colors }`, colored by value range (`bands`) or cell value (`byKey`); or `{ kind: 'bar', color?, colors?, min?, max?, baseline? }`                                                                                                                               |
+| `columns[].summary`        | A footer: `kind` (`sum`, `avg`, `count`, `min`, `max`) and `label?`                                                                                                                                                                                                                                         |
+| `pageSize`                 | Rows per page. Absent means one page                                                                                                                                                                                                                                                                        |
+| `density`                  | `compact`, `default` or `expanded`                                                                                                                                                                                                                                                                          |
+| `interactions`, `emphasis` | Selectable `cell`s, a link, the starting `initial.sort`, and static highlights: [Interactions](interactions.md)                                                                                                                                                                                             |
 
 ## Example
 

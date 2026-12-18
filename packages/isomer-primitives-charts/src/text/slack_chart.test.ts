@@ -1286,11 +1286,61 @@ describe('annotations and reference lines below a chart Slack draws', () => {
     const sections = slackOf([node]).blocks.filter(
       ({ type }) => type === 'section'
     );
-    const texts = sections.map((block) => JSON.stringify(block));
-    expect(texts.filter((text) => text.includes('*Delayed*'))).toHaveLength(1);
-    expect(texts.filter((text) => text.includes('*Cancelled*'))).toHaveLength(
+    expect(sections).toHaveLength(1);
+    const lines = JSON.stringify(sections[0]).split('\\n');
+    expect(lines.filter((line) => line.includes('*Delayed*'))).toHaveLength(1);
+    expect(lines.filter((line) => line.includes('*Cancelled*'))).toHaveLength(
       1
     );
+  });
+
+  it('escape `mrkdwn` markup in a name', () => {
+    const [data] = helpers.layers;
+    const node: XyChartNode = {
+      ...helpers,
+      layers: [
+        data!,
+        {
+          kind: 'annotations',
+          events: [
+            { kind: 'point', at: T0 + 60_000, label: '<!channel> & co' },
+          ],
+        },
+      ],
+    };
+    const text = JSON.stringify(
+      slackOf([node]).blocks.find(({ type }) => type === 'section')
+    );
+    expect(text).toContain('&lt;!channel&gt; &amp; co');
+    expect(text).not.toContain('<!channel>');
+  });
+
+  it('keep annotations of one name but different colors on separate lines', () => {
+    const [data] = helpers.layers;
+    const at = (minutes: number, hex: string) => ({
+      kind: 'point' as const,
+      at: T0 + minutes * 60_000,
+      label: 'Deploy',
+      color: { light: hex, dark: hex },
+    });
+    const node: XyChartNode = {
+      ...helpers,
+      layers: [
+        data!,
+        {
+          kind: 'annotations',
+          events: [at(1, '#0000ff'), at(2, '#0088ff')],
+        },
+      ],
+    };
+    const section = slackOf([node]).blocks.find(
+      ({ type }) => type === 'section'
+    );
+    expect(
+      JSON.stringify(section)
+        .split('\\n')
+        .filter((line) => line.includes('*Deploy*'))
+    ).toHaveLength(2);
   });
 
   it('stay a caption under the chart’s fallback', () => {
@@ -1326,9 +1376,8 @@ describe('annotations and reference lines below a chart Slack draws', () => {
   });
 
   it('stay sentences above it with `above`', () => {
-    const { blocks } = slackOf([
-      { ...helpers, slack: { annotations: 'above' } },
-    ]);
+    const above: XyChartNode = { ...helpers, slack: { annotations: 'above' } };
+    const { blocks } = slackOf([above]);
     const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
     expect(JSON.stringify(blocks.slice(0, chart))).toContain(EVENT);
     expect(JSON.stringify(blocks.slice(0, chart))).toContain(LINE);

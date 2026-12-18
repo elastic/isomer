@@ -1,19 +1,19 @@
 ---
 navigation_title: Chart core
-description: "The fields every chart primitive shares: typed columnar data, colors, portable formats, provenance and losses."
+description: 'The fields every chart primitive shares: typed columnar data, colors, portable formats, provenance and losses.'
 ---
 
 # Chart core
 
 Every chart primitive spreads `chartCoreShape` into its schema.
 
-| Field | What it is |
-| --- | --- |
+| Field                  | What it is                                                                                                                                                                  |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `title`, `description` | The chart's name, and what it shows. Text surfaces print both; a drawn chart carries them in its markup's accessible text, as its renderer puts them. See [`title`](#title) |
-| `data` | Typed columnar data, as the source table holds it |
-| `colors` | Data colors resolved by whoever built the node |
-| `source` | Provenance, never rendered |
-| `losses` | What the source had that the node drops or approximates |
+| `data`                 | Typed columnar data, as the source table holds it                                                                                                                           |
+| `colors`               | Data colors resolved by whoever built the node                                                                                                                              |
+| `source`               | Provenance, never rendered                                                                                                                                                  |
+| `losses`               | What the source had that the node drops or approximates                                                                                                                     |
 
 ## `title`
 
@@ -89,14 +89,14 @@ Rules:
 
 Formats are ECMA-402 `Intl` options, formatted in the locale and time zone the chart is resolved in.
 
-| `kind` | Fields | Meaning |
-| --- | --- | --- |
-| `number` | `minimumFractionDigits?`, `maximumFractionDigits?`, `signDisplay?`, `useGrouping?`, `notation?`, `prefix?`, `suffix?` | As `Intl.NumberFormat`. `signDisplay: 'exceptZero'` signs values that do not round to zero. `prefix` and `suffix` are text around the value, the prefix after its sign: `$` prints `-$5` |
-| `percent` | The `number` fields without `notation`, and `fractional?` | `fractional: false` means percentages rather than fractions |
-| `bytes`, `bits` | The `number` fields without `notation`, `base?` (1000 or 1024), `unitDisplay?` | The largest unit the value is at least one of |
-| `duration` | `input`, `output?`, the `number` fields without `notation`, `unitDisplay?` | `input` is the stored unit; `output` a unit, or `auto` for the largest unit the value is at least one of |
-| `date` | `timeZone?`, and `dateStyle?` and `timeStyle?` or `weekday?`, `year?`, `month?`, `day?`, `hour?`, `minute?`, `second?`, `fractionalSecondDigits?`, `timeZoneName?`; `hour12?` with either | As `Intl.DateTimeFormat`. Absent `timeZone` means the chart's |
-| `text` | — | The value as a string |
+| `kind`          | Fields                                                                                                                                                                                    | Meaning                                                                                                                                                                                  |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `number`        | `minimumFractionDigits?`, `maximumFractionDigits?`, `signDisplay?`, `useGrouping?`, `notation?`, `prefix?`, `suffix?`                                                                     | As `Intl.NumberFormat`. `signDisplay: 'exceptZero'` signs values that do not round to zero. `prefix` and `suffix` are text around the value, the prefix after its sign: `$` prints `-$5` |
+| `percent`       | The `number` fields without `notation`, and `fractional?`                                                                                                                                 | `fractional: false` means percentages rather than fractions                                                                                                                              |
+| `bytes`, `bits` | The `number` fields without `notation`, `base?` (1000 or 1024), `unitDisplay?`                                                                                                            | The largest unit the value is at least one of                                                                                                                                            |
+| `duration`      | `input`, `output?`, the `number` fields without `notation`, `unitDisplay?`                                                                                                                | `input` is the stored unit; `output` a unit, or `auto` for the largest unit the value is at least one of                                                                                 |
+| `date`          | `timeZone?`, and `dateStyle?` and `timeStyle?` or `weekday?`, `year?`, `month?`, `day?`, `hour?`, `minute?`, `second?`, `fractionalSecondDigits?`, `timeZoneName?`; `hour12?` with either | As `Intl.DateTimeFormat`. Absent `timeZone` means the chart's                                                                                                                            |
+| `text`          | —                                                                                                                                                                                         | The value as a string                                                                                                                                                                    |
 
 Rules:
 
@@ -111,8 +111,11 @@ A host whose formats have no portable equivalent, such as Kibana's field formats
 
 ```ts
 type ColorValue =
-  | { light: string; dark: string }            // data colors: always concrete
-  | { token: 'text' | 'textSubdued' | 'axis' | 'gridLine' | 'background' | 'border' } // chrome only
+  | { light: string; dark: string } // data colors: always concrete
+  | {
+      token:
+        'text' | 'textSubdued' | 'axis' | 'gridLine' | 'background' | 'border';
+    } // chrome only
   | { palette: 'categorical'; index: number }; // charts authored with no palette of their own
 ```
 
@@ -124,30 +127,30 @@ Colors are `#rgb`, `#rrggbb` or `#rrggbbaa`. The scheme is always chosen explici
 
 A metric `layout.icon` and a reference line or annotation `icon` name a glyph. Each glyph is defined by what it shows, and drawn by default as its EUI icon type; for a glyph EUI has no icon for, or in an engine without EUI, the engine draws the same subject. A host maps its own icons to these names. `CHART_GLYPHS`, on `./scene` as well as `./schema`, holds this table.
 
-| Glyph | Shows | Drawn by default as EUI's icon type |
-| --- | --- | --- |
-| `alert` | A warning triangle with an exclamation mark | `alert` |
-| `asterisk` | An asterisk | `asterisk` |
-| `bell` | A bell | `bell` |
-| `bolt` | A lightning bolt | `bolt` |
-| `bug` | A bug | `bug` |
-| `circle` | A filled circle | `dot` |
-| `comment` | A speech bubble | `editorComment` |
-| `external` | A box with an arrow leaving its corner | `external` |
-| `flag` | A flag on a pole | `flag` |
-| `globe` | A globe | `globe` |
-| `heart` | A heart | `heart` |
-| `marker` | A map pin marking a location | `mapMarker` |
-| `pin` | An outlined push pin | `pin` |
-| `pinFilled` | A filled push pin | `pinFilled` |
-| `processor` | A processor chip | `compute` |
-| `sortDown` | An arrow pointing down | `sortDown` |
-| `sortUp` | An arrow pointing up | `sortUp` |
-| `star` | An outlined star | `starEmpty` |
-| `starFilled` | A filled star | `starFilled` |
-| `tag` | A price tag | `tag` |
-| `temperature` | A thermometer | `temperature` |
-| `triangle` | A filled triangle pointing up | None; the engine draws it |
+| Glyph         | Shows                                       | Drawn by default as EUI's icon type |
+| ------------- | ------------------------------------------- | ----------------------------------- |
+| `alert`       | A warning triangle with an exclamation mark | `alert`                             |
+| `asterisk`    | An asterisk                                 | `asterisk`                          |
+| `bell`        | A bell                                      | `bell`                              |
+| `bolt`        | A lightning bolt                            | `bolt`                              |
+| `bug`         | A bug                                       | `bug`                               |
+| `circle`      | A filled circle                             | `dot`                               |
+| `comment`     | A speech bubble                             | `editorComment`                     |
+| `external`    | A box with an arrow leaving its corner      | `external`                          |
+| `flag`        | A flag on a pole                            | `flag`                              |
+| `globe`       | A globe                                     | `globe`                             |
+| `heart`       | A heart                                     | `heart`                             |
+| `marker`      | A map pin marking a location                | `mapMarker`                         |
+| `pin`         | An outlined push pin                        | `pin`                               |
+| `pinFilled`   | A filled push pin                           | `pinFilled`                         |
+| `processor`   | A processor chip                            | `compute`                           |
+| `sortDown`    | An arrow pointing down                      | `sortDown`                          |
+| `sortUp`      | An arrow pointing up                        | `sortUp`                            |
+| `star`        | An outlined star                            | `starEmpty`                         |
+| `starFilled`  | A filled star                               | `starFilled`                        |
+| `tag`         | A price tag                                 | `tag`                               |
+| `temperature` | A thermometer                               | `temperature`                       |
+| `triangle`    | A filled triangle pointing up               | None; the engine draws it           |
 
 ## `source`
 

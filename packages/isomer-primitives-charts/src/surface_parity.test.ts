@@ -89,16 +89,23 @@ const eventsOf = (scene: Scene, grouped = false): string[] => {
   // Slack groups points of one name on one line: the name, then each time.
   const byName = new Map<string, string[]>();
   for (const layer of scene.layers) {
-    if (layer.kind === 'annotation' && layer.annotation.kind === 'point') {
-      const { label, text, atText } = layer.annotation;
-      const name = label ?? text ?? '';
-      byName.set(name, [...(byName.get(name) ?? []), atText]);
+    if (layer.kind !== 'annotation') {
+      continue;
     }
+    const { annotation } = layer;
+    const point = annotation.kind === 'point';
+    const name = point
+      ? (annotation.label ?? annotation.text ?? '')
+      : (annotation.label ?? '');
+    const key = `${annotation.kind}|${name}`;
+    byName.set(key, [
+      ...(byName.get(key) ?? [name]),
+      ...(point
+        ? [annotation.atText]
+        : [annotation.fromText, annotation.toText]),
+    ]);
   }
-  const groupedAnnotations = [...byName].flatMap(([name, whens]) => [
-    name,
-    ...whens,
-  ]);
+  const groupedAnnotations = [...byName.values()].flat();
   // A line whose drawn text is its value states that value once.
   const lines = scene.layers.flatMap((layer) => {
     if (layer.kind !== 'referenceLine') {
