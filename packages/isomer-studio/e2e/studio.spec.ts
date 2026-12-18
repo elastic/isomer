@@ -365,7 +365,7 @@ const layoutOf = (page: Page, name: string) =>
         }
       ).length;
       return {
-        ratio: (inner.right - inner.left) / (inner.bottom - inner.top),
+        height: inner.bottom - inner.top,
         inset: inner.left - box.left,
         topGap: render.top - inner.top,
         bottomGap: inner.bottom - render.bottom,
@@ -469,7 +469,7 @@ test.describe('static build', () => {
     await fresh.close();
   });
 
-  test('fits a slide inside its padded 16:9 card without scrolling', async ({
+  test('fits a slide inside its padded card without scrolling', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1600, height: 1200 });
@@ -479,7 +479,6 @@ test.describe('static build', () => {
 
     for (const name of ['Web preview', 'PNG preview']) {
       const layout = await layoutOf(page, name);
-      expect(layout.ratio, name).toBeCloseTo(16 / 9, 1);
       expect(layout.inset, name).toBeGreaterThan(0);
       expect(layout.topGap, name).toBeGreaterThanOrEqual(-0.5);
       expect(layout.bottomGap, name).toBeGreaterThanOrEqual(-0.5);
@@ -2352,7 +2351,7 @@ test.describe('preview layout', () => {
     await page.keyboard.insertText(`${open}${body.repeat(times)}${close}`);
   };
 
-  test('centers a short render in its 16:9 card, inset from the edges', async ({
+  test('fits a short render to its card, inset from the edges', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1600, height: 1200 });
@@ -2362,10 +2361,9 @@ test.describe('preview layout', () => {
 
     for (const name of ['Web preview', 'PNG preview']) {
       const layout = await layoutOf(page, name);
-      expect(layout.ratio, name).toBeCloseTo(16 / 9, 1);
       expect(layout.inset, name).toBeGreaterThan(0);
-      expect(layout.topGap, name).toBeGreaterThan(0);
-      expect(Math.abs(layout.topGap - layout.bottomGap), name).toBeLessThan(1);
+      expect(Math.abs(layout.topGap), name).toBeLessThan(1);
+      expect(Math.abs(layout.bottomGap), name).toBeLessThan(1);
       expect(layout.leftGap, name).toBeGreaterThanOrEqual(-0.5);
       expect(layout.rightGap, name).toBeGreaterThanOrEqual(-0.5);
       expect(layout.scrollable, name).toBe(0);
@@ -2374,20 +2372,53 @@ test.describe('preview layout', () => {
     expect(Math.abs(png.leftGap - png.rightGap)).toBeLessThan(1);
   });
 
-  test('keeps the top of a render taller than its card in view, without scrolling', async ({
+  test('frames a PNG narrower than its card at the image width, before and after a resize', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1600, height: 1200 });
     await page.goto(`${dev.url}#/dev/callout/0`);
     await expectMonacoReady(page);
+    await expectPngLoaded(page);
+
+    const widths = () =>
+      page
+        .getByRole('region', { name: 'PNG preview' })
+        .getByRole('img', { name: 'PNG preview' })
+        .evaluate((image) => ({
+          image: image.getBoundingClientRect().width,
+          framed:
+            image.parentElement!.parentElement!.parentElement!.getBoundingClientRect()
+              .width,
+          card: image.closest('[data-test-subj="surfaceFrame"]')!.clientWidth,
+        }));
+    for (const viewport of [1600, 1300]) {
+      await page.setViewportSize({ width: viewport, height: 1200 });
+      await expect
+        .poll(async () => {
+          const { image, framed } = await widths();
+          return Math.abs(framed - image);
+        })
+        .toBeLessThan(1);
+      const { image, card } = await widths();
+      expect(image).toBeLessThan(card);
+    }
+  });
+
+  test('grows a card to hold a tall render whole, without scrolling', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1600, height: 1200 });
+    await page.goto(`${dev.url}#/dev/callout/0`);
+    await expectMonacoReady(page);
+    const short = (await layoutOf(page, 'Web preview')).height;
     await repeatBody(page, 30);
 
     await expect
-      .poll(async () => (await layoutOf(page, 'Web preview')).bottomGap)
-      .toBeLessThan(0);
+      .poll(async () => (await layoutOf(page, 'Web preview')).height)
+      .toBeGreaterThan(short * 2);
     const layout = await layoutOf(page, 'Web preview');
-    expect(layout.ratio).toBeCloseTo(16 / 9, 1);
     expect(Math.abs(layout.topGap)).toBeLessThan(1);
+    expect(Math.abs(layout.bottomGap)).toBeLessThan(1);
     expect(layout.scrollable).toBe(0);
   });
 
