@@ -21,6 +21,9 @@ import { LINE_MARKER } from '../charts/xy/line_marker';
 
 import { EMPTY_LINE_HEIGHT, EMPTY_TEXT_SIZE } from './empty';
 
+/** Elastic Charts' legend swatch box, twice its `MARKER_SIZE`, in pixels. */
+export const LEGEND_SWATCH = 16;
+
 /** Kibana's legend action gap, in pixels. */
 const LEGEND_ACTION_GAP = 2;
 
@@ -40,6 +43,7 @@ interface ElasticStyles {
       | 'secondary'
       | 'tooltip'
       | 'legendAction'
+      | 'legendSwatch'
       | 'empty'
       | 'tagCloud'
       | 'tagCloudCloud'
@@ -93,6 +97,14 @@ export const elasticModule: ElasticStyles = createVarsModule(
     legendAction: css`
       display: inline-flex;
       gap: ${LEGEND_ACTION_GAP}px;
+    `,
+    /** An annotation's swatch in the legend, centered in a series swatch's box. */
+    legendSwatch: css`
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: ${LEGEND_SWATCH}px;
+      height: ${LEGEND_SWATCH}px;
     `,
     /** A Scene with nothing to draw: its note, centered on the chart's background. */
     empty: css`

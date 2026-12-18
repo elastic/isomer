@@ -27,6 +27,7 @@ export {
   type SceneAxis,
   type SceneDomain,
   type SceneLegend,
+  type SceneLegendAnnotation,
   type SceneLegendItem,
   type SceneReferenceLine,
   type XyCategory,

@@ -448,6 +448,81 @@ describe('elastic-charts renderer: xy legend actions', () => {
   });
 });
 
+describe('elastic-charts renderer: annotations in the legend', () => {
+  const annotated: XyScene = {
+    ...xyInteractiveScene,
+    legend: {
+      ...xyInteractiveScene.legend,
+      annotations: [
+        { kind: 'point', label: 'Deploy', color: '#61A2FF', icon: 'flag' },
+        { kind: 'range', label: 'Incident', color: '#FFC7DB' },
+      ],
+    },
+  };
+  const filterOut = chartEventExamples.find(
+    ({ name }) => name === 'Filter out a legend item'
+  )!.event;
+  const env = {
+    environment: 'browser' as const,
+    nodeId: filterOut.node,
+  };
+  const names = (container: HTMLElement) =>
+    [...container.querySelectorAll<HTMLElement>('.echLegendItem')].map((item) =>
+      item.getAttribute('data-ech-series-name')
+    );
+
+  it('lists each annotation after the series, with its marker or fill as the swatch and no actions', async () => {
+    const container = await draw(annotated, { ...env, onEvent: () => {} });
+    expect(names(container)).toEqual([
+      '200',
+      '404',
+      'Other',
+      '(null)',
+      'Deploy',
+      'Incident',
+    ]);
+    const [deploy, incident] = [
+      ...container.querySelectorAll<HTMLElement>('.echLegendItem'),
+    ].slice(4);
+    expect(deploy!.querySelector('path')?.getAttribute('fill')).toBe('#61A2FF');
+    expect(incident!.querySelector('rect')?.getAttribute('fill')).toBe(
+      '#FFC7DB'
+    );
+    expect(deploy!.querySelector('button, [role="button"]')).toBeNull();
+    expect(incident!.querySelector('button, [role="button"]')).toBeNull();
+  });
+
+  it('keeps each series’ legend action and toggle', async () => {
+    const events: ChartEvent[] = [];
+    const container = await draw(annotated, {
+      ...env,
+      onEvent: (raised) => events.push(raised),
+    });
+    const button = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Filter out Other"]'
+    );
+    act(() => button!.click());
+    expect(events).toEqual([filterOut]);
+
+    const label = [
+      ...container.querySelectorAll<HTMLElement>('.echLegendItem__label'),
+    ].find(({ textContent }) => textContent === '404');
+    act(() => {
+      label!.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, metaKey: true, ctrlKey: true })
+      );
+    });
+    expect(
+      (debugStateIn(container).bars ?? []).map(({ name }) => name)
+    ).toEqual(['200', 'Other', '(null)']);
+    expect(
+      container
+        .querySelector('[data-ech-series-name="404"]')
+        ?.classList.contains('echLegendItem--hidden')
+    ).toBe(true);
+  });
+});
+
 describe('elastic-charts renderer: a series hidden from the legend', () => {
   /** The series Elastic Charts draws; it leaves a hidden one out. */
   const drawn = (container: HTMLElement) =>

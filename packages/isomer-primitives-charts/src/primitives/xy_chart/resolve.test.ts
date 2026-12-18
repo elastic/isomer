@@ -1649,3 +1649,49 @@ describe('an xy chart with nothing to draw', () => {
     ).not.toHaveProperty('empty');
   });
 });
+
+describe('annotations in the legend', () => {
+  const red = { light: '#ff0000', dark: '#ff0000' };
+  const annotated = (legend?: XyChartNode['legend']): XyChartNode =>
+    xy({
+      layers: [
+        ...xy().layers,
+        {
+          kind: 'annotations',
+          events: [
+            { kind: 'point', at: 1, label: 'Deploy', icon: 'flag', color: red },
+            { kind: 'point', at: 2 },
+            { kind: 'range', from: 0, to: 1, label: 'Incident', color: red },
+            { kind: 'point', at: 2, label: 'Alert', color: red },
+            { kind: 'point', at: 2, label: 'Deploy', icon: 'flag', color: red },
+            { kind: 'point', at: 2, label: 'Hidden', hidden: true },
+          ],
+        },
+      ],
+      ...(legend ? { legend } : {}),
+    });
+
+  it('lists each shown, labelled annotation once, after showing the legend for one series', () => {
+    const { legend } = resolve(annotated());
+    expect(legend.visible).toBe(true);
+    expect(legend.items).toHaveLength(1);
+    expect(legend.annotations).toEqual([
+      { kind: 'point', label: 'Deploy', color: '#ff0000', icon: 'flag' },
+      { kind: 'range', label: 'Incident', color: '#ff0000' },
+      { kind: 'point', label: 'Alert', color: '#ff0000' },
+    ]);
+  });
+
+  it('lists none under `hide`, and `auto` then hides the legend for one series', () => {
+    const { legend } = resolve(annotated({ annotations: 'hide' }));
+    expect(legend.annotations).toEqual([]);
+    expect(legend.visible).toBe(false);
+  });
+
+  it('lists none when no annotation has a label', () => {
+    expect(resolve(xy()).legend).toMatchObject({
+      visible: false,
+      annotations: [],
+    });
+  });
+});

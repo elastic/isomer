@@ -200,6 +200,7 @@ export const xyTimeSeriesScene: XyScene = {
         description: 'Count of records',
       },
     ],
+    annotations: [],
   },
   barMinimumHeight: 1,
   subduedInk: '#B4C1D5',
@@ -427,6 +428,7 @@ export const xyInteractiveScene: XyScene = {
           : {}),
       })
     ),
+    annotations: [],
   },
   barMinimumHeight: 1,
   subduedInk: '#B4C1D5',

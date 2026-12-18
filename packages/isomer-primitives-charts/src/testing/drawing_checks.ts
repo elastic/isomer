@@ -197,11 +197,14 @@ const CLEAR = /^#[\da-f]{6}00$/i;
 /** What each kind's drawing must show beyond its box, name and background. */
 const KIND_CHECKS: Partial<Record<SceneKind, Check>> = {
   xy: (scene, reading) => {
-    const { empty, axes, layers } = scene as XyScene;
+    const { empty, axes, layers, legend } = scene as XyScene;
     if (empty) {
       return emptyAlone(reading, empty.text);
     }
     return [
+      ...(legend.visible ? legend.annotations : []).flatMap(({ label }) =>
+        drawnText(reading, 'legend annotation', label)
+      ),
       ...[axes.x, axes.y, axes.y2].flatMap((axis) =>
         axis?.title === undefined
           ? []

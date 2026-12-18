@@ -246,7 +246,7 @@ const annotationSchema = z.discriminatedUnion('kind', [
       .string()
       .optional()
       .describe(
-        'Names the event in its tooltip and the chart’s text. Absent means the tooltip shows the time alone, and the text names the event by `text`.'
+        'Names the event in its tooltip, the legend and the chart’s text. Absent means the tooltip shows the time alone, the legend leaves the event out, and the text names the event by `text`.'
       ),
     text: z
       .string()
@@ -286,7 +286,7 @@ const annotationSchema = z.discriminatedUnion('kind', [
       .string()
       .optional()
       .describe(
-        'Names the range in its tooltip and the chart’s text. Absent means both show the times alone.'
+        'Names the range in its tooltip, the legend and the chart’s text. Absent means the tooltip and text show the times alone, and the legend leaves the range out.'
       ),
     color: colorValueSchema
       .optional()
@@ -469,7 +469,7 @@ const xyChartObjectSchema = z.object({
         .enum(['auto', 'visible', 'hidden'])
         .optional()
         .describe(
-          '`auto` shows the legend when the chart has more than one series. Absent means `auto`.'
+          '`auto` shows the legend when the chart has more than one series or lists an annotation. Absent means `auto`.'
         ),
       position: z
         .enum(['top', 'bottom', 'left', 'right'])
@@ -522,6 +522,12 @@ const xyChartObjectSchema = z.object({
         .string()
         .optional()
         .describe('A heading above the series names. Absent means none.'),
+      annotations: z
+        .enum(['show', 'hide'])
+        .optional()
+        .describe(
+          '`show` lists each shown annotation with a `label` after the series, in layer order, a point with its marker and a range with its fill as the swatch; an entry whose kind, label, color and glyph match an earlier one is listed once. `hide` lists series alone. Absent means `show`.'
+        ),
     })
     .optional()
     .describe('Where the legend sits and what it lists.'),

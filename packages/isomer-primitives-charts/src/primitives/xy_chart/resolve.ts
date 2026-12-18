@@ -33,6 +33,7 @@ import type {
   SceneAnnotation,
   SceneAxis,
   SceneDomain,
+  SceneLegendAnnotation,
   SceneLegendItem,
   SceneReferenceLine,
   XyCategory,
@@ -824,6 +825,28 @@ const annotationsOf = ({
       : []
   );
 
+/** The labelled annotations a legend lists, in layer order, each kind, label, color and glyph once. */
+const legendAnnotationsOf = (
+  annotations: readonly SceneAnnotation[]
+): SceneLegendAnnotation[] => {
+  const listed = new Map<string, SceneLegendAnnotation>();
+  for (const annotation of annotations) {
+    if (!annotation.label) {
+      continue;
+    }
+    const { kind, label, color } = annotation;
+    const entry: SceneLegendAnnotation =
+      annotation.kind === 'point' && annotation.icon !== undefined
+        ? { kind: 'point', label, color, icon: annotation.icon }
+        : { kind, label, color };
+    const key = JSON.stringify(entry);
+    if (!listed.has(key)) {
+      listed.set(key, entry);
+    }
+  }
+  return [...listed.values()];
+};
+
 /** The sentence a summary reads: the y columns, by the x and split columns, and the range of visible values. */
 const summarize = (
   { resolution, x, yEntries, hidden }: XyContext,
@@ -1000,6 +1023,10 @@ export const resolveXy = (
 
   const legendConfig = node.legend;
   const visibility = legendConfig?.visibility ?? 'auto';
+  const legendAnnotations =
+    legendConfig?.annotations === 'hide'
+      ? []
+      : legendAnnotationsOf(annotationsByLayer.flat());
   return {
     kind: 'xy',
     ...sceneBase(resolution, node),
@@ -1013,7 +1040,8 @@ export const resolveXy = (
     legend: {
       visible:
         visibility === 'visible' ||
-        (visibility === 'auto' && series.length > 1),
+        (visibility === 'auto' &&
+          (series.length > 1 || legendAnnotations.length > 0)),
       position: legendConfig?.position ?? 'right',
       ...(legendConfig?.inside ? { inside: legendConfig.inside } : {}),
       layout: legendConfig?.layout ?? 'list',
@@ -1026,6 +1054,7 @@ export const resolveXy = (
         ? {}
         : { header: legendConfig.seriesHeader }),
       items: legendItems,
+      annotations: legendAnnotations,
     },
     barMinimumHeight: node.style?.barMinimumHeight ?? DEFAULTS.barMinimumHeight,
     subduedInk: textOn(

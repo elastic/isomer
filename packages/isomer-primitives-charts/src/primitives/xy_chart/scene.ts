@@ -154,6 +154,21 @@ export interface SceneLegendItem {
   readonly selection?: SceneSelection;
 }
 
+/** One annotation the legend lists after the series: a point's swatch is its marker, a range's its fill. */
+export type SceneLegendAnnotation =
+  | {
+      readonly kind: 'point';
+      readonly label: string;
+      readonly color: SceneColor;
+      /** Absent means the engine's default marker, as on the chart. */
+      readonly icon?: ChartGlyph;
+    }
+  | {
+      readonly kind: 'range';
+      readonly label: string;
+      readonly color: SceneColor;
+    };
+
 /** An xy Scene's legend: placement, sizing and items. */
 export interface SceneLegend {
   readonly visible: boolean;
@@ -165,6 +180,8 @@ export interface SceneLegend {
   readonly size: 'auto' | 's' | 'm' | 'l' | 'xl';
   readonly header?: string;
   readonly items: readonly SceneLegendItem[];
+  /** Each shown, labelled annotation, listed after `items` in layer order, once per kind, label, color and glyph. Empty under `annotations: 'hide'`. */
+  readonly annotations: readonly SceneLegendAnnotation[];
 }
 
 /** A helper mark: carries no source. */

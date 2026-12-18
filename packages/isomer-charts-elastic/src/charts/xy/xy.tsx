@@ -68,6 +68,7 @@ import {
   type XyDatum,
   xyHandlers,
 } from './events';
+import { annotatedLegend } from './legend';
 import {
   annotationMarker,
   axisMarkerPadding,
@@ -727,6 +728,7 @@ export const xySpecs = (
   const xDomain = xDomainOf(scene);
   const groups = annotationGroups(scene);
   const rooms = markerRooms(scene, groups);
+  const base = kibanaBaseTheme(scene.scheme);
   return (
     <>
       <Tooltip customTooltip={sceneTooltip(scene)} />
@@ -737,6 +739,16 @@ export const xySpecs = (
         {...(xDomain === undefined ? {} : { xDomain })}
         allowBrushingLastHistogramBin={continuous}
         {...legendProps(scene.legend)}
+        {...(scene.legend.annotations.length > 0
+          ? {
+              customLegend: annotatedLegend(
+                scene,
+                env,
+                { ...base.chartMargins, ...markerMargins(scene, rooms) },
+                base.legend.verticalWidth
+              ),
+            }
+          : {})}
         {...(offersLegend
           ? {
               legendAction: legendAction(scene, env),

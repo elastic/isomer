@@ -174,6 +174,20 @@ describe('the static renderer checks', () => {
     expect(problems).toContain(`tile title "${title}" is not drawn`);
   });
 
+  it('fail a drawing with a legend annotation missing', () => {
+    const drawing = drawn.find(
+      ({ scene }) =>
+        scene.kind === 'xy' &&
+        scene.legend.visible &&
+        scene.legend.annotations.length > 0
+    )!;
+    const { label } = (drawing.scene as XyScene).legend.annotations[0]!;
+    const problems = mutated(drawing, (markup) =>
+      markup.replaceAll(`<span>${label}</span>`, '')
+    );
+    expect(problems).toContain(`legend annotation "${label}" is not drawn`);
+  });
+
   it('fail a drawing with a series painted another color', () => {
     const drawing = first('xy');
     const layer = (drawing.scene as XyScene).layers.find(

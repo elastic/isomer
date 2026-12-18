@@ -127,6 +127,25 @@ describe('createElasticChartsNodeRenderer', () => {
     }
   );
 
+  it.each(
+    charts
+      .filter(({ scene }) => scene.kind === 'xy')
+      .map((drawing) => [drawing.example, drawing.scheme, drawing])
+  )(
+    '%s (%s) lists its annotations in its legend, after its series',
+    (_example, _scheme, { scene, markup }) => {
+      const legend = scene.kind === 'xy' ? scene.legend : undefined;
+      const named = [...markup.matchAll(/data-ech-series-name="([^"]*)"/g)].map(
+        ([, name]) => unescapeMarkup(name!)
+      );
+      expect(named).toEqual(
+        legend?.visible
+          ? [...legend.items, ...legend.annotations].map(({ label }) => label)
+          : []
+      );
+    }
+  );
+
   it.each(charts.map((drawing) => [drawing.example, drawing.scheme, drawing]))(
     '%s (%s) draws at its Scene size',
     (_example, _scheme, { scene: { size }, markup }) => {
