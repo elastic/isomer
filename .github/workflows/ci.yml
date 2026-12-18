@@ -28,7 +28,7 @@ jobs:
       - id: setup
         uses: ./.github/actions/setup-workspace
         with:
-          node-version: 24
+          node-version-file: .nvmrc
       - run: pnpm verify:static
       - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm verify:packed

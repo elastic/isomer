@@ -8,8 +8,11 @@ description: Installs pnpm, Node, and the workspace from its lockfile, then buil
 
 inputs:
   node-version:
-    description: The Node.js version to set up.
-    required: true
+    description: The Node.js version to set up. Give this or `node-version-file`.
+    required: false
+  node-version-file:
+    description: A file naming the Node.js version to set up, such as `.nvmrc`.
+    required: false
 
 runs:
   using: composite
@@ -18,6 +21,7 @@ runs:
     - uses: actions/setup-node@v5
       with:
         node-version: ${{ inputs.node-version }}
+        node-version-file: ${{ inputs.node-version-file }}
         cache: pnpm
     - shell: bash
       run: pnpm install --frozen-lockfile
