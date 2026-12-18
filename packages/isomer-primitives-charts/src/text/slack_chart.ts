@@ -23,9 +23,15 @@ import type {
   XySeries,
 } from '../primitives/xy_chart/scene';
 import type { XyChartNode } from '../primitives/xy_chart/schema';
-import type { Scene } from '../scene';
+import type { Scene, SceneColor } from '../scene';
 
-import { sceneEvents, sceneMarkdownParts, sceneToMarkdown } from './scene_text';
+import {
+  type SceneEventText,
+  sceneEventTexts,
+  sceneMarkdownParts,
+  sceneReferenceLines,
+  sceneToMarkdown,
+} from './scene_text';
 import { categoryLabels, withSharedDate, withUnit } from './slack_axis_labels';
 import { shortenedNote, shortLabels } from './slack_short_labels';
 
@@ -617,6 +623,56 @@ const sceneToSlackChart = (
   );
 };
 
+/** The circle emoji nearest a `#rrggbb` color's hue; black or white where it has none. */
+const colorCircle = (color: SceneColor): string => {
+  const [r = 0, g = 0, b = 0] = [1, 3, 5].map(
+    (i) => parseInt(color.slice(i, i + 2), 16) / 255
+  );
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const light = (max + min) / 2;
+  const chroma = max - min;
+  if (chroma < 0.15) {
+    return light < 0.5 ? '\u26AB' : '\u26AA';
+  }
+  const hue =
+    60 *
+    (max === r
+      ? ((g - b) / chroma + 6) % 6
+      : max === g
+        ? (b - r) / chroma + 2
+        : (r - g) / chroma + 4);
+  if (hue < 15 || hue >= 345) {
+    return '\u{1F534}';
+  }
+  if (hue < 40) {
+    return light < 0.35 ? '\u{1F7E4}' : '\u{1F7E0}';
+  }
+  if (hue < 70) {
+    return '\u{1F7E1}';
+  }
+  return hue < 170 ? '\u{1F7E2}' : hue < 260 ? '\u{1F535}' : '\u{1F7E3}';
+};
+
+/** One line per distinct name, color and span: its circle, bold name, then when each happened. */
+const eventLines = (events: readonly SceneEventText[]): string[] => {
+  const groups = new Map<
+    string,
+    { head: string; whens: string[]; span: boolean }
+  >();
+  for (const { name, when, span, color } of events) {
+    const head = `${colorCircle(color)} *${name ?? 'Event'}*`;
+    const key = `${head}|${span}`;
+    const group = groups.get(key) ?? { head, whens: [], span };
+    group.whens.push(when);
+    groups.set(key, group);
+  }
+  return [...groups.values()].map(
+    ({ head, whens, span }) =>
+      `${head} \u00B7 ${whens.join(span ? '; ' : ', ')}`
+  );
+};
+
 /**
  * A chart Scene on Slack: its sentences, then the chart Slack draws, carrying
  * its table as the fallback, a line counting any values it fills in, a line
@@ -644,8 +700,20 @@ export const chartSceneToSlack = (
   // A sentence past a context element's limit stays above the chart, where Markdown splits it.
   const fits = (texts: readonly string[]) =>
     texts.every(({ length }) => length <= SLACK_LIMITS.contextElementChars);
-  const stated = slack.annotations === 'below' ? sceneEvents(scene) : [];
-  const caption = fits(stated) ? stated : [];
+  const annotationsBelow = slack.annotations !== 'above';
+  const lines = annotationsBelow ? eventLines(sceneEventTexts(scene)) : [];
+  const refs = annotationsBelow ? sceneReferenceLines(scene) : [];
+  const below =
+    annotationsBelow &&
+    lines.every(({ length }) => length <= SLACK_LIMITS.sectionTextChars) &&
+    fits(refs);
+  const caption = below ? refs : [];
+  const marked: SlackBlock[] = below
+    ? lines.map((text): SlackBlock => ({
+        type: 'section',
+        text: { type: 'mrkdwn', text },
+      }))
+    : [];
   const placement =
     slack.summary === 'below' && !fits([scene.summary])
       ? 'above'
@@ -662,7 +730,7 @@ export const chartSceneToSlack = (
       : [];
   return [
     ...markdownContentToEnvelopeBlocks(
-      caption.length > 0 ? sentences : [sentences, events],
+      below ? sentences : [sentences, events],
       options
     ),
     slackWithFallback(
@@ -675,6 +743,7 @@ export const chartSceneToSlack = (
     ...context(placement === 'below' ? [scene.summary] : []),
     ...context(drawn.note ? [drawn.note] : []),
     ...context(drawn.shortened ? [drawn.shortened] : []),
+    ...marked,
     ...context(caption),
     ...markdownContentToEnvelopeBlocks(link, options),
   ];

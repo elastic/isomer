@@ -73,7 +73,7 @@ const notesOf = ({ interactions }: Scene) =>
   interactions.emphasis.flatMap(({ note }) => (note ? [note] : []));
 
 /** An xy Scene's annotations, then its reference lines, in draw order: each one's name before its times or value. */
-const eventsOf = (scene: Scene): string[] => {
+const eventsOf = (scene: Scene, grouped = false): string[] => {
   if (scene.kind !== 'xy') {
     return [];
   }
@@ -86,6 +86,19 @@ const eventsOf = (scene: Scene): string[] => {
       ? [annotation.label ?? annotation.text ?? '', annotation.atText]
       : [annotation.label ?? '', annotation.fromText, annotation.toText];
   });
+  // Slack groups points of one name on one line: the name, then each time.
+  const byName = new Map<string, string[]>();
+  for (const layer of scene.layers) {
+    if (layer.kind === 'annotation' && layer.annotation.kind === 'point') {
+      const { label, text, atText } = layer.annotation;
+      const name = label ?? text ?? '';
+      byName.set(name, [...(byName.get(name) ?? []), atText]);
+    }
+  }
+  const groupedAnnotations = [...byName].flatMap(([name, whens]) => [
+    name,
+    ...whens,
+  ]);
   // A line whose drawn text is its value states that value once.
   const lines = scene.layers.flatMap((layer) => {
     if (layer.kind !== 'referenceLine') {
@@ -94,15 +107,17 @@ const eventsOf = (scene: Scene): string[] => {
     const { label = '', valueText } = layer.line;
     return [label === valueText ? '' : label, valueText];
   });
-  return [...annotations, ...lines].filter(Boolean);
+  return [...(grouped ? groupedAnnotations : annotations), ...lines].filter(
+    Boolean
+  );
 };
 
 /** The summary, description, notes, then annotations and reference lines, in order. */
-const sentencesOf = (scene: Scene): string[] => [
+const sentencesOf = (scene: Scene, grouped = false): string[] => [
   scene.summary,
   ...(scene.description ? [scene.description] : []),
   ...notesOf(scene),
-  ...eventsOf(scene),
+  ...eventsOf(scene, grouped),
 ];
 
 /** The table as rows of strings: header, rows in `order`, footer; empty columns left out. */
@@ -468,7 +483,7 @@ describe('surface parity', () => {
       const read = readSlack(output.blocks);
       for (const recorded of scenes) {
         const { scene } = recorded;
-        expectInOrder(squash(read.text), sentencesOf(scene).map(squash));
+        expectInOrder(squash(read.text), sentencesOf(scene, true).map(squash));
         expectSlackChartOrTable(read, recorded);
         const { link } = scene.interactions;
         if (link) {
@@ -542,7 +557,7 @@ describe('surface parity', () => {
           pictured.splice(index, 1);
           continue;
         }
-        expectInOrder(squash(read.text), sentencesOf(scene).map(squash));
+        expectInOrder(squash(read.text), sentencesOf(scene, true).map(squash));
         expectSlackChartOrTable(read, { node, scene });
       }
       expect(read.charts).toEqual([]);

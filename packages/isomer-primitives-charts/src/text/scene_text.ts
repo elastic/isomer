@@ -10,7 +10,7 @@
 
 import { type MarkdownContent, md } from '@elastic/isomer-sdk/markdown';
 
-import type { Scene, SceneTable } from '../scene';
+import type { Scene, SceneColor, SceneTable } from '../scene';
 
 /** The authored description, when the node has one. */
 export const described = ({ description }: Scene): string[] =>
@@ -25,43 +25,80 @@ const listed = (one: string, many: string, items: readonly string[]) =>
     ? []
     : [`${items.length === 1 ? one : many}: ${items.join('; ')}.`];
 
+/** One xy annotation as the text states it: its `name`, when it happens, and its drawn `color`. */
+export interface SceneEventText {
+  readonly name?: string;
+  readonly when: string;
+  /** Whether `when` is a `from to` span. */
+  readonly span: boolean;
+  readonly color: SceneColor;
+}
+
+/** An xy Scene's annotations in draw order; none for another Scene. */
+export const sceneEventTexts = (scene: Scene): SceneEventText[] =>
+  scene.kind !== 'xy'
+    ? []
+    : scene.layers.flatMap((layer): SceneEventText[] => {
+        if (layer.kind !== 'annotation') {
+          return [];
+        }
+        const { annotation } = layer;
+        const { color } = annotation;
+        if (annotation.kind === 'point') {
+          const name = annotation.label ?? annotation.text;
+          return [
+            {
+              ...(name ? { name } : {}),
+              when: annotation.atText,
+              span: false,
+              color,
+            },
+          ];
+        }
+        const when = `${annotation.fromText} to ${annotation.toText}`;
+        return [
+          {
+            ...(annotation.label ? { name: annotation.label } : {}),
+            when,
+            span: true,
+            color,
+          },
+        ];
+      });
+
+/** An annotation as a sentence: `name at when`, or `name from a to b` for a range. */
+const eventSentence = ({ name, when, span }: SceneEventText) =>
+  !name ? when : `${name} ${span ? 'from' : 'at'} ${when}`;
+
 /**
  * An xy Scene's annotations, then its reference lines, each kind as one
  * sentence listing them in draw order; none for another Scene.
  */
-export const sceneEvents = (scene: Scene): string[] => {
-  if (scene.kind !== 'xy') {
-    return [];
-  }
-  const events: string[] = [];
-  const lines: string[] = [];
-  for (const layer of scene.layers) {
-    if (layer.kind === 'annotation') {
-      const { annotation } = layer;
-      if (annotation.kind === 'point') {
-        const name = annotation.label ?? annotation.text;
-        events.push(
-          name ? `${name} at ${annotation.atText}` : annotation.atText
-        );
-      } else {
-        const span = `${annotation.fromText} to ${annotation.toText}`;
-        events.push(
-          annotation.label ? `${annotation.label} from ${span}` : span
-        );
-      }
-    } else if (layer.kind === 'referenceLine') {
-      const { label, valueText } = layer.line;
-      // A line drawing its value alone carries that value as its label.
-      lines.push(
-        label && label !== valueText ? `${label} at ${valueText}` : valueText
+export const sceneEvents = (scene: Scene): string[] => [
+  ...listed('Event', 'Events', sceneEventTexts(scene).map(eventSentence)),
+  ...sceneReferenceLines(scene),
+];
+
+/** The sentence listing an xy Scene's reference lines; none for another Scene. */
+export const sceneReferenceLines = (scene: Scene): string[] =>
+  scene.kind !== 'xy'
+    ? []
+    : listed(
+        'Reference line',
+        'Reference lines',
+        scene.layers.flatMap((layer) => {
+          if (layer.kind !== 'referenceLine') {
+            return [];
+          }
+          const { label, valueText } = layer.line;
+          // A line drawing its value alone carries that value as its label.
+          return [
+            label && label !== valueText
+              ? `${label} at ${valueText}`
+              : valueText,
+          ];
+        })
       );
-    }
-  }
-  return [
-    ...listed('Event', 'Events', events),
-    ...listed('Reference line', 'Reference lines', lines),
-  ];
-};
 
 const shownColumns = (table: SceneTable) =>
   table.columns
