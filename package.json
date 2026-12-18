@@ -22,7 +22,7 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm -r build:types && pnpm -r typecheck && tsc -p tsconfig.json --noEmit",
     "lint": "pnpm lint:es && pnpm lint:md && pnpm review-instructions --check",
-    "lint:es": "eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/",
+    "lint:es": "NODE_OPTIONS=--max-old-space-size=6144 eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/",
     "lint:fix": "pnpm lint:es --fix",
     "lint:md": "markdownlint-cli2",
     "review-instructions": "node scripts/write_review_instructions.js",
