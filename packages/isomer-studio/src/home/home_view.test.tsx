@@ -192,6 +192,19 @@ describe('HomeView', () => {
     ).toHaveAttribute('href', '#/docs/gallery');
   });
 
+  it('paints the canvas across the whole preview box and centers the example in it', () => {
+    renderHome({ featured: ['callout'] });
+    const box = featuredCards()[0]!.querySelector<HTMLElement>('[inert]')!;
+    const style = getComputedStyle(box);
+    expect(
+      ['display', 'flex-direction', 'justify-content'].map((name) =>
+        style.getPropertyValue(name)
+      )
+    ).toEqual(['flex', 'column', 'center']);
+    expect(style.backgroundColor).not.toBe('');
+    expect(getComputedStyle(box.firstElementChild!).backgroundColor).toBe('');
+  });
+
   it('draws distinct primitives at random without a configured list', () => {
     renderHome();
     const titles = featuredCards().map(
