@@ -18,7 +18,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { createIsomerRuntime } from '@elastic/isomer-runtime';
+import type { StyledRenderContext } from '@elastic/isomer-sdk';
+
 import { parseCliArgs } from '../cli/args';
+import type { StudioRuntimeInputs } from '../config';
 import { componentsPack } from '../fixtures/components_pack';
 
 import {
@@ -306,6 +310,23 @@ describe('studioConfigFrom presets', () => {
       },
       // Beside the Studio, where the workspace's runtime resolves.
       fileURLToPath(new URL('../../isomer-studio.config.ts', import.meta.url))
+    );
+    expect(config.runtime.primitives.map(({ type }) => type)).toContain(
+      'callout'
+    );
+  });
+
+  it('loads a config whose runtime is a function, without presets', () => {
+    const config = studioConfigFrom(
+      {
+        default: {
+          runtime: ({ packs }: StudioRuntimeInputs) =>
+            createIsomerRuntime<unknown, StyledRenderContext>({
+              packs: [...packs, componentsPack],
+            }),
+        },
+      },
+      '/pack/isomer-studio.config.ts'
     );
     expect(config.runtime.primitives.map(({ type }) => type)).toContain(
       'callout'

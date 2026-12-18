@@ -16,6 +16,7 @@ export type {
   StudioPresetFrame,
   StudioPreviewProps,
   StudioRuntime,
+  StudioRuntimeInputs,
   StudioStylesheetFile,
   StudioSurfaceProps,
   StudioTheme,

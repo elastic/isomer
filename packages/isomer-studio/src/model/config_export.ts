@@ -16,7 +16,8 @@ const looksLikeStudioConfig = (value: unknown): boolean =>
   isRecord(value) &&
   (isRecord(value.runtime)
     ? isRecord(value.runtime.surfaces)
-    : value.runtime === undefined && Array.isArray(value.presets));
+    : typeof value.runtime === 'function' ||
+      (value.runtime === undefined && Array.isArray(value.presets)));
 
 export const isStudioConfig = (value: unknown): value is StudioConfig =>
   looksLikeStudioConfig(value);

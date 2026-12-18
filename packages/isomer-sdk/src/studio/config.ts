@@ -9,7 +9,7 @@ import type { ComponentType } from 'react';
 
 import type { Composition, PrimitiveNode, SurfaceName } from '../composition';
 import type { Frame, PrimitiveIcon, StyledRenderContext } from '../define';
-import type { AnyPrimitivePack } from '../pack';
+import type { AnyPrimitivePack, PrimitivePack } from '../pack';
 
 /**
  * What a Studio config's `runtime` is, structurally, so a config types without `@elastic/isomer-runtime`
@@ -119,13 +119,25 @@ export type StudioPresetFrame = Omit<Frame<unknown>, 'wrap'> &
   Pick<Frame<never>, 'wrap'>;
 
 /**
+ * What a config's `runtime` function is handed: every preset's packs and frames, in preset order.
+ * `TTheme` is the theme the config's runtime reads, which the Studio gives each frame by sharing the others' theme keys.
+ */
+export interface StudioRuntimeInputs<TTheme = never> {
+  readonly packs: readonly PrimitivePack<TTheme>[];
+  /** Absent when no preset brings a frame. */
+  readonly frames?: Readonly<Record<string, Frame<TTheme>>>;
+  /** The first preset's first frame; absent when no preset brings a frame. */
+  readonly defaultFrame?: string;
+}
+
+/**
  * A package's part of a Studio config, such as a pack's packs, frames and previews, listed in
  * {@link StudioConfig.presets} beside others. Types it with only the SDK installed.
  */
 export interface StudioPreset<TRuntime = StudioConfigRuntime> {
   /** Names the preset in the Studio's problems. */
   name: string;
-  /** What the Studio builds the runtime from when the config gives none, in preset order. */
+  /** What the Studio builds the runtime from when the config gives none, or hands the config's `runtime` function, in preset order. */
   packs?: readonly AnyPrimitivePack[] | undefined;
   /** Frames for that runtime; the first preset's first frame is its `defaultFrame`. */
   frames?: Readonly<Record<string, StudioPresetFrame>> | undefined;
@@ -158,15 +170,20 @@ export interface StudioPreset<TRuntime = StudioConfigRuntime> {
 /**
  * What a pack hands `isomer-studio`, as its config file's default export or its `studioConfig` export.
  * Types a config with only the SDK installed: `export default { ... } satisfies StudioConfig`.
+ * `TTheme` types the frames a `runtime` function is handed.
  */
-export interface StudioConfig<TRuntime = StudioConfigRuntime> {
+export interface StudioConfig<TRuntime = StudioConfigRuntime, TTheme = never> {
   /**
    * Replaces the header, the page title, and the `check` report name, which are `Isomer Studio`.
    * A pack's name belongs in the nav.
    */
   title?: string | undefined;
-  /** Without it, the Studio builds one from the presets' packs and frames. */
-  runtime?: TRuntime | undefined;
+  /**
+   * Without it, the Studio builds one from the presets' packs and frames. A function builds it from them
+   * itself, so a config adds its own packs, frames or options to the presets'. A runtime object replaces them.
+   */
+  runtime?:
+    TRuntime | ((inputs: StudioRuntimeInputs<TTheme>) => TRuntime) | undefined;
   /** Packages' parts of the config, merged in order; the config's own fields win where they conflict. */
   presets?: readonly (StudioPreset<TRuntime> | StudioPreset)[] | undefined;
   /**

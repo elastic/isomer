@@ -135,6 +135,7 @@ export {
   type StudioPreset,
   type StudioPresetFrame,
   type StudioPreviewProps,
+  type StudioRuntimeInputs,
   type StudioStylesheetFile,
   type StudioSurfaceProps,
   type StudioTheme,

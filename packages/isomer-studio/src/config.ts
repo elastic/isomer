@@ -20,6 +20,7 @@ export type {
   StudioCompose,
   StudioPresetFrame,
   StudioPreviewProps,
+  StudioRuntimeInputs,
   StudioStylesheetFile,
   StudioSurfaceProps,
   StudioTheme,
@@ -37,15 +38,24 @@ export type StudioApp = SdkStudioApp<StudioRuntime>;
 /** A package's part of a Studio config. */
 export type StudioPreset = SdkStudioPreset<StudioRuntime>;
 
-/** What a pack hands `isomer-studio`, as its config file's default export or its `studioConfig` export. */
-export type StudioConfig = SdkStudioConfig<StudioRuntime>;
+/**
+ * What a pack hands `isomer-studio`, as its config file's default export or its `studioConfig` export.
+ * `TTheme` types the frames a `runtime` function is handed.
+ */
+export type StudioConfig<TTheme = never> = SdkStudioConfig<
+  StudioRuntime,
+  TTheme
+>;
 
 /** A config with its presets merged in, so it has a runtime. */
-export type LoadedStudioConfig = StudioConfig & { runtime: StudioRuntime };
+export type LoadedStudioConfig = Omit<StudioConfig, 'runtime'> & {
+  runtime: StudioRuntime;
+};
 
 /** How many primitives Home features when the config names none. */
 export const FEATURED_COUNT = 6;
 
 /** Types a config file's default export, or its `studioConfig` export. */
-export const defineStudioConfig = (config: StudioConfig): StudioConfig =>
-  config;
+export const defineStudioConfig = <TTheme = never>(
+  config: StudioConfig<TTheme>
+): StudioConfig<TTheme> => config;

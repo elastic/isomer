@@ -9,11 +9,17 @@ import { createElement } from 'react';
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import type {
   Composition,
+  Frame,
   PrimitiveNode,
   StyledRenderContext,
 } from '@elastic/isomer-sdk';
 
-import type { StudioConfig, StudioPreset, StudioPresetFrame } from '../config';
+import type {
+  StudioConfig,
+  StudioPreset,
+  StudioPresetFrame,
+  StudioRuntime,
+} from '../config';
 import { componentsPack } from '../fixtures/components_pack';
 
 import {
@@ -226,6 +232,65 @@ describe('applyPresets', () => {
       packs: [componentsPack],
     });
     expect(apply({ runtime, presets: [base] }).runtime).toBe(runtime);
+  });
+
+  it('hands a runtime function the presets’ packs and shared-theme frames, to build on with its own', () => {
+    type Theme = { name: string; other?: string };
+    const seen: unknown[] = [];
+    const recording = (name: string) =>
+      frame({ light: { name }, dark: { name } }, (_header, body, { theme }) => {
+        seen.push(theme);
+        return createElement('div', null, body);
+      });
+    const own: Frame<Theme> = {
+      defaultWidth: 320,
+      theme: { light: { name: 'own' }, dark: { name: 'own' } },
+      estimateHeight: () => 100,
+      wrap: (_header, body, { theme }) => {
+        seen.push(theme);
+        return createElement('div', null, body);
+      },
+    };
+    const config: StudioConfig<Theme> = {
+      presets: [
+        { ...base, frames: { first: recording('first') } },
+        {
+          name: 'Second',
+          frames: {
+            second: frame({ light: { other: 'o' }, dark: { other: 'o' } }),
+          },
+        },
+      ],
+      runtime: ({ packs, frames = {}, defaultFrame = 'own' }) =>
+        createIsomerRuntime<unknown, StyledRenderContext, Theme>({
+          packs,
+          frames: { ...frames, own },
+          defaultFrame,
+        }),
+    };
+    const { runtime } = applyPresets(config as StudioConfig, create);
+    expect(runtime.primitives.map(({ type }) => type)).toContain('callout');
+    runtime.surfaces.snapshot?.render({ type: 'view', body: [node] });
+    runtime.surfaces.snapshot?.render(
+      { type: 'view', body: [node] },
+      { frame: 'own' }
+    );
+    expect(seen).toEqual([{ name: 'first', other: 'o' }, { name: 'own' }]);
+  });
+
+  it('hands a runtime function no frames when no preset brings one, and rejects what is not a runtime', () => {
+    const inputs: unknown[] = [];
+    apply({
+      presets: [base],
+      runtime: (given) => {
+        inputs.push(given);
+        return createIsomerRuntime<unknown, StyledRenderContext>(given);
+      },
+    });
+    expect(inputs).toEqual([{ packs: [componentsPack] }]);
+    expect(() =>
+      apply({ runtime: () => ({}) as unknown as StudioRuntime })
+    ).toThrow("The config's runtime function must return a runtime.");
   });
 
   it('joins stylesheets, stylesheet files and apps in preset order, the config’s last', () => {

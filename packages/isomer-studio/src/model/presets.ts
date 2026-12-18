@@ -19,6 +19,7 @@ import type {
   StudioPreset,
   StudioPresetFrame,
   StudioRuntime,
+  StudioRuntimeInputs,
   StudioTheme,
 } from '../config';
 
@@ -139,25 +140,40 @@ export type CreateStudioRuntime = (
   options: IsomerRuntimeOptions<unknown, StyledRenderContext, never>
 ) => StudioRuntime;
 
-const runtimeOf = (
-  presets: readonly StudioPreset[],
-  createRuntime: CreateStudioRuntime
-): StudioRuntime => {
+/** The presets' packs and frames, as the Studio builds a runtime from them or hands them to the config's `runtime` function. */
+const inputsOf = (
+  presets: readonly StudioPreset[]
+): StudioRuntimeInputs<never> => {
   const packs = presets.flatMap(({ packs = [] }) => packs);
   // In preset order: an object would enumerate a frame named like an integer first.
   const entries = presets.flatMap(({ frames = {} }) => Object.entries(frames));
   const [first] = entries;
   if (first === undefined) {
-    return createRuntime({ packs });
+    return { packs };
   }
-  return createRuntime({
+  return {
     packs,
     // Every frame now carries the theme keys of every other, which is all any `wrap` reads.
     frames: withSharedThemes(
       Object.fromEntries(entries)
     ) as unknown as FrameMap<never>,
     defaultFrame: first[0],
-  });
+  };
+};
+
+const runtimeOf = (
+  { runtime }: StudioConfig,
+  presets: readonly StudioPreset[],
+  createRuntime: CreateStudioRuntime
+): StudioRuntime => {
+  if (typeof runtime !== 'function') {
+    return runtime ?? createRuntime(inputsOf(presets));
+  }
+  const built = runtime(inputsOf(presets));
+  if (!isRecord(built) || !isRecord(built.surfaces)) {
+    throw new Error("The config's runtime function must return a runtime.");
+  }
+  return built;
 };
 
 const joined = <T>(lists: readonly (readonly T[] | undefined)[]) => {
@@ -180,13 +196,14 @@ const firstAnswer =
   };
 
 const hasRuntime = (config: StudioConfig): config is LoadedStudioConfig =>
-  config.runtime !== undefined;
+  config.runtime !== undefined && typeof config.runtime !== 'function';
 
 const defined = <T>(items: readonly (T | undefined)[]): T[] =>
   items.filter((item): item is T => item !== undefined);
 
 /**
- * `config` with its presets merged in, and a runtime built from their packs and frames when it has none.
+ * `config` with its presets merged in, and a runtime built from their packs and frames when it has none, or by its
+ * `runtime` function from them.
  * The config's own fields win: a function or list it sets replaces the presets', except `stylesheet`,
  * `stylesheetFiles` and `apps`, which add to theirs, and `createReactContext`, which the presets extend.
  */
@@ -202,7 +219,7 @@ export const applyPresets = (
   if (!presets.length && hasRuntime(config)) {
     return config;
   }
-  const runtime = config.runtime ?? runtimeOf(presets, createRuntime);
+  const runtime = runtimeOf(config, presets, createRuntime);
 
   const stylesheets = defined([
     ...presets.map(({ stylesheet }) => stylesheet),
