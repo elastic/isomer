@@ -24,7 +24,7 @@ import type {
   XySeries,
 } from '../primitives/xy_chart/scene';
 import type { XyChartNode } from '../primitives/xy_chart/schema';
-import type { Scene, SceneColor } from '../scene';
+import type { Scene } from '../scene';
 
 import {
   sceneEventTexts,
@@ -623,55 +623,21 @@ const sceneToSlackChart = (
   );
 };
 
-/** The circle emoji nearest a `#rrggbb` color's hue; black or white where it has none. */
-const colorCircle = (color: SceneColor): string => {
-  const [r = 0, g = 0, b = 0] = [1, 3, 5].map(
-    (i) => parseInt(color.slice(i, i + 2), 16) / 255
-  );
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const chroma = max - min;
-  if (chroma < 0.15) {
-    return max + min < 1 ? '\u26AB' : '\u26AA';
+/** A bulleted item per annotation name: the name in bold, then each of its times. */
+const eventList = (scene: Scene): MarkdownBlock[] => {
+  const whensByName = new Map<string, string[]>();
+  for (const { name = 'Event', when } of sceneEventTexts(scene)) {
+    whensByName.set(name, [...(whensByName.get(name) ?? []), when]);
   }
-  const hue =
-    60 *
-    (max === r
-      ? ((g - b) / chroma + 6) % 6
-      : max === g
-        ? (b - r) / chroma + 2
-        : (r - g) / chroma + 4);
-  if (hue < 15 || hue >= 345) {
-    return '\u{1F534}';
-  }
-  if (hue < 40) {
-    return '\u{1F7E0}';
-  }
-  if (hue < 70) {
-    return '\u{1F7E1}';
-  }
-  return hue < 170 ? '\u{1F7E2}' : hue < 260 ? '\u{1F535}' : '\u{1F7E3}';
-};
-
-/** A paragraph per annotation name and resolved color: its circle, bold name, then each time. */
-const eventParagraphs = (scene: Scene): MarkdownBlock[] => {
-  const groups = new Map<
-    string,
-    { name: string; color: SceneColor; whens: string[] }
-  >();
-  for (const { name = 'Event', when, color } of sceneEventTexts(scene)) {
-    const key = `${color}|${name}`;
-    const group = groups.get(key) ?? { name, color, whens: [] };
-    group.whens.push(when);
-    groups.set(key, group);
-  }
-  return [...groups.values()].map(({ name, color, whens }) =>
-    md.paragraph(
-      `${colorCircle(color)} `,
-      md.strong(name),
-      ` \u00B7 ${whens.join(', ')}`
-    )
-  );
+  return whensByName.size === 0
+    ? []
+    : [
+        md.list(
+          [...whensByName].map(([name, whens]) =>
+            md.paragraph(md.strong(name), ` \u00B7 ${whens.join(', ')}`)
+          )
+        ),
+      ];
 };
 
 /**
@@ -735,7 +701,7 @@ export const chartSceneToSlack = (
     ...markdownContentToEnvelopeBlocks(
       below
         ? [
-            eventParagraphs(scene),
+            eventList(scene),
             sceneReferenceLines(scene).map((line) => md.paragraph(line)),
             link,
           ]

@@ -1240,21 +1240,16 @@ describe('annotations and reference lines below a chart Slack draws', () => {
   };
   const EVENT = 'Event: payments-api deploy at Nov 3, 14:07 UTC.';
   const LINE = 'Reference line: SLO at 10%.';
-  // Each paragraph's text after `index`, its runs joined.
-  const paragraphsAfter = (
-    blocks: readonly { type: string }[],
-    index: number
-  ) =>
+  type RichText = { type: string; text?: string; elements?: RichText[] };
+  const textOf = ({ text = '', elements = [] }: RichText): string =>
+    text + elements.map(textOf).join('');
+  // The text of each bulleted item in the blocks after `index`.
+  const itemsAfter = (blocks: readonly RichText[], index: number) =>
     blocks
       .slice(index + 1)
-      .flatMap(
-        (block) =>
-          JSON.stringify(block).match(/"text":"(?:[^"\\]|\\.)*"/gu) ?? []
-      )
-      .map((run) => JSON.parse(run.slice(7)) as string)
-      .join('')
-      .split('\n')
-      .filter(Boolean);
+      .flatMap(({ elements = [] }) => elements)
+      .filter(({ type }) => type === 'rich_text_list')
+      .flatMap(({ elements = [] }) => elements.map(textOf));
   const withEvents = (
     events: NonNullable<
       Extract<XyChartNode['layers'][number], { kind: 'annotations' }>['events']
@@ -1264,29 +1259,29 @@ describe('annotations and reference lines below a chart Slack draws', () => {
     layers: [data!, { kind: 'annotations', events }],
   });
 
-  it('are paragraphs between the chart and its link by default, each name in bold', () => {
+  it('are a bulleted list, then the reference lines, between the chart and its link by default', () => {
     expect(runtime.validate({ type: 'view', body: [helpers] }).errors).toEqual(
       []
     );
     const { blocks } = slackOf([helpers]);
     const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
-    expect(paragraphsAfter(blocks, chart)).toEqual([
-      expect.stringMatching(/^\S+ payments-api deploy · Nov 3, 14:07 UTC$/u),
-      LINE,
-      'Open',
+    expect(itemsAfter(blocks, chart)).toEqual([
+      'payments-api deploy · Nov 3, 14:07 UTC',
     ]);
-    expect(JSON.stringify(blocks.slice(chart + 1))).toContain(
+    const after = JSON.stringify(blocks.slice(chart + 1));
+    expect(after).toContain(
       '"text":"payments-api deploy","style":{"bold":true}'
     );
-    expect(JSON.stringify(blocks.slice(0, chart))).not.toContain(
-      'payments-api deploy'
-    );
-    expect(JSON.stringify(blocks.slice(0, chart))).not.toContain('SLO');
+    expect(after.indexOf('rich_text_list')).toBeLessThan(after.indexOf(LINE));
+    expect(after.indexOf(LINE)).toBeLessThan(after.indexOf('example.com/a'));
+    const before = JSON.stringify(blocks.slice(0, chart));
+    expect(before).not.toContain('payments-api deploy');
+    expect(before).not.toContain('SLO');
     const above: XyChartNode = { ...helpers, slack: { annotations: 'above' } };
     expect(charts(helpers)).toEqual(charts(above));
   });
 
-  it('group annotations of one name and color on one line', () => {
+  it('list each name once, with all its times', () => {
     const at = (minutes: number, label: string) => ({
       kind: 'point' as const,
       at: T0 + minutes * 60_000,
@@ -1299,50 +1294,9 @@ describe('annotations and reference lines below a chart Slack draws', () => {
     ]);
     const { blocks } = slackOf([node]);
     const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
-    expect(paragraphsAfter(blocks, chart)).toEqual([
-      expect.stringMatching(
-        /^\S+ Delayed · Nov 3, 14:01 UTC, Nov 3, 14:03 UTC$/u
-      ),
-      expect.stringMatching(/^\S+ Cancelled · Nov 3, 14:02 UTC$/u),
-      'Open',
-    ]);
-  });
-
-  it('keep annotations of one name but different colors on separate lines', () => {
-    const at = (minutes: number, hex: string) => ({
-      kind: 'point' as const,
-      at: T0 + minutes * 60_000,
-      label: 'Deploy',
-      color: { light: hex, dark: hex },
-    });
-    const { blocks } = slackOf([
-      withEvents([at(1, '#0000ff'), at(2, '#0088ff')]),
-    ]);
-    const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
-    expect(
-      paragraphsAfter(blocks, chart).filter((line) => line.includes('Deploy'))
-    ).toHaveLength(2);
-  });
-
-  it('lead each line with the circle nearest its color', () => {
-    const at = (minutes: number, label: string, hex: string) => ({
-      kind: 'point' as const,
-      at: T0 + minutes * 60_000,
-      label,
-      color: { light: hex, dark: hex },
-    });
-    const { blocks } = slackOf([
-      withEvents([
-        at(1, 'Red', '#e7664c'),
-        at(2, 'Magenta', '#c71585'),
-        at(3, 'Grey', '#69707d'),
-      ]),
-    ]);
-    const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
-    expect(paragraphsAfter(blocks, chart).slice(0, 3)).toEqual([
-      '\u{1F534} Red · Nov 3, 14:01 UTC',
-      '\u{1F7E3} Magenta · Nov 3, 14:02 UTC',
-      '\u26AB Grey · Nov 3, 14:03 UTC',
+    expect(itemsAfter(blocks, chart)).toEqual([
+      'Delayed · Nov 3, 14:01 UTC, Nov 3, 14:03 UTC',
+      'Cancelled · Nov 3, 14:02 UTC',
     ]);
   });
 
@@ -1351,7 +1305,9 @@ describe('annotations and reference lines below a chart Slack draws', () => {
       withEvents([{ kind: 'point', at: T0 + 60_000, label: '<!channel> *x*' }]),
     ]);
     const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
-    expect(paragraphsAfter(blocks, chart)[0]).toMatch(/<!channel> \*x\* · /u);
+    expect(itemsAfter(blocks, chart)).toEqual([
+      '<!channel> *x* · Nov 3, 14:01 UTC',
+    ]);
     expect(JSON.stringify(blocks)).not.toContain('mrkdwn');
   });
 
@@ -1373,7 +1329,7 @@ describe('annotations and reference lines below a chart Slack draws', () => {
     const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
     expect(JSON.stringify(blocks.slice(0, chart))).toContain(EVENT);
     expect(JSON.stringify(blocks.slice(0, chart))).toContain(LINE);
-    expect(paragraphsAfter(blocks, chart)).toEqual(['Open']);
+    expect(itemsAfter(blocks, chart)).toEqual([]);
   });
 
   it('stay sentences where Slack cannot draw the chart', () => {

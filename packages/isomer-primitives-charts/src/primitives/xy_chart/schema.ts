@@ -622,7 +622,7 @@ const xyChartObjectSchema = z.object({
         .enum(['above', 'below'])
         .optional()
         .describe(
-          'Where the sentences stating the annotations and reference lines go: `above` the chart with its other sentences, or `below` it: a paragraph per annotation name and color, led by the circle emoji nearest its color, then the reference-line sentence. Absent means `below`.'
+          'Where the sentences stating the annotations and reference lines go: `above` the chart with its other sentences, or `below` it: a bulleted item per annotation name, then the reference-line sentence. Absent means `below`.'
         ),
       summary: z
         .enum(['above', 'below', 'none'])

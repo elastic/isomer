@@ -86,7 +86,7 @@ const eventsOf = (scene: Scene, grouped = false): string[] => {
       ? [annotation.label ?? annotation.text ?? '', annotation.atText]
       : [annotation.label ?? '', annotation.fromText, annotation.toText];
   });
-  // Slack groups annotations of one name on one line: the name, then each time.
+  // Slack lists each annotation name once: the name, then each of its times.
   const byName = new Map<string, string[]>();
   for (const layer of scene.layers) {
     if (layer.kind !== 'annotation') {

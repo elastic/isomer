@@ -10,7 +10,7 @@
 
 import { type MarkdownContent, md } from '@elastic/isomer-sdk/markdown';
 
-import type { Scene, SceneColor, SceneTable } from '../scene';
+import type { Scene, SceneTable } from '../scene';
 
 /** The authored description, when the node has one. */
 export const described = ({ description }: Scene): string[] =>
@@ -25,13 +25,12 @@ const listed = (one: string, many: string, items: readonly string[]) =>
     ? []
     : [`${items.length === 1 ? one : many}: ${items.join('; ')}.`];
 
-/** One xy annotation as the text states it: its `name`, when it happens, and its drawn `color`. */
+/** One xy annotation as the text states it: its `name` and when it happens. */
 export interface SceneEventText {
   readonly name?: string;
   readonly when: string;
   /** Whether `when` is a `from to` span. */
   readonly span: boolean;
-  readonly color: SceneColor;
 }
 
 /** An xy Scene's annotations in draw order; none for another Scene. */
@@ -54,7 +53,6 @@ export const sceneEventTexts = (scene: Scene): SceneEventText[] =>
               ? annotation.atText
               : `${annotation.fromText} to ${annotation.toText}`,
             span: !point,
-            color: annotation.color,
           },
         ];
       });
