@@ -43,9 +43,9 @@ const visitorsByOs: UnsupportedNode = {
 
 ## Fields
 
-| Field     | What it is                                                                                                                          |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `title`   | The title of what could not be shown                                                                                                |
-| `reason`  | Why, in words a reader understands                                                                                                  |
-| `link?`   | `{ href, label }`, where to see it instead, such as "Open in Kibana". `href` follows the SDK's [URL policy](../../sdk/url-trust.md) |
-| `source?` | [Provenance](core.md#source)                                                                                                        |
+| Field | What it is |
+| --- | --- |
+| `title` | The title of what could not be shown |
+| `reason` | Why, in words a reader understands |
+| `link?` | `{ href, label }`, where to see it instead, such as "Open in Kibana". `href` follows the SDK's [URL policy](../../sdk/url-trust.md) |
+| `source?` | [Provenance](core.md#source) |
