@@ -159,8 +159,12 @@ export interface IsomerToolsBaseOptions<THostContext = unknown> {
   /**
    * Answers `isomer_request_view` as an MCP App, when the runtime has an `html` surface: the tool
    * links to the shell at `uri` (defaults to `ISOMER_APP_URI`), and each result carries the view's
-   * HTML, or a short error, in `_meta`. Set it only for a client that declares
-   * `io.modelcontextprotocol/ui`. Defaults to `false`.
+   * HTML, or a short error, in `_meta`. A server that keeps a session sets it only for a client
+   * that declares `io.modelcontextprotocol/ui`. A stateless server, which never sees that
+   * declaration on a `tools/call`, can always set it: a client without MCP Apps ignores the link
+   * and reads the Markdown, at the cost of the HTML's bytes on the wire. Defaults to `false`.
+   *
+   * @see https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx#resource-discovery
    */
   app?: boolean | { uri?: string | undefined } | undefined;
 }
