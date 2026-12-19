@@ -14,6 +14,7 @@ export {
   TRANSPARENT,
   categoricalColor,
   contrastText,
+  defaultRangeColor,
   isColorDark,
   keyColor,
   mixLch,

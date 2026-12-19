@@ -1650,6 +1650,39 @@ describe('an xy chart with nothing to draw', () => {
   });
 });
 
+describe('annotation default colors', () => {
+  // Lens fills a range with its point color at 10% opacity (`defaultAnnotationRangeColor`).
+  it.each([
+    ['light', '#516381', '#5163811A'],
+    ['dark', '#98A8C3', '#98A8C31A'],
+  ] as const)(
+    'draws an uncolored point in subdued text and an uncolored range translucent (%s)',
+    (scheme, point, range) => {
+      const half = { light: '#ff000080', dark: '#ff000080' };
+      const scene = resolveChart(
+        xy({
+          layers: [
+            ...xy().layers,
+            {
+              kind: 'annotations',
+              events: [
+                { kind: 'point', at: 1 },
+                { kind: 'range', from: 0, to: 1 },
+                { kind: 'range', from: 0, to: 1, color: half },
+              ],
+            },
+          ],
+        }),
+        { scheme }
+      );
+      const colors = scene.layers.flatMap((layer) =>
+        layer.kind === 'annotation' ? [layer.annotation.color] : []
+      );
+      expect(colors).toEqual([point, range, '#ff000080']);
+    }
+  );
+});
+
 describe('annotations in the legend', () => {
   const red = { light: '#ff0000', dark: '#ff0000' };
   const annotated = (legend?: XyChartNode['legend']): XyChartNode =>
