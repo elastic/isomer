@@ -7,6 +7,7 @@
 
 import type { Composition, RenderTheme } from '@elastic/isomer-sdk';
 
+import { textResult } from './result';
 import type {
   IsomerResource,
   IsomerToolResult,
@@ -200,6 +201,12 @@ const HTML_ESCAPES: Readonly<Record<string, string>> = {
 /** A short notice the shell shows when a tool has no view to show, with `message` escaped. */
 export const appErrorHtml = (message: string): string =>
   `<p role="alert" style="margin:0;padding:12px 16px;font:14px/1.4 system-ui,sans-serif">${message.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]!)}</p>`;
+
+/** A failed result for a tool linked to the shell: the model reads `message`, and the shell shows it as {@link appErrorHtml} rather than an empty frame. */
+export const appErrorResult = (message: string): IsomerToolResult => ({
+  ...textResult(message, true),
+  _meta: { [ISOMER_APP_HTML_META_KEY]: appErrorHtml(message) },
+});
 
 /** The part of the runtime {@link renderAppResult} uses: Markdown and HTML surfaces. */
 export interface IsomerAppRuntime {

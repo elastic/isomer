@@ -30,7 +30,7 @@ const prompts = createIsomerPrompts({ runtime });
 | `textResult`, `jsonResult`, `imageResult` | Build results in the tools' shape, for a host's own tools. `imageResult(bytes, mimeType?)` defaults to `image/png`. `jsonResult` prints `null` for a value JSON cannot hold, and returns a value `JSON.stringify` throws on, such as a cycle or a `BigInt`, as a failed result with its message |
 | `ISOMER_TOOL_NAMES` | The six tool names below |
 | `createIsomerViewTools(options)`, `isomerViewToolName(id)` | `IsomerTool[]` with one tool per registered view, and the name each gets; see [One tool per view](#one-tool-per-view) |
-| `createIsomerAppResource(options?)`, `isomerAppToolMeta(uri?)`, `renderAppResult(runtime, composition, options?)`, `appResult(markdown, html)` | Serve a host's own tools as [MCP Apps](#mcp-apps): the model reads Markdown while the user sees the HTML |
+| `createIsomerAppResource(options?)`, `isomerAppToolMeta(uri?)`, `renderAppResult(runtime, composition, options?)`, `appResult(markdown, html)`, `appErrorResult(message)`, `appErrorHtml(message)` | Serve a host's own tools as [MCP Apps](#mcp-apps): the model reads Markdown while the user sees the HTML |
 
 `runtime` is declared structurally, as `IsomerToolsRuntime`, so only this package's tests import `@elastic/isomer-runtime`. Pass a real `IsomerRuntime`, which satisfies it.
 
@@ -193,6 +193,8 @@ server.registerTool(
 | `isomerAppToolMeta(uri?)` | A tool's `_meta`: `{ ui: { resourceUri }, 'ui/resourceUri': resourceUri }`, the nested key and the flat one older clients read |
 | `renderAppResult(runtime, composition, { theme?, heading? })` | `appResult` of the runtime's Markdown and HTML renders. The HTML inlines its CSS and turns on every enhancement the packs declare (`enhancements: true`). Needs a runtime with an `html` surface |
 | `appResult(markdown, html)` | `{ content: [{ type: 'text', text: markdown }], _meta: { 'isomer/html': html } }`. The HTML goes in `_meta` under `ISOMER_APP_HTML_META_KEY`, never in `structuredContent`, which some clients pass to the model |
+| `appErrorResult(message)` | `{ content: [{ type: 'text', text: message }], isError: true, _meta: { 'isomer/html': appErrorHtml(message) } }`. Return it for any failure of a tool that declares `isomerAppToolMeta()`: the client opens the view even when the tool fails, and a result with no HTML leaves it empty |
+| `appErrorHtml(message)` | The notice `appErrorResult` shows: `message` as escaped text in a `<p role="alert">` |
 | `buildIsomerAppShell()` | The shell page itself, for a host that serves it another way |
 
 The shell sends `ui/initialize` and `ui/notifications/initialized`, follows the host's `theme` as the page's `color-scheme`, answers `ping` and `ui/resource-teardown`, and reports its size with `ui/notifications/size-changed` from a `ResizeObserver`. On `ui/notifications/tool-result` it mounts the HTML under the result's `_meta`, recreating the render's own `<script>` so its enhancements run, as the SDK's `mountHtml` does. A click on an `http:`, `https:`, or `mailto:` link sends `ui/open-link` rather than navigating the view's frame away. It ignores any message whose source is not its parent window, and a result with no HTML empties the view.

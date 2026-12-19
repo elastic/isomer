@@ -16,6 +16,8 @@ import type { Composition } from '@elastic/isomer-sdk';
 import { describe, expect, it } from 'vitest';
 
 import {
+  appErrorHtml,
+  appErrorResult,
   appResult,
   buildIsomerAppShell,
   createIsomerAppResource,
@@ -132,6 +134,27 @@ describe('renderAppResult', () => {
   });
 });
 
+describe('appErrorHtml', () => {
+  it('escapes the message into an alert', () => {
+    const html = appErrorHtml(`<b>"a" & 'b'</b>`);
+    expect(html).toMatch(/^<p role="alert"[^>]*>/);
+    expect(html).toContain(
+      '&lt;b&gt;&quot;a&quot; &amp; &#39;b&#39;&lt;/b&gt;</p>'
+    );
+    expect(html).not.toContain('<b>');
+  });
+});
+
+describe('appErrorResult', () => {
+  it('fails with the message for the model and its notice for the shell', () => {
+    expect(appErrorResult('<i>offline</i>')).toEqual({
+      content: [{ type: 'text', text: '<i>offline</i>' }],
+      isError: true,
+      _meta: { [ISOMER_APP_HTML_META_KEY]: appErrorHtml('<i>offline</i>') },
+    });
+  });
+});
+
 describe('the shell', () => {
   it('initializes, then reports itself initialized with its size', async () => {
     const { posted, initialize, window } = openShell();
@@ -191,6 +214,15 @@ describe('the shell', () => {
     shell.sendResult(appResult('markdown', '<p>first</p>'));
     shell.sendResult({ content: [{ type: 'text', text: 'failed' }] });
     expect(shell.app.innerHTML).toBe('');
+  });
+
+  it('shows a failed result’s notice rather than an empty view', async () => {
+    const shell = openShell();
+    await shell.initialize();
+    shell.sendResult(appErrorResult('<b>offline</b>'));
+    const alert = shell.app.querySelector('[role="alert"]');
+    expect(alert?.textContent).toBe('<b>offline</b>');
+    expect(shell.app.querySelector('b')).toBeNull();
   });
 
   it('opens a web link through the host, and leaves an in-page one alone', async () => {
