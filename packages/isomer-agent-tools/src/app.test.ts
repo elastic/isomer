@@ -130,6 +130,42 @@ describe('renderAppResult', () => {
       'data-isomer-script'
     );
   });
+
+  it('renders through an async host renderer to the same result shape', async () => {
+    const markdownOnly = { surfaces: { markdown: runtime.surfaces.markdown } };
+    const result = await renderAppResult(markdownOnly, withCommand, {
+      renderHtml: (composition, options) =>
+        Promise.resolve(
+          runtime.surfaces.html.render(composition, options).html
+        ),
+    });
+    expect(result).toEqual(renderAppResult(runtime, withCommand));
+  });
+
+  it('hands the host renderer the options the shell needs', () => {
+    const calls: unknown[] = [];
+    const result = renderAppResult(runtime, withCommand, {
+      theme: 'dark',
+      heading: false,
+      renderHtml: (composition, options) => {
+        calls.push([composition, options]);
+        return '<p>host</p>';
+      },
+    });
+    expect(calls).toEqual([
+      [
+        withCommand,
+        { css: 'inline', heading: false, enhancements: true, theme: 'dark' },
+      ],
+    ]);
+    expect(result._meta?.[ISOMER_APP_HTML_META_KEY]).toBe('<p>host</p>');
+    expect(result.content).toEqual([
+      {
+        type: 'text',
+        text: runtime.surfaces.markdown.render(withCommand, { heading: false }),
+      },
+    ]);
+  });
 });
 
 describe('the shell', () => {

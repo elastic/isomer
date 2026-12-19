@@ -16,6 +16,9 @@ export {
   renderAppResult,
 } from './app';
 export type {
+  IsomerAppHtmlOptions,
+  IsomerAppHtmlRenderer,
+  IsomerAppMarkdownRuntime,
   IsomerAppRenderOptions,
   IsomerAppResourceOptions,
   IsomerAppRuntime,

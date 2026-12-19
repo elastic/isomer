@@ -191,13 +191,27 @@ server.registerTool(
 | --- | --- |
 | `createIsomerAppResource({ uri?, prefersBorder? })` | An `IsomerResource` at `ISOMER_APP_URI` (`ui://isomer/view`) with the MIME type `ISOMER_APP_MIME_TYPE` (`text/html;profile=mcp-app`), whose `read()` returns the shell page. Its `_meta`, `{ ui: { prefersBorder, permissions: { clipboardWrite: {} } } }`, belongs on the `resources/read` contents. `prefersBorder` defaults to `false`, since a render draws its own frame; `clipboardWrite` lets an enhancement such as a Copy button write to the clipboard |
 | `isomerAppToolMeta(uri?)` | A tool's `_meta`: `{ ui: { resourceUri }, 'ui/resourceUri': resourceUri }`, the nested key and the flat one older clients read |
-| `renderAppResult(runtime, composition, { theme?, heading? })` | `appResult` of the runtime's Markdown and HTML renders. The HTML inlines its CSS and turns on every enhancement the packs declare (`enhancements: true`). Needs a runtime with an `html` surface |
+| `renderAppResult(runtime, composition, { theme?, heading?, renderHtml? })` | `appResult` of the runtime's Markdown and HTML renders. The HTML inlines its CSS and turns on every enhancement the packs declare (`enhancements: true`). Needs a runtime with an `html` surface unless `renderHtml` is given; see [A host's own HTML render](#a-hosts-own-html-render) |
 | `appResult(markdown, html)` | `{ content: [{ type: 'text', text: markdown }], _meta: { 'isomer/html': html } }`. The HTML goes in `_meta` under `ISOMER_APP_HTML_META_KEY`, never in `structuredContent`, which some clients pass to the model |
 | `buildIsomerAppShell()` | The shell page itself, for a host that serves it another way |
 
 The shell sends `ui/initialize` and `ui/notifications/initialized`, follows the host's `theme` as the page's `color-scheme`, answers `ping` and `ui/resource-teardown`, and reports its size with `ui/notifications/size-changed` from a `ResizeObserver`. On `ui/notifications/tool-result` it mounts the HTML under the result's `_meta`, recreating the render's own `<script>` so its enhancements run, as the SDK's `mountHtml` does. A click on an `http:`, `https:`, or `mailto:` link sends `ui/open-link` rather than navigating the view's frame away. It ignores any message whose source is not its parent window, and a result with no HTML empties the view.
 
 Link a tool to the shell only when the client declares the `io.modelcontextprotocol/ui` extension with that MIME type; a client without it reads the same result as plain Markdown. The shell needs no network access, so the resource declares no CSP domains, and the HTML it mounts is what the runtime rendered, sanitized as on every surface.
+
+### A host's own HTML render
+
+A host that renders HTML itself, such as one that draws charts on the server or in another process, passes that render as `renderHtml` rather than calling `appResult` and repeating the options. `renderAppResult` still renders the Markdown with the runtime, and calls `renderHtml(composition, options)` with the `IsomerAppHtmlOptions` the shell needs: `{ css: 'inline', heading, enhancements: true, theme? }`. The runtime then needs only a `markdown` surface.
+
+```ts
+import type { IsomerAppHtmlRenderer } from '@elastic/isomer-agent-tools';
+
+const renderHtml: IsomerAppHtmlRenderer = (composition, options) => drawing.drawHtml(composition, options);
+
+return await renderAppResult(runtime, composition, { renderHtml });
+```
+
+The renderer must honor `css: 'inline'` and `enhancements: true`: the sandboxed view loads no external stylesheet, and the shell runs only the render's `script[data-isomer-script]`, so without them the view is unstyled and its table sorting and Copy buttons do nothing. When `renderHtml` returns a promise, `renderAppResult` returns one; when it returns a string, or is left out, the result is synchronous.
 
 ### Requested views as MCP Apps
 

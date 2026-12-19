@@ -208,26 +208,92 @@ export interface IsomerAppRuntime {
   };
 }
 
+/** The part of the runtime {@link renderAppResult} uses when the host renders the HTML: the Markdown surface. */
+export interface IsomerAppMarkdownRuntime {
+  surfaces: Pick<IsomerToolsRuntime['surfaces'], 'markdown'>;
+}
+
+/** The HTML render options the shell needs: CSS inline, since the sandboxed view loads no external stylesheet, and every enhancement, since the shell runs only `script[data-isomer-script]`. */
+export interface IsomerAppHtmlOptions {
+  css: 'inline';
+  heading: boolean;
+  enhancements: true;
+  theme?: RenderTheme;
+}
+
+/** A host's own HTML render for {@link renderAppResult}. It must honor every option it is given. */
+export type IsomerAppHtmlRenderer = (
+  composition: Composition,
+  options: IsomerAppHtmlOptions
+) => string | Promise<string>;
+
 /** Options for {@link renderAppResult}. */
 export interface IsomerAppRenderOptions {
   /** Overrides the composition's own `theme` in the HTML. */
   theme?: RenderTheme | undefined;
   /** Whether both renders draw the title and subtitle. Defaults to `true`. */
   heading?: boolean | undefined;
+  /** Renders the HTML in place of the runtime's `html` surface. When it returns a promise, so does {@link renderAppResult}. */
+  renderHtml?: IsomerAppHtmlRenderer | undefined;
 }
 
-/** {@link appResult} for `composition`, rendered by the runtime's Markdown and HTML surfaces. The HTML inlines its CSS and runs every enhancement the packs declare. */
-export const renderAppResult = (
+/** The options {@link renderAppResult} renders the shell's HTML with. */
+export const appHtmlOptions = (
+  heading: boolean,
+  theme?: RenderTheme
+): IsomerAppHtmlOptions => ({
+  ...(theme === undefined ? {} : { theme }),
+  css: 'inline',
+  heading,
+  enhancements: true,
+});
+
+/** {@link appResult} for `composition`: the runtime's Markdown render, and the runtime's HTML render or the host's `renderHtml`. The HTML inlines its CSS and runs every enhancement the packs declare. */
+export function renderAppResult(
   runtime: IsomerAppRuntime,
   composition: Composition,
-  { theme, heading = true }: IsomerAppRenderOptions = {}
-): IsomerToolResult =>
-  appResult(
-    runtime.surfaces.markdown.render(composition, { heading }),
-    runtime.surfaces.html.render(composition, {
-      ...(theme === undefined ? {} : { theme }),
-      css: 'inline',
-      heading,
-      enhancements: true,
-    }).html
-  );
+  options?: IsomerAppRenderOptions & { renderHtml?: undefined }
+): IsomerToolResult;
+export function renderAppResult(
+  runtime: IsomerAppMarkdownRuntime,
+  composition: Composition,
+  options: IsomerAppRenderOptions & {
+    renderHtml: (
+      composition: Composition,
+      options: IsomerAppHtmlOptions
+    ) => string;
+  }
+): IsomerToolResult;
+export function renderAppResult(
+  runtime: IsomerAppMarkdownRuntime,
+  composition: Composition,
+  options: IsomerAppRenderOptions & {
+    renderHtml: (
+      composition: Composition,
+      options: IsomerAppHtmlOptions
+    ) => Promise<string>;
+  }
+): Promise<IsomerToolResult>;
+export function renderAppResult(
+  runtime: IsomerAppMarkdownRuntime,
+  composition: Composition,
+  options: IsomerAppRenderOptions & { renderHtml: IsomerAppHtmlRenderer }
+): IsomerToolResult | Promise<IsomerToolResult>;
+export function renderAppResult(
+  runtime: {
+    surfaces: Partial<IsomerAppRuntime['surfaces']> &
+      IsomerAppMarkdownRuntime['surfaces'];
+  },
+  composition: Composition,
+  { theme, heading = true, renderHtml }: IsomerAppRenderOptions = {}
+): IsomerToolResult | Promise<IsomerToolResult> {
+  const markdown = runtime.surfaces.markdown.render(composition, { heading });
+  const options = appHtmlOptions(heading, theme);
+  const html =
+    renderHtml === undefined
+      ? runtime.surfaces.html!.render(composition, options).html
+      : renderHtml(composition, options);
+  return typeof html === 'string'
+    ? appResult(markdown, html)
+    : html.then((rendered) => appResult(markdown, rendered));
+}
