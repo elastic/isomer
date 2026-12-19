@@ -233,8 +233,12 @@ export interface IsomerAppRenderOptions {
   theme?: RenderTheme | undefined;
   /** Whether both renders draw the title and subtitle. Defaults to `true`. */
   heading?: boolean | undefined;
+}
+
+/** Options for {@link renderAppResult} when the host renders the HTML. */
+export interface IsomerAppHostRenderOptions extends IsomerAppRenderOptions {
   /** Renders the HTML in place of the runtime's `html` surface. When it returns a promise, so does {@link renderAppResult}. */
-  renderHtml?: IsomerAppHtmlRenderer | undefined;
+  renderHtml: IsomerAppHtmlRenderer;
 }
 
 /** The options {@link renderAppResult} renders the shell's HTML with. */
@@ -257,7 +261,7 @@ export function renderAppResult(
 export function renderAppResult(
   runtime: IsomerAppMarkdownRuntime,
   composition: Composition,
-  options: IsomerAppRenderOptions & {
+  options: IsomerAppHostRenderOptions & {
     renderHtml: (
       composition: Composition,
       options: IsomerAppHtmlOptions
@@ -267,7 +271,7 @@ export function renderAppResult(
 export function renderAppResult(
   runtime: IsomerAppMarkdownRuntime,
   composition: Composition,
-  options: IsomerAppRenderOptions & {
+  options: IsomerAppHostRenderOptions & {
     renderHtml: (
       composition: Composition,
       options: IsomerAppHtmlOptions
@@ -277,7 +281,7 @@ export function renderAppResult(
 export function renderAppResult(
   runtime: IsomerAppMarkdownRuntime,
   composition: Composition,
-  options: IsomerAppRenderOptions & { renderHtml: IsomerAppHtmlRenderer }
+  options: IsomerAppHostRenderOptions
 ): IsomerToolResult | Promise<IsomerToolResult>;
 export function renderAppResult(
   runtime: {
@@ -285,7 +289,13 @@ export function renderAppResult(
       IsomerAppMarkdownRuntime['surfaces'];
   },
   composition: Composition,
-  { theme, heading = true, renderHtml }: IsomerAppRenderOptions = {}
+  {
+    theme,
+    heading = true,
+    renderHtml,
+  }: IsomerAppRenderOptions & {
+    renderHtml?: IsomerAppHtmlRenderer | undefined;
+  } = {}
 ): IsomerToolResult | Promise<IsomerToolResult> {
   const markdown = runtime.surfaces.markdown.render(composition, { heading });
   const options = appHtmlOptions(heading, theme);

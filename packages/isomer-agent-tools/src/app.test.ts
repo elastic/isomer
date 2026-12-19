@@ -22,9 +22,11 @@ import {
   ISOMER_APP_HTML_META_KEY,
   ISOMER_APP_MIME_TYPE,
   ISOMER_APP_URI,
+  type IsomerAppRenderOptions,
   isomerAppToolMeta,
   renderAppResult,
 } from './app';
+import type { IsomerToolResult } from './types';
 
 interface Message {
   jsonrpc: string;
@@ -129,6 +131,17 @@ describe('renderAppResult', () => {
     expect(runtime.surfaces.html.render(withCommand).html).not.toContain(
       'data-isomer-script'
     );
+  });
+
+  it('takes a value typed as IsomerAppRenderOptions and stays synchronous', () => {
+    const forward = (options: IsomerAppRenderOptions): IsomerToolResult =>
+      renderAppResult(runtime, withCommand, options);
+    expect(forward({ heading: false }).content).toEqual([
+      {
+        type: 'text',
+        text: runtime.surfaces.markdown.render(withCommand, { heading: false }),
+      },
+    ]);
   });
 
   it('renders through an async host renderer to the same result shape', async () => {
