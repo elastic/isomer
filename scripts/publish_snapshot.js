@@ -68,7 +68,7 @@ const git = (...args) =>
 /** The `next` version of `name` on npm, or `undefined` when npm has none. */
 const nextVersion = async (name) => {
   const response = await fetch(
-    `https://registry.npmjs.org/-/package/${name.replace('/', '%2f')}/dist-tags`
+    `https://registry.npmjs.org/-/package/${name.replaceAll('/', '%2f')}/dist-tags`
   );
   if (response.status === 404) {
     return undefined;
