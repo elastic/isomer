@@ -135,7 +135,7 @@ Props tables: `describeProps` (`schema, types`), each type's properties in an au
 
 Model output: `checkComposition` (`runtime, value, frame?`) parses a value of unknown shape through the runtime's `parse`, so schema defaults and transforms apply, validates the parsed copy once through its `validate`, then applies the frame's body rule, as a `CompositionCheck`: `{ valid: true, composition }` with the copy `validate` checked, or `{ valid: false, errors }`, where a frame rule's error has an empty path and `composition` is kept when only the frame's rule failed. Both carry `warnings`.
 
-Agent prompts: `buildAuthoringPrompt` (`AuthoringPromptContext`), `formatPrimitiveEntry` (one full catalog bullet), `AuthoringProfileId`, `AuthoringViewSummary`. `WithNodeFields` and `RendersSchemaInput`, the check that a node type fits its schema's input, are on the root entry, next to `definePrimitive`.
+Agent prompts: `buildAuthoringPrompt` (`AuthoringPromptContext`), `formatPrimitiveEntry` (one full catalog bullet), `AuthoringProfileId`, `AuthoringViewSummary`. `WithNodeFields` is on the root entry, next to `definePrimitive`.
 
 ## Testing
 

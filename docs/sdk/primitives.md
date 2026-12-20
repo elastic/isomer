@@ -18,7 +18,7 @@ export const kpiSchema = z.object({
   delta: z.string().optional(),
 });
 
-export type KpiNode = z.input<typeof kpiSchema> & PrimitiveNode;
+export type KpiNode = z.infer<typeof kpiSchema> & PrimitiveNode;
 
 const examples: KpiNode[] = [{ type: 'kpi', label: 'Error rate', value: '0.4%', delta: '-0.2pp' }];
 
@@ -50,7 +50,7 @@ export const kpi = definePrimitive({
 });
 ```
 
-The schema is the declaration: the node type is `z.input` of it, since a validated render draws a node as authored, without `.default()` or `.transform()` applied. The typed `examples` array fixes `TNode`, and `definePrimitive`'s type arguments stay inferred. When a schema's input and output differ, `definePrimitive` refuses a `TNode` its input does not fit; a generic wrapper, where that check cannot resolve, casts its definition to `Parameters<typeof definePrimitive<TNode, T, TSchema>>[0]` through `unknown`. The [quick start](quick-start.md) puts this primitive in a pack and renders it.
+The schema is the declaration: the node type is `z.infer` of it, the typed `examples` array fixes `TNode`, and `definePrimitive`'s type arguments stay inferred. The [quick start](quick-start.md) puts this primitive in a pack and renders it.
 
 ## The definition
 
@@ -110,7 +110,7 @@ schema: z.object({ type: z.literal('wrap'), items: z.array(unresolvedBodyNodeSch
 schemaFor: (bodyNode) => z.object({ type: z.literal('wrap'), items: z.array(bodyNode) }),
 ```
 
-`unresolvedBodyNodeSchema` is the standalone slot: permissive but not `z.unknown()`, so a child that is not a node at all still fails without an inventory. Everything that depends on _which_ types are legal goes through `schemaFor`. A primitive that declares `schemaFor` is the one case where the node type stays a hand-written interface, because the body-node union is injected per composition and `z.input` cannot name that cycle.
+`unresolvedBodyNodeSchema` is the standalone slot: permissive but not `z.unknown()`, so a child that is not a node at all still fails without an inventory. Everything that depends on _which_ types are legal goes through `schemaFor`. A primitive that declares `schemaFor` is the one case where the node type stays a hand-written interface, because the body-node union is injected per composition and `z.infer` cannot name that cycle.
 
 `children` returns each nested node **with the field path it lives under**:
 

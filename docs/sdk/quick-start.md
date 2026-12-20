@@ -16,7 +16,7 @@ export const kpiSchema = z.object({
   delta: z.string().optional(),
 });
 
-export type KpiNode = z.input<typeof kpiSchema> & PrimitiveNode;
+export type KpiNode = z.infer<typeof kpiSchema> & PrimitiveNode;
 ```
 
 ## 2. Define the primitive
