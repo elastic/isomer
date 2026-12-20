@@ -28,7 +28,11 @@ import { checkComposition } from '@elastic/isomer-sdk/author';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { ISOMER_APP_HTML_META_KEY, isomerAppToolMeta } from './app';
+import {
+  appErrorHtml,
+  ISOMER_APP_HTML_META_KEY,
+  isomerAppToolMeta,
+} from './app';
 import { ISOMER_TOOL_NAMES } from './names';
 import {
   createIsomerTools,
@@ -960,6 +964,29 @@ describe('createIsomerTools', () => {
         id: 'built',
       });
       expect(htmlOf(result)).toBe('<p>host</p>');
+    });
+
+    it('keeps the JSON answer when the host renderer fails with no html surface to fall back to', async () => {
+      const core = createIsomerTools({
+        runtime: createCoreIsomerRuntime({
+          packs: [slidesPack],
+          views: [
+            defineView({
+              id: 'built',
+              title: 'Built',
+              answers: [],
+              build: () => oneSlide as Composition,
+            }),
+          ],
+        }),
+        app: { renderHtml: () => Promise.reject(new Error('<b>busy</b>')) },
+      });
+      const result = await call(core, ISOMER_TOOL_NAMES.requestView, {
+        id: 'built',
+      });
+      expect(result.isError).toBeUndefined();
+      expect(jsonOf(result)).toMatchObject({ valid: true });
+      expect(htmlOf(result)).toBe(appErrorHtml('<b>busy</b>'));
     });
   });
 });

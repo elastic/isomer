@@ -35,6 +35,7 @@ import { ISOMER_TOOL_NAMES } from './names';
 import {
   errorMessage,
   errorResult,
+  errorSummary,
   formatResult,
   jsonResult,
   textResult,
@@ -318,20 +319,25 @@ export const createIsomerTools = <THostContext = unknown>(
         if (!showsApp) {
           return result;
         }
-        return valid
-          ? await withRenderedAppHtml(
-              result,
-              composition,
-              runtime.surfaces.html,
-              appHtmlOptions(heading),
-              appHost
+        if (!valid) {
+          return withAppHtml(
+            result,
+            appErrorHtml(
+              `The view is not valid: ${formatValidationError(errors[0]!)}`
             )
-          : withAppHtml(
-              result,
-              appErrorHtml(
-                `The view is not valid: ${formatValidationError(errors[0]!)}`
-              )
-            );
+          );
+        }
+        try {
+          return await withRenderedAppHtml(
+            result,
+            composition,
+            runtime.surfaces.html,
+            appHtmlOptions(heading),
+            appHost
+          );
+        } catch (error) {
+          return withAppHtml(result, appErrorHtml(errorSummary(error)));
+        }
       } catch (error) {
         return showsApp ? appFailureResult(error) : errorResult(error);
       }

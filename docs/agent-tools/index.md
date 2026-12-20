@@ -239,7 +239,7 @@ When `renderHtml` throws, or the promise it returns rejects, and the runtime has
 
 A host that only uses `createIsomerTools` passes `app: true` to show each requested view, as long as the runtime has an `html` surface. The tool then declares `_meta: isomerAppToolMeta(uri)`, and its description says the user sees the view. The model's answer does not change: it still reads `{ composition, valid, errors, warnings }`, so it can edit the view and render it again. Each result adds the HTML under `_meta['isomer/html']`:
 
-- A valid view: the `html` surface's render, with its CSS inline, the `heading` option, and every enhancement the packs declare. Pass `renderHtml` and `onRenderHtmlError` in `app` to render it as [`renderAppResult` does](#a-hosts-own-html-render), falling back to the `html` surface; with `renderHtml`, a runtime without one shows the view too.
+- A valid view: the `html` surface's render, with its CSS inline, the `heading` option, and every enhancement the packs declare. Pass `renderHtml` and `onRenderHtmlError` in `app` to render it as [`renderAppResult` does](#a-hosts-own-html-render), falling back to the `html` surface; with `renderHtml`, a runtime without one shows the view too, and a short notice with the error when `renderHtml` fails.
 - A built composition that fails validation, or one the input budget refuses: a short notice with the first finding.
 - A refused input, a view that throws, or an unknown id: a short notice with the first line of the error.
 
