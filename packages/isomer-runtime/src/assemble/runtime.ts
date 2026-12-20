@@ -7,21 +7,16 @@
 
 import type { PrimitiveRenderContext } from '@elastic/isomer-sdk';
 
-import {
-  type HtmlSurface,
-  htmlSurface,
-  type SnapshotSurface,
-  snapshotSurface,
-} from '../surfaces';
+import { type HtmlSurface, htmlSurface } from '../surfaces/html';
+import { type SnapshotSurface, snapshotSurface } from '../surfaces/snapshot';
 
 import {
   assembleCoreRuntime,
   type CoreIsomerRuntime,
   type CoreIsomerRuntimeOptions,
   type CoreRuntimeSurfaces,
-  resolveRuntimeStyling,
 } from './core_runtime';
-import { createFrameResolver, type FrameMap } from './frames';
+import type { FrameMap } from './frames';
 
 /**
  * Options for {@link createIsomerRuntime}: the {@link CoreIsomerRuntimeOptions}
@@ -120,17 +115,20 @@ export const createIsomerRuntime: CreateIsomerRuntime = (<
 >(
   options: IsomerRuntimeOptions<THostContext, TRenderContext, TTheme>
 ): IsomerRuntime<THostContext, TRenderContext, TTheme> => {
-  const styleAdapter = resolveRuntimeStyling(options);
-  const frameFor = createFrameResolver(options.frames, options.defaultFrame);
   const {
     surfaces: { react, ...textSurfaces },
-    host,
+    registered,
     finish,
-  } = assembleCoreRuntime(options, styleAdapter, frameFor);
+  } = assembleCoreRuntime(
+    options,
+    options.frames === undefined
+      ? [htmlSurface]
+      : [htmlSurface, snapshotSurface]
+  );
   return finish({
     react,
-    html: htmlSurface.create(host),
+    html: registered.html as HtmlSurface,
     ...textSurfaces,
-    snapshot: frameFor === undefined ? undefined : snapshotSurface.create(host),
+    snapshot: registered.snapshot as SnapshotSurface | undefined,
   });
 }) as CreateIsomerRuntime;

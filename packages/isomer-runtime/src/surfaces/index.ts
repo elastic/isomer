@@ -10,7 +10,6 @@ export {
   type HTMLRenderResult,
   type HTMLStyleAdapter,
   type HtmlSurface,
-  createHtmlSurface,
   htmlSurface,
 } from './html';
 export {
@@ -36,7 +35,6 @@ export {
   createSlackSurface,
 } from './slack';
 export {
-  type NamedFrame,
   type SnapshotHeightWarning,
   type SnapshotPage,
   type SnapshotPagesResult,
@@ -44,7 +42,6 @@ export {
   type SnapshotRenderOptions,
   type SnapshotRenderResult,
   type SnapshotSurface,
-  createSnapshotSurface,
   snapshotSurface,
 } from './snapshot';
 export {

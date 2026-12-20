@@ -31,7 +31,7 @@ import {
   type HTMLStyleAdapter,
 } from '@elastic/isomer-sdk/html';
 
-import type { NamedFrame } from '../assemble/frames';
+import type { FrameResolver, NamedFrame } from '../assemble/frames';
 import type { RuntimeSurfaceDefinition } from '../assemble/surface_definition';
 import type { RuntimePackTypes } from '../pack_types';
 
@@ -42,7 +42,7 @@ import {
   unmeasuredTypes,
 } from './snapshot_height';
 
-export type { NamedFrame, SnapshotHeightWarning };
+export type { SnapshotHeightWarning };
 
 /** Options for {@link SnapshotSurface.render} and {@link SnapshotSurface.renderPages}. */
 export interface SnapshotRenderOptions {
@@ -179,20 +179,13 @@ const schemeFor = (mode: RenderTheme | undefined): 'light' | 'dark' =>
 const scoped = (page: ReactNode): ReactNode =>
   createElement('div', { className: 'isomer' }, page);
 
-/**
- * Creates the `snapshot` {@link RuntimeSurfaces} entry.
- *
- * Built only when a host supplies a frame: unlike the other five surfaces, a
- * snapshot cannot fall back to a generic envelope, because a frame is a
- * whole-document decision.
- */
-export const createSnapshotSurface = <TRenderContext = unknown>(
+const createSnapshotSurface = <TRenderContext = unknown>(
   dispatcher: PrimitiveDispatcher<
     PrimitiveNode,
     RuntimePackTypes<TRenderContext>
   >,
   validate: (composition: Composition) => CheckedValidationResult,
-  frameFor: (name: string | undefined) => NamedFrame,
+  frameFor: FrameResolver,
   styleAdapter:
     | HTMLStyleAdapter<PrimitiveNode, PrimitiveStyleCollector, TRenderContext>
     | undefined

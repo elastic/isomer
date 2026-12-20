@@ -42,13 +42,7 @@ export interface HtmlSurface {
   ): HTMLRenderResult;
 }
 
-/**
- * Creates the `html` {@link RuntimeSurfaces} entry.
- *
- * @param defaultAriaLabel Used only when the composition has neither
- * `meta.ariaLabel` nor a `title`.
- */
-export const createHtmlSurface = <TRenderContext = PrimitiveRenderContext>(
+const createHtmlSurface = <TRenderContext = PrimitiveRenderContext>(
   dispatcher: PrimitiveDispatcher<
     PrimitiveNode,
     RuntimePackTypes<TRenderContext>

@@ -24,7 +24,6 @@ import {
   MAX_INPUT_DEPTH,
   MAX_INPUT_VALUES,
   type ParsedComposition,
-  type PrimitiveDispatcher,
   type PrimitiveNode,
   type PrimitivePack,
   type PrimitiveRenderContext,
@@ -59,11 +58,7 @@ import {
   type RuntimeAuthoringContext,
   type RuntimeAuthoringOptions,
 } from './authoring';
-import {
-  createFrameResolver,
-  type FrameMap,
-  type FrameResolver,
-} from './frames';
+import { createFrameResolver, type FrameMap } from './frames';
 import {
   applyRendererOverrides,
   type RuntimeRendererOverrides,
@@ -144,16 +139,7 @@ export interface CoreIsomerRuntimeOptions<
    * never less than the SDK's default.
    */
   inputBudget?: InputBudget;
-  /**
-   * Surfaces to add beyond the core four, each from an entry of its own:
-   * `htmlSurface` from `@elastic/isomer-runtime/html` and `snapshotSurface`
-   * from `@elastic/isomer-runtime/snapshot`. Each takes `surfaces[name]`, so a
-   * runtime that registers neither still loads no `react-dom/server`.
-   *
-   * A surface Isomer does not ship registers here too: nodes render on it by
-   * its `SurfaceDefinition` rules, and validation, `getCapabilities`, and
-   * `rendererOverrides` know its name.
-   */
+  /** Surfaces to add beyond the core four; see `docs/runtime/surfaces.md#adding-a-surface`. */
   surfaces?: TSurfaces;
   /**
    * The documents the `snapshot` surface can draw, keyed by the name a render
@@ -233,36 +219,11 @@ export interface CoreIsomerRuntime<
   ): Composition<TNode>;
 }
 
-type RuntimeStyleAdapter<TRenderContext> = HTMLStyleAdapter<
-  PrimitiveNode,
-  PrimitiveStyleCollector,
-  TRenderContext
->;
-
-/** Resolves the style adapter and checks the packs, before anything else is built. */
-export const resolveRuntimeStyling = <TRenderContext, TTheme>(
-  options: Pick<
-    CoreIsomerRuntimeOptions<unknown, TRenderContext, TTheme>,
-    'packs' | 'styleAdapter'
-  >
-): RuntimeStyleAdapter<TRenderContext> | undefined => {
-  const styleAdapter = resolveStyleAdapter(options.packs, options.styleAdapter);
-  assertPacks(options.packs);
-  return styleAdapter;
-};
-
-/** The core runtime's parts, for a runtime that adds surfaces over the same dispatcher and validator. */
+/** The core runtime's surfaces and registered ones, for a runtime that orders them itself. */
 export interface AssembledCoreRuntime<THostContext, TRenderContext, TTheme> {
-  dispatcher: PrimitiveDispatcher<
-    PrimitiveNode,
-    RuntimePackTypes<TRenderContext>
-  >;
-  validate: (composition: Composition) => CheckedValidationResult;
-  enhancements: readonly EnhancementDefinition[];
-  defaultAriaLabel: string;
   surfaces: CoreRuntimeSurfaces<TRenderContext>;
-  /** What a {@link RuntimeSurfaceDefinition} builds from. */
-  host: RuntimeSurfaceHost<TRenderContext>;
+  /** Each registered definition's surface, by name. */
+  registered: Record<string, unknown>;
   /** The runtime over `surfaces`, whose present keys `getCapabilities` reports in order. */
   finish: <TSurfaces extends CoreRuntimeSurfaces<TRenderContext>>(
     surfaces: TSurfaces
@@ -281,10 +242,11 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
     CoreIsomerRuntimeOptions<THostContext, TRenderContext, TTheme>,
     'surfaces'
   >,
-  styleAdapter: RuntimeStyleAdapter<TRenderContext> | undefined,
-  frameFor: FrameResolver | undefined,
   registered: readonly RuntimeSurfaceDefinition[] = []
 ): AssembledCoreRuntime<THostContext, TRenderContext, TTheme> => {
+  const styleAdapter = resolveStyleAdapter(options.packs, options.styleAdapter);
+  assertPacks(options.packs);
+  const frameFor = createFrameResolver(options.frames, options.defaultFrame);
   const nodeSurfaces = registered.filter((definition) =>
     isNodeSurface(definition, BUILT_IN_SURFACES)
   );
@@ -349,19 +311,15 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
   };
 
   return {
-    dispatcher,
-    validate,
-    enhancements,
-    defaultAriaLabel,
     surfaces,
-    host: {
+    registered: createRegisteredSurfaces(registered, surfaces, {
       dispatcher,
       validate,
       styleAdapter,
       enhancements,
       defaultAriaLabel,
       frameFor,
-    },
+    }),
     finish: (runtimeSurfaces) => {
       const sources = {
         surfaces: Object.entries(runtimeSurfaces)
@@ -414,20 +372,14 @@ export const createCoreIsomerRuntime = <
   TTheme,
   RegisteredSurfaces<TSurfaces>
 > => {
-  const styleAdapter = resolveRuntimeStyling(options);
-  const frameFor = createFrameResolver(options.frames, options.defaultFrame);
-  const core = assembleCoreRuntime(
+  const { surfaces, registered, finish } = assembleCoreRuntime(
     options,
-    styleAdapter,
-    frameFor,
     options.surfaces
   );
-  const registered = createRegisteredSurfaces(
-    options.surfaces ?? [],
-    core.surfaces,
-    core.host
-  ) as RegisteredSurfaces<TSurfaces>;
-  return core.finish({ ...core.surfaces, ...registered });
+  return finish({
+    ...surfaces,
+    ...(registered as RegisteredSurfaces<TSurfaces>),
+  });
 };
 
 /** Builds each definition's surface, refusing a name the runtime already has. */
