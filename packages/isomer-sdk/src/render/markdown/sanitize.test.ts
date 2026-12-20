@@ -32,16 +32,11 @@ describe('sanitizeMarkdownSource', () => {
   it.each([
     '[x](/a?x=&amp;#47;)',
     '![x](/a?x=&amp;#47;)',
+    '[x][ref]\n\n[ref]: /a?x=&amp;#47;',
     '[x](/a?x=&#38;colon;)',
   ])('preserves references decoded once in %s', (source) => {
     expect(sanitizeMarkdownSource(source)).toBe(source);
     expect(sanitizeMarkdownSource(sanitizeMarkdownSource(source))).toBe(source);
-  });
-
-  it('prints a reference inline, its destination decoded once', () => {
-    expect(sanitizeMarkdownSource('[x][ref]\n\n[ref]: /a?x=&amp;#47;')).toBe(
-      '[x](/a?x=&amp;#47;)'
-    );
   });
 
   it('preserves a decoded reference while repairing another part of a link', () => {
@@ -129,14 +124,9 @@ describe('sanitizeMarkdownSource', () => {
       );
     });
 
-    it('prints safe references inline and their definition as nothing', () => {
-      expect(
-        sanitizeMarkdownSource(
-          'See [open][x] and [x].\n\n[x]: https://elastic.co/docs'
-        )
-      ).toBe(
-        'See [open](https://elastic.co/docs) and [x](https://elastic.co/docs).'
-      );
+    it('keeps a safe reference definition and its usages', () => {
+      const markdown = 'See [open][x] and [x].\n\n[x]: https://elastic.co/docs';
+      expect(sanitizeMarkdownSource(markdown)).toBe(markdown);
     });
 
     it('leaves ordinary prose, emphasis, code, and comparisons alone', () => {
@@ -163,13 +153,13 @@ describe('sanitizeMarkdownSource', () => {
 
   describe('reference destination policies', () => {
     it.each(['![chart][asset]', '![asset][]', '![asset]'])(
-      'keeps a multiline data-image reference in %s',
+      'preserves a multiline data-image reference in %s',
       (usage) => {
         const source = `${usage}\n\n[asset]:\n  data:image/png;base64,aGVsbG8= "Chart"`;
-        const alt = usage.slice(2, usage.indexOf(']'));
-        const inline = `![${alt}](data:image/png;base64,aGVsbG8= "Chart")`;
-        expect(sanitizeMarkdownSource(source)).toBe(inline);
-        expect(sanitizeMarkdownSource(inline)).toBe(inline);
+        expect(sanitizeMarkdownSource(source)).toBe(source);
+        expect(sanitizeMarkdownSource(sanitizeMarkdownSource(source))).toBe(
+          source
+        );
       }
     );
 
@@ -179,30 +169,24 @@ describe('sanitizeMarkdownSource', () => {
         sanitizeMarkdownSource(
           `[open][asset] ![chart][asset]\n\n[asset]: ${data}`
         )
-      ).toBe(`open ![chart](${data})`);
+      ).toBe(`open ![chart][asset]\n\n[asset]: ${data}`);
       expect(
         sanitizeMarkdownSource(
           '[email][asset] ![chart][asset]\n\n[asset]: mailto:a@example.com'
         )
-      ).toBe('[email](mailto:a@example.com) chart');
+      ).toBe('[email][asset] chart\n\n[asset]: mailto:a@example.com');
     });
 
-    it('keeps safe HTTP references shared by links and images', () => {
-      expect(
-        sanitizeMarkdownSource(
-          '[open][asset] ![chart][asset]\n\n[asset]: https://example.com/chart.png'
-        )
-      ).toBe(
-        '[open](https://example.com/chart.png) ![chart](https://example.com/chart.png)'
-      );
+    it('keeps safe HTTP references shared by links and images unchanged', () => {
+      const source =
+        '[open][asset] ![chart][asset]\n\n[asset]: https://example.com/chart.png';
+      expect(sanitizeMarkdownSource(source)).toBe(source);
     });
 
     it('resolves case-insensitive references to the first definition', () => {
-      expect(
-        sanitizeMarkdownSource(
-          '![chart][ASSET]\n\n[asset]: data:image/png;base64,aGVsbG8=\n[Asset]: mailto:a@example.com'
-        )
-      ).toBe('![chart](data:image/png;base64,aGVsbG8=)');
+      const source =
+        '![chart][ASSET]\n\n[asset]: data:image/png;base64,aGVsbG8=\n[Asset]: mailto:a@example.com';
+      expect(sanitizeMarkdownSource(source)).toBe(source);
     });
 
     it('degrades a blocked reference image to escaped alt text', () => {
@@ -210,7 +194,7 @@ describe('sanitizeMarkdownSource', () => {
         sanitizeMarkdownSource(
           '![a\\[b\\]][asset]\n\n[asset]: javascript:alert(1)'
         )
-      ).toBe('a\\[b\\]');
+      ).toBe('a\\[b\\]\n\n[asset]: #');
     });
   });
 
@@ -227,10 +211,10 @@ describe('sanitizeMarkdownSource', () => {
       );
     });
 
-    it('collapses a blocked reference link to its label', () => {
+    it('rewrites a blocked reference definition to an inert target', () => {
       expect(
         sanitizeMarkdownSource('See [x].\n\n[x]: javascript:alert(1)')
-      ).toBe('See x.');
+      ).toBe('See [x].\n\n[x]: #');
     });
 
     it('keeps a blocked label whole, brackets and code included', () => {

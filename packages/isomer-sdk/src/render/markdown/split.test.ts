@@ -132,12 +132,14 @@ describe('splitAuthoredMarkdown', () => {
   it('keeps a reference label holding a tag matched to its definition', () => {
     expect(
       printed(`![chart ${TAG}]\n\n[chart ${TAG}]: https://elastic.co/chart.png`)
-    ).toEqual([`![chart \\${TAG}](https://elastic.co/chart.png)`]);
+    ).toEqual([
+      `[chart ${TAG}]: https://elastic.co/chart.png\n\n![chart \\${TAG}][chart ${TAG}]`,
+    ]);
     // In a link label the tag is a tag, as in an inline link's label.
     expect(
       printed(`[chart ${TAG}]\n\n[CHART ${TAG}]: https://elastic.co/chart.png`)
     ).toEqual([
-      '[chart](https://elastic.co/chart.png)',
+      `[CHART ${TAG}]: https://elastic.co/chart.png\n\n[chart][chart ${TAG}]`,
       { render_attachment: { id: 'x' } },
     ]);
   });
@@ -349,32 +351,32 @@ describe('splitAuthoredMarkdown', () => {
   });
 
   describe('definitions', () => {
-    it('resolves a reference to a definition another segment holds, as the source resolved it', () => {
+    it('copies a definition another segment holds, as the source resolved it', () => {
       expect(
         printed(
           `See [d] and ![i][img].\n\n${TAG}\n\n[d]: https://elastic.co "docs"\n[d]: https://ignored.example\n[img]: https://elastic.co/a.png`
         )
       ).toEqual([
-        'See [d](https://elastic.co "docs") and ![i](https://elastic.co/a.png).',
+        '[d]: https://elastic.co "docs"\n\n[img]: https://elastic.co/a.png\n\nSee [d] and ![i][img].',
         { render_attachment: { id: 'x' } },
       ]);
     });
 
-    it('resolves a reference to a definition inside a container, ahead of a later duplicate', () => {
+    it('copies a definition from inside a container, ahead of a later duplicate', () => {
       expect(
         printed(
           `> [d]: https://first.example\n\n${TAG}\n\nSee [d]\n\n> [d]: https://second.example`
         )
       ).toEqual([
-        '>',
+        '> [d]: https://first.example',
         { render_attachment: { id: 'x' } },
-        'See [d](https://first.example)\n\n>',
+        '[d]: https://first.example\n\nSee [d]\n\n> [d]: https://second.example',
       ]);
     });
 
-    it('resolves a reference to a definition the segment already holds', () => {
+    it('does not copy a definition the segment already holds', () => {
       expect(printed(`See [d]\n\n[d]: https://elastic.co\n\n${TAG}`)).toEqual([
-        'See [d](https://elastic.co)',
+        '[d]: https://elastic.co\n\nSee [d]',
         { render_attachment: { id: 'x' } },
       ]);
     });
