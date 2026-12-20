@@ -5,9 +5,10 @@
  * 2.0.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z, type ZodType } from 'zod';
 
+import type { PrimitiveNode } from '../composition/node';
 import { formatValidationError } from '../composition/validation_error';
 import {
   definePrimitive,
@@ -461,5 +462,61 @@ describe('the input budget', () => {
       body: [{ type: 'kpi' }],
     } as never);
     expect(() => enforceValidationMode(invalid, 'collect')).not.toThrow();
+  });
+});
+
+describe('node types of a schema with a default', () => {
+  const tonedSchema = z.object({
+    type: z.literal('toned'),
+    tone: z.string().default('neutral'),
+  });
+  const catalog = {
+    type: 'toned',
+    purpose: '',
+    useWhen: [],
+    avoidWhen: [],
+    example: { type: 'toned' },
+  };
+
+  it('types the node a renderer reads from the input, and parse output from the output', () => {
+    type TonedNode = z.input<typeof tonedSchema> & PrimitiveNode;
+    const examples: TonedNode[] = [{ type: 'toned' }];
+    const toned = definePrimitive({
+      type: 'toned',
+      catalog,
+      examples,
+      schema: tonedSchema,
+      renderers: {
+        ...renderers,
+        text: (node) => {
+          expectTypeOf(node.tone).toEqualTypeOf<string | undefined>();
+          return node.tone ?? 'neutral';
+        },
+      },
+    });
+    expect(toned.type).toBe('toned');
+    expectTypeOf<
+      z.output<typeof tonedSchema>['tone']
+    >().toEqualTypeOf<string>();
+    expect(
+      createCompositionParser([toned])({
+        type: 'view',
+        body: [{ type: 'toned' }],
+      }).composition?.body
+    ).toEqual([{ type: 'toned', tone: 'neutral' }]);
+  });
+
+  it('refuses a node type taken from the output', () => {
+    const examples: z.output<typeof tonedSchema>[] = [
+      { type: 'toned', tone: 'neutral' },
+    ];
+    // @ts-expect-error a validated render draws `tone` as authored, possibly absent.
+    definePrimitive({
+      type: 'toned',
+      catalog,
+      examples,
+      schema: tonedSchema,
+      renderers,
+    });
   });
 });

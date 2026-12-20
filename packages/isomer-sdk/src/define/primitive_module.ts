@@ -25,7 +25,12 @@ import type { PrimitiveIcon } from './primitive_icon';
 import type { SlackAssetCollector } from './slack_assets';
 import type { SlackBlock } from './slack_blocks';
 import { requiredString } from './zod_helpers';
-import { unwrapZodOnce, zodObjectHasCatchall } from './zod_introspect';
+import {
+  unwrapZodOnce,
+  type ZodInputOf,
+  zodObjectHasCatchall,
+  type ZodOutputOf,
+} from './zod_introspect';
 
 export type { PrimitiveNode };
 
@@ -561,6 +566,30 @@ export const unresolvedBodyNodeSchema = z.looseObject({
 });
 
 /**
+ * Refuses, at compile time, a node type that requires a field `TSchema`'s input
+ * leaves optional, such as one with `.default()`: a validated render draws the
+ * input as written, so type the node from `z.input<typeof schema>`.
+ * shortcut: checks top-level fields only, so a nested `.default()` or a `.transform()` passes; extend when a pack needs it.
+ */
+export type RendersSchemaInput<TNode, TSchema> = [
+  {
+    [
+      K in keyof ZodOutputOf<TSchema>
+    ]-?: undefined extends ZodInputOf<TSchema>[K & keyof ZodInputOf<TSchema>]
+      ? undefined extends ZodOutputOf<TSchema>[K]
+        ? never
+        : K extends keyof TNode
+          ? undefined extends TNode[K]
+            ? never
+            : K
+          : never
+      : never;
+  }[keyof ZodOutputOf<TSchema>],
+] extends [never]
+  ? unknown
+  : { renderedNodeType: 'type the node from z.input<typeof schema>' };
+
+/**
  * Declares one primitive, extending its schema with the `id` and `surfaces`
  * fields every node carries, and closing it to unknown keys so a node is held
  * to the same rule as the composition root and the JSON Schema an agent reads.
@@ -574,7 +603,8 @@ export const definePrimitive = <
   T extends PackTypes = DefaultPackTypes,
   TSchema extends PrimitiveSchema = PrimitiveSchema,
 >(
-  definition: PrimitiveDefinition<TNode, T, TSchema>
+  definition: PrimitiveDefinition<TNode, T, TSchema> &
+    RendersSchemaInput<TNode, TSchema>
 ): PrimitiveDefinition<TNode, T, WithNodeFields<TSchema>> => {
   const { schemaFor, schema, catalog } = definition;
   const described =
@@ -610,7 +640,8 @@ export const definePrimitiveFor =
     TNode extends PrimitiveNode,
     TSchema extends PrimitiveSchema = PrimitiveSchema,
   >(
-    definition: PrimitiveDefinition<TNode, T, TSchema>
+    definition: PrimitiveDefinition<TNode, T, TSchema> &
+      RendersSchemaInput<TNode, TSchema>
   ): PrimitiveDefinition<TNode, T, WithNodeFields<TSchema>> =>
     definePrimitive<TNode, T, TSchema>(definition);
 

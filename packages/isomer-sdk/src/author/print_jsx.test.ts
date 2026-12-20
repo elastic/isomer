@@ -69,7 +69,10 @@ const definition = <TNode extends PrimitiveNode, TSchema extends z.ZodObject>(
     schema,
     renderers: { react: () => null, text: () => '', markdown: () => [] },
     ...extra,
-  });
+    // `RendersSchemaInput` stays unresolved while `TNode` and `TSchema` are generic.
+  } as unknown as Parameters<
+    typeof definePrimitive<TNode, DefaultPackTypes, TSchema>
+  >[0]);
 
 const calloutSchema = z.object({
   type: z.literal('callout'),
