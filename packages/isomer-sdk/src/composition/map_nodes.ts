@@ -19,12 +19,13 @@ const unsupportedPath = (path: string): IsomerError =>
     `mapCompositionNodes: cannot rewrite child at path "${path}"; expected dotted "field" or "field[index]" steps`
   );
 
-/** `parent` with the value at `steps` replaced, every touched object and array copied. */
+/** `parent` with the value at `steps` replaced, every touched object and array copied; an array in `copies` is written in place. */
 const withValueAt = (
   parent: unknown,
   steps: readonly string[],
   value: unknown,
-  path: string
+  path: string,
+  copies: WeakSet<unknown[]>
 ): unknown => {
   const [step, ...rest] = steps;
   const match = step === undefined ? null : PATH_STEP.exec(step);
@@ -35,7 +36,9 @@ const withValueAt = (
   const record = parent as Record<string, unknown>;
   if (match[2] === undefined) {
     const next =
-      rest.length === 0 ? value : withValueAt(record[field], rest, value, path);
+      rest.length === 0
+        ? value
+        : withValueAt(record[field], rest, value, path, copies);
     return { ...record, [field]: next };
   }
   const index = Number(match[2]);
@@ -43,9 +46,15 @@ const withValueAt = (
   if (!Array.isArray(current)) {
     throw unsupportedPath(path);
   }
-  const array = [...(current as unknown[])];
+  let array = current as unknown[];
+  if (!copies.has(array)) {
+    array = [...array];
+    copies.add(array);
+  }
   array[index] =
-    rest.length === 0 ? value : withValueAt(array[index], rest, value, path);
+    rest.length === 0
+      ? value
+      : withValueAt(array[index], rest, value, path, copies);
   return { ...record, [field]: array };
 };
 
@@ -55,6 +64,7 @@ interface Frame {
   children: ChildNodeRef[];
   next: number;
   result: PrimitiveNode;
+  copies: WeakSet<unknown[]>;
 }
 
 /**
@@ -86,7 +96,13 @@ export const mapCompositionNodes = <
         );
       }
       open.add(node);
-      stack.push({ node, children: walk(node), next: 0, result: node });
+      stack.push({
+        node,
+        children: walk(node),
+        next: 0,
+        result: node,
+        copies: new WeakSet(),
+      });
     };
     enter(root);
     for (;;) {
@@ -108,7 +124,8 @@ export const mapCompositionNodes = <
         parent.result,
         path.split('.'),
         mapped,
-        path
+        path,
+        parent.copies
       ) as PrimitiveNode;
       parent.next += 1;
     }

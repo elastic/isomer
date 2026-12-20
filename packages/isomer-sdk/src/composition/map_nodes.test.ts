@@ -137,6 +137,39 @@ describe('mapCompositionNodes', () => {
     expect((result.body[1] as StackNode).items[0]).toBe(note);
   });
 
+  it('rewrites every child of a wide container, copying each array it touches and not the input', () => {
+    const notes = Array.from({ length: 1000 }, (_, index) => ({
+      type: 'note',
+      body: `n${index}`,
+    }));
+    const pair = { type: 'pair', left: notes, right: notes };
+    const sides = ['left', 'right'] as const;
+    const pairWalk = createChildNodeWalker([
+      {
+        type: 'pair',
+        children: () =>
+          sides.flatMap((side) =>
+            notes.map((node, index) => ({ node, path: `${side}[${index}]` }))
+          ),
+      },
+    ]);
+
+    const [result] = mapCompositionNodes(
+      { type: 'view', body: [pair] },
+      pairWalk,
+      shoutNotes
+    ).body as unknown as [typeof pair];
+
+    const shouted = notes.map(({ body }) => ({
+      type: 'note',
+      body: body.toUpperCase(),
+    }));
+    expect(result).toEqual({ type: 'pair', left: shouted, right: shouted });
+    expect(result.left).not.toBe(result.right);
+    expect(pair.left).toBe(notes);
+    expect(notes[0]).toEqual({ type: 'note', body: 'n0' });
+  });
+
   it('maps a node object once per occurrence', () => {
     const note: FixtureNode = { type: 'note', body: 'a' };
     const seen: PrimitiveNode[] = [];

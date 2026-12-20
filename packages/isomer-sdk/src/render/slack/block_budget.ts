@@ -60,17 +60,25 @@ const truncateWithNotice = (blocks: readonly SlackBlock[]): SlackBlock[] => {
 
 /** `blocks` within `blocksPerMessage`, by what each counts: past it, layouts are listed from the last back, then the rest is truncated with a notice. */
 export const enforceBlockBudget = (blocks: SlackBlock[]): SlackBlock[] => {
-  let fitted = blocks;
-  while (total(fitted) > SLACK_LIMITS.blocksPerMessage) {
-    const index = fitted.map(holdsLayout).lastIndexOf(true);
-    if (index === -1) {
-      return truncateWithNotice(fitted);
-    }
-    fitted = [
-      ...fitted.slice(0, index),
-      ...listLayouts(fitted[index]!),
-      ...fitted.slice(index + 1),
-    ];
+  let weight = total(blocks);
+  if (weight <= SLACK_LIMITS.blocksPerMessage) {
+    return blocks;
   }
-  return fitted;
+  // Walked from the end: `pending` is still to visit, `done` (reversed) holds no layout.
+  const pending = [...blocks];
+  const done: SlackBlock[] = [];
+  while (weight > SLACK_LIMITS.blocksPerMessage && pending.length > 0) {
+    const block = pending.pop()!;
+    if (holdsLayout(block)) {
+      const listed = listLayouts(block);
+      weight += total(listed) - slackBlockWeight(block);
+      listed.forEach((entry) => pending.push(entry));
+    } else {
+      done.push(block);
+    }
+  }
+  const fitted = [...pending, ...done.reverse()];
+  return weight > SLACK_LIMITS.blocksPerMessage
+    ? truncateWithNotice(fitted)
+    : fitted;
 };

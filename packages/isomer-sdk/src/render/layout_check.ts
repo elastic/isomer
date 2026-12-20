@@ -168,7 +168,12 @@ export const checkLayout = (
     const node = placed.get(box);
     if (node !== undefined) {
       rooms.set(node, parent ?? layout);
-      siblings.set(parent, [...(siblings.get(parent) ?? []), node]);
+      const group = siblings.get(parent);
+      if (group === undefined) {
+        siblings.set(parent, [node]);
+      } else {
+        group.push(node);
+      }
     }
     if (!isScaled(box)) {
       box.children.forEach((child) =>
@@ -179,12 +184,9 @@ export const checkLayout = (
   visit(layout, undefined);
 
   const overflows = [...rooms].flatMap(([node, room]): LayoutFinding[] => {
-    const by = Math.max(
-      0,
-      ...ownBoxes(node.box, nested)
-        .filter(hasArea)
-        .map((box) => pastRoom(room, box))
-    );
+    const by = ownBoxes(node.box, nested)
+      .filter(hasArea)
+      .reduce((most, box) => Math.max(most, pastRoom(room, box)), 0);
     return by > tolerance
       ? [
           {
@@ -201,11 +203,13 @@ export const checkLayout = (
     const paints = group.map(({ box }) => painted(box));
     return group.flatMap((first, i) =>
       group.slice(i + 1).flatMap((second, offset): LayoutFinding[] => {
-        const by = Math.max(
-          0,
-          ...paints[i]!.flatMap((a) =>
-            paints[i + 1 + offset]!.map((b) => overlapOf(a, b))
-          )
+        const by = paints[i]!.reduce(
+          (most, a) =>
+            paints[i + 1 + offset]!.reduce(
+              (pair, b) => Math.max(pair, overlapOf(a, b)),
+              most
+            ),
+          0
         );
         return by > 0
           ? [

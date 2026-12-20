@@ -338,4 +338,23 @@ describe('checkLayout', () => {
     const layout = canvas(anchored('leaf', box(0, 0, 1000.5, 40)));
     expect(checkLayout(layout, [leaf], walk, 'snapshot')).toEqual([]);
   });
+
+  it('measures nodes that paint more boxes than a call can take arguments', () => {
+    const cells = (y: number) =>
+      Array.from({ length: 400 }, (_, x) => box(x * 2, y, 2, 4));
+    const layout = canvas(
+      anchored('leaf', box(0, 0, 500, 10, ...cells(0))),
+      anchored('leaf', box(0, 0, 1100, 10, ...cells(2)))
+    );
+    expect(checkLayout(layout, [leaf, leaf], walk, 'snapshot')).toEqual([
+      { kind: 'overflow', path: 'body[1]', type: 'leaf', by: 100 },
+      {
+        kind: 'overlap',
+        path: 'body[0]',
+        type: 'leaf',
+        with: { path: 'body[1]', type: 'leaf' },
+        by: 2,
+      },
+    ]);
+  });
 });
