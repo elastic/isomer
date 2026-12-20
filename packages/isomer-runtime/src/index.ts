@@ -8,9 +8,11 @@
 export {
   type CreateIsomerRuntime,
   type FrameMap,
+  type FrameResolver,
   type HostCapabilities,
   type IsomerRuntime,
   type IsomerRuntimeOptions,
+  type NamedFrame,
   type PrimitiveDescriptions,
   type PropDescriptor,
   type RuntimeAuthoringContext,

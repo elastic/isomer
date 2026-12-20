@@ -19,7 +19,7 @@ export {
   type CoreRuntimeSurfaces,
   createCoreIsomerRuntime,
 } from './core_runtime';
-export { type FrameMap, type NamedFrame } from './frames';
+export { type FrameMap, type FrameResolver, type NamedFrame } from './frames';
 export { type RuntimeRendererOverrides } from './overrides';
 export {
   type CreateIsomerRuntime,
