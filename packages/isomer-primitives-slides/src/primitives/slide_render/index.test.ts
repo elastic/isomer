@@ -21,6 +21,7 @@ import { z } from 'zod';
 import { slideJsx } from '../../jsx';
 import { slideDeckFrame, slidesPack } from '../../pack';
 import { slideDeckPrimitives } from '../../registry';
+import type { SlideRenderScope } from '../../render/context';
 import { render } from '../../theme/components/render';
 import { statementFit } from '../../theme/components/statement';
 import { openBody } from '../layout';
@@ -36,7 +37,7 @@ import {
   placeholderExample,
 } from './examples';
 import { captionHeight, renderScale } from './fit';
-import { headline } from './output';
+import { headline, outputLines } from './output';
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],
@@ -270,6 +271,16 @@ describe('slideRender output', () => {
     expect(runtime.surfaces.text.renderNode(placeholderExample)).toBe(
       'The weekly summary, from the snapshot surface · weekly-summary · snapshot'
     );
+  });
+
+  it('previews Markdown output joined as the envelope joins it', () => {
+    const scope = {
+      renderMarkdown: ({ type }: PrimitiveNode) =>
+        type === 'list' ? '- a' : '    b',
+    } as unknown as SlideRenderScope;
+    expect(
+      outputLines('markdown', [{ type: 'list' }, { type: 'code' }], scope)
+    ).toEqual(['- a', '', '<!---->', '', '    b']);
   });
 
   it('keeps one Slack header, turning an embedded one into a bold section', () => {

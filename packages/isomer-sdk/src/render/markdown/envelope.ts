@@ -32,6 +32,15 @@ export interface MarkdownEnvelopeOptions extends MarkdownNodeOptions {
   heading?: boolean;
 }
 
+/** GFM documents joined by blank lines, with `<!---->` before one that opens indented so it cannot continue a list above it. Empty documents are dropped. */
+export const joinMarkdownBlocks = (blocks: readonly string[]): string =>
+  blocks
+    .filter((block) => block.length > 0)
+    .map((block, index) =>
+      index === 0 || !opensIndented(block) ? block : `<!---->\n\n${block}`
+    )
+    .join('\n\n');
+
 /**
  * The composition as GFM: title as `h1`, subtitle italicized, then every node
  * that rendered anything. The title and subtitle are text, escaped by
@@ -54,15 +63,7 @@ export const renderMarkdownEnvelope = <TNode extends PrimitiveNode>(
     );
   }
   for (const node of composition.body) {
-    const rendered = dispatcher.renderMarkdown(node, options);
-    if (rendered.length > 0) {
-      blocks.push(rendered);
-    }
+    blocks.push(dispatcher.renderMarkdown(node, options));
   }
-  // `<!---->` keeps an indented block from continuing a list above it.
-  return blocks
-    .map((block, index) =>
-      index === 0 || !opensIndented(block) ? block : `<!---->\n\n${block}`
-    )
-    .join('\n\n');
+  return joinMarkdownBlocks(blocks);
 };

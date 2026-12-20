@@ -8,7 +8,11 @@
 // What an embedded body looks like on each surface: a drawn slide is quoted, so its headings stay out of the outer outline, and a surface's output is shown as the lines the panel prints.
 
 import type { PrimitiveNode } from '@elastic/isomer-sdk';
-import { type MarkdownContent, md } from '@elastic/isomer-sdk/markdown';
+import {
+  joinMarkdownBlocks,
+  type MarkdownContent,
+  md,
+} from '@elastic/isomer-sdk/markdown';
 import type {
   SlackAssetCollector,
   SlackBlock,
@@ -137,10 +141,7 @@ export const outputLines = (
       ? slackLines(renderSlackChildren(body, scope, undefined))
       : (surface === 'text'
           ? renderTextChildren(body, scope)
-          : body
-              .map((node) => scope.renderMarkdown(node))
-              .filter(Boolean)
-              .join('\n\n')
+          : joinMarkdownBlocks(body.map((node) => scope.renderMarkdown(node)))
         ).split(LINE_TERMINATORS)
   );
 
