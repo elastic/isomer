@@ -86,7 +86,7 @@ Composition errors throw from `createIsomerRuntime` at host startup as `IsomerEr
 | `defaultFrame` is given only with `frames` | `UNKNOWN_FRAME` | `defaultFrame "…" was given but no frames were supplied` |
 | On the core runtime, `snapshotSurface` is registered only with `frames` | `EMPTY_FRAMES` | `the snapshot surface draws inside a frame; pass frames to register it` |
 | On the core runtime, each surface is registered once, and none of `react`, `text`, `markdown`, or `slack` | `DUPLICATE_SURFACE` | `surface "html" is registered more than once` |
-| A registered surface's name is a letter, then letters, digits, `_`, or `-` | `INVALID_SURFACE_NAME` | `surface name "1st" must be a letter, then letters, digits, …` |
+| A registered surface's name is a letter, then letters, digits, `_`, or `-`, and not `native` | `INVALID_SURFACE_NAME` | `` surface name "1st" must be a letter, then letters, digits, `_` or `-`, and not `native` `` |
 | Each key of a registered surface's `renderers` names a registered primitive type | `UNKNOWN_PRIMITIVE_TYPE` | `surface "terminal" has a renderer for unregistered primitive type "…"` |
 | No two packs share an `id` | `DUPLICATE_PACK_ID` | `"components" names more than one pack; pack ids must be unique` |
 | No node type owned by two packs | `DUPLICATE_PRIMITIVE_TYPE` | `primitive type "table" registered by "components" and "charts"` |
