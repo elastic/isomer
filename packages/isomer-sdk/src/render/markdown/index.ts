@@ -10,7 +10,6 @@ export {
   type MarkdownEnvelopeDispatcher,
   type MarkdownEnvelopeOptions,
   type MarkdownNodeOptions,
-  joinMarkdownBlocks,
   renderMarkdownEnvelope,
 } from './envelope';
 export { exceedsParseBudget } from './format';

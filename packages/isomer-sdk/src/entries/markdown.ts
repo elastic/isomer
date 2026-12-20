@@ -18,7 +18,6 @@ export {
   type MarkdownEnvelopeOptions,
   type MarkdownNodeOptions,
   exceedsParseBudget,
-  joinMarkdownBlocks,
   markdownContentToText,
   md,
   renderMarkdownEnvelope,
