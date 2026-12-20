@@ -181,6 +181,54 @@ describe('renderAppResult', () => {
       },
     ]);
   });
+  it('falls back to the runtime HTML when a sync host renderer throws', () => {
+    const failure = new Error('busy');
+    const errors: unknown[] = [];
+    const result = renderAppResult(runtime, withCommand, {
+      renderHtml: () => {
+        throw failure;
+      },
+      onRenderHtmlError: (error) => errors.push(error),
+    });
+    expect(result).toEqual(renderAppResult(runtime, withCommand));
+    expect(errors).toEqual([failure]);
+  });
+
+  it('falls back to the runtime HTML when an async host renderer rejects', async () => {
+    const failure = new Error('crashed');
+    const errors: unknown[] = [];
+    const result = await renderAppResult(runtime, withCommand, {
+      theme: 'dark',
+      renderHtml: () => Promise.reject(failure),
+      onRenderHtmlError: (error) => errors.push(error),
+    });
+    expect(result).toEqual(
+      renderAppResult(runtime, withCommand, { theme: 'dark' })
+    );
+    expect(errors).toEqual([failure]);
+  });
+
+  it('still fails when the runtime has no HTML surface to fall back to', async () => {
+    const markdownOnly = { surfaces: { markdown: runtime.surfaces.markdown } };
+    const failure = new Error('timed out');
+    const errors: unknown[] = [];
+    const onRenderHtmlError = (error: unknown) => errors.push(error);
+    expect(() =>
+      renderAppResult(markdownOnly, withCommand, {
+        renderHtml: () => {
+          throw failure;
+        },
+        onRenderHtmlError,
+      })
+    ).toThrow(failure);
+    await expect(
+      renderAppResult(markdownOnly, withCommand, {
+        renderHtml: () => Promise.reject(failure),
+        onRenderHtmlError,
+      })
+    ).rejects.toBe(failure);
+    expect(errors).toEqual([]);
+  });
 });
 
 describe('appErrorHtml', () => {
