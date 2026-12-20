@@ -171,6 +171,12 @@ describe('snapshotBase', () => {
     ).toBeUndefined();
     expect(snapshotBase(['0.4.0'])).toBeUndefined();
   });
+
+  it('is undefined when versions share a sha but not a release, as after a partial publish', () => {
+    expect(
+      snapshotBase([SNAPSHOT, '0.5.1-main.20261020203334.g1f6b018'])
+    ).toBeUndefined();
+  });
 });
 
 describe('shipsSinceNext', () => {

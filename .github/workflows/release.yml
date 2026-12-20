@@ -107,13 +107,21 @@ jobs:
           # This job only runs `node` scripts; skip lockfile-based pnpm cache lookup.
           package-manager-cache: false
       # A push ships when main changes a published package since the commit @next was built from, so the next push
-      # retries a snapshot that failed. A dispatch always ships.
+      # retries a snapshot that failed. A push main has moved past never ships: the newer push judges the same
+      # change, and a late run must not cancel its snapshot. A dispatch always ships.
       - id: ships
         env:
           EVENT: ${{ github.event_name }}
         run: |
           if [ "$EVENT" = push ]; then
-            node scripts/publish_snapshot.js --since-next >> "$GITHUB_OUTPUT"
+            head=$(git ls-remote origin refs/heads/main | cut -f1)
+            [ -n "$head" ] || { echo "::error::Could not read main's head."; exit 1; }
+            if [ "$head" != "$GITHUB_SHA" ]; then
+              echo "::notice::main moved to $head; that push's snapshot publishes $GITHUB_SHA."
+              echo ships=false >> "$GITHUB_OUTPUT"
+            else
+              node scripts/publish_snapshot.js --since-next >> "$GITHUB_OUTPUT"
+            fi
           else
             echo ships=true >> "$GITHUB_OUTPUT"
           fi
@@ -135,8 +143,9 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      # `ci` verifies the commit; a snapshot publishes only after that run passes. A push's run that GitHub cancelled
-      # once main moved on is superseded: the newer push's run checks this code, and its snapshot publishes it.
+      # `ci` verifies the commit; a snapshot publishes only after that run passes. A push main has moved past by then
+      # is superseded, as is its `ci` run if GitHub cancelled it: the newer push's run checks this code, and its
+      # snapshot publishes it, so an older checkout never replaces a newer `next`.
       - name: Wait for ci
         id: ci
         env:
@@ -150,15 +159,18 @@ jobs:
             sleep 10
           done
           [ -n "$run" ] || { echo "::error::No ci run for $GITHUB_SHA."; exit 1; }
-          gh run watch "$run" --interval 30 --exit-status && exit 0
+          passed=false
+          gh run watch "$run" --interval 30 --exit-status && passed=true
+          [ "$EVENT" = push ] || [ "$passed" = true ] || exit 1
+          [ "$EVENT" = push ] || exit 0
           conclusion=$(gh run view "$run" --json conclusion --jq .conclusion)
           head=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
-          if [ "$EVENT" = push ] && [ "$conclusion" = cancelled ] && [ "$head" != "$GITHUB_SHA" ]; then
-            echo "::notice::ci for $GITHUB_SHA was cancelled after main moved to $head; that push's snapshot publishes it."
+          if [ "$head" != "$GITHUB_SHA" ] && { [ "$passed" = true ] || [ "$conclusion" = cancelled ]; }; then
+            echo "::notice::main moved to $head; that push's snapshot publishes $GITHUB_SHA."
             echo superseded=true >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          exit 1
+          [ "$passed" = true ]
       - uses: pnpm/action-setup@v6.0.6
         if: ${{ steps.ci.outputs.superseded != 'true' }}
       - uses: actions/setup-node@v5

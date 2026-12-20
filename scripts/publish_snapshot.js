@@ -48,14 +48,14 @@ export const snapshotVersion = ({ releaseTag, sha, time }) => {
 const SNAPSHOT_SHA = /-main\.\d{14}\.g([0-9a-f]+)$/;
 
 /**
- * The commit every package's `next` version was built from, or `undefined` when a package has none or they
- * disagree, as after a snapshot that published only some packages.
+ * The commit every package's `next` version was built from, or `undefined` when a package has none or the versions
+ * differ, as after a snapshot that published only some packages.
  */
 export const snapshotBase = (versions) => {
-  const shas = new Set(
-    versions.map((version) => SNAPSHOT_SHA.exec(version ?? '')?.[1])
-  );
-  return shas.size === 1 ? [...shas][0] : undefined;
+  const distinct = new Set(versions);
+  return distinct.size === 1
+    ? SNAPSHOT_SHA.exec(versions[0] ?? '')?.[1]
+    : undefined;
 };
 
 const git = (...args) =>
