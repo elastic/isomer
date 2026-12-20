@@ -544,7 +544,7 @@ export const createPrimitiveDispatcher = <
         reportInput: true,
       });
       if (!result.success) {
-        errors.push(...formatIssues([[node, path]], result.error.issues, path));
+        errors.push(...formatIssues(node, [node], result.error.issues, path));
       }
     },
   };

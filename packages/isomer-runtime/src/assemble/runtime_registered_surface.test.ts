@@ -207,7 +207,7 @@ describe('a surface registered from outside the SDK and runtime', () => {
     expect(warningsForSurface(result, 'terminal')).toEqual([
       {
         surface: 'terminal',
-        path: 'body[0].surfaces[1]',
+        path: 'body[0].surfaces',
         message:
           'unknown surface "termnal" on body[0]; this runtime renders: react, snapshot, text, markdown, slack, terminal',
       },
@@ -235,7 +235,7 @@ describe('a surface registered from outside the SDK and runtime', () => {
     });
     expect(result.valid).toBe(true);
     expect(warningsForSurface(result, 'react')).toContainEqual(
-      expect.objectContaining({ path: 'body[0].surfaces[0]' })
+      expect.objectContaining({ path: 'body[0].surfaces' })
     );
   });
 

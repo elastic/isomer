@@ -8,46 +8,36 @@
 import type { core } from 'zod';
 
 import {
-  childNodePath,
   type ChildNodeWalker,
   createChildNodeWalker,
 } from '../composition/body_node_base';
 import type { ValidationError } from '../composition/validation_error';
 import type { AnyPrimitiveDefinition } from '../define/primitive_module';
-import {
-  declaredFieldsNote,
-  formatPath,
-  formatZodIssue,
-} from '../define/zod_format';
-
-/** A node an issue path can start from, and its path. */
-export type IssueRoot = readonly [node: unknown, path: string];
+import { declaredFieldsNote, formatZodIssue } from '../define/zod_format';
 
 /**
- * The raw `type` of each node `walk` reaches from `roots`, keyed by its path.
+ * The raw `type` of each node `walk` reaches from `roots`, keyed by the node itself.
  * The input has failed a schema, so a node whose children cannot be walked adds none.
  */
-const nodeTypesByPath = (
-  roots: readonly IssueRoot[],
+const nodeTypesOf = (
+  roots: readonly unknown[],
   walk: ChildNodeWalker
-): Map<string, unknown> => {
-  const types = new Map<string, unknown>();
-  const visit = (node: unknown, path: string): void => {
-    if (typeof node !== 'object' || node === null) {
+): Map<object, unknown> => {
+  const types = new Map<object, unknown>();
+  const visit = (node: unknown): void => {
+    if (typeof node !== 'object' || node === null || types.has(node)) {
       return;
     }
-    types.set(path, (node as { type?: unknown }).type);
+    types.set(node, (node as { type?: unknown }).type);
     let children: ReturnType<ChildNodeWalker>;
     try {
       children = walk(node);
     } catch {
       return;
     }
-    children.forEach(({ node: child, path: field }) => {
-      visit(child, childNodePath(path, field));
-    });
+    children.forEach(({ node: child }) => visit(child));
   };
-  roots.forEach(([node, path]) => visit(node, path));
+  roots.forEach(visit);
   return types;
 };
 
@@ -55,11 +45,13 @@ const nodeTypesByPath = (
  * Builds the formatter that converts Zod issues with {@link formatZodIssue},
  * each error naming the innermost node its path lands in when that node's type
  * is known, and an unknown key on a node appending {@link declaredFieldsNote}.
+ * Issue paths index into `value`; nodes are those `walk` reaches from `roots`.
  */
 export const createNodeIssueFormatter = (
   definitions: readonly AnyPrimitiveDefinition[]
 ): ((
-  roots: readonly IssueRoot[],
+  value: unknown,
+  roots: readonly unknown[],
   issues: ReadonlyArray<core.$ZodIssue>,
   basePath?: string
 ) => ValidationError[]) => {
@@ -69,27 +61,40 @@ export const createNodeIssueFormatter = (
   );
   const knownType = (type: unknown): string | undefined =>
     typeof type === 'string' && fieldNotes.has(type) ? type : undefined;
-  return (roots, issues, basePath = '') => {
-    const nodes = nodeTypesByPath(roots, walk);
-    const nodeTypeAt = (segments: readonly PropertyKey[]) =>
-      segments
-        .reduce(
-          (paths, segment) => [...paths, formatPath([segment], paths.at(-1))],
-          [basePath]
-        )
-        .reduce<string | undefined>(
-          (found, path) =>
-            nodes.has(path) ? knownType(nodes.get(path)) : found,
-          undefined
-        );
+  return (value, roots, issues, basePath = '') => {
+    const nodes = nodeTypesOf(roots, walk);
+    // The innermost node's known type along `segments`, and whether the path ends on a node of that type.
+    const nodeTypeAt = (
+      segments: readonly PropertyKey[]
+    ): { nodeType: string | undefined; atNode: boolean } => {
+      let current: unknown = value;
+      let nodeType: string | undefined;
+      let atNode = false;
+      for (let index = 0; ; index += 1) {
+        const isNode =
+          typeof current === 'object' && current !== null && nodes.has(current);
+        if (isNode) {
+          nodeType = knownType(nodes.get(current as object));
+        }
+        if (index === segments.length) {
+          atNode = isNode;
+          break;
+        }
+        if (typeof current !== 'object' || current === null) {
+          break;
+        }
+        current = (current as Record<PropertyKey, unknown>)[segments[index]!];
+      }
+      return { nodeType, atNode };
+    };
     return issues.map((issue) => {
       const error = formatZodIssue(issue, basePath);
-      const nodeType = nodeTypeAt(issue.path);
+      const { nodeType, atNode } = nodeTypeAt(issue.path);
       if (nodeType === undefined) {
         return error;
       }
       const message =
-        issue.code === 'unrecognized_keys' && nodes.get(error.path) === nodeType
+        issue.code === 'unrecognized_keys' && atNode
           ? `${error.message}; ${fieldNotes.get(nodeType)}`
           : error.message;
       return { ...error, message, nodeType };

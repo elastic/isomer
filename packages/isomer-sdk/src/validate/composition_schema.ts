@@ -13,7 +13,7 @@ import type { AnyPrimitiveDefinition } from '../define/primitive_module';
 import { renderThemeSchema } from './value_schemas';
 
 /** `Composition.meta`: provenance and freshness, every field optional. */
-export const metaSchema = z.object({
+const metaSchema = z.object({
   source: z.string().optional(),
   generatedAt: z.string().optional(),
   ariaLabel: z.string().optional(),
@@ -138,64 +138,22 @@ export const resolveVocabulary = (
   return { bodyNodeSchema: pending.union, members };
 };
 
-/**
- * {@link resolveVocabulary}, discarding the member instances.
- *
- * Only for a caller with no id registry to name; anything projecting to JSON
- * Schema needs the members and should use {@link resolveVocabulary}.
- */
-export const buildBodyNodeSchemaFromDefinitions = (
-  definitions: readonly AnyPrimitiveDefinition[]
-): ZodType<unknown> => resolveVocabulary(definitions).bodyNodeSchema;
-
-/**
- * A fresh `Composition` schema over `definitions`.
- *
- * Builds a new union per call. Prefer
- * {@link getCompositionSchemaForDefinitions} unless a fresh instance is
- * required.
- */
-export const buildCompositionSchemaFromDefinitions = (
-  definitions: readonly AnyPrimitiveDefinition[]
-): ZodObject =>
-  buildCompositionSchema({
-    bodyNodeSchema: buildBodyNodeSchemaFromDefinitions(definitions),
-  });
-
 // Keyed on the definition array's identity: a runtime needs the same schema
 // for its validator, parser, and authoring context, so hold the array
-// `composePacks` returns rather than flattening per call. The vocabulary is
-// cached with the schema because the JSON Schema id registry names member
-// instances, and a second resolution would produce different ones.
-interface CachedCompositionSchema {
-  schema: ZodObject;
-  vocabulary: ResolvedVocabulary;
-}
+// `composePacks` returns rather than flattening per call.
+const compositionSchemaCache = new WeakMap<object, ZodObject>();
 
-const compositionSchemaCache = new WeakMap<object, CachedCompositionSchema>();
-
-const cachedFor = (
+/** The `Composition` schema over `definitions`, memoized per definition array. */
+export const getCompositionSchemaForDefinitions = (
   definitions: readonly AnyPrimitiveDefinition[]
-): CachedCompositionSchema => {
+): ZodObject => {
   const cached = compositionSchemaCache.get(definitions);
   if (cached) {
     return cached;
   }
-  const vocabulary = resolveVocabulary(definitions);
-  const entry: CachedCompositionSchema = {
-    vocabulary,
-    schema: buildCompositionSchema({
-      bodyNodeSchema: vocabulary.bodyNodeSchema,
-    }),
-  };
-  compositionSchemaCache.set(definitions, entry);
-  return entry;
+  const schema = buildCompositionSchema({
+    bodyNodeSchema: resolveVocabulary(definitions).bodyNodeSchema,
+  });
+  compositionSchemaCache.set(definitions, schema);
+  return schema;
 };
-
-/**
- * {@link buildCompositionSchemaFromDefinitions}, memoized per definition array.
- * Prefer this whenever the caller does not need a fresh schema instance.
- */
-export const getCompositionSchemaForDefinitions = (
-  definitions: readonly AnyPrimitiveDefinition[]
-): ZodObject => cachedFor(definitions).schema;

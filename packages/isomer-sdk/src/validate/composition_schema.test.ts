@@ -18,7 +18,7 @@ import {
 } from '../define/primitive_module';
 
 import {
-  buildCompositionSchemaFromDefinitions,
+  getCompositionSchemaForDefinitions,
   resolveVocabulary,
 } from './composition_schema';
 
@@ -110,7 +110,7 @@ describe('resolveVocabulary', () => {
 });
 
 describe('composition version', () => {
-  const schema = buildCompositionSchemaFromDefinitions([leaf('note')]);
+  const schema = getCompositionSchemaForDefinitions([leaf('note')]);
 
   it('accepts a missing version and leaves it absent', () => {
     const parsed = schema.parse({

@@ -124,7 +124,7 @@ const result = runtime.validate(composition);
 const relevant = warningsForSurface(result, 'snapshot');
 ```
 
-A node's `surfaces` allowlist accepts any surface-shaped name, so a composition written for a runtime that [registers a surface](#adding-a-surface) still validates on one that does not. A name the runtime does not know is a warning instead: `unknown surface "slak" on body[2]; this runtime renders: react, snapshot, text, markdown, slack`. It concerns every render, so it is repeated once for each surface the runtime knows, and `warningsForSurface` returns it for any of them.
+A node's `surfaces` allowlist accepts any surface-shaped name, so a composition written for a runtime that [registers a surface](#adding-a-surface) still validates on one that does not. A name the runtime does not know is a warning instead, at `body[2].surfaces`: `unknown surface "slak" on body[2]; this runtime renders: react, snapshot, text, markdown, slack`. A node's unknown names share one warning that lists each once. It concerns every render, so it is repeated once for each surface the runtime knows, and `warningsForSurface` returns it for any of them.
 
 ## A missing `snapshotHeight`
 

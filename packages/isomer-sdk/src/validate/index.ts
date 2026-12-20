@@ -13,11 +13,7 @@ export {
 } from './authoring_schema';
 export {
   MAX_PACK_VERSIONS,
-  buildBodyNodeSchemaFromDefinitions,
-  buildCompositionSchema,
-  buildCompositionSchemaFromDefinitions,
   getCompositionSchemaForDefinitions,
-  metaSchema,
 } from './composition_schema';
 export {
   type InputBudget,
@@ -32,7 +28,6 @@ export {
   type CompositionJsonSchemaOptions,
   buildCompositionJsonSchema,
 } from './json_schema';
-export { type IssueRoot, createNodeIssueFormatter } from './node_issues';
 export {
   ASSET_URL_MESSAGE,
   ASSET_URL_RULE,

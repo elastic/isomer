@@ -171,11 +171,35 @@ describe('surface names a runtime does not know', () => {
     ]);
     expect(unknown[0]).toEqual({
       surface: 'react',
-      path: 'body[1].items[0].surfaces[1]',
+      path: 'body[1].items[0].surfaces',
       message:
         'unknown surface "slak" on body[1].items[0]; this runtime renders: react, snapshot, text, markdown, slack',
     });
     expect(warningsForSurface(result, 'text')).toContainEqual(unknown[2]);
+  });
+
+  it('warns once per node and known surface, naming each unknown name once', () => {
+    const result = validate(
+      view([
+        {
+          type: 'note',
+          body: 'A',
+          surfaces: ['slak', 'react', 'slak', 'tv', 'slak'],
+        },
+      ])
+    );
+    const unknown = result.warnings.filter(({ message }) =>
+      message.startsWith('unknown')
+    );
+    expect(unknown.filter(({ surface }) => surface === 'text')).toEqual([
+      {
+        surface: 'text',
+        path: 'body[0].surfaces',
+        message:
+          'unknown surfaces "slak", "tv" on body[0]; this runtime renders: react, snapshot, text, markdown, slack',
+      },
+    ]);
+    expect(unknown).toHaveLength(5);
   });
 
   it('knows a registered surface, and warns about one the body draws nothing on', () => {
@@ -189,7 +213,7 @@ describe('surface names a runtime does not know', () => {
       view([{ type: 'note', body: 'A', surfaces: ['react', 'slak'] }])
     );
     expect(result.warnings.find(({ surface }) => surface === 'watch')).toEqual(
-      expect.objectContaining({ path: 'body[0].surfaces[1]' })
+      expect.objectContaining({ path: 'body[0].surfaces' })
     );
     expect(warningsForSurface(result, 'terminal')).toEqual([
       {
