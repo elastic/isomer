@@ -75,7 +75,7 @@ Every package under `packages/` without `"private": true` publishes, at one vers
 
 Follow [RELEASING.md](RELEASING.md) with the maintainer's `gh` login, so that the pull requests you open start `ci`.
 
-- When asked, run dry runs, open `N.N` branches at their line's latest release tag, create `backport:N.N` labels, and open backport pull requests without further confirmation. Run **Publish a Release** with `dry_run: false` only when a maintainer asks to publish that release, and only with the command its dry run's job summary prints.
+- When asked, run dry runs, open `N.N` branches at their line's latest release tag, create `backport:N.N` labels, and open backport pull requests without further confirmation. Run **Publish a Release** with `dry_run: false` only when a maintainer asks to publish that release, and only with the command its dry run's job summary prints. When you cannot tell which run a dispatch started, find it on the Actions page before dispatching again.
 - Push nothing to `main` or an `N.N` branch except the push that creates the branch; everything else lands by pull request.
 - End with what the dry run reported, what is still pending, and every branch, label, and pull request you created.
 

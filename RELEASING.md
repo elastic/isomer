@@ -1,6 +1,6 @@
 # Releasing
 
-How the workspace packages are released, patched, and published as snapshots. Each item is enough for a human or an agent to act on without private context. Each shell block chains its steps with `&&`, so a step runs only when the one before it succeeded.
+How the workspace packages are released, patched, and published as snapshots. Each item is enough for a human or an agent to act on without private context.
 
 ## Cut a release
 
@@ -38,7 +38,7 @@ Run this before any release, from `main` or from a [maintenance branch](#ship-a-
 
 Each minor has a maintenance branch named for it: `0.6` takes the patches to `0.6.x` once `main` holds features for the next minor. It is `0.6`, not `0.6.x`: semantic-release treats a branch named like a range as a maintenance branch only, and before `main` releases past it the branch must release as a release branch. The org rules that protect `main` cover `N.N` branches too, so everything on one lands by pull request, and the `Required checks for default branch` repository ruleset requires `verify`, `docs-builder`, and `peers (floor, node 22.13.0)` before it merges.
 
-Backports are made by hand, by a maintainer or by an agent with a maintainer's `gh` login. Open every backport pull request with a person's token: one opened with a workflow's `GITHUB_TOKEN` starts no `ci` run, so its required checks never report.
+Backports are made by hand, by a maintainer or by an agent with a maintainer's `gh` login. Each shell block below chains its steps with `&&`, so a step runs only when the one before it succeeded. Open every backport pull request with a person's token: one opened with a workflow's `GITHUB_TOKEN` starts no `ci` run, so its required checks never report.
 
 ### Open a maintenance branch
 
