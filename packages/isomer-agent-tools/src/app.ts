@@ -257,8 +257,10 @@ export type IsomerAppRenderOptions<
 export type IsomerAppHostRenderOptions<
   TSurface extends IsomerAppSurface = 'markdown',
 > = IsomerAppRenderOptions<TSurface> & {
-  /** Renders the HTML in place of the runtime's `html` surface. When it returns a promise, so does {@link renderAppResult}. */
+  /** Renders the HTML in place of the runtime's `html` surface. When it returns a promise, so does {@link renderAppResult}. When it throws or rejects and the runtime has an `html` surface, that surface renders the HTML instead. */
   renderHtml: IsomerAppHtmlRenderer;
+  /** Called once with the error when `renderHtml` fails and the runtime's `html` surface renders the HTML instead. */
+  onRenderHtmlError?: ((error: unknown) => void) | undefined;
 };
 
 /** The options {@link renderAppResult} renders the shell's HTML with. */
@@ -330,17 +332,35 @@ export function renderAppResult(
     heading = true,
     surface = 'markdown',
     renderHtml,
+    onRenderHtmlError,
   }: IsomerAppRenderOptions<IsomerAppSurface> & {
     renderHtml?: IsomerAppHtmlRenderer | undefined;
+    onRenderHtmlError?: ((error: unknown) => void) | undefined;
   } = {}
 ): IsomerToolResult | Promise<IsomerToolResult> {
   const model = modelResult(runtime.surfaces, surface, composition, heading);
   const options = appHtmlOptions(heading, theme);
-  const html =
-    renderHtml === undefined
-      ? runtime.surfaces.html!.render(composition, options).html
-      : renderHtml(composition, options);
+  const { html: htmlSurface } = runtime.surfaces;
+  if (renderHtml === undefined) {
+    return withHtml(model, htmlSurface!.render(composition, options).html);
+  }
+  const fallBack = (error: unknown): string => {
+    if (htmlSurface === undefined) {
+      throw error;
+    }
+    onRenderHtmlError?.(error);
+    return htmlSurface.render(composition, options).html;
+  };
+  let html: string | Promise<string>;
+  try {
+    html = renderHtml(composition, options);
+  } catch (error) {
+    html = fallBack(error);
+  }
   return typeof html === 'string'
     ? withHtml(model, html)
-    : html.then((rendered) => withHtml(model, rendered));
+    : html.then(
+        (rendered) => withHtml(model, rendered),
+        (error: unknown) => withHtml(model, fallBack(error))
+      );
 }

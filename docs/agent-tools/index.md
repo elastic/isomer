@@ -191,7 +191,7 @@ server.registerTool(
 | --- | --- |
 | `createIsomerAppResource({ uri?, prefersBorder? })` | An `IsomerResource` at `ISOMER_APP_URI` (`ui://isomer/view`) with the MIME type `ISOMER_APP_MIME_TYPE` (`text/html;profile=mcp-app`), whose `read()` returns the shell page. Its `_meta`, `{ ui: { prefersBorder, permissions: { clipboardWrite: {} } } }`, belongs on the `resources/read` contents. `prefersBorder` defaults to `false`, since a render draws its own frame; `clipboardWrite` lets an enhancement such as a Copy button write to the clipboard |
 | `isomerAppToolMeta(uri?)` | A tool's `_meta`: `{ ui: { resourceUri }, 'ui/resourceUri': resourceUri }`, the nested key and the flat one older clients read |
-| `renderAppResult(runtime, composition, { theme?, heading?, surface?, renderHtml? })` | `appResult` of the runtime's Markdown and HTML renders, or of the surface `surface` names; see [Another surface for the model](#another-surface-for-the-model). The HTML inlines its CSS and turns on every enhancement the packs declare (`enhancements: true`). Needs a runtime with an `html` surface unless `renderHtml` is given; see [A host's own HTML render](#a-hosts-own-html-render) |
+| `renderAppResult(runtime, composition, { theme?, heading?, surface?, renderHtml?, onRenderHtmlError? })` | `appResult` of the runtime's Markdown and HTML renders, or of the surface `surface` names; see [Another surface for the model](#another-surface-for-the-model). The HTML inlines its CSS and turns on every enhancement the packs declare (`enhancements: true`). Needs a runtime with an `html` surface unless `renderHtml` is given; see [A host's own HTML render](#a-hosts-own-html-render) |
 | `appResult(markdown, html)` | `{ content: [{ type: 'text', text: markdown }], _meta: { 'isomer/html': html } }`. The HTML goes in `_meta` under `ISOMER_APP_HTML_META_KEY`, never in `structuredContent`, which some clients pass to the model |
 | `appErrorResult(message)` | `{ content: [{ type: 'text', text: message }], isError: true, _meta: { 'isomer/html': appErrorHtml(message) } }`. Return it for any failure of a tool that declares `isomerAppToolMeta()`: the client opens the view even when the tool fails, and a result with no HTML leaves it empty |
 | `appErrorHtml(message)` | The notice `appErrorResult` shows: `message` as escaped text in a `<p role="alert">` |
@@ -222,6 +222,8 @@ return await renderAppResult(runtime, composition, { renderHtml });
 ```
 
 The renderer must honor `css: 'inline'` and `enhancements: true`: the sandboxed view loads no external stylesheet, and the shell runs only the render's `script[data-isomer-script]`, so without them the view is unstyled and its table sorting and Copy buttons do nothing. When `renderHtml` returns a promise, `renderAppResult` returns one; when it returns a string, or is left out, the result is synchronous.
+
+When `renderHtml` throws, or the promise it returns rejects, and the runtime has an `html` surface, `renderAppResult` renders the HTML with that surface and the same options instead, so the user still sees the view. It calls `onRenderHtmlError(error)` once, if given, so the host can log the failure; the result carries no trace of it. A runtime without an `html` surface has nothing to fall back to, so `renderAppResult` throws or rejects with the error, and the host answers with `appErrorResult`.
 
 ### Requested views as MCP Apps
 
