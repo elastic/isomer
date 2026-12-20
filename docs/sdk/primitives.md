@@ -52,6 +52,18 @@ export const kpi = definePrimitive({
 
 The schema is the declaration: the node type is `z.infer` of it, the typed `examples` array fixes `TNode`, and `definePrimitive`'s type arguments stay inferred. The [quick start](quick-start.md) puts this primitive in a pack and renders it.
 
+## Defaults
+
+A field with a default is `.optional()`, its `.describe()` says what omitting it does, and the renderer supplies the value with `??`. The renderer is then the [one source for the value it draws](../primitives/slides/primitives.md#before-you-add-a-value-one-source-per-rendered-value), and `z.infer` types the field as possibly absent.
+
+```ts
+textAlign: z.enum(['left', 'center', 'right']).optional().describe('Absent means `left`.'),
+// in each renderer
+const textAlign = node.textAlign ?? 'left';
+```
+
+A schema's `.default()` and `.transform()` values appear only in `parse` and `checkComposition` output, never in the copy `validate` hands a renderer, so a pack declares a default in its renderer, not its schema.
+
 ## The definition
 
 | Field           | Required  | What it is                                                                                           |
