@@ -246,49 +246,58 @@ describe('requireWithoutPeers', () => {
     expect(invalid.stderr).toContain("Cannot find module 'fixture-peer'");
   });
 
+  const stageDeclarationOnlyPeer = () => {
+    const require = createRequire(import.meta.url);
+    const nodeTypes = dirname(require.resolve('@types/node/package.json'));
+    const dependencyDir = join(root, 'installed', 'fixture-dep');
+    const dependency = {
+      dir: dependencyDir,
+      manifest: {
+        name: 'fixture-dep',
+        main: 'index.js',
+        types: 'index.d.ts',
+        peerDependencies: { 'fixture-peer': '1.0.0' },
+        peerDependenciesMeta: { 'fixture-peer': { optional: true } },
+      },
+    };
+    writePackage(dependencyDir, dependency.manifest, {
+      'index.js': '',
+      'index.d.ts': 'export type Value = number;',
+    });
+    writeFileSync(
+      join(root, 'installed', 'fixture-peer', 'index.d.ts'),
+      'export type Value = number;'
+    );
+    linkDirectory(
+      join(root, 'installed', 'fixture-peer'),
+      join(dependencyDir, 'node_modules', 'fixture-peer')
+    );
+    const packed = new Map([['fixture-dep', dependency]]);
+    return { dependencyDir, nodeTypes, packed };
+  };
+
+  it('compiles declarations whose optional peer is staged', () => {
+    const { nodeTypes, packed } = stageDeclarationOnlyPeer();
+    const validConsumer = requireWithoutPeers(
+      pkg,
+      ['fixture-pack'],
+      new Set(['fixture-peer']),
+      join(root, 'valid'),
+      packed
+    );
+    linkDirectory(
+      nodeTypes,
+      join(validConsumer, 'node_modules', '@types', 'node')
+    );
+    expect(() =>
+      checkDeclarations(['fixture-pack'], validConsumer)
+    ).not.toThrow();
+  }, 30000);
+
   it.each(['direct', 'dependency'])(
     'rejects a %s declaration-only optional-peer import',
     (location) => {
-      const require = createRequire(import.meta.url);
-      const nodeTypes = dirname(require.resolve('@types/node/package.json'));
-      const dependencyDir = join(root, 'installed', 'fixture-dep');
-      const dependency = {
-        dir: dependencyDir,
-        manifest: {
-          name: 'fixture-dep',
-          main: 'index.js',
-          types: 'index.d.ts',
-          peerDependencies: { 'fixture-peer': '1.0.0' },
-          peerDependenciesMeta: { 'fixture-peer': { optional: true } },
-        },
-      };
-      writePackage(dependencyDir, dependency.manifest, {
-        'index.js': '',
-        'index.d.ts': 'export type Value = number;',
-      });
-      writeFileSync(
-        join(root, 'installed', 'fixture-peer', 'index.d.ts'),
-        'export type Value = number;'
-      );
-      linkDirectory(
-        join(root, 'installed', 'fixture-peer'),
-        join(dependencyDir, 'node_modules', 'fixture-peer')
-      );
-      const packed = new Map([['fixture-dep', dependency]]);
-      const validConsumer = requireWithoutPeers(
-        pkg,
-        ['fixture-pack'],
-        new Set(['fixture-peer']),
-        join(root, 'valid'),
-        packed
-      );
-      linkDirectory(
-        nodeTypes,
-        join(validConsumer, 'node_modules', '@types', 'node')
-      );
-      expect(() =>
-        checkDeclarations(['fixture-pack'], validConsumer)
-      ).not.toThrow();
+      const { dependencyDir, nodeTypes, packed } = stageDeclarationOnlyPeer();
       writeFileSync(
         join(pkg.dir, 'index.d.ts'),
         location === 'direct'
