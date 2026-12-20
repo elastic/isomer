@@ -11,7 +11,13 @@ import { writeFileSync } from 'node:fs';
 import semver from 'semver';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { publishSnapshot, snapshotVersion } from './publish_snapshot.js';
+import {
+  publishSnapshot,
+  shipsSinceNext,
+  snapshotBase,
+  snapshotVersion,
+} from './publish_snapshot.js';
+import { shipsSince } from './semantic_release_workspace.js';
 
 const SHA = '1f6b018e0c2d4e6f8a0b1c2d3e4f5a6b7c8d9e0f';
 const SNAPSHOT = '0.4.1-main.20261020203334.g1f6b018';
@@ -51,6 +57,10 @@ vi.mock('node:fs', async (importOriginal) => ({
   ...(await importOriginal()),
   writeFileSync: vi.fn(),
 }));
+vi.mock('./semantic_release_workspace.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  shipsSince: vi.fn(() => false),
+}));
 vi.mock('./workspace_packages.js', () => ({
   repoRoot: '/repo',
   workspacePackages: vi.fn(() => packages),
@@ -73,6 +83,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
 });
 
 const publishCalls = () =>
@@ -145,5 +156,106 @@ describe('snapshotVersion', () => {
     expect(() => version({ releaseTag: 'v0.4.0-beta.1' })).toThrow(
       'not a release tag'
     );
+  });
+});
+
+describe('snapshotBase', () => {
+  it('is the sha every next version was built from', () => {
+    expect(snapshotBase([SNAPSHOT, SNAPSHOT])).toBe('1f6b018');
+  });
+
+  it('is undefined when a package has no next version, or they disagree', () => {
+    expect(snapshotBase([SNAPSHOT, undefined])).toBeUndefined();
+    expect(
+      snapshotBase([SNAPSHOT, '0.4.1-main.20261021000000.g2a7c129'])
+    ).toBeUndefined();
+    expect(snapshotBase(['0.4.0'])).toBeUndefined();
+  });
+});
+
+describe('shipsSinceNext', () => {
+  const FULL = '1f6b018aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+
+  /** npm's `next` per package name, and whether `HEAD` is an ancestor of `@next`'s commit. */
+  const given = ({ next = {}, headInNext = false, known = true }) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url) => {
+        const name = decodeURIComponent(
+          /package\/(.+)\/dist-tags/.exec(url)[1]
+        );
+        return name in next
+          ? { ok: true, status: 200, json: async () => ({ next: next[name] }) }
+          : { ok: false, status: 404 };
+      })
+    );
+    vi.mocked(execFileSync).mockImplementation((_command, args) => {
+      if (args[0] === 'rev-parse') {
+        if (!known) {
+          throw Object.assign(new Error('unknown'), { status: 1 });
+        }
+        return `${FULL}\n`;
+      }
+      if (args[0] === 'merge-base') {
+        if (!headInNext) {
+          throw Object.assign(new Error('not an ancestor'), { status: 1 });
+        }
+        return '';
+      }
+      return '';
+    });
+  };
+
+  const all = (version) => ({
+    '@elastic/isomer-image-takumi': version,
+    '@elastic/isomer-runtime': version,
+    '@elastic/isomer-sdk': version,
+    '@elastic/isomer-studio': version,
+  });
+
+  it('judges HEAD against the commit @next was built from, not the previous push', async () => {
+    given({ next: all(SNAPSHOT) });
+    vi.mocked(shipsSince).mockReturnValueOnce(true);
+    await expect(shipsSinceNext()).resolves.toBe(true);
+    expect(shipsSince).toHaveBeenCalledWith(FULL);
+    expect(
+      vi
+        .mocked(execFileSync)
+        .mock.calls.find(([, args]) => args[0] === 'rev-parse')[1]
+    ).toContain('1f6b018^{commit}');
+  });
+
+  it('does not ship when nothing published changed since @next', async () => {
+    given({ next: all(SNAPSHOT) });
+    await expect(shipsSinceNext()).resolves.toBe(false);
+  });
+
+  it('does not ship a HEAD @next already contains, so a late run cannot move next back', async () => {
+    given({ next: all(SNAPSHOT), headInNext: true });
+    vi.mocked(shipsSince).mockReturnValueOnce(true);
+    await expect(shipsSinceNext()).resolves.toBe(false);
+  });
+
+  it('ships when a published package has no next version, or its commit is unknown', async () => {
+    const { '@elastic/isomer-studio': _, ...rest } = all(SNAPSHOT);
+    given({ next: rest });
+    await expect(shipsSinceNext()).resolves.toBe(true);
+    given({ next: all(SNAPSHOT), known: false });
+    await expect(shipsSinceNext()).resolves.toBe(true);
+    expect(shipsSince).not.toHaveBeenCalled();
+  });
+
+  it('asks npm only for packages that publish', async () => {
+    given({ next: all(SNAPSHOT) });
+    await shipsSinceNext();
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).not.toContainEqual(
+      expect.stringContaining('primitives-slides')
+    );
+  });
+
+  it('fails rather than shipping when npm errors', async () => {
+    given({});
+    vi.mocked(fetch).mockResolvedValue({ ok: false, status: 503 });
+    await expect(shipsSinceNext()).rejects.toThrow('npm answered 503');
   });
 });
