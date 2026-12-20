@@ -263,6 +263,56 @@ describe('buildJsxShim', () => {
     ).toEqual([{ type: 'note', body: 'Leaf' }]);
   });
 
+  it('rejects children on a container with several unbranded slots', () => {
+    expect(() =>
+      toComposition(
+        createElement(
+          Composition,
+          null,
+          createElement(Split, null, createElement(Note), createElement(Note))
+        )
+      )
+    ).toThrow(
+      expect.objectContaining({
+        code: 'UNEXPECTED_CHILDREN',
+        message: '<Split> takes no JSX children; set its fields through props.',
+      })
+    );
+  });
+
+  it('rejects children on a container whose nodes sit below a record', () => {
+    const {
+      Composition: Root,
+      Note: Leaf,
+      Wrap,
+      toComposition: convert,
+    } = buildJsxShim([
+      { type: 'note' as const },
+      {
+        type: 'wrap' as const,
+        children: (node: { items: { node: PrimitiveNode }[] }) =>
+          node.items.map((item, index) => ({
+            node: item.node,
+            path: `items[${index}].node`,
+          })),
+      },
+    ] as const);
+    expect(() =>
+      convert(
+        createElement(
+          Root,
+          null,
+          createElement(Wrap, null, createElement(Leaf))
+        )
+      )
+    ).toThrow(
+      expect.objectContaining({
+        code: 'UNEXPECTED_CHILDREN',
+        message: '<Wrap> takes no JSX children; set its fields through props.',
+      })
+    );
+  });
+
   it('fills a branded child field and types the child component from the schema', () => {
     const {
       Composition: Root,

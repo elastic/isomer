@@ -378,7 +378,7 @@ const bodyNodeFromElement = <TNode extends PrimitiveNode>(
     ) {
       const nested = elementChildren(rawChildren).map(parseChild);
       converted[unique.field] = slotValue(nested, unique);
-    } else if (slots.length === 0 && elementChildren(rawChildren).length > 0) {
+    } else if (!unique && elementChildren(rawChildren).length > 0) {
       throw new IsomerError(
         'UNEXPECTED_CHILDREN',
         `<${capitalize(type)}> takes no JSX children; set its fields through props.`

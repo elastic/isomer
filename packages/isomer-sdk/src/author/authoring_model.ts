@@ -153,7 +153,8 @@ const isSameChild = (a: AuthoredChildField, b: AuthoredChildField): boolean =>
 /**
  * Reads {@link PrimitiveDefinition.children} against a probe node so JSX can
  * fill the same fields a tree walk would visit. Paths like `body[0]` are array
- * slots; a bare `header` is a single nested node.
+ * slots; a bare `header` is a single nested node. Deeper paths, such as
+ * `items[0].node`, are no slot.
  */
 export const inferChildSlots = (children: unknown): readonly ChildSlot[] => {
   if (typeof children !== 'function') {
@@ -181,14 +182,12 @@ export const inferChildSlots = (children: unknown): readonly ChildSlot[] => {
       if (!isChildRef(ref)) {
         continue;
       }
-      const field = /^[A-Za-z_]\w*/.exec(ref.path)?.[0];
+      const [, field, index] =
+        /^([A-Za-z_]\w*)(\[\d+\])?$/.exec(ref.path) ?? [];
       if (!field) {
         continue;
       }
-      byField.set(
-        field,
-        byField.get(field) === true || /\[\d+\]/.test(ref.path)
-      );
+      byField.set(field, byField.get(field) === true || index !== undefined);
     }
     return [...byField.entries()].map(([field, array]) => ({ array, field }));
   } catch {
