@@ -76,7 +76,7 @@ export interface ValidationResult {
 
 const checkedComposition = Symbol.for('elastic.isomer.checked_composition');
 
-/** The copy {@link createCompositionValidator} checked, which a validating render draws in place of the caller's value. The brand is type-only. */
+/** The copy {@link createCompositionValidator} checked, which a validating render draws in place of the caller's value. Schema defaults and transforms are not applied to it. The brand is type-only. */
 export type CheckedComposition<TNode extends PrimitiveNode = PrimitiveNode> =
   Composition<TNode> & { readonly [checkedComposition]: true };
 
