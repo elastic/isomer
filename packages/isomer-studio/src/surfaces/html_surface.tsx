@@ -10,6 +10,8 @@ import { EuiCallOut } from '@elastic/eui';
 import { runEnhancementScript } from '@elastic/isomer-sdk/react';
 import { css } from '@emotion/react';
 
+import { errorMessage } from '../model/error_message';
+
 import { quietPreview, ShadowRootHost } from './shadow_root';
 import { usePrependedStylesheets } from './stylesheet_files';
 
@@ -131,7 +133,7 @@ interface ShadowHtmlProps {
   html: string;
   title: string;
   enhancementScript?: string | undefined;
-  /** Adopted into the shadow root beside the markup's own styles. */
+  /** Prepended to the shadow root as `<style>` elements, before the markup's own styles. */
   stylesheets?: readonly string[] | undefined;
 }
 
@@ -162,7 +164,7 @@ const ShadowHtmlContent = ({
         }
         runEnhancementScript(enhancementScript, root);
       } catch (error) {
-        onError(error instanceof Error ? error.message : String(error));
+        onError(errorMessage(error));
       }
     }
     return () => element.replaceChildren();

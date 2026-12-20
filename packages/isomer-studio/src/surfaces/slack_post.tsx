@@ -18,6 +18,7 @@ import {
 } from '@elastic/eui';
 import type { SlackBlock } from '@elastic/isomer-sdk/slack';
 
+import { errorMessage } from '../model/error_message';
 import type { PostSlack, SlackDestination } from '../types';
 
 const STORAGE_KEY = 'isomer-studio:slack-destination';
@@ -100,7 +101,7 @@ export const SlackPost = ({
     } catch (error) {
       setStatus({
         kind: 'failed',
-        message: error instanceof Error ? error.message : String(error),
+        message: errorMessage(error),
       });
     }
   };

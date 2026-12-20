@@ -23,9 +23,10 @@ import {
   useEuiTheme,
 } from '@elastic/eui';
 import type { ViewExample } from '@elastic/isomer-runtime';
-import type { ValidationResult } from '@elastic/isomer-sdk';
+import type { Composition, ValidationResult } from '@elastic/isomer-sdk';
 import { css } from '@emotion/react';
 
+import { errorMessage } from '../model/error_message';
 import { isRecord } from '../model/is_record';
 import { useStudio } from '../studio_context';
 import { SurfaceBoard } from '../surfaces/surface_board';
@@ -40,7 +41,7 @@ type Outcome =
   | { status: 'error'; message: string }
   | {
       status: 'built';
-      composition: Parameters<typeof SurfaceBoard>[0]['composition'];
+      composition: Composition;
       validation: ValidationResult;
     };
 
@@ -49,7 +50,7 @@ const parseInput = (text: string): Record<string, unknown> | string => {
     const parsed: unknown = JSON.parse(text);
     return isRecord(parsed) ? parsed : 'The input must be a JSON object.';
   } catch (error) {
-    return error instanceof Error ? error.message : String(error);
+    return errorMessage(error);
   }
 };
 
@@ -133,10 +134,12 @@ export const ViewPage = ({ id }: { id: string }) => {
   const [surfaceView, setSurfaceView] = useState<SurfaceView>('render');
   const surfaces = previewSurfaces(supported, Boolean(rasterizePng), true);
   // A view rarely knows which theme the Studio shows, so one without a theme is drawn in it.
-  const built = outcome.status === 'built' ? outcome.composition : undefined;
-  const display = useMemo(
-    () => (built && !built.theme ? { ...built, theme } : built),
-    [built, theme]
+  const shown = useMemo<Outcome>(
+    () =>
+      outcome.status === 'built' && !outcome.composition.theme
+        ? { ...outcome, composition: { ...outcome.composition, theme } }
+        : outcome,
+    [outcome, theme]
   );
 
   const request = useCallback(
@@ -175,7 +178,7 @@ export const ViewPage = ({ id }: { id: string }) => {
       } catch (error) {
         settle({
           status: 'error',
-          message: error instanceof Error ? error.message : String(error),
+          message: errorMessage(error),
         });
       }
     },
@@ -294,27 +297,27 @@ export const ViewPage = ({ id }: { id: string }) => {
           css={css`
             min-inline-size: 320px;
           `}>
-          {outcome.status === 'loading' ? (
+          {shown.status === 'loading' ? (
             <EuiLoadingSpinner size="l" />
-          ) : outcome.status === 'error' ? (
+          ) : shown.status === 'error' ? (
             <EuiCallOut
               announceOnMount
               color="danger"
               iconType="error"
               title="The view could not be built">
-              <p>{outcome.message}</p>
+              <p>{shown.message}</p>
             </EuiCallOut>
           ) : (
             <>
               <Findings
                 color="danger"
                 title="Validation errors"
-                items={outcome.validation.errors}
+                items={shown.validation.errors}
               />
               <Findings
                 color="warning"
                 title="Validation warnings"
-                items={outcome.validation.warnings}
+                items={shown.validation.warnings}
               />
               <EuiSpacer size="m" />
               <SurfaceViewToggle
@@ -326,8 +329,8 @@ export const ViewPage = ({ id }: { id: string }) => {
               <SurfaceBoard
                 surfaces={surfaces}
                 headingLevel={2}
-                composition={display ?? outcome.composition}
-                validation={outcome.validation}
+                composition={shown.composition}
+                validation={shown.validation}
                 view={surfaceView}
                 zoom="fit"
               />

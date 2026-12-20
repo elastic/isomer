@@ -8,27 +8,22 @@
 import type { SlackBlock } from '@elastic/isomer-sdk/slack';
 import { slackLimitProblems } from '@elastic/isomer-sdk/slack';
 
+import { NEEDS_DESTINATION } from '../model/slack_destination';
+import type { SlackDestination } from '../types';
+
 /** Env vars that name the dev server's Slack destination; when both are set, they win over one sent from the page. */
 export const SLACK_TOKEN_ENV = 'ISOMER_STUDIO_SLACK_TOKEN';
 export const SLACK_CHANNEL_ENV = 'ISOMER_STUDIO_SLACK_CHANNEL';
 
-/** The status that asks the page for a token and channel, because the environment names none. */
-export const NEEDS_DESTINATION = 428;
-
-export interface SlackPostResponse {
+interface SlackPostResponse {
   status: number;
   text: string;
-}
-
-interface Destination {
-  token: string;
-  channel: string;
 }
 
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.trim() !== '';
 
-const destinationOf = (value: unknown): Destination | undefined => {
+const destinationOf = (value: unknown): SlackDestination | undefined => {
   if (typeof value !== 'object' || value === null) {
     return undefined;
   }

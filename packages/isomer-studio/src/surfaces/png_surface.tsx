@@ -11,6 +11,7 @@ import type { Composition } from '@elastic/isomer-sdk';
 import type { SerializedStyles } from '@emotion/react';
 import { css } from '@emotion/react';
 
+import { errorMessage } from '../model/error_message';
 import { isPngUnavailableError } from '../model/png_manifest';
 import type { RasterizePng } from '../types';
 import { PNG_SCALE } from '../types';
@@ -25,9 +26,6 @@ interface Rasterized {
   url: string;
   bytes: number;
 }
-
-const describeError = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 /** The host's PNG of `composition`, refreshed as it changes. */
 export const PngSurface = ({
@@ -63,7 +61,7 @@ export const PngSurface = ({
         }
       } catch (rasterizeError) {
         if (!signal.aborted) {
-          setError(describeError(rasterizeError));
+          setError(errorMessage(rasterizeError));
           setUnavailable(isPngUnavailableError(rasterizeError));
         }
       } finally {

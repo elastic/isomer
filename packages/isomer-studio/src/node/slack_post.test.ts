@@ -9,8 +9,9 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { NEEDS_DESTINATION } from '../model/slack_destination';
+
 import {
-  NEEDS_DESTINATION,
   postSlackMessage,
   SLACK_CHANNEL_ENV,
   SLACK_TOKEN_ENV,

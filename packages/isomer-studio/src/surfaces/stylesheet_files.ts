@@ -8,6 +8,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 
 import type { StudioTheme } from '../config';
+import { errorMessage } from '../model/error_message';
 import {
   isInlineStylesheet,
   type StylesheetFileEntry,
@@ -17,7 +18,7 @@ import {
 
 import { prependStylesheets } from './adopt_stylesheet';
 
-export interface LoadedStylesheetFiles {
+interface LoadedStylesheetFiles {
   /** Each entry's CSS for the theme, in order, leaving out any that failed. */
   css: readonly string[];
   /** One line per entry that failed to load. */
@@ -76,7 +77,7 @@ export const useStylesheetFiles = (
             entry &&
             !isInlineStylesheet(entry)
             ? [
-                `stylesheetFiles[${index}] ("${entry[theme]}") did not load: ${result.reason instanceof Error ? result.reason.message : String(result.reason)}`,
+                `stylesheetFiles[${index}] ("${entry[theme]}") did not load: ${errorMessage(result.reason)}`,
               ]
             : [];
         }),

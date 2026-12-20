@@ -206,15 +206,12 @@ const defined = <T>(items: readonly (T | undefined)[]): T[] =>
  * `runtime` function from them.
  * The config's own fields win: a function or list it sets replaces the presets', except `stylesheet`,
  * `stylesheetFiles` and `apps`, which add to theirs, and `createReactContext`, which the presets extend.
+ * Callers check {@link presetProblems} first.
  */
 export const applyPresets = (
   config: StudioConfig,
   createRuntime: CreateStudioRuntime
 ): LoadedStudioConfig => {
-  const problems = presetProblems(config);
-  if (problems.length) {
-    throw new Error(problems.join('\n'));
-  }
   const presets = presetsOf(config);
   if (!presets.length && hasRuntime(config)) {
     return config;

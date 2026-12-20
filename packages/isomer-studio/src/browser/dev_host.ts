@@ -7,6 +7,7 @@
 
 import type { LoadedStudioConfig } from '../config';
 import { imagesEnabled } from '../model/images';
+import { NEEDS_DESTINATION } from '../model/slack_destination';
 import type {
   JsxTransform,
   PostSlack,
@@ -53,13 +54,12 @@ const renderPdf: RenderPdf = async (compositions, { title, signal } = {}) => {
   return response.blob();
 };
 
-// 428 is the dev server's `NEEDS_DESTINATION`.
 const postSlack: PostSlack = async (message, destination) => {
   const response = await fetch(assetUrl('slack'), {
     method: 'POST',
     body: JSON.stringify({ ...message, destination }),
   });
-  if (response.status === 428) {
+  if (response.status === NEEDS_DESTINATION) {
     return 'needs-destination';
   }
   if (!response.ok) {

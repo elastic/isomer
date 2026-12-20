@@ -20,6 +20,7 @@ import { build } from 'esbuild';
 import type { LoadedStudioConfig, StudioConfig, StudioTheme } from '../config';
 import { composeExample, composeOf } from '../model/compose_example';
 import { compositionKey } from '../model/composition_key';
+import { errorMessage } from '../model/error_message';
 import { imagesEnabled } from '../model/images';
 import type { PngManifest } from '../model/png_manifest';
 import { readExamples } from '../model/read_examples';
@@ -79,7 +80,7 @@ export const prerenderPngs = async (
           };
         } catch (error) {
           failures.push(
-            `${definition.type} › ${example} (${theme}): ${error instanceof Error ? error.message : String(error)}`
+            `${definition.type} › ${example} (${theme}): ${errorMessage(error)}`
           );
         }
       }

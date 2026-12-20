@@ -17,6 +17,7 @@ import { unmodeledSlackBlockTypes } from '@elastic/isomer-sdk/slack';
 
 import type { StudioRuntime } from '../config';
 import type { StudioSurface } from '../model/describe_runtime';
+import { errorMessage } from '../model/error_message';
 
 export interface SurfaceOutput {
   /** What the surface produced, as text. */
@@ -45,9 +46,6 @@ const VALIDATION_SURFACE: Readonly<Record<StudioSurface, SurfaceName>> = {
 };
 
 const COLLECT = { onValidationError: 'collect' } as const;
-
-const describeError = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 /** Options for {@link renderSurfaceOutput}. */
 export interface SurfaceOutputOptions {
@@ -184,7 +182,7 @@ export const renderSurfaceOutput = (
       source: '',
       language: 'text',
       warnings: surfaceWarnings(validation, VALIDATION_SURFACE[surface]),
-      error: describeError(error),
+      error: errorMessage(error),
     };
   }
 };

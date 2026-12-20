@@ -5,6 +5,8 @@
  * 2.0.
  */
 
+import { errorMessage } from './error_message';
+
 /** esbuild `transform` options for the editor's JSX. Factory names are lowercase-initial, so no primitive's component shadows them. */
 export const JSX_TRANSFORM_OPTIONS = {
   loader: 'jsx',
@@ -38,5 +40,5 @@ export const describeTransformError = (error: unknown): string => {
       )
       .join('\n');
   }
-  return error instanceof Error ? error.message : String(error);
+  return errorMessage(error);
 };

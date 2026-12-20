@@ -15,6 +15,7 @@ import type { Composition } from '@elastic/isomer-sdk';
 import { transform } from 'esbuild';
 
 import type { StudioConfig, StudioTheme } from '../config';
+import { errorMessage } from '../model/error_message';
 import { imagesEnabled } from '../model/images';
 import { JSX_TRANSFORM_OPTIONS } from '../model/jsx_transform';
 import { parseStylesheetFileUrl } from '../model/stylesheet_files';
@@ -130,9 +131,6 @@ const isPdfRequest = (
     value.title === undefined ||
     typeof value.title === 'string');
 
-const describeError = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
-
 const reportRequestError = (
   response: ServerResponse,
   route: string,
@@ -141,7 +139,7 @@ const reportRequestError = (
   error: unknown,
   log: (line: string) => void
 ) => {
-  log(`${route} failed: ${describeError(error)}`);
+  log(`${route} failed: ${errorMessage(error)}`);
   if (error instanceof BodyTooLargeError) {
     sendText(response, 413, BODY_TOO_LARGE);
     return;
@@ -249,7 +247,7 @@ export const startDevServer = async ({
     });
     const previous = loaded;
     loaded = previous.then(importConfig).catch((error: unknown) => {
-      log(`Could not reload the Studio config: ${describeError(error)}`);
+      log(`Could not reload the Studio config: ${errorMessage(error)}`);
       return previous;
     });
     await loaded;

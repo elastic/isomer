@@ -24,6 +24,7 @@ import {
   STUDIO_CONFIG_EXPORT,
   studioConfigExport,
 } from '../model/config_export';
+import { errorMessage } from '../model/error_message';
 import { featuredProblems, runtimePrimitiveTypes } from '../model/featured';
 import { imagesProblem } from '../model/images';
 import { isRecord } from '../model/is_record';
@@ -283,9 +284,7 @@ export const studioConfigFrom = (
       runtimeFrom(configPath).createIsomerRuntime(options)
     );
   } catch (error) {
-    throw new Error(
-      `${configPath}: ${error instanceof Error ? error.message : String(error)}`
-    );
+    throw new Error(`${configPath}: ${errorMessage(error)}`);
   }
   const images = imagesProblem(config);
   if (images) {
@@ -315,9 +314,7 @@ export const studioConfigFrom = (
   try {
     resolveStylesheetFiles(config, configPath);
   } catch (error) {
-    throw new Error(
-      `${configPath}: ${error instanceof Error ? error.message : String(error)}`
-    );
+    throw new Error(`${configPath}: ${errorMessage(error)}`);
   }
   assertSingleEui(configPath);
   return withSnapshotFrame(config);

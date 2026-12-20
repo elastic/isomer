@@ -26,7 +26,12 @@ import { ConfigProblems } from './chrome/config_problems';
 import { DEV_NAV_SELECTION, DEV_TINT } from './chrome/dev_tint';
 import { StudioHeader } from './chrome/header';
 import { NAV_WIDTH, StudioNav } from './chrome/nav';
-import type { StudioRouter } from './chrome/route';
+import type {
+  StudioLocation,
+  StudioMode,
+  StudioRoute,
+  StudioRouter,
+} from './chrome/route';
 import {
   formatLocation,
   GALLERY,
@@ -44,6 +49,7 @@ import { DevView } from './dev/dev_view';
 import { HomeView } from './home/home_view';
 import { createShim } from './model/compile_jsx';
 import { composeExample, composeOf } from './model/compose_example';
+import type { RuntimeDocs } from './model/describe_runtime';
 import { describeRuntime } from './model/describe_runtime';
 import { usableFeatured } from './model/featured';
 import { DocsView } from './reference/docs_view';
@@ -85,6 +91,57 @@ const touchTargets = css`
 `;
 
 const NO_APPS: readonly StudioApp[] = [];
+
+/** The nav mode, a key that changes with the page, and the document title's parts for a location. */
+const pageOf = ({
+  location,
+  route,
+  app,
+  primitiveLabel,
+  views,
+}: {
+  location: StudioLocation;
+  route: StudioRoute;
+  app: StudioApp | undefined;
+  primitiveLabel: string | undefined;
+  views: RuntimeDocs['views'];
+}): {
+  mode: StudioMode | undefined;
+  key: string;
+  title: readonly (string | undefined)[];
+} => {
+  if (isHomeRoute(location)) {
+    return { mode: undefined, key: 'home', title: [] };
+  }
+  if (isViewRoute(location)) {
+    const { view } = location;
+    return {
+      mode: undefined,
+      key: `view:${view}`,
+      title: [views.find(({ id }) => id === view)?.title ?? view, 'Views'],
+    };
+  }
+  if (isComposeRoute(location)) {
+    return { mode: 'dev', key: 'compose', title: ['Composition'] };
+  }
+  if (app && isAppRoute(location)) {
+    const appPage = activeAppPage(app.pages ?? [], location.path);
+    return {
+      mode: undefined,
+      key: `app:${app.id}/${appPage?.path ?? ''}`,
+      title: [appPage?.title, app.title],
+    };
+  }
+  const { mode, page } = route;
+  return {
+    mode,
+    key: `${mode}:${page}`,
+    title: [
+      page === GALLERY ? 'Gallery' : primitiveLabel,
+      mode === 'dev' ? 'Workbench' : 'Reference',
+    ],
+  };
+};
 
 const fill = css`
   height: 100%;
@@ -137,12 +194,12 @@ const Layout = ({
   const view = isViewRoute(location) ? location.view : undefined;
   const { page } = route;
   const composing = isComposeRoute(location);
-  const mode =
-    app || home || view !== undefined
-      ? undefined
-      : composing
-        ? 'dev'
-        : route.mode;
+  const primitiveLabel = primitives.find(({ type }) => type === page)?.label;
+  const {
+    mode,
+    key: pageKey,
+    title: pageTitle,
+  } = pageOf({ location, route, app, primitiveLabel, views });
   const look = mode ?? 'docs';
   const accent = useAccent(look);
   const [isCompactNav, setCompactNav] = useState(
@@ -232,37 +289,7 @@ const Layout = ({
   const address = formatLocation(location);
   useEffect(() => closeOnPhone(), [address, closeOnPhone]);
 
-  const primitiveLabel = primitives.find(({ type }) => type === page)?.label;
-  const appPage =
-    app && isAppRoute(location)
-      ? activeAppPage(app.pages ?? [], location.path)
-      : undefined;
-  const pageKey = home
-    ? 'home'
-    : view !== undefined
-      ? `view:${view}`
-      : composing
-        ? 'compose'
-        : app
-          ? `app:${app.id}/${appPage?.path ?? ''}`
-          : `${route.mode}:${page}`;
-  const documentTitle = [
-    ...(home
-      ? []
-      : view !== undefined
-        ? [views.find(({ id }) => id === view)?.title ?? view, 'Views']
-        : composing
-          ? ['Composition']
-          : app
-            ? [appPage?.title, app.title]
-            : [
-                page === GALLERY ? 'Gallery' : primitiveLabel,
-                route.mode === 'dev' ? 'Workbench' : 'Reference',
-              ]),
-    title,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const documentTitle = [...pageTitle, title].filter(Boolean).join(' · ');
   useEffect(() => {
     document.title = documentTitle;
   }, [documentTitle]);

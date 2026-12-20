@@ -22,7 +22,7 @@ describe('stylesheetFilesProblems', () => {
 
   it('names a list that is not an array, and each entry that is not a path or a pair', () => {
     expect(stylesheetFilesProblems('./a.css')).toEqual([
-      'stylesheetFiles must be an array of CSS module paths.',
+      'stylesheetFiles must be an array of module paths, { light, dark } module paths, or { css }.',
     ]);
     expect(
       stylesheetFilesProblems(['./a.css', '', { light: 'l.css' }, 3])

@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import type { StudioSurface } from '../model/describe_runtime';
+import { errorMessage } from '../model/error_message';
 import { isStudioSurface, STUDIO_SURFACES } from '../model/surface_catalog';
 import type { ConfigLoader } from '../node/load_config';
 import type { ReportFormat } from '../node/report';
@@ -167,9 +168,7 @@ export const parseCliArgs = (
       allowPositionals: true,
     });
   } catch (error) {
-    throw new UsageError(
-      error instanceof Error ? error.message : String(error)
-    );
+    throw new UsageError(errorMessage(error));
   }
   const { values, positionals } = parsed;
   const [command = 'dev', ...extra] = positionals;

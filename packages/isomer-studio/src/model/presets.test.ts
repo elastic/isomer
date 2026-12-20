@@ -406,10 +406,4 @@ describe('applyPresets', () => {
       }).featured
     ).toEqual([]);
   });
-
-  it('throws what presetProblems finds', () => {
-    expect(() => apply({ presets: [{ name: 'Empty' }] })).toThrow(
-      'The config needs a runtime, or presets that bring packs.'
-    );
-  });
 });

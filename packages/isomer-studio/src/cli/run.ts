@@ -9,6 +9,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative } from 'node:path';
 
+import { errorMessage } from '../model/error_message';
 import { imagesEnabled } from '../model/images';
 import { buildSite } from '../node/build_site';
 import { checkStudio } from '../node/check';
@@ -147,7 +148,7 @@ const RUNTIME_ERRORS = new Set([
   'RangeError',
 ]);
 
-const describeError = (error: unknown): string =>
+const describeCliError = (error: unknown): string =>
   error instanceof Error
     ? RUNTIME_ERRORS.has(error.name)
       ? (error.stack ?? error.message)
@@ -171,12 +172,10 @@ export const runCli = async (
     return await runCommand(args, io);
   } catch (error) {
     if (isUsageError(error)) {
-      io.stderr(
-        `${error instanceof Error ? error.message : String(error)}\n\n${USAGE}`
-      );
+      io.stderr(`${errorMessage(error)}\n\n${USAGE}`);
       return 2;
     }
-    io.stderr(`${describeError(error)}\n`);
+    io.stderr(`${describeCliError(error)}\n`);
     return 1;
   }
 };

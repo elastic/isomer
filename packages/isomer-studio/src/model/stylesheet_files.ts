@@ -42,7 +42,9 @@ export const stylesheetFilesProblems = (files: unknown): string[] => {
     return [];
   }
   if (!Array.isArray(files)) {
-    return ['stylesheetFiles must be an array of CSS module paths.'];
+    return [
+      'stylesheetFiles must be an array of module paths, { light, dark } module paths, or { css }.',
+    ];
   }
   return files.flatMap((entry: unknown, index) =>
     entryOf(entry)

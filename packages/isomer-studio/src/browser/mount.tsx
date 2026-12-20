@@ -12,9 +12,10 @@ import type {} from 'monaco-editor/editor';
 
 import type { LoadedStudioConfig, StudioConfig } from '../config';
 import { appProblems } from '../model/app_problems';
+import { errorMessage } from '../model/error_message';
 import { featuredProblems, runtimePrimitiveTypes } from '../model/featured';
 import { imagesProblem } from '../model/images';
-import { applyPresets } from '../model/presets';
+import { applyPresets, presetProblems } from '../model/presets';
 import { withSnapshotFrame } from '../model/snapshot_frame';
 import { stylesheetFilesProblems } from '../model/stylesheet_files';
 import { IsomerStudio } from '../studio';
@@ -36,7 +37,7 @@ export interface StudioHost {
 }
 
 /** A host, or what builds one from the config once its presets are merged in. */
-export type StudioHostSource =
+type StudioHostSource =
   StudioHost | ((config: LoadedStudioConfig) => StudioHost);
 
 const WORKERS: Readonly<Record<string, string>> = {
@@ -48,9 +49,6 @@ const WORKERS: Readonly<Record<string, string>> = {
 /** `path` against the page's `<base href>`, which the CLI sets from `--base`. */
 export const assetUrl = (path: string): string =>
   new URL(path, document.baseURI).href;
-
-const describeError = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 export interface MountedStudio {
   /**
@@ -79,16 +77,21 @@ export const mountStudio = (
   let apps: StudioConfig['apps'];
   let current: LoadedStudioConfig | undefined;
   const update = (next: StudioConfig, source: StudioHostSource) => {
-    const problems: string[] = [];
-    try {
-      current = applyPresets(next, (options) =>
-        createIsomerRuntime<unknown, StyledRenderContext>(options)
-      );
-    } catch (error) {
-      if (!current) {
-        throw error;
+    const problems = presetProblems(next);
+    if (!problems.length) {
+      try {
+        current = applyPresets(next, (options) =>
+          createIsomerRuntime<unknown, StyledRenderContext>(options)
+        );
+      } catch (error) {
+        if (!current) {
+          throw error;
+        }
+        problems.push(errorMessage(error));
       }
-      problems.push(describeError(error));
+    }
+    if (!current) {
+      throw new Error(problems.join('\n'));
     }
     const loaded = current;
     const { transformJsx, rasterizePng, renderPdf, postSlack } =

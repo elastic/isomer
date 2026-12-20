@@ -10,6 +10,7 @@ import { EuiCallOut } from '@elastic/eui';
 import type { Composition } from '@elastic/isomer-sdk';
 
 import type { StudioPreviewProps } from '../config';
+import { errorMessage } from '../model/error_message';
 import { useStudio } from '../studio_context';
 import { ReactSurface } from '../surfaces/react_surface';
 import { ScaledPreview } from '../surfaces/scaled_preview';
@@ -42,13 +43,7 @@ export const AppPreview = ({
       color="danger"
       iconType="error"
       title="The config's compose threw"
-      text={
-        <p>
-          {composed.error instanceof Error
-            ? composed.error.message
-            : String(composed.error)}
-        </p>
-      }
+      text={<p>{errorMessage(composed.error)}</p>}
     />
   ) : (
     <ScaledPreview {...{ zoom, maxHeight }}>

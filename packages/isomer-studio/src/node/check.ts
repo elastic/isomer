@@ -19,6 +19,7 @@ import type { LoadedStudioConfig, StudioRuntime, StudioTheme } from '../config';
 import { composeExample, composeOf } from '../model/compose_example';
 import type { StudioSurface } from '../model/describe_runtime';
 import { runtimeSurfaces } from '../model/describe_runtime';
+import { errorMessage } from '../model/error_message';
 import { readExamples } from '../model/read_examples';
 
 export type CheckStatus = 'passed' | 'failed' | 'skipped';
@@ -60,9 +61,6 @@ type Outcome = Pick<CheckResult, 'message' | 'status'>;
 
 const PASSED: Outcome = { status: 'passed' };
 
-const describeError = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
-
 const fromProblems = (problems: readonly string[]): Outcome =>
   problems.length ? { status: 'failed', message: problems.join('\n') } : PASSED;
 
@@ -70,7 +68,7 @@ const attempt = (check: () => readonly string[]): Outcome => {
   try {
     return fromProblems(check());
   } catch (error) {
-    return { status: 'failed', message: describeError(error) };
+    return { status: 'failed', message: errorMessage(error) };
   }
 };
 
@@ -81,7 +79,7 @@ const attemptAsync = async (
     await check();
     return PASSED;
   } catch (error) {
-    return { status: 'failed', message: describeError(error) };
+    return { status: 'failed', message: errorMessage(error) };
   }
 };
 
@@ -215,7 +213,7 @@ export const checkStudio = async (
             example,
             check: 'props',
             status: 'failed',
-            message: `\`compose\` threw: ${describeError(error)}`,
+            message: `\`compose\` threw: ${errorMessage(error)}`,
           });
           skipAll('The example could not be composed.');
           continue;
@@ -274,7 +272,7 @@ export const checkStudio = async (
           response.validation.errors.map(formatValidationError)
         );
       } catch (error) {
-        request = { status: 'failed', message: describeError(error) };
+        request = { status: 'failed', message: errorMessage(error) };
       }
       results.push({ primitive, example, check: 'request', ...request });
       if (request.status === 'failed' || composition === undefined) {

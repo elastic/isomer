@@ -40,11 +40,11 @@ describe('parseLocation', () => {
   });
 
   it('reads an app route, keeping slashes in its path', () => {
-    expect(parseLocation('#/app/deck/a/b/3', docs, ['deck'])).toEqual({
+    expect(parseLocation('#/app/deck/a/b/3', docs, ['deck'], [])).toEqual({
       app: 'deck',
       path: 'a/b/3',
     });
-    expect(parseLocation('#/app/deck', docs, ['deck'])).toEqual({
+    expect(parseLocation('#/app/deck', docs, ['deck'], [])).toEqual({
       app: 'deck',
       path: '',
     });
@@ -55,10 +55,10 @@ describe('parseLocation', () => {
     expect(formatLocation(location)).toBe(
       '#/app/deck/my%20deck/50%25/a%23b%3Fc'
     );
-    expect(parseLocation(formatLocation(location), docs, ['deck'])).toEqual(
+    expect(parseLocation(formatLocation(location), docs, ['deck'], [])).toEqual(
       location
     );
-    expect(parseLocation('#/app/deck/100%', docs, ['deck'])).toEqual({
+    expect(parseLocation('#/app/deck/100%', docs, ['deck'], [])).toEqual({
       app: 'deck',
       path: '100%',
     });
@@ -66,7 +66,7 @@ describe('parseLocation', () => {
 
   it('opens Home for an empty hash or #/home', () => {
     for (const hash of ['', '#', '#/', '#/home']) {
-      expect(parseLocation(hash, docs, ['deck'])).toEqual(HOME);
+      expect(parseLocation(hash, docs, ['deck'], [])).toEqual(HOME);
     }
     expect(formatLocation(HOME)).toBe('#/home');
   });
@@ -78,18 +78,18 @@ describe('parseLocation', () => {
       '#/app',
       '#/nope/callout',
     ]) {
-      const location = parseLocation(hash, docs, ['deck']);
+      const location = parseLocation(hash, docs, ['deck'], []);
       expect(location).toEqual({ home: true, missing: hash });
       expect(formatLocation(location)).toBe('#/home');
     }
   });
 
   it('names a hash that matches no primitive, and still shows the first one', () => {
-    expect(parseLocation('#/dev/gone/0', docs, [])).toEqual({
+    expect(parseLocation('#/dev/gone/0', docs, [], [])).toEqual({
       ...first,
       missing: '#/dev/gone/0',
     });
-    expect(parseLocation('#/dev/gallery', docs, [])).toHaveProperty(
+    expect(parseLocation('#/dev/gallery', docs, [], [])).toHaveProperty(
       'missing',
       '#/dev/gallery'
     );
@@ -99,38 +99,41 @@ describe('parseLocation', () => {
       '#/dev',
       '#/docs/',
     ]) {
-      expect(parseLocation(hash, docs, [])).not.toHaveProperty('missing');
+      expect(parseLocation(hash, docs, [], [])).not.toHaveProperty('missing');
     }
   });
 
   it('reads the composition editor and its query, and writes it back', () => {
-    expect(parseLocation('#/compose', docs, [])).toEqual({
+    expect(parseLocation('#/compose', docs, [], [])).toEqual({
       compose: true,
       params: {},
     });
-    expect(parseLocation('#/compose/', docs, [])).toEqual({
+    expect(parseLocation('#/compose/', docs, [], [])).toEqual({
       compose: true,
       params: {},
     });
     const location = parseLocation(
       '#/compose?src=https%3A%2F%2Fexample.com%2Fa%2Fb.tsx&lang=jsx',
       docs,
+      [],
       []
     );
     expect(location).toEqual({
       compose: true,
       params: { src: 'https://example.com/a/b.tsx', lang: 'jsx' },
     });
-    expect(parseLocation(formatLocation(location), docs, [])).toEqual(location);
+    expect(parseLocation(formatLocation(location), docs, [], [])).toEqual(
+      location
+    );
     expect(formatLocation({ compose: true, params: {} })).toBe('#/compose');
   });
 
   it('leaves a query on other routes to their own parsing', () => {
-    expect(parseLocation('#/compose-x', docs, [])).toEqual({
+    expect(parseLocation('#/compose-x', docs, [], [])).toEqual({
       home: true,
       missing: '#/compose-x',
     });
-    expect(parseLocation('#/dev/divider/0', docs, [])).toMatchObject({
+    expect(parseLocation('#/dev/divider/0', docs, [], [])).toMatchObject({
       mode: 'dev',
       page: 'divider',
     });
@@ -153,7 +156,7 @@ describe('parseLocation', () => {
   });
 
   it('reads primitive routes as parseRoute does', () => {
-    expect(parseLocation('#/docs/divider', docs, ['deck'])).toEqual(
+    expect(parseLocation('#/docs/divider', docs, ['deck'], [])).toEqual(
       parseRoute('#/docs/divider', docs)
     );
   });
@@ -166,9 +169,9 @@ describe('parseLocation', () => {
       { mode: 'dev', page: 'callout', example: 1 } as const,
       HOME,
     ]) {
-      expect(parseLocation(formatLocation(location), docs, ['deck'])).toEqual(
-        location
-      );
+      expect(
+        parseLocation(formatLocation(location), docs, ['deck'], [])
+      ).toEqual(location);
     }
   });
 });
@@ -179,7 +182,7 @@ describe('useStudioRoute', () => {
   });
 
   it('remembers the primitive route while an app is open', () => {
-    const { result } = renderHook(() => useStudioRoute(docs, ['deck']));
+    const { result } = renderHook(() => useStudioRoute(docs, ['deck'], []));
     act(() => result.current.navigate({ mode: 'docs', page: 'divider' }));
     act(() => result.current.openApp('deck', 'x/1'));
 
@@ -199,16 +202,16 @@ describe('useStudioRoute', () => {
   });
 
   it('reads back the path it navigated to after the browser re-reads the hash', () => {
-    const { result } = renderHook(() => useStudioRoute(docs, ['deck']));
+    const { result } = renderHook(() => useStudioRoute(docs, ['deck'], []));
     act(() => result.current.openApp('deck', 'my deck/2'));
     expect(window.location.hash).toBe('#/app/deck/my%20deck/2');
-    expect(parseLocation(window.location.hash, docs, ['deck'])).toEqual(
+    expect(parseLocation(window.location.hash, docs, ['deck'], [])).toEqual(
       result.current.location
     );
   });
 
   it('starts on Home with the first primitive remembered, and goes home on request', () => {
-    const { result } = renderHook(() => useStudioRoute(docs, ['deck']));
+    const { result } = renderHook(() => useStudioRoute(docs, ['deck'], []));
     expect(result.current.location).toEqual(HOME);
     expect(result.current.route).toEqual(first);
 
@@ -225,7 +228,7 @@ describe('useStudioRoute', () => {
 
   it('forgets a gallery group when navigating on from it', () => {
     window.location.hash = '#/docs/gallery/Data%20display';
-    const { result } = renderHook(() => useStudioRoute(docs, []));
+    const { result } = renderHook(() => useStudioRoute(docs, [], []));
     expect(result.current.route.group).toBe('Data display');
     act(() => result.current.navigate({ page: 'callout' }));
     expect(window.location.hash).toBe('#/docs/callout/0');
@@ -234,7 +237,7 @@ describe('useStudioRoute', () => {
 
   it('starts on the first primitive when the hash opens an app', () => {
     window.location.hash = '#/app/deck/a';
-    const { result } = renderHook(() => useStudioRoute(docs, ['deck']));
+    const { result } = renderHook(() => useStudioRoute(docs, ['deck'], []));
     expect(result.current.location).toEqual({ app: 'deck', path: 'a' });
     expect(result.current.route).toEqual(first);
   });
@@ -243,7 +246,7 @@ describe('useStudioRoute', () => {
     window.location.hash = '#/app/deck/a';
     const length = window.history.length;
     const { result, rerender } = renderHook(
-      ({ ids }) => useStudioRoute(docs, ids),
+      ({ ids }) => useStudioRoute(docs, ids, []),
       { initialProps: { ids: ['deck'] } }
     );
 
@@ -265,9 +268,12 @@ describe('useStudioRoute', () => {
         ],
       })
     );
-    const removed = renderHook(({ current }) => useStudioRoute(current, []), {
-      initialProps: { current: docs },
-    });
+    const removed = renderHook(
+      ({ current }) => useStudioRoute(current, [], []),
+      {
+        initialProps: { current: docs },
+      }
+    );
     act(() => removed.result.current.navigate({ page: 'health' }));
     removed.rerender({ current: fewer });
     expect(removed.result.current.location).toEqual(parseRoute('', fewer));
@@ -288,7 +294,7 @@ describe('useStudioRoute', () => {
     );
     window.location.hash = '#/docs/health/0';
     const { result, rerender } = renderHook(
-      ({ current }) => useStudioRoute(current, []),
+      ({ current }) => useStudioRoute(current, [], []),
       { initialProps: { current: withCalloutAndDivider } }
     );
     expect(result.current.location).toMatchObject({
@@ -311,7 +317,7 @@ describe('useStudioRoute', () => {
   it('keeps the location object when nothing it names changed', () => {
     window.location.hash = '#/app/deck/a';
     const { result, rerender } = renderHook(
-      ({ ids }) => useStudioRoute(docs, ids),
+      ({ ids }) => useStudioRoute(docs, ids, []),
       { initialProps: { ids: ['deck'] } }
     );
     const before = result.current.location;
@@ -322,7 +328,7 @@ describe('useStudioRoute', () => {
 
   it('keeps the last dev route while docs, an app or Home shows', () => {
     window.location.hash = '#/dev/divider/0';
-    const { result } = renderHook(() => useStudioRoute(docs, ['deck']));
+    const { result } = renderHook(() => useStudioRoute(docs, ['deck'], []));
     const dev = result.current.location;
     expect(result.current.devRoute).toBe(dev);
 
@@ -333,7 +339,7 @@ describe('useStudioRoute', () => {
   });
 
   it('keeps what the composer wrote, and takes a link only when it names something else', () => {
-    const { result } = renderHook(() => useStudioRoute(docs, []));
+    const { result } = renderHook(() => useStudioRoute(docs, [], []));
     expect(result.current.composeParams).toBeUndefined();
 
     act(() => result.current.openComposer({ code: 'a' }));

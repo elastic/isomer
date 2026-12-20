@@ -139,7 +139,7 @@ export const parseLocation = (
   hash: string,
   docs: RuntimeDocs,
   appIds: readonly string[],
-  viewIds: readonly string[] = []
+  viewIds: readonly string[]
 ): StudioLocation => {
   const path = hash.replace(/^#\/?/, '');
   const query = path.indexOf('?');
@@ -268,7 +268,7 @@ const missingOf = (location: StudioLocation) =>
 export const useStudioRoute = (
   docs: RuntimeDocs,
   appIds: readonly string[],
-  viewIds: readonly string[] = []
+  viewIds: readonly string[]
 ): StudioRouter => {
   const [store] = useState(() => {
     const location = parseLocation(window.location.hash, docs, appIds, viewIds);

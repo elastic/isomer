@@ -21,6 +21,7 @@ import {
   compileCompositionDocumentJsx,
   compileCompositionJsx,
 } from '../model/compile_jsx';
+import { errorMessage } from '../model/error_message';
 import { useStudio } from '../studio_context';
 
 export type EditorFormat = 'jsx' | 'json';
@@ -117,9 +118,6 @@ export const parseCompositionJson = (source: string): Draft => {
   }
   return { root: NO_ROOT, nodes: parseBodyJson(source) };
 };
-
-const errorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 export interface EditorState {
   scope: EditorScope;

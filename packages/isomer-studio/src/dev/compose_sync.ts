@@ -7,6 +7,7 @@
 
 import type { ComposeFormat, ComposeParams } from '../model/compose_link';
 import { formatComposeQuery } from '../model/compose_link';
+import { errorMessage } from '../model/error_message';
 import { createStore } from '../model/store';
 
 import type { EditorInitial } from './use_editor';
@@ -101,7 +102,7 @@ export class ComposeSync {
         if (!controller.signal.aborted) {
           this.#load = undefined;
           this.#set({
-            loadError: error instanceof Error ? error.message : String(error),
+            loadError: errorMessage(error),
           });
           this.#loaded();
           this.#seedIfEmpty(fallback);
