@@ -10,7 +10,7 @@ import type { PrimitiveNode } from '../../define/primitive_module';
 import { assertBaseUrl } from '../../validate/url';
 import type { TextEnvelopeDispatcher } from '../text/envelope';
 
-import { md, serializeMarkdown } from './builder';
+import { md, opensIndented, serializeMarkdown } from './builder';
 
 /** Adds GFM to {@link TextEnvelopeDispatcher}. */
 export interface MarkdownEnvelopeDispatcher<
@@ -59,5 +59,10 @@ export const renderMarkdownEnvelope = <TNode extends PrimitiveNode>(
       blocks.push(rendered);
     }
   }
-  return blocks.join('\n\n');
+  // `<!---->` keeps an indented block from continuing a list above it.
+  return blocks
+    .map((block, index) =>
+      index === 0 || !opensIndented(block) ? block : `<!---->\n\n${block}`
+    )
+    .join('\n\n');
 };

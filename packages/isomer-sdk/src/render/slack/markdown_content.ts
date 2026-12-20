@@ -22,7 +22,11 @@ import type {
 } from 'mdast';
 
 import type { MarkdownContent } from '../../define/markdown_content';
-import { gfmBlocks, resolvedMarkdownBlocks } from '../markdown/blocks';
+import {
+  gfmBlocks,
+  headerWidthRows,
+  resolvedMarkdownBlocks,
+} from '../markdown/blocks';
 import { footnoteLabel, plainText } from '../markdown/plain_text';
 
 import {
@@ -237,12 +241,12 @@ const tableCell = (cell: PhrasingContent[]): SlackTableCell => {
       };
 };
 
-// Slack rejects a row with no cells, so such rows are dropped, and a table
-// whose header has none prints nothing. A table past Slack's row or column
+// Slack rejects a row with no cells, so a table whose header has none prints
+// nothing, and so does a row too large a table leaves unpadded. A table past Slack's row or column
 // limit prints as rich text, as the envelope prints it.
 const tableBlock = (table: Table): SlackBlock[] => {
-  const rows = table.children.map((row) =>
-    row.children.map((cell) => tableCell(cell.children))
+  const rows = headerWidthRows(table.children).map((row) =>
+    row.map((cell) => tableCell(cell?.children ?? []))
   );
   const [header] = rows;
   if (header === undefined || header.length === 0) {

@@ -55,6 +55,24 @@ const withReferences = (blocks: readonly RootContent[]): RootContent[] => {
   return blocks.map(resolve) as RootContent[];
 };
 
+// Padded tables stay within one cell per character the parser reads, so a
+// wide header over many short rows cannot multiply the authored cells.
+const MAX_PADDED_CELLS = 16_384;
+
+/** Each row's cells at the header's width, as GFM reads a table: a short row gains `undefined` cells and a long one loses those past the header. A table too large to pad keeps each short row's authored cells. */
+export const headerWidthRows = <TCell>(
+  rows: readonly { readonly children: readonly TCell[] }[]
+): (TCell | undefined)[][] => {
+  const width = rows[0]?.children.length ?? 0;
+  const pad = width * rows.length <= MAX_PADDED_CELLS;
+  return rows.map(({ children }) =>
+    Array.from(
+      { length: pad ? width : Math.min(width, children.length) },
+      (_, index) => children[index]
+    )
+  );
+};
+
 const lines = (text: string): string => text.replace(/\r\n?/g, '\n');
 
 const literalParagraphs = (text: string): RootContent[] =>

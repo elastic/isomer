@@ -257,6 +257,49 @@ describe('md', () => {
     ).toBe('## Title\n\na *b*\n\nx\n\nc');
   });
 
+  it.each<[string, MarkdownContent]>([
+    [
+      'an authored fence left open',
+      [md.authored('```'), md.codeBlock('[x](javascript:alert(1))')],
+    ],
+    [
+      'a fence left open in source past the parse budget',
+      [
+        md.authored(`${'a '.repeat(10_000)}\n\n\`\`\``),
+        md.codeBlock('[x](javascript:alert(1))'),
+      ],
+    ],
+    [
+      'authored source opening indented after an authored list',
+      [md.authored('- a'), md.authored('    [x](javascript:alert(1))')],
+    ],
+    [
+      'authored source opening indented after a builder list',
+      [md.list(['a']), md.authored('    [x](javascript:alert(1))')],
+    ],
+    [
+      'authored source opening indented inside a list item',
+      [
+        md.list([
+          [md.authored('- a'), md.authored('    [x](javascript:alert(1))')],
+        ]),
+      ],
+    ],
+  ])('keeps %s from forming a link across blocks', (_name, content) => {
+    const urls = descendants(read(content)).flatMap((node) =>
+      node.type === 'link' ? [node.url] : []
+    );
+    expect(urls).toEqual([]);
+  });
+
+  it('closes an authored fence left open, and only that one', () => {
+    expect(serializeMarkdown(md.authored('~~~~ts\nconst a = 1;'))).toBe(
+      '~~~~ts\nconst a = 1;\n~~~~'
+    );
+    expect(serializeMarkdown(md.authored('```\na\n```'))).toBe('```\na\n```');
+    expect(serializeMarkdown(md.authored('    ```'))).toBe('    ```');
+  });
+
   it('prints no markers for empty inline content', () => {
     expect(
       serializeMarkdown(

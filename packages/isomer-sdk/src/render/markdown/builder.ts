@@ -18,7 +18,7 @@ import type {
   RootContent,
   TableRow,
 } from 'mdast';
-import type { Handle, Options } from 'mdast-util-to-markdown';
+import type { Handle, Join, Options } from 'mdast-util-to-markdown';
 
 import { oneLine } from '../../composition/one_line';
 import {
@@ -290,6 +290,17 @@ const handlers: Record<string, Handle> = {
   [VERBATIM_TYPE]: (node: { value: string }) => node.value,
 };
 
+/** Whether `markdown` opens indented, so it would continue a list or footnote printed before it. */
+export const opensIndented = (markdown: string): boolean =>
+  /^\s/.test(markdown);
+
+// `false` prints `<!---->` between the two blocks.
+const separateIndented: Join = (_left, right) =>
+  (right.type as string) === VERBATIM_TYPE &&
+  opensIndented((right as unknown as { value: string }).value)
+    ? false
+    : undefined;
+
 const OPTIONS: Options = {
   bullet: '-',
   // With `*`, emphasis around strong prints `***x***`, which the Slack
@@ -302,6 +313,7 @@ const OPTIONS: Options = {
   strong: '*',
   extensions: [gfmToMarkdown({ tablePipeAlign: false })],
   handlers: handlers as Options['handlers'],
+  join: [separateIndented],
 };
 
 /** Parsed mdast blocks as GFM, unsanitized, for `md.authored` to sanitize as it sanitizes source. */

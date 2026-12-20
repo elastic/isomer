@@ -16,9 +16,9 @@ import type {
 } from 'mdast';
 
 import type { MarkdownContent } from '../../define/markdown_content';
-import { BLOCKED_HREF } from '../../validate/url';
+import { BLOCKED_HREF, sanitizeParsedNavigationHref } from '../../validate/url';
 
-import { resolvedMarkdownBlocks } from './blocks';
+import { headerWidthRows, resolvedMarkdownBlocks } from './blocks';
 import { footnoteLabel, plainText } from './plain_text';
 
 // A link whose label already reads as its destination, such as an autolink,
@@ -41,7 +41,10 @@ const inline = (nodes: readonly PhrasingContent[]): string =>
           return inline(node.children);
         case 'link': {
           const label = inline(node.children);
-          const suffix = linkSuffix(label, node.url);
+          const suffix = linkSuffix(
+            label,
+            sanitizeParsedNavigationHref(node.url) ?? BLOCKED_HREF
+          );
           return label === '' ? suffix.slice(2, -1) : label + suffix;
         }
         case 'break':
@@ -81,8 +84,8 @@ const quote = (node: Blockquote): string =>
     .join('\n');
 
 const table = (node: Table): string =>
-  node.children
-    .map((row) => row.children.map((cell) => inline(cell.children)).join(' | '))
+  headerWidthRows(node.children)
+    .map((row) => row.map((cell) => inline(cell?.children ?? [])).join(' | '))
     .filter((row) => row.trim() !== '')
     .join('\n');
 

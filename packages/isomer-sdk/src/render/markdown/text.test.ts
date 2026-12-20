@@ -7,6 +7,11 @@
 
 import { describe, expect, it } from 'vitest';
 
+import {
+  type MarkdownBlock,
+  markdownContent,
+} from '../../define/markdown_content';
+
 import { md } from './builder';
 import { markdownContentToText } from './text';
 
@@ -29,6 +34,27 @@ describe('markdownContentToText', () => {
 
   it('prints only the label of a link the URL policy blocks', () => {
     expect(text('[click](javascript:alert(1))')).toBe('click');
+  });
+
+  it('applies the URL policy to content built outside `md`', () => {
+    const forged = {
+      type: 'paragraph',
+      children: [
+        { type: 'link', url: 'javascript:alert(1)', children: [] },
+        { type: 'text', value: ' ' },
+        {
+          type: 'link',
+          url: 'javascript:alert(1)',
+          children: [{ type: 'text', value: 'click' }],
+        },
+      ],
+      [markdownContent]: 'block',
+    } as unknown as MarkdownBlock;
+    expect(markdownContentToText(forged)).toBe(' click');
+  });
+
+  it("gives every table row the header's width", () => {
+    expect(text('|a|b|\n|-|-|\n|1|\n|1|2|3|4|')).toBe('a | b\n1 | \n1 | 2');
   });
 
   it('prints an image as its alt text', () => {

@@ -59,4 +59,16 @@ describe('renderMarkdownEnvelope', () => {
       )
     ).toBe('note');
   });
+
+  it('keeps a node opening indented from continuing a list above it', () => {
+    const rendered = renderMarkdownEnvelope(
+      { type: 'view', body: [{ type: 'list' }, { type: 'code' }] },
+      {
+        renderText: () => '',
+        renderMarkdown: ({ type }) =>
+          type === 'list' ? '- a' : '    [x](javascript:alert(1))',
+      }
+    );
+    expect(rendered).toBe('- a\n\n<!---->\n\n    [x](javascript:alert(1))');
+  });
 });

@@ -80,7 +80,7 @@ const offsets = (node: Nodes): [number, number] | undefined => {
   return start === undefined || end === undefined ? undefined : [start, end];
 };
 
-const sanitizePass = (source: string): string => {
+const sanitizePass = (source: string): [string, Root] => {
   const root = parse(source);
   const definitions = new Map<string, Definition>();
   const pending: Nodes[] = [...root.children].reverse();
@@ -206,7 +206,24 @@ const sanitizePass = (source: string): string => {
       : source.slice(...range);
   };
 
-  return emitChildren(0, source.length, root.children);
+  return [emitChildren(0, source.length, root.children), root];
+};
+
+const FENCE_RE = /^ {0,3}(`{3,}|~{3,})/;
+
+// A fence left open would swallow whatever is printed after this source.
+const closeOpenFence = (source: string, root: Root): string => {
+  const last = root.children[root.children.length - 1];
+  const range = last?.type === 'code' ? offsets(last) : undefined;
+  const lines = range ? source.slice(...range).split(/\r\n?|\n/) : [];
+  const fence = FENCE_RE.exec(lines[0] ?? '')?.[1];
+  if (fence === undefined) {
+    return source;
+  }
+  const closing = new RegExp(`^ {0,3}${fence[0]}{${fence.length},}[ \\t]*$`);
+  return lines.length > 1 && closing.test(lines[lines.length - 1]!)
+    ? source
+    : `${source}\n${fence}`;
 };
 
 /** {@link sanitizeMarkdownSource}'s result, and whether it degraded to inert text. */
@@ -219,13 +236,16 @@ export const sanitizeAuthoredSource = (
   let current = markdown;
   try {
     for (let pass = 0; pass < MAX_PASSES; pass++) {
-      const next = sanitizePass(current);
+      const [next, root] = sanitizePass(current);
       // Escapes can grow source past the budget it started within.
       if (exceedsParseBudget(next)) {
         return { markdown: inert(markdown), inert: true };
       }
       if (next === current) {
-        return { markdown: current, inert: false };
+        const closed = closeOpenFence(current, root);
+        return exceedsParseBudget(closed)
+          ? { markdown: inert(markdown), inert: true }
+          : { markdown: closed, inert: false };
       }
       current = next;
     }
@@ -243,9 +263,10 @@ export const sanitizeAuthoredSource = (
 export const sanitizeMarkdownSource = (markdown: string): string =>
   sanitizeAuthoredSource(markdown).markdown;
 
-// No link, image, definition, or tag can survive without `[` or `<`.
+// No link, image, definition, or tag can survive without `[` or `<`, and no
+// fence without an unescaped `` ` `` or `~`.
 export const inert = (markdown: string): string =>
-  markdown.replace(/[[\]\\]/g, '\\$&').replace(/</g, '&lt;');
+  markdown.replace(/[[\]\\`~]/g, '\\$&').replace(/</g, '&lt;');
 
 // GFM parsing is superlinear for some delimiter runs, even without nesting.
 const LINE_PREFIX_RE = /^(?:[ \t>]|[-*+](?=[ \t])|\d{1,9}[.)](?=[ \t]))+/gm;

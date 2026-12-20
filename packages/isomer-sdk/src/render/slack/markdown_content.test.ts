@@ -677,12 +677,30 @@ describe('markdownContentToSlackBlocks', () => {
     ).toEqual(['table: A | B / 1 | 2']);
   });
 
-  it('prints nothing for a table with no columns and drops a row with no cells', () => {
+  it('prints nothing for a table with no columns', () => {
     expect(markdownContentToSlackBlocks(md.table([], []))).toEqual([]);
+  });
+
+  it("gives every row the header's width, as GFM reads a table", () => {
+    const cell = (text: string) => ({ type: 'raw_text', text });
+    expect(gfmToSlackBlocks('|a|b|\n|-|-|\n|1|\n|1|2|3|4|')).toEqual([
+      {
+        type: 'table',
+        rows: [
+          [cell('a'), cell('b')],
+          [cell('1'), cell('—')],
+          [cell('1'), cell('2')],
+        ],
+        column_settings: [
+          { align: 'left', is_wrapped: true },
+          { align: 'left', is_wrapped: true },
+        ],
+      },
+    ]);
     expect(markdownContentToSlackBlocks(md.table(['a'], [[]]))).toEqual([
       {
         type: 'table',
-        rows: [[{ type: 'raw_text', text: 'a' }]],
+        rows: [[cell('a')], [cell('—')]],
         column_settings: [{ align: 'left', is_wrapped: true }],
       },
     ]);
