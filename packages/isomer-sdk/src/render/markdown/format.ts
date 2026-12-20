@@ -11,7 +11,6 @@
 import type { Definition, Nodes, Parents, Root } from 'mdast';
 
 import {
-  BLOCKED_HREF,
   sanitizeParsedAssetUrl,
   sanitizeParsedNavigationHref,
 } from '../../validate/url';
@@ -19,9 +18,9 @@ import {
 import { fromMarkdown, gfm, gfmFromMarkdown } from './parsers';
 
 // Escapes label characters that could close a `[...]` early and smuggle in a
-// hostile destination of their own.
+// hostile destination of their own, or open a tag.
 const escapeLinkLabel = (label: string): string =>
-  label.replace(/[[\]\\]/g, '\\$&');
+  label.replace(/[[\]\\<]/g, '\\$&');
 
 // Percent-encodes destination characters that would terminate the `(...)`
 // early or read as a link title. `encodeURIComponent` leaves `(` and `)`
@@ -73,6 +72,9 @@ const MAX_PASSES = 16;
 
 const escapeTitle = (title: string): string =>
   `"${title.replace(/["\\]/g, '\\$&')}"`;
+
+const titled = ({ title }: { title?: string | null | undefined }): string =>
+  title ? ` ${escapeTitle(title)}` : '';
 
 const offsets = (node: Nodes): [number, number] | undefined => {
   const start = node.position?.start.offset;
@@ -129,31 +131,25 @@ const sanitizePass = (source: string): [string, Root] => {
     switch (node.type) {
       case 'html':
         return slice(node).replace(/</g, '&lt;');
-      case 'definition': {
-        const safe =
-          sanitizeParsedNavigationHref(node.url) ??
-          sanitizeParsedAssetUrl(node.url);
-        if (safe === node.url) {
-          return undefined;
-        }
-        const title = node.title ? ` ${escapeTitle(node.title)}` : '';
-        return `[${node.label ?? node.identifier}]: ${
-          safe === null ? BLOCKED_HREF : escapeParsedDestination(safe)
-        }${title}`;
-      }
+      // References print inline and definitions print nothing, so a reference
+      // in one source never resolves against another's definition.
+      case 'definition':
+        return '';
       case 'imageReference': {
         const definition = definitions.get(node.identifier);
-        return definition && sanitizeParsedAssetUrl(definition.url) === null
-          ? escapeLinkLabel(node.alt ?? '')
-          : undefined;
+        const safe = definition && sanitizeParsedAssetUrl(definition.url);
+        const alt = escapeLinkLabel(node.alt ?? '');
+        return safe
+          ? `![${alt}](${escapeParsedDestination(safe)}${titled(definition)})`
+          : alt;
       }
       case 'linkReference': {
         const definition = definitions.get(node.identifier);
-        return definition &&
-          sanitizeParsedNavigationHref(definition.url) === null &&
-          sanitizeParsedAssetUrl(definition.url) !== null
-          ? emitLabel(node)
-          : undefined;
+        const safe = definition && sanitizeParsedNavigationHref(definition.url);
+        const label = emitLabel(node);
+        return safe
+          ? `[${label}](${escapeParsedDestination(safe)}${titled(definition)})`
+          : label;
       }
       case 'image': {
         const safe = sanitizeParsedAssetUrl(node.url);
@@ -163,10 +159,9 @@ const sanitizePass = (source: string): [string, Root] => {
         if (safe === node.url) {
           return undefined;
         }
-        const title = node.title ? ` ${escapeTitle(node.title)}` : '';
         return `![${escapeLinkLabel(node.alt ?? '')}](${escapeParsedDestination(
           safe
-        )}${title})`;
+        )}${titled(node)})`;
       }
       case 'link': {
         const raw = slice(node);
@@ -184,8 +179,7 @@ const sanitizePass = (source: string): [string, Root] => {
         if (safe === node.url) {
           return undefined;
         }
-        const title = node.title ? ` ${escapeTitle(node.title)}` : '';
-        return `[${emitLabel(node)}](${escapeParsedDestination(safe)}${title})`;
+        return `[${emitLabel(node)}](${escapeParsedDestination(safe)}${titled(node)})`;
       }
       default:
         return undefined;
@@ -242,7 +236,10 @@ export const sanitizeAuthoredSource = (
         return { markdown: inert(markdown), inert: true };
       }
       if (next === current) {
-        const closed = closeOpenFence(current, root);
+        // Dropped definitions can leave blank lines at either end.
+        const closed = closeOpenFence(current, root)
+          .replace(/^(?:[ \t]*(?:\r\n?|\n))+/, '')
+          .trimEnd();
         return exceedsParseBudget(closed)
           ? { markdown: inert(markdown), inert: true }
           : { markdown: closed, inert: false };

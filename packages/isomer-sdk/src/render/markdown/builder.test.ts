@@ -270,6 +270,14 @@ describe('md', () => {
       ],
     ],
     [
+      'a reference resolving against an earlier source',
+      [md.authored('[x]: data:image/png;base64,AA'), md.authored('[x]')],
+    ],
+    [
+      'a reference resolving against a later source',
+      [md.authored('[x]'), md.authored('[x]: data:image/png;base64,AA')],
+    ],
+    [
       'authored source opening indented after an authored list',
       [md.authored('- a'), md.authored('    [x](javascript:alert(1))')],
     ],
@@ -286,10 +294,21 @@ describe('md', () => {
       ],
     ],
   ])('keeps %s from forming a link across blocks', (_name, content) => {
-    const urls = descendants(read(content)).flatMap((node) =>
-      node.type === 'link' ? [node.url] : []
-    );
-    expect(urls).toEqual([]);
+    expect(
+      typesIn(read(content)).filter(
+        (type) => type === 'link' || type === 'linkReference'
+      )
+    ).toEqual([]);
+  });
+
+  it('prints authored references inline and their definitions as nothing', () => {
+    expect(
+      serializeMarkdown(
+        md.authored(
+          '[a][x] ![b][y] [c][z]\n\n[x]: https://x.co "t"\n[y]: https://x.co/i.png\n[z]: data:image/png;base64,AA'
+        )
+      )
+    ).toBe('[a](https://x.co "t") ![b](https://x.co/i.png) c');
   });
 
   it('closes an authored fence left open, and only that one', () => {
