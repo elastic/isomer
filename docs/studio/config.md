@@ -125,7 +125,7 @@ export default {
 } satisfies StudioConfig<HostRuntime, ChartsFrameTheme>;
 ```
 
-`StudioConfig`'s second type argument is the theme the runtime's frames read, so the presets' frames and packs type as that runtime's; the Studio's `StudioConfig` takes it as its only argument. The Studio calls the function each time it loads the config, in Node and in the browser, and stops when it returns something that is not a runtime.
+`StudioConfig`'s second type argument is the theme the runtime's frames read, so the presets' frames and packs type as that runtime's; the Studio's `StudioConfig` takes the same two. The Studio calls the function each time it loads the config, in Node and in the browser, and stops when it returns something that is not a runtime.
 
 ## `previewExample` and `compose`
 

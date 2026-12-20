@@ -251,7 +251,7 @@ describe('applyPresets', () => {
         return createElement('div', null, body);
       },
     };
-    const config: StudioConfig<Theme> = {
+    const config: StudioConfig<StudioRuntime, Theme> = {
       presets: [
         { ...base, frames: { first: recording('first') } },
         {

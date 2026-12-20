@@ -12,7 +12,9 @@ import type {
   StyledRenderContext,
 } from '@elastic/isomer-sdk';
 import { definePrimitivePack } from '@elastic/isomer-sdk';
+import { expectTypeOf } from 'vitest';
 
+import type { StudioConfig, StudioRuntime } from './config';
 import { componentsPrimitives } from './fixtures/components_pack';
 import { studioConfigFrom } from './node/load_config';
 
@@ -47,5 +49,18 @@ describe("the SDK's StudioConfig", () => {
     // @ts-expect-error A pack is not a runtime.
     const config = { runtime: pack } satisfies SdkStudioConfig;
     expect(config.runtime).toBe(pack);
+  });
+});
+
+describe("the Studio's StudioConfig", () => {
+  it("takes the SDK StudioConfig's parameters, runtime first", () => {
+    interface Theme {
+      name: string;
+    }
+    expectTypeOf<StudioConfig<StudioRuntime, Theme>>().toEqualTypeOf<
+      SdkStudioConfig<StudioRuntime, Theme>
+    >();
+    // @ts-expect-error A theme is not a runtime.
+    expectTypeOf<StudioConfig<Theme>>().not.toBeNever();
   });
 });

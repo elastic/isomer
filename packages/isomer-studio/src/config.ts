@@ -40,12 +40,12 @@ export type StudioPreset = SdkStudioPreset<StudioRuntime>;
 
 /**
  * What a pack hands `isomer-studio`, as its config file's default export or its `studioConfig` export.
- * `TTheme` types the frames a `runtime` function is handed.
+ * Takes the SDK `StudioConfig`'s parameters: the runtime, then the theme a `runtime` function's frames read.
  */
-export type StudioConfig<TTheme = never> = SdkStudioConfig<
-  StudioRuntime,
-  TTheme
->;
+export type StudioConfig<
+  TRuntime extends StudioRuntime = StudioRuntime,
+  TTheme = never,
+> = SdkStudioConfig<TRuntime, TTheme>;
 
 /** A config with its presets merged in, so it has a runtime. */
 export type LoadedStudioConfig = Omit<StudioConfig, 'runtime'> & {
@@ -57,5 +57,5 @@ export const FEATURED_COUNT = 6;
 
 /** Types a config file's default export, or its `studioConfig` export. */
 export const defineStudioConfig = <TTheme = never>(
-  config: StudioConfig<TTheme>
-): StudioConfig<TTheme> => config;
+  config: StudioConfig<StudioRuntime, TTheme>
+): StudioConfig<StudioRuntime, TTheme> => config;
