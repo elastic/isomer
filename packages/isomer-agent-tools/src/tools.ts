@@ -23,15 +23,22 @@ import { z, type ZodObject, type ZodType } from 'zod';
 
 import {
   appErrorHtml,
-  appErrorResult,
+  appFailureResult,
   appHtmlOptions,
-  ISOMER_APP_HTML_META_KEY,
   ISOMER_APP_URI,
   isomerAppToolMeta,
+  withAppHtml,
+  withRenderedAppHtml,
 } from './app';
 import { buildIsomerAuthoringGuide, buildPrimitiveDescriptions } from './guide';
 import { ISOMER_TOOL_NAMES } from './names';
-import { errorMessage, formatResult, jsonResult, textResult } from './result';
+import {
+  errorMessage,
+  errorResult,
+  formatResult,
+  jsonResult,
+  textResult,
+} from './result';
 import type {
   IsomerTool,
   IsomerToolResult,
@@ -80,59 +87,6 @@ const tool = <TInput extends ZodObject>(
       return textResult(errorMessage(error), true);
     }
   },
-});
-
-const VALIDATION_ERROR_CODES: Readonly<Record<string, string>> = {
-  CompositionValidationError: ISOMER_ERROR_CODES.COMPOSITION_INVALID,
-  RegisteredViewInputError: ISOMER_ERROR_CODES.VIEW_INPUT_INVALID,
-};
-
-const isValidationError = (entry: unknown): entry is ValidationError => {
-  const { path, message } = (entry ?? {}) as Partial<ValidationError>;
-  return typeof path === 'string' && typeof message === 'string';
-};
-
-const hasValidationErrors = (
-  error: unknown
-): error is { message: string; errors: ValidationError[] } => {
-  if (typeof error !== 'object' || error === null) {
-    return false;
-  }
-  const { name, code, message, errors } = error as Record<string, unknown>;
-  return (
-    typeof name === 'string' &&
-    Object.hasOwn(VALIDATION_ERROR_CODES, name) &&
-    VALIDATION_ERROR_CODES[name] === code &&
-    typeof message === 'string' &&
-    Array.isArray(errors) &&
-    errors.length > 0 &&
-    errors.every(isValidationError)
-  );
-};
-
-const viewErrorResult = (error: unknown): IsomerToolResult =>
-  hasValidationErrors(error)
-    ? jsonResult(
-        {
-          error: error.message.split('\n')[0],
-          errors: error.errors.map(formatValidationError),
-        },
-        true
-      )
-    : textResult(errorMessage(error), true);
-
-// The first line of what went wrong, for the person looking at the frame.
-const viewErrorSummary = (error: unknown): string =>
-  hasValidationErrors(error)
-    ? `${error.message.split('\n')[0]} ${formatValidationError(error.errors[0]!)}`
-    : errorMessage(error).split('\n')[0]!;
-
-const withAppHtml = (
-  result: IsomerToolResult,
-  html: string
-): IsomerToolResult => ({
-  ...result,
-  _meta: { ...result._meta, [ISOMER_APP_HTML_META_KEY]: html },
 });
 
 // The runtime's formats it has, then the host's, after checking no host format shadows one.
@@ -321,20 +275,19 @@ export const createIsomerTools = <THostContext = unknown>(
       ),
   });
 
-  const appHtml = app === false ? undefined : runtime.surfaces.html;
-  const appUri =
-    app === true || app === false
-      ? ISOMER_APP_URI
-      : (app.uri ?? ISOMER_APP_URI);
+  const { uri: appUri = ISOMER_APP_URI, ...appHost } =
+    typeof app === 'object' ? app : {};
+  const showsApp =
+    app !== false &&
+    (runtime.surfaces.html !== undefined || appHost.renderHtml !== undefined);
 
   const requestView = tool({
     name: ISOMER_TOOL_NAMES.requestView,
     title: 'Request a registered view',
-    description:
-      appHtml === undefined
-        ? `Builds a registered view by id with its input, and returns the composition with its validation result. Render it with \`${ISOMER_TOOL_NAMES.render}\`.`
-        : `Builds a registered view by id with its input, shows it to the user, and returns the composition with its validation result. Render it with \`${ISOMER_TOOL_NAMES.render}\` only for another format.`,
-    ...(appHtml === undefined ? {} : { _meta: isomerAppToolMeta(appUri) }),
+    description: showsApp
+      ? `Builds a registered view by id with its input, shows it to the user, and returns the composition with its validation result. Render it with \`${ISOMER_TOOL_NAMES.render}\` only for another format.`
+      : `Builds a registered view by id with its input, and returns the composition with its validation result. Render it with \`${ISOMER_TOOL_NAMES.render}\`.`,
+    ...(showsApp ? { _meta: isomerAppToolMeta(appUri) } : {}),
     inputSchema: z.object({
       id: z
         .string()
@@ -362,25 +315,25 @@ export const createIsomerTools = <THostContext = unknown>(
           errors: errors.map(formatValidationError),
           warnings: warnings.map(formatWarning),
         });
-        if (appHtml === undefined) {
+        if (!showsApp) {
           return result;
         }
-        return withAppHtml(
-          result,
-          valid
-            ? appHtml.render(composition, appHtmlOptions(heading)).html
-            : appErrorHtml(
+        return valid
+          ? await withRenderedAppHtml(
+              result,
+              composition,
+              runtime.surfaces.html,
+              appHtmlOptions(heading),
+              appHost
+            )
+          : withAppHtml(
+              result,
+              appErrorHtml(
                 `The view is not valid: ${formatValidationError(errors[0]!)}`
               )
-        );
+            );
       } catch (error) {
-        const result = viewErrorResult(error);
-        return appHtml === undefined
-          ? result
-          : {
-              ...appErrorResult(viewErrorSummary(error)),
-              content: result.content,
-            };
+        return showsApp ? appFailureResult(error) : errorResult(error);
       }
     },
   });
@@ -397,7 +350,7 @@ export const createIsomerTools = <THostContext = unknown>(
   ];
 };
 
-const SURFACE_FIELD = 'surface';
+const FORMAT_FIELD = 'format';
 
 const MAX_TOOL_NAME_LENGTH = 64;
 
@@ -427,52 +380,44 @@ const viewToolDescription = ({
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-// The tool lists the view's projected input as metadata, so an agent reads its
-// descriptions, defaults, and required fields, while parsing checks `surface`
-// alone. The rest reaches `viewRegistry.request` untouched, which applies the
-// input budget, then the view's own schema and defaults.
+// Lists the view's projected input for the agent but parses `format` alone; `viewRegistry.request` checks the rest.
 const viewInputSchema = (
   view: AuthoringViewSummary,
-  surface: ZodType
+  format: ZodType
 ): ZodObject => {
-  const anyRecord = z.looseObject({ [SURFACE_FIELD]: surface });
+  const anyRecord = z.looseObject({ [FORMAT_FIELD]: format });
   const { inputSchema } = view;
   if (inputSchema?.type !== 'object') {
     return anyRecord;
   }
   const { $schema: _input, ...projected } = inputSchema;
   const properties = isRecord(projected.properties) ? projected.properties : {};
-  if (Object.hasOwn(properties, SURFACE_FIELD)) {
+  if (Object.hasOwn(properties, FORMAT_FIELD)) {
     throw new IsomerError(
       ISOMER_ERROR_CODES.VIEW_INPUT_INVALID,
-      `View "${view.id}" declares an input field "${SURFACE_FIELD}", which its tool reserves; rename the field.`
+      `View "${view.id}" declares an input field "${FORMAT_FIELD}", which its tool reserves; rename the field.`
     );
   }
-  const { $schema: _surface, ...surfaceSchema } = z.toJSONSchema(surface, {
+  const { $schema: _format, ...formatSchema } = z.toJSONSchema(format, {
     io: 'input',
   });
   return anyRecord.meta({
     ...projected,
-    properties: { ...properties, [SURFACE_FIELD]: surfaceSchema },
+    properties: { ...properties, [FORMAT_FIELD]: formatSchema },
     // A record's key rule constrains the view's keys, not the tool's own.
     ...(projected.propertyNames === undefined
       ? {}
       : {
           propertyNames: {
-            anyOf: [projected.propertyNames, { const: SURFACE_FIELD }],
+            anyOf: [projected.propertyNames, { const: FORMAT_FIELD }],
           },
         }),
   });
 };
 
 /**
- * One tool per view the registry lists at creation, named by {@link isomerViewToolName}, whose
- * input is the view's own plus an optional `surface`. Its handler requests the view, validates
- * it, and renders it, so an agent answers a question in one call. Handlers never reject.
- *
- * Throws `DUPLICATE_FORMAT` when a host format takes a runtime format's name, `DUPLICATE_VIEW`
- * when a view derives the same tool name as another view or as one of {@link ISOMER_TOOL_NAMES},
- * and `VIEW_INPUT_INVALID` when a view's input declares `surface`.
+ * One tool per view the registry lists at creation, whose input is the view's own plus an optional `format`; handlers never reject.
+ * See `docs/agent-tools/index.md#one-tool-per-view`, including what it throws.
  */
 export const createIsomerViewTools = <THostContext = unknown>(
   options: IsomerViewToolsOptions<THostContext>
@@ -480,7 +425,7 @@ export const createIsomerViewTools = <THostContext = unknown>(
   const { runtime, frame, formats = {}, hostContext, heading = true } = options;
   const formatNames = formatNamesOf(runtime, formats);
   const render = renderer(runtime, formats, heading);
-  const surface = z
+  const formatInput = z
     .enum(formatNames)
     .optional()
     .describe('The output format; defaults to `markdown`.');
@@ -503,9 +448,9 @@ export const createIsomerViewTools = <THostContext = unknown>(
       name,
       title: view.title,
       description: viewToolDescription(view),
-      inputSchema: viewInputSchema(view, surface),
+      inputSchema: viewInputSchema(view, formatInput),
       handler: async (parsed) => {
-        const { [SURFACE_FIELD]: format = 'markdown', ...input } = parsed;
+        const { [FORMAT_FIELD]: format = 'markdown', ...input } = parsed;
         try {
           const { composition } = await runtime.viewRegistry.request(
             view.id,
@@ -518,7 +463,7 @@ export const createIsomerViewTools = <THostContext = unknown>(
             ? await render(checked.composition, format as string, undefined)
             : invalidResult(checked.errors);
         } catch (error) {
-          return viewErrorResult(error);
+          return errorResult(error);
         }
       },
     });

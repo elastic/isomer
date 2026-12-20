@@ -13,7 +13,7 @@ import {
 } from '@elastic/isomer-primitives-slides';
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import type { Composition } from '@elastic/isomer-sdk';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   appErrorHtml,
@@ -25,7 +25,7 @@ import {
   ISOMER_APP_MIME_TYPE,
   ISOMER_APP_URI,
   type IsomerAppHostRenderOptions,
-  type IsomerAppMarkdownRuntime,
+  type IsomerAppHostRenderRuntime,
   type IsomerAppRenderOptions,
   type IsomerAppRuntime,
   isomerAppToolMeta,
@@ -147,7 +147,7 @@ describe('renderAppResult', () => {
     ): IsomerToolResult =>
       renderAppResult(markdownRuntime, withCommand, options);
     const forwardHost = (
-      markdownRuntime: IsomerAppMarkdownRuntime,
+      markdownRuntime: IsomerAppHostRenderRuntime,
       options: IsomerAppHostRenderOptions
     ) => renderAppResult(markdownRuntime, withCommand, options);
     expect(forwardTo(runtime, {})).toEqual(forward({}));
@@ -328,6 +328,57 @@ describe('renderAppResult', () => {
       })
     ).rejects.toBe(failure);
     expect(errors).toEqual([]);
+  });
+});
+
+describe('renderAppResult on an invalid composition', () => {
+  const invalid = {
+    type: 'view',
+    body: [{ type: 'no-such-primitive' }],
+  } as unknown as Composition;
+
+  const expectFailure = (result: IsomerToolResult) => {
+    expect(result.isError).toBe(true);
+    const { error, errors } = JSON.parse(
+      (result.content[0] as { text: string }).text
+    ) as { error: string; errors: string[] };
+    expect(errors.length).toBeGreaterThan(0);
+    expect(result._meta?.[ISOMER_APP_HTML_META_KEY]).toBe(
+      appErrorHtml(`${error} ${errors[0]}`)
+    );
+  };
+
+  it('answers with the findings rather than throwing', () => {
+    expectFailure(renderAppResult(runtime, invalid));
+    expectFailure(renderAppResult(runtime, invalid, { surface: 'slack' }));
+  });
+
+  it('never calls the host renderer, and answers synchronously', async () => {
+    const renderHtml = vi.fn(() => '<p>host</p>');
+    expectFailure(renderAppResult(runtime, invalid, { renderHtml }));
+    const asyncRenderHtml = vi.fn(() => Promise.resolve('<p>host</p>'));
+    const result = renderAppResult(runtime, invalid, {
+      renderHtml: asyncRenderHtml,
+    });
+    expect(result).not.toBeInstanceOf(Promise);
+    expectFailure(await result);
+    expect(renderHtml).not.toHaveBeenCalled();
+    expect(asyncRenderHtml).not.toHaveBeenCalled();
+  });
+
+  it('still throws what is not a validation failure', () => {
+    const failure = new Error('down');
+    const broken = {
+      surfaces: {
+        markdown: {
+          render: () => {
+            throw failure;
+          },
+        },
+        html: runtime.surfaces.html,
+      },
+    };
+    expect(() => renderAppResult(broken, withCommand)).toThrow(failure);
   });
 });
 

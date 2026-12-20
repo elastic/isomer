@@ -5,6 +5,12 @@
  * 2.0.
  */
 
+import {
+  formatValidationError,
+  ISOMER_ERROR_CODES,
+  type ValidationError,
+} from '@elastic/isomer-sdk';
+
 import type { IsomerToolResult, IsomerToolsFormat } from './types';
 
 export const textResult = (text: string, isError = false): IsomerToolResult =>
@@ -74,6 +80,53 @@ export const errorMessage = (error: unknown): string => {
     return 'The tool failed with a value that has no message.';
   }
 };
+
+const VALIDATION_ERROR_CODES: Readonly<Record<string, string>> = {
+  CompositionValidationError: ISOMER_ERROR_CODES.COMPOSITION_INVALID,
+  RegisteredViewInputError: ISOMER_ERROR_CODES.VIEW_INPUT_INVALID,
+};
+
+const isValidationError = (entry: unknown): entry is ValidationError => {
+  const { path, message } = (entry ?? {}) as Partial<ValidationError>;
+  return typeof path === 'string' && typeof message === 'string';
+};
+
+/** Whether `error` is a `CompositionValidationError` or `RegisteredViewInputError` with findings. */
+export const hasValidationErrors = (
+  error: unknown
+): error is { message: string; errors: ValidationError[] } => {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+  const { name, code, message, errors } = error as Record<string, unknown>;
+  return (
+    typeof name === 'string' &&
+    Object.hasOwn(VALIDATION_ERROR_CODES, name) &&
+    VALIDATION_ERROR_CODES[name] === code &&
+    typeof message === 'string' &&
+    Array.isArray(errors) &&
+    errors.length > 0 &&
+    errors.every(isValidationError)
+  );
+};
+
+/** A failed result for `error`: `{ error, errors }` as JSON for a validation error, else its message. */
+export const errorResult = (error: unknown): IsomerToolResult =>
+  hasValidationErrors(error)
+    ? jsonResult(
+        {
+          error: error.message.split('\n')[0],
+          errors: error.errors.map(formatValidationError),
+        },
+        true
+      )
+    : textResult(errorMessage(error), true);
+
+/** The first line of what went wrong, for the person looking at the view. */
+export const errorSummary = (error: unknown): string =>
+  hasValidationErrors(error)
+    ? `${error.message.split('\n')[0]} ${formatValidationError(error.errors[0]!)}`
+    : errorMessage(error).split('\n')[0]!;
 
 const CHUNK = 0x8000;
 

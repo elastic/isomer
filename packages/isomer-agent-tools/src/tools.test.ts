@@ -911,6 +911,56 @@ describe('createIsomerTools', () => {
       });
       expect(result._meta).toBeUndefined();
     });
+
+    it('renders with the host renderer, and the html surface when it fails', async () => {
+      const host = await call(
+        appTools(undefined, { renderHtml: () => '<p>host</p>' }),
+        ISOMER_TOOL_NAMES.requestView,
+        { id: 'built' }
+      );
+      expect(htmlOf(host)).toBe('<p>host</p>');
+
+      const failure = new Error('busy');
+      const errors: unknown[] = [];
+      const fallen = await call(
+        appTools(undefined, {
+          renderHtml: () => Promise.reject(failure),
+          onRenderHtmlError: (error) => errors.push(error),
+        }),
+        ISOMER_TOOL_NAMES.requestView,
+        { id: 'built' }
+      );
+      expect(htmlOf(fallen)).toBe(
+        runtime.surfaces.html.render(oneSlide as Composition, {
+          css: 'inline',
+          heading: true,
+          enhancements: true,
+        }).html
+      );
+      expect(errors).toEqual([failure]);
+    });
+
+    it('shows the view on a runtime with no html surface when the host renders it', async () => {
+      const core = createIsomerTools({
+        runtime: createCoreIsomerRuntime({
+          packs: [slidesPack],
+          views: [
+            defineView({
+              id: 'built',
+              title: 'Built',
+              answers: [],
+              build: () => oneSlide as Composition,
+            }),
+          ],
+        }),
+        app: { renderHtml: () => '<p>host</p>' },
+      });
+      expect(requestViewOf(core)._meta).toEqual(isomerAppToolMeta());
+      const result = await call(core, ISOMER_TOOL_NAMES.requestView, {
+        id: 'built',
+      });
+      expect(htmlOf(result)).toBe('<p>host</p>');
+    });
   });
 });
 
@@ -969,7 +1019,7 @@ describe('createIsomerViewTools', () => {
           description: 'How far back to look.',
         },
         severity: { description: 'The severities to include.' },
-        surface: {
+        format: {
           enum: ['text', 'markdown', 'html', 'slack'],
           description: 'The output format; defaults to `markdown`.',
         },
@@ -1000,7 +1050,7 @@ describe('createIsomerViewTools', () => {
     );
   });
 
-  it('renders the surface asked for, including a host format', async () => {
+  it('renders the format asked for, including a host format', async () => {
     const render = vi.fn(() => Promise.resolve('<svg/>'));
     const tools = createIsomerViewTools({
       runtime: triageRuntime(titled),
@@ -1009,7 +1059,7 @@ describe('createIsomerViewTools', () => {
     });
     const text = await call(tools, 'security_triage-open-alerts', {
       range: '24h',
-      surface: 'text',
+      format: 'text',
     });
     expect(textOf(text)).toBe(
       runtime.surfaces.text.render(
@@ -1018,22 +1068,22 @@ describe('createIsomerViewTools', () => {
       )
     );
     const svg = await call(tools, 'security_triage-open-alerts', {
-      surface: 'svg',
+      format: 'svg',
     });
     expect(svg.content[0]?.type).toBe('image');
     expect(render).toHaveBeenCalledOnce();
   });
 
-  it('parses only surface, leaving the rest to the view', () => {
+  it('parses only format, leaving the rest to the view', () => {
     const [triage] = createIsomerViewTools({ runtime: triageRuntime(titled) });
-    expect(triage!.inputSchema.safeParse({ surface: 'png' }).success).toBe(
+    expect(triage!.inputSchema.safeParse({ format: 'png' }).success).toBe(
       false
     );
     const severity = [{ not: 'checked' }];
     expect(triage!.inputSchema.parse({ severity })).toEqual({ severity });
   });
 
-  it('lets surface past a record input’s key rule', async () => {
+  it('lets format past a record input’s key rule', async () => {
     const build = vi.fn(() => oneSlide as Composition);
     const [filtered] = createIsomerViewTools({
       runtime: createIsomerRuntime({
@@ -1051,12 +1101,12 @@ describe('createIsomerViewTools', () => {
     });
     expect(z.toJSONSchema(filtered!.inputSchema)).toMatchObject({
       propertyNames: {
-        anyOf: [{ pattern: '^filter_' }, { const: 'surface' }],
+        anyOf: [{ pattern: '^filter_' }, { const: 'format' }],
       },
-      properties: { surface: { type: 'string' } },
+      properties: { format: { type: 'string' } },
     });
     await filtered!.handler(
-      filtered!.inputSchema.parse({ filter_query: 'alerts', surface: 'text' })
+      filtered!.inputSchema.parse({ filter_query: 'alerts', format: 'text' })
     );
     expect(build).toHaveBeenCalledWith(
       expect.objectContaining({ input: { filter_query: 'alerts' } })
@@ -1198,13 +1248,13 @@ describe('createIsomerViewTools', () => {
   });
 
   it.each([
-    ['an object', z.object({ surface: z.string() })],
+    ['an object', z.object({ format: z.string() })],
     [
       'a defaulted object',
-      z.object({ surface: z.string() }).default({ surface: 'main' }),
+      z.object({ format: z.string() }).default({ format: 'main' }),
     ],
   ])(
-    'throws VIEW_INPUT_INVALID when %s input declares the surface field',
+    'throws VIEW_INPUT_INVALID when %s input declares the format field',
     (_label, input) => {
       expect(() =>
         createIsomerViewTools({ runtime: twoViews({ id: 'alerts', input }) })
