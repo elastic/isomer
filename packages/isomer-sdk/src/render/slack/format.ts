@@ -141,10 +141,7 @@ export interface SlackLinkOptions {
   baseUrl?: string;
 }
 
-/**
- * Throws `INVALID_BASE_URL` unless `baseUrl` is absent or an `http:` or
- * `https:` URL with a DNS or IPv6 host and no credentials.
- */
+/** {@link assertBaseUrl} for a Slack render. */
 export const assertSlackBaseUrl = (baseUrl: string | undefined): void =>
   assertBaseUrl(baseUrl, 'Slack');
 

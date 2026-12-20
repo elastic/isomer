@@ -11,6 +11,7 @@ import {
   type SlackDataVisualizationDatum,
 } from './blocks';
 import {
+  empty,
   fieldLimitProblems,
   fitFields,
   overCharLimit,
@@ -21,9 +22,6 @@ import { clampSlackText } from './format';
 
 const overLabel = (where: string, label: string): string[] =>
   overCharLimit(where, label, SLACK_LIMITS.dataVisualizationLabelChars);
-
-const empty = (where: string, count: number): string[] =>
-  count === 0 ? [`${where} is empty; Slack requires at least 1.`] : [];
 
 const datumProblems = (
   where: string,

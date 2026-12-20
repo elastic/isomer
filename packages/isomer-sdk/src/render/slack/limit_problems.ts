@@ -18,6 +18,7 @@ import { SLACK_LIMITS } from './blocks';
 import { dataVisualizationProblems } from './data_visualization';
 import { slackBlockRule } from './fallback';
 import {
+  empty,
   fieldLimitProblems,
   overCharLimit,
   overCount,
@@ -34,9 +35,6 @@ import { richTextElementText, tableCharCount } from './rich_text';
 import { isModeledSlackBlockType, isUnmodeledSlackBlock } from './unmodeled';
 
 const list = <T>(value: readonly T[] | undefined): readonly T[] => value ?? [];
-
-const empty = (where: string, count: number): string[] =>
-  count === 0 ? [`${where} is empty; Slack requires at least 1.`] : [];
 
 const {
   actions,

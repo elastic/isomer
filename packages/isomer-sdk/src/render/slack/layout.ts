@@ -100,14 +100,8 @@ const splitRow = (items: readonly SlackLayoutItem[]): SlackLayoutItem[][] =>
   }, []);
 
 /**
- * `layout` with its rows fitted to Slack's rules, as one layout per
- * `layoutRows` rows: a row past `layoutRowItems`, or holding a second
- * `carousel`, `data_table` or `data_visualization`, continues in the next row,
- * and a chart short of more than half its row is made `wide`, and its
- * neighbours `narrow` if it is still short. Only the first layout keeps the
- * `block_id` and shows the label; where the layout carries its own fallback,
- * the rest carry an empty one, so the fallback is shown once. A layout with no
- * items is listed.
+ * `layout` as one layout per `layoutRows` rows, each row within Slack's item rules and a short chart widened.
+ * Only the first keeps the `block_id`, the label and any `fallback`, the rest an empty one; a layout with no items is listed.
  */
 export const shapeLayout = (layout: SlackLayoutBlock): SlackBlock[] => {
   const rows = (layout.rows ?? [])
@@ -192,13 +186,7 @@ const nestedWeight = (block: SlackBlock | undefined): number =>
           0
         );
 
-/**
- * What `block` counts toward `blocksPerMessage`: one, plus, for a `layout`,
- * every block nested in it and each block of its `fallback`, and, for a
- * `container`, what each layout among its children counts. Slack counts a
- * layout's nested blocks; whether it counts the `fallback` it does not say, so
- * it counts here too.
- */
+/** What `block` counts toward `blocksPerMessage`: one, plus every block a `layout` nests or holds in its `fallback`, and what a `container`'s layouts count. */
 export const slackBlockWeight = (block: SlackBlock): number => {
   if (isUnmodeledSlackBlock(block)) {
     return 1;
@@ -237,7 +225,11 @@ export type SlackLayoutOptions = Partial<
   Pick<SlackLayoutBlock, 'block_id' | 'is_label_visible' | 'grid_lines'>
 > & { fallbackLevel?: SlackHeaderLevel };
 
-const header = (title: string, level?: SlackHeaderLevel): SlackHeaderBlock => ({
+/** A `header` block of `title`, made header-safe. */
+export const headerBlock = (
+  title: string,
+  level?: SlackHeaderLevel
+): SlackHeaderBlock => ({
   type: 'header',
   text: { type: 'plain_text', text: formatHeaderText(title), emoji: true },
   ...(level === undefined ? {} : { level }),
@@ -270,7 +262,7 @@ const oneItem = (
     return blocks.length === 1 ? asItemBlock(blocks[0]) : undefined;
   }
   if (blocks.length === 0) {
-    return header(title, level);
+    return headerBlock(title, level);
   }
   const [container, ...more] = slackContainer(
     title,
@@ -322,7 +314,7 @@ const cellRows = (
 const listedCell = (
   { blocks, title }: SlackLayoutCell,
   level: SlackHeaderLevel | undefined
-): SlackBlock[] => [...(title ? [header(title, level)] : []), ...blocks];
+): SlackBlock[] => [...(title ? [headerBlock(title, level)] : []), ...blocks];
 
 /**
  * Rows of cells side by side as Block Kit `layout` blocks, from the blocks

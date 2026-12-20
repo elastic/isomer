@@ -27,7 +27,10 @@ import {
   type SnapshotHeightOptions,
   type SurfaceMap,
 } from '../define/primitive_module';
-import type { AnySurfaceDefinition } from '../define/surface_definition';
+import {
+  type AnySurfaceDefinition,
+  surfaceRendererOf,
+} from '../define/surface_definition';
 import { createNodeIssueFormatter } from '../validate/node_issues';
 import { assertBaseUrl } from '../validate/url';
 
@@ -69,16 +72,9 @@ export interface PrimitiveDispatcher<
     key: string
   ): ReactNode;
   /**
-   * {@link RenderScope.renderSlack}, plus: a node `isSlackAssetType` names
-   * becomes an `image` block when `collector` can allocate and the node is
-   * visible on `snapshot`, which draws the picture, and
-   * `options.baseUrl` and `options.nativeFallback` reach the renderer's env
-   * and every child it renders through `scope`, and `nativeFallback` is applied
-   * to what it returns. Such a node's `slack` renderer runs first: when it returns
-   * a block that carries a fallback, such as a native chart, its blocks win and
-   * the picture becomes each such block's fallback. When none carries one, as
-   * when the renderer cannot go native and returns its Markdown blocks, the
-   * picture is taken and those blocks are discarded.
+   * {@link RenderScope.renderSlack}, with `options` reaching every renderer it runs and `nativeFallback` applied to what it returns.
+   *
+   * A node `isSlackAssetType` names, visible on `snapshot`, becomes an `image` block when `collector` can allocate, unless its `slack` renderer returns a block carrying a fallback, such as a native chart: then those blocks win, and the picture becomes each one's fallback.
    */
   renderSlack(
     node: TNode,
@@ -136,15 +132,6 @@ const isBuiltInSurface = (surface: string): surface is SurfaceName =>
 
 /** A renderer as the dispatcher calls it, every type erased. */
 type ErasedRenderer = (node: unknown, env: object) => unknown;
-
-/** `record[key]` when `record` holds it as its own, so a name such as `toString` reads nothing inherited. */
-const ownEntry = (
-  record: Readonly<Record<string, unknown>> | undefined,
-  key: string
-): ErasedRenderer | undefined =>
-  record !== undefined && Object.hasOwn(record, key)
-    ? (record[key] as ErasedRenderer | undefined)
-    : undefined;
 
 /**
  * Flattens `definitions` into one type-keyed inventory.
@@ -319,14 +306,8 @@ export const createPrimitiveDispatcher = <
     if (safeNode === null) {
       return undefined;
     }
-    const renderers = definition.renderers as Readonly<Record<string, unknown>>;
-    const renderer =
-      ownEntry(renderers, surface.name) ??
-      ownEntry(surface.renderers, node.type) ??
-      (surface.renderer === undefined
-        ? undefined
-        : ownEntry(renderers, surface.renderer)) ??
-      (surface.fallback as ErasedRenderer | undefined);
+    const renderer = (surfaceRendererOf(definition, surface) ??
+      surface.fallback) as ErasedRenderer | undefined;
     return renderer?.(safeNode, {
       ...extras,
       scope: registeredScopeFor(surface, extras),

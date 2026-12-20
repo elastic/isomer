@@ -82,7 +82,7 @@ declare module '@elastic/isomer-sdk' {
 }
 ```
 
-Each key becomes an optional entry of every primitive's `Renderers`, and `scope.renderOn('terminal', …)` takes and returns that entry's types. Code that does not import the augmentation compiles as before. A surface with no entry still renders: its env is an open bag, and its output is `unknown`.
+Each key becomes an optional entry of every primitive's `Renderers`, and `scope.renderOn('terminal', …)` takes and returns that entry's types. Code that does not import the augmentation does not see the entry. A surface with no entry still renders: its env is an open bag, and its output is `unknown`.
 
 Inside a reused renderer, `scope` keeps children on the registered surface: its `renderOn` for the reused name, and the matching method (`renderReact`, `renderText`, `renderMarkdown` and `renderMarkdownContent`, or `renderSlack`), render on the registered surface instead. So `{ name, renderer: 'react', visibleAs: 'snapshot' }` draws what `snapshot` draws, and `{ name, renderer: 'slack', visibleAs: 'slack', fallback }` with a Markdown `fallback` draws what `renderSlack` draws without a collector. A test holds both equivalences.
 

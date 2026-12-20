@@ -13,6 +13,7 @@ import {
   type SlackContainerBlock,
   type SlackImageElement,
   type SlackLayoutBlock,
+  type SlackLayoutFallbackBlock,
   type SlackMultiStaticSelectElement,
   type SlackOptionObject,
   type SlackStaticSelectElement,
@@ -24,7 +25,7 @@ import {
 } from './container';
 import { contextBlock } from './context_block';
 import { fitDataVisualization } from './data_visualization';
-import { slackBlockRule, slackStandInFor } from './fallback';
+import { slackStandInFor, topLevelOnlyStandIn } from './fallback';
 import { fitFields, SLACK_FIELD_LIMITS, withinCharLimit } from './field_limits';
 import { escapeMrkdwn } from './format';
 import { shapeLayout, stableSlackBlocks } from './layout';
@@ -205,16 +206,24 @@ const fitContainer = (container: SlackContainerBlock): SlackBlock[] => {
   return containerWithChildren(fitted, child_blocks.flatMap(fitChild));
 };
 
+/** A layout's `fallback` as Slack holds it: stable blocks, fitted, through `tables`, and split to their counts. */
+export const fitLayoutFallback = (
+  blocks: readonly SlackBlock[],
+  tables: (block: SlackBlock) => SlackBlock[] = (block) => [block]
+): SlackLayoutFallbackBlock[] =>
+  blocks
+    .flatMap(stableSlackBlocks)
+    .flatMap(fitBlock)
+    .flatMap(tables)
+    .flatMap(splitBlockCounts)
+    .flatMap(stableSlackBlocks);
+
 // Each item fits to one block, or the layout is listed; then its rows are
 // shaped to Slack's rules.
 const fitLayout = (layout: SlackLayoutBlock): SlackBlock[] => {
   const fitted = fitFields(layout, SLACK_FIELD_LIMITS.layout);
   if (layout.fallback) {
-    fitted.fallback = layout.fallback
-      .flatMap(stableSlackBlocks)
-      .flatMap(fitBlock)
-      .flatMap(splitBlockCounts)
-      .flatMap(stableSlackBlocks);
+    fitted.fallback = fitLayoutFallback(layout.fallback);
   }
   return mapLayoutItems(fitted, fitItem).flatMap((block) =>
     isLayout(block) ? shapeLayout(block) : [block]
@@ -250,9 +259,6 @@ const fitChild = (block: SlackBlock): SlackBlock[] => {
         return swapped ? swapped.flatMap(fitChild) : [entry];
       });
 };
-
-const topLevelOnlyStandIn = (block: SlackBlock): SlackBlock[] | undefined =>
-  slackBlockRule(block.type)?.topLevelOnly ? slackStandInFor(block) : undefined;
 
 // Pack renderers build their own blocks, and one overlong text makes Slack
 // reject the whole message.

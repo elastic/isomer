@@ -15,8 +15,7 @@ import {
 import {
   asNativeOnly,
   isSlackNativeOnly,
-  slackBlockRule,
-  slackStandInFor,
+  topLevelOnlyStandIn,
 } from './fallback';
 import { SLACK_FIELD_LIMITS } from './field_limits';
 import { formatHeaderText } from './format';
@@ -78,9 +77,7 @@ const asChildBlocks = (block: SlackBlock): SlackContainerChildBlock[] => {
   if (isLayout(block) && nestsLayoutOrContainer(block)) {
     return listedLayout(block).flatMap(asChildBlocks);
   }
-  const standIn = slackBlockRule(block.type)?.topLevelOnly
-    ? slackStandInFor(block)
-    : undefined;
+  const standIn = topLevelOnlyStandIn(block);
   if (standIn) {
     const blocks = standIn.flatMap(asChildBlocks);
     return isSlackNativeOnly(block) ? blocks.map(asNativeOnly) : blocks;

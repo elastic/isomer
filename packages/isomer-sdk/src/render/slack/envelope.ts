@@ -20,7 +20,6 @@ import {
   SLACK_LIMITS,
   type SlackBlock,
   type SlackContainerChildBlock,
-  type SlackHeaderBlock,
 } from './blocks';
 import { containerWithChildren, isContainer } from './container';
 import { contextBlock } from './context_block';
@@ -33,15 +32,10 @@ import {
   slackStandInFor,
   withoutSlackFallbacks,
 } from './fallback';
-import { fitBlock } from './fit_blocks';
+import { fitBlock, fitLayoutFallback } from './fit_blocks';
 import { tableLimits } from './fit_tables';
-import {
-  assertSlackBaseUrl,
-  clampMrkdwn,
-  escapeMrkdwn,
-  formatHeaderText,
-} from './format';
-import { stableSlackBlocks } from './layout';
+import { assertSlackBaseUrl, clampMrkdwn, escapeMrkdwn } from './format';
+import { headerBlock } from './layout';
 import {
   isLayout,
   mapLayoutItems,
@@ -168,12 +162,10 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
       return isLayout(nested)
         ? {
             ...nested,
-            fallback: (slackStandInFor(nested) ?? [])
-              .flatMap(stableSlackBlocks)
-              .flatMap(fitBlock)
-              .flatMap(fitTables)
-              .flatMap(splitBlockCounts)
-              .flatMap(stableSlackBlocks),
+            fallback: fitLayoutFallback(
+              slackStandInFor(nested) ?? [],
+              fitTables
+            ),
           }
         : nested;
     };
@@ -267,12 +259,3 @@ const swapInFallbacks = (block: SlackBlock): SlackBlock[] => {
     ? [{ ...block, child_blocks: child_blocks as SlackContainerChildBlock[] }]
     : containerWithChildren(block, child_blocks);
 };
-
-const headerBlock = (
-  title: string,
-  level?: SlackHeaderBlock['level']
-): SlackHeaderBlock => ({
-  type: 'header',
-  text: { type: 'plain_text', text: formatHeaderText(title), emoji: true },
-  ...(level !== undefined ? { level } : {}),
-});

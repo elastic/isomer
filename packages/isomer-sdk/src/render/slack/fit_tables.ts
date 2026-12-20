@@ -22,14 +22,7 @@ import {
 } from './rich_text';
 import { isUnmodeledSlackBlock } from './unmodeled';
 
-// Slack counts table cell characters across the whole message, not per block,
-// so a composition whose tables individually fit can still be rejected. In
-// document order, a table is kept if its shape fits and its cells fit what the
-// kept ones left. Slack does not say whether `table` and `data_table` share a
-// budget, so both spend one: a `table` within `tableCellCharsPerMessage`, a
-// `data_table` within `dataTableCellCharsPerMessage`. A `data_table` past it
-// gives way to its stand-in, each block through `placeStandIn`, which fits it
-// here in turn. The result fits one block, counting across every call.
+/** Fits one block to the message's table limits, counting across calls in document order; a `data_table` past its budget gives way to its stand-in through `placeStandIn`. */
 export const tableLimits = (
   placeStandIn: (block: SlackBlock) => SlackBlock[]
 ): ((block: SlackBlock) => SlackBlock[]) => {

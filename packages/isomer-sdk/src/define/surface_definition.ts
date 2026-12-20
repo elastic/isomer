@@ -77,26 +77,35 @@ export type AnySurfaceDefinition = SurfaceDefinition<
   PackTypes
 >;
 
+/** `record[key]` when `record` holds it as its own, so a name such as `toString` reads nothing inherited. */
+const ownEntry = (
+  record: object | undefined,
+  key: string | undefined
+): unknown =>
+  record !== undefined && key !== undefined && Object.hasOwn(record, key)
+    ? (record as Record<string, unknown>)[key]
+    : undefined;
+
+/** The renderer `surface` draws a node of `type` with, short of its `fallback`, in the order {@link SurfaceDefinition} documents. */
+export const surfaceRendererOf = (
+  { type, renderers }: Pick<AnyPrimitiveDefinition, 'type' | 'renderers'>,
+  surface: AnySurfaceDefinition
+): unknown =>
+  ownEntry(renderers, surface.name) ??
+  ownEntry(surface.renderers, type) ??
+  ownEntry(renderers, surface.renderer);
+
 /**
  * How `surface` draws a node of `definition`'s type: `native` through a
  * renderer, `fallback` through only its `fallback`, `undefined` when nothing
  * draws it.
  */
 export const surfaceSupportOf = (
-  { type, renderers }: Pick<AnyPrimitiveDefinition, 'type' | 'renderers'>,
+  definition: Pick<AnyPrimitiveDefinition, 'type' | 'renderers'>,
   surface: AnySurfaceDefinition
-): 'native' | 'fallback' | undefined => {
-  const has = (record: object | undefined, key: string | undefined) =>
-    record !== undefined &&
-    key !== undefined &&
-    Object.hasOwn(record, key) &&
-    (record as Record<string, unknown>)[key] !== undefined;
-  if (
-    has(renderers, surface.name) ||
-    has(surface.renderers, type) ||
-    has(renderers, surface.renderer)
-  ) {
-    return 'native';
-  }
-  return surface.fallback === undefined ? undefined : 'fallback';
-};
+): 'native' | 'fallback' | undefined =>
+  surfaceRendererOf(definition, surface) !== undefined
+    ? 'native'
+    : surface.fallback === undefined
+      ? undefined
+      : 'fallback';

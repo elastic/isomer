@@ -176,6 +176,12 @@ export const slackStandInFor = (
     : slackBlockRule(block.type)?.standIn?.(block);
 };
 
+/** `block`'s stand-in when its type is top-level only, which Slack rejects inside a container. */
+export const topLevelOnlyStandIn = (
+  block: SlackBlock
+): SlackBlock[] | undefined =>
+  slackBlockRule(block.type)?.topLevelOnly ? slackStandInFor(block) : undefined;
+
 /** A top-level block, or its stand-in through `fit` and capped in turn once its type is past its `perMessage`, counting across every call. A block with no stand-in counts but passes through. */
 export const perMessageCap = (
   fit: (block: SlackBlock) => SlackBlock[]
@@ -194,9 +200,3 @@ export const perMessageCap = (
   };
   return cap;
 };
-
-/** `blocks` with every top-level block past its type's `perMessage` replaced by its stand-in, through `fit`, and the stand-in capped in turn. A block with no stand-in counts but passes through. */
-export const capBlocksPerMessage = (
-  blocks: readonly SlackBlock[],
-  fit: (block: SlackBlock) => SlackBlock[]
-): SlackBlock[] => blocks.flatMap(perMessageCap(fit));

@@ -19,7 +19,7 @@ import { slackContainer } from './container';
 import { line, pie } from './data_visualization.fixtures';
 import { renderSlackEnvelope, type SlackEnvelopeOptions } from './envelope';
 import {
-  capBlocksPerMessage,
+  perMessageCap,
   slackFallbackOf,
   slackWithFallback,
   withNativeFallback,
@@ -36,7 +36,7 @@ const carousel = (label: string) =>
 describe("slackWithFallback and Isomer's rule for a block's type", () => {
   it('swaps in the fallback past the count per message', () => {
     const block = slackWithFallback(pie(), [section('as text')]);
-    expect(capBlocksPerMessage([block, block, block], fitBlock)).toEqual([
+    expect([block, block, block].flatMap(perMessageCap(fitBlock))).toEqual([
       block,
       block,
       section('as text'),
@@ -47,7 +47,7 @@ describe("slackWithFallback and Isomer's rule for a block's type", () => {
     const block = slackWithFallback(carousel('A'), [section('as text')]);
     const [container] = slackContainer('Panel', [block]);
     expect(container).toMatchObject({ child_blocks: [carousel('A')] });
-    expect(capBlocksPerMessage([block, block], fitBlock)).toEqual([
+    expect([block, block].flatMap(perMessageCap(fitBlock))).toEqual([
       block,
       block,
     ]);

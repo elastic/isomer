@@ -182,8 +182,8 @@ export interface DefaultPackTypes extends PackTypes {
  * ```
  *
  * Each key becomes an optional `renderers` entry on every primitive and a typed
- * `scope.renderOn` target. The augmentation ships with the surface, so code
- * that does not import it compiles as before.
+ * `scope.renderOn` target. The augmentation ships with the surface, so only
+ * code that imports it sees the entry.
  */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-empty-object-type
 export interface SurfaceExtensions<T extends PackTypes> {}
