@@ -9,6 +9,8 @@ export {
   ISOMER_APP_HTML_META_KEY,
   ISOMER_APP_MIME_TYPE,
   ISOMER_APP_URI,
+  appErrorHtml,
+  appErrorResult,
   appResult,
   buildIsomerAppShell,
   createIsomerAppResource,

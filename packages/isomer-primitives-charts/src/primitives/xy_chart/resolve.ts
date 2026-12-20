@@ -27,7 +27,13 @@ import {
   type SceneSelection,
 } from '../../scene';
 import type { Cell, ChartColumn, PortableFormat } from '../../schema';
-import { categoricalColor, keyColor, resolveColor, textOn } from '../../theme';
+import {
+  categoricalColor,
+  defaultRangeColor,
+  keyColor,
+  resolveColor,
+  textOn,
+} from '../../theme';
 
 import type {
   SceneAnnotation,
@@ -766,7 +772,9 @@ const annotationsOf = ({
           }
           const color = event.color
             ? resolveColor(event.color, resolution.scheme)
-            : resolution.chrome.textSubdued;
+            : event.kind === 'range'
+              ? defaultRangeColor(resolution.chrome)
+              : resolution.chrome.textSubdued;
           const when = (value: number) =>
             resolution.formatAs(
               value,

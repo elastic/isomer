@@ -30,7 +30,7 @@ const prompts = createIsomerPrompts({ runtime });
 | `textResult`, `jsonResult`, `imageResult` | Build results in the tools' shape, for a host's own tools. `imageResult(bytes, mimeType?)` defaults to `image/png`. `jsonResult` prints `null` for a value JSON cannot hold, and returns a value `JSON.stringify` throws on, such as a cycle or a `BigInt`, as a failed result with its message |
 | `ISOMER_TOOL_NAMES` | The six tool names below |
 | `createIsomerViewTools(options)`, `isomerViewToolName(id)` | `IsomerTool[]` with one tool per registered view, and the name each gets; see [One tool per view](#one-tool-per-view) |
-| `createIsomerAppResource(options?)`, `isomerAppToolMeta(uri?)`, `renderAppResult(runtime, composition, options?)`, `appResult(markdown, html)` | Serve a host's own tools as [MCP Apps](#mcp-apps): the model reads Markdown while the user sees the HTML |
+| `createIsomerAppResource(options?)`, `isomerAppToolMeta(uri?)`, `renderAppResult(runtime, composition, options?)`, `appResult(markdown, html)`, `appErrorResult(message)`, `appErrorHtml(message)` | Serve a host's own tools as [MCP Apps](#mcp-apps): the model reads Markdown while the user sees the HTML |
 
 `runtime` is declared structurally, as `IsomerToolsRuntime`, so only this package's tests import `@elastic/isomer-runtime`. Pass a real `IsomerRuntime`, which satisfies it.
 
@@ -89,7 +89,7 @@ It takes `runtime`, `frame`, `formats`, `heading`, and `hostContext` (`IsomerVie
 | `formats` | Formats `isomer_render` offers after the runtime's, by name. Each is an `IsomerToolsFormat`, `{ mimeType, render(composition, { theme }) }`; see [Host formats](#host-formats) |
 | `heading` | Whether `isomer_render` draws the title and subtitle. Defaults to `true`; pass `false` when the body draws its own, as a slide does. Host formats do not receive it |
 | `hostContext` | Passed to `viewRegistry.request`. Required when the runtime's host context does not accept `undefined`; build the tools per caller when it differs between callers |
-| `app` | `true`, or `{ uri }` for a shell registered at another URI, answers `isomer_request_view` as an [MCP App](#requested-views-as-mcp-apps) when the runtime has an `html` surface. Defaults to `false`; set it per connection, only for a client that supports MCP Apps |
+| `app` | `true`, or `{ uri }` for a shell registered at another URI, answers `isomer_request_view` as an [MCP App](#requested-views-as-mcp-apps) when the runtime has an `html` surface. Defaults to `false`. Set it only for a client that supports MCP Apps: a client without them reads the JSON result while the description says the user sees the view. See [Stateless servers](#stateless-servers) for a server that cannot tell |
 
 `createIsomerResources` and `createIsomerPrompts` take `runtime`, `guide`, `rules`, `examples`, and `profile` (`IsomerGuideOptions`).
 
@@ -193,11 +193,13 @@ server.registerTool(
 | `isomerAppToolMeta(uri?)` | A tool's `_meta`: `{ ui: { resourceUri }, 'ui/resourceUri': resourceUri }`, the nested key and the flat one older clients read |
 | `renderAppResult(runtime, composition, { theme?, heading?, renderHtml? })` | `appResult` of the runtime's Markdown and HTML renders. The HTML inlines its CSS and turns on every enhancement the packs declare (`enhancements: true`). Needs a runtime with an `html` surface unless `renderHtml` is given; see [A host's own HTML render](#a-hosts-own-html-render) |
 | `appResult(markdown, html)` | `{ content: [{ type: 'text', text: markdown }], _meta: { 'isomer/html': html } }`. The HTML goes in `_meta` under `ISOMER_APP_HTML_META_KEY`, never in `structuredContent`, which some clients pass to the model |
+| `appErrorResult(message)` | `{ content: [{ type: 'text', text: message }], isError: true, _meta: { 'isomer/html': appErrorHtml(message) } }`. Return it for any failure of a tool that declares `isomerAppToolMeta()`: the client opens the view even when the tool fails, and a result with no HTML leaves it empty |
+| `appErrorHtml(message)` | The notice `appErrorResult` shows: `message` as escaped text in a `<p role="alert">` |
 | `buildIsomerAppShell()` | The shell page itself, for a host that serves it another way |
 
 The shell sends `ui/initialize` and `ui/notifications/initialized`, follows the host's `theme` as the page's `color-scheme`, answers `ping` and `ui/resource-teardown`, and reports its size with `ui/notifications/size-changed` from a `ResizeObserver`. On `ui/notifications/tool-result` it mounts the HTML under the result's `_meta`, recreating the render's own `<script>` so its enhancements run, as the SDK's `mountHtml` does. A click on an `http:`, `https:`, or `mailto:` link sends `ui/open-link` rather than navigating the view's frame away. It ignores any message whose source is not its parent window, and a result with no HTML empties the view.
 
-Link a tool to the shell only when the client declares the `io.modelcontextprotocol/ui` extension with that MIME type; a client without it reads the same result as plain Markdown. The shell needs no network access, so the resource declares no CSP domains, and the HTML it mounts is what the runtime rendered, sanitized as on every surface.
+A client without the `io.modelcontextprotocol/ui` extension treats a linked tool as a standard tool ([Resource Discovery](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx#resource-discovery)), so it reads a `renderAppResult()` answer as plain Markdown. A server that keeps a session links a tool only when the client declares that extension with that MIME type, as the spec's [Server Behavior](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx#server-behavior) recommends; a server without one links it always, as in [Stateless servers](#stateless-servers). The shell needs no network access, so the resource declares no CSP domains, and the HTML it mounts is what the runtime rendered, sanitized as on every surface.
 
 ### A host's own HTML render
 
@@ -246,6 +248,30 @@ await server.connect(transport);
 ```
 
 Register the shell resource with `createIsomerAppResource()` before connecting too. `McpServer` serves one client, so a server for many clients builds one per connection.
+
+### Stateless servers
+
+The switch above needs a session: the server remembers what the client declared at `initialize`. A stateless server, such as Streamable HTTP with no session ID, builds a new `McpServer` for every request, so a `tools/call` never sees that declaration. Serverless and edge hosts usually work this way.
+
+Such a server links its own tools with `isomerAppToolMeta()` and answers with `renderAppResult()` on every request, and registers `createIsomerAppResource()` on every request too, since `resources/read` arrives as a request of its own:
+
+```ts
+const app = createIsomerAppResource();
+server.registerResource(app.name, app.uri, { title: app.title, description: app.description, mimeType: app.mimeType }, () => ({
+  contents: [{ uri: app.uri, mimeType: app.mimeType, text: app.read(), _meta: app._meta }],
+}));
+server.registerTool('show_alerts', { title: 'Show alerts', description: 'Shows the open alerts.', inputSchema, _meta: isomerAppToolMeta() }, async (input) => {
+  const { composition } = await runtime.viewRegistry.request('alerts', hostContext, input);
+  return renderAppResult(runtime, composition);
+});
+// Then connect the request's transport.
+```
+
+That is safe for any client. One without MCP Apps treats the tool as a standard tool and never reads the shell ([Resource Discovery](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx#resource-discovery)), and its model reads the result's `content`, which is the view's Markdown either way; the HTML sits in `_meta`, which MCP reserves for metadata rather than content. The ext-apps [example servers](https://github.com/modelcontextprotocol/ext-apps/blob/26ea01ca58813901c7af92a801b7752ca4ef8537/examples/basic-server-vanillajs/server.ts) work the same way: stateless, with every tool linked to its view.
+
+`app: true` on `createIsomerTools` is not the same. `isomer_request_view` still answers with the composition and its validation result as JSON, not a render, and its description tells the model the user already sees the view, so it renders with `isomer_render` only for another format. A client without MCP Apps then shows the user nothing unless the model renders anyway. A stateless server sets `app: true` only for requests from a client it knows draws MCP Apps, from a `User-Agent` or its own configuration, and leaves it off otherwise.
+
+Either way, the cost is the HTML on the wire: every linked result carries its render, CSS inline, which runs to tens of kilobytes, whether or not the client draws it. A host that knows a client cannot draw it can leave the link and the HTML off for that request.
 
 ## Model output is untrusted
 

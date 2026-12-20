@@ -290,7 +290,9 @@ const annotationSchema = z.discriminatedUnion('kind', [
       ),
     color: colorValueSchema
       .optional()
-      .describe('Absent means the chart’s subdued text color.'),
+      .describe(
+        'Drawn as given, alpha included. Absent means the chart’s subdued text color at 10% opacity.'
+      ),
     fill: z
       .enum(['inside', 'outside'])
       .optional()

@@ -23,6 +23,7 @@ import { z, type ZodObject, type ZodType } from 'zod';
 
 import {
   appErrorHtml,
+  appErrorResult,
   appHtmlOptions,
   ISOMER_APP_HTML_META_KEY,
   ISOMER_APP_URI,
@@ -376,7 +377,10 @@ export const createIsomerTools = <THostContext = unknown>(
         const result = viewErrorResult(error);
         return appHtml === undefined
           ? result
-          : withAppHtml(result, appErrorHtml(viewErrorSummary(error)));
+          : {
+              ...appErrorResult(viewErrorSummary(error)),
+              content: result.content,
+            };
       }
     },
   });

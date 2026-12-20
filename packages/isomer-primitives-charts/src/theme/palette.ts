@@ -32,6 +32,14 @@ export const CHART_CHROME: Readonly<Record<ColorScheme, SceneChrome>> = {
   },
 };
 
+/**
+ * A range annotation's fill when its node states none: `textSubdued` at 10%
+ * opacity, as Lens's `defaultAnnotationRangeColor` is its point annotation
+ * color at 10%.
+ */
+export const defaultRangeColor = (chrome: SceneChrome): SceneColor =>
+  `${chrome.textSubdued}1A`;
+
 /** The default categorical palette, EUI Borealis `euiColorVis0`–`euiColorVis9`, the same in both schemes. */
 export const CATEGORICAL_PALETTE: readonly SceneColor[] = [
   '#00BDA0',
