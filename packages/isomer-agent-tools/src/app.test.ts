@@ -181,6 +181,75 @@ describe('renderAppResult', () => {
       },
     ]);
   });
+
+  const markdownUnused = {
+    render: () => {
+      throw new Error('the Markdown surface was rendered');
+    },
+  };
+
+  it('gives the model the chosen surface, with the heading, and never renders Markdown', () => {
+    const surfaces = { ...runtime.surfaces, markdown: markdownUnused };
+    const text = renderAppResult({ surfaces }, withCommand, {
+      surface: 'text',
+      heading: false,
+    });
+    expect(text.content).toEqual([
+      {
+        type: 'text',
+        text: runtime.surfaces.text.render(withCommand, { heading: false }),
+      },
+    ]);
+    expect(text._meta?.[ISOMER_APP_HTML_META_KEY]).toBe(
+      renderAppResult(runtime, withCommand, { heading: false })._meta?.[
+        ISOMER_APP_HTML_META_KEY
+      ]
+    );
+
+    const slack = renderAppResult({ surfaces }, withCommand, {
+      surface: 'slack',
+    });
+    expect(slack.content).toEqual([
+      {
+        type: 'text',
+        text: JSON.stringify(
+          runtime.surfaces.slack.render(withCommand, { heading: true }),
+          null,
+          2
+        ),
+      },
+    ]);
+    expect(slack._meta?.[ISOMER_APP_HTML_META_KEY]).toContain('Install');
+  });
+
+  it('needs only the chosen surface beside a host renderer', async () => {
+    const slackOnly = { surfaces: { slack: runtime.surfaces.slack } };
+    const result = await renderAppResult(slackOnly, withCommand, {
+      surface: 'slack',
+      renderHtml: () => Promise.resolve('<p>host</p>'),
+    });
+    expect(result).toEqual({
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify(
+            runtime.surfaces.slack.render(withCommand),
+            null,
+            2
+          ),
+        },
+      ],
+      _meta: { [ISOMER_APP_HTML_META_KEY]: '<p>host</p>' },
+    });
+    const markdownOnly = { surfaces: { markdown: runtime.surfaces.markdown } };
+    expect(() =>
+      // @ts-expect-error The runtime has no slack surface.
+      renderAppResult(markdownOnly, withCommand, {
+        surface: 'slack',
+        renderHtml: () => '',
+      })
+    ).toThrow();
+  });
 });
 
 describe('appErrorHtml', () => {

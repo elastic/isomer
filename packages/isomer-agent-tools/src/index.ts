@@ -25,6 +25,7 @@ export type {
   IsomerAppRenderOptions,
   IsomerAppResourceOptions,
   IsomerAppRuntime,
+  IsomerAppSurface,
 } from './app';
 export { buildIsomerAuthoringGuide, buildPrimitiveDescriptions } from './guide';
 export {

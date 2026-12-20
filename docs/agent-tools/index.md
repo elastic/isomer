@@ -191,7 +191,7 @@ server.registerTool(
 | --- | --- |
 | `createIsomerAppResource({ uri?, prefersBorder? })` | An `IsomerResource` at `ISOMER_APP_URI` (`ui://isomer/view`) with the MIME type `ISOMER_APP_MIME_TYPE` (`text/html;profile=mcp-app`), whose `read()` returns the shell page. Its `_meta`, `{ ui: { prefersBorder, permissions: { clipboardWrite: {} } } }`, belongs on the `resources/read` contents. `prefersBorder` defaults to `false`, since a render draws its own frame; `clipboardWrite` lets an enhancement such as a Copy button write to the clipboard |
 | `isomerAppToolMeta(uri?)` | A tool's `_meta`: `{ ui: { resourceUri }, 'ui/resourceUri': resourceUri }`, the nested key and the flat one older clients read |
-| `renderAppResult(runtime, composition, { theme?, heading?, renderHtml? })` | `appResult` of the runtime's Markdown and HTML renders. The HTML inlines its CSS and turns on every enhancement the packs declare (`enhancements: true`). Needs a runtime with an `html` surface unless `renderHtml` is given; see [A host's own HTML render](#a-hosts-own-html-render) |
+| `renderAppResult(runtime, composition, { theme?, heading?, surface?, renderHtml? })` | `appResult` of the runtime's Markdown and HTML renders, or of the surface `surface` names; see [Another surface for the model](#another-surface-for-the-model). The HTML inlines its CSS and turns on every enhancement the packs declare (`enhancements: true`). Needs a runtime with an `html` surface unless `renderHtml` is given; see [A host's own HTML render](#a-hosts-own-html-render) |
 | `appResult(markdown, html)` | `{ content: [{ type: 'text', text: markdown }], _meta: { 'isomer/html': html } }`. The HTML goes in `_meta` under `ISOMER_APP_HTML_META_KEY`, never in `structuredContent`, which some clients pass to the model |
 | `appErrorResult(message)` | `{ content: [{ type: 'text', text: message }], isError: true, _meta: { 'isomer/html': appErrorHtml(message) } }`. Return it for any failure of a tool that declares `isomerAppToolMeta()`: the client opens the view even when the tool fails, and a result with no HTML leaves it empty |
 | `appErrorHtml(message)` | The notice `appErrorResult` shows: `message` as escaped text in a `<p role="alert">` |
@@ -201,9 +201,17 @@ The shell sends `ui/initialize` and `ui/notifications/initialized`, follows the 
 
 A client without the `io.modelcontextprotocol/ui` extension treats a linked tool as a standard tool ([Resource Discovery](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx#resource-discovery)), so it reads a `renderAppResult()` answer as plain Markdown. A server that keeps a session links a tool only when the client declares that extension with that MIME type, as the spec's [Server Behavior](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx#server-behavior) recommends; a server without one links it always, as in [Stateless servers](#stateless-servers). The shell needs no network access, so the resource declares no CSP domains, and the HTML it mounts is what the runtime rendered, sanitized as on every surface.
 
+### Another surface for the model
+
+A tool whose caller picks the format passes `surface: 'markdown' | 'text' | 'slack'` to choose what the model reads; the shell still shows the HTML. `renderAppResult` renders only that surface for the model, with the same `heading` as the HTML, and returns it as `isomer_render` does: `slack`'s Block Kit as indented JSON. It defaults to `markdown`, and the runtime needs only the surface named.
+
+```ts
+return renderAppResult(runtime, composition, { surface: input.surface });
+```
+
 ### A host's own HTML render
 
-A host that renders HTML itself, such as one that draws charts on the server or in another process, passes that render as `renderHtml` rather than calling `appResult` and repeating the options. `renderAppResult` still renders the Markdown with the runtime, and calls `renderHtml(composition, options)` with the `IsomerAppHtmlOptions` the shell needs: `{ css: 'inline', heading, enhancements: true, theme? }`. The runtime then needs only a `markdown` surface.
+A host that renders HTML itself, such as one that draws charts on the server or in another process, passes that render as `renderHtml` rather than calling `appResult` and repeating the options. `renderAppResult` still renders the model's surface with the runtime, and calls `renderHtml(composition, options)` with the `IsomerAppHtmlOptions` the shell needs: `{ css: 'inline', heading, enhancements: true, theme? }`. The runtime then needs only that surface, `markdown` unless `surface` names another.
 
 ```ts
 import type { IsomerAppHtmlRenderer } from '@elastic/isomer-agent-tools';
