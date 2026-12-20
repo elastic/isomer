@@ -294,10 +294,15 @@ const withHtml = (
 });
 
 /** {@link appResult} for `composition`: the runtime's render of `surface` (Markdown by default) for the model, and the runtime's HTML render or the host's `renderHtml` for the shell. The HTML inlines its CSS and runs every enhancement the packs declare. */
+export function renderAppResult(
+  runtime: IsomerAppRuntime,
+  composition: Composition,
+  options?: IsomerAppRenderOptions & { renderHtml?: undefined }
+): IsomerToolResult;
 export function renderAppResult<TSurface extends IsomerAppSurface = 'markdown'>(
   runtime: IsomerAppRuntime<NoInfer<TSurface>>,
   composition: Composition,
-  options?: IsomerAppRenderOptions<TSurface> & { renderHtml?: undefined }
+  options: IsomerAppRenderOptions<TSurface> & { renderHtml?: undefined }
 ): IsomerToolResult;
 export function renderAppResult<TSurface extends IsomerAppSurface = 'markdown'>(
   runtime: IsomerAppMarkdownRuntime<NoInfer<TSurface>>,

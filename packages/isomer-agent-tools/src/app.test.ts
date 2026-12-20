@@ -265,6 +265,13 @@ describe('renderAppResult', () => {
       renderHtml: () => '',
     };
     expect([slackOptions, unnamed]).toHaveLength(2);
+    const slackAndHtml = {
+      surfaces: { slack: runtime.surfaces.slack, html: runtime.surfaces.html },
+    };
+    expect(() =>
+      // @ts-expect-error Without Markdown, the options must name the surface.
+      renderAppResult<'slack'>(slackAndHtml, withCommand)
+    ).toThrow();
     expect(() =>
       // @ts-expect-error The runtime has no slack surface.
       renderAppResult(markdownOnly, withCommand, {
