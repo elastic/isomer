@@ -23,16 +23,11 @@ import {
 import { slicesOf } from '../charts/partition/events';
 import { seriesOf } from '../charts/xy/events';
 
-/** A drawn tick's expected label: its category's label, or the value through `formatAxisValue` in the axis's `tickFormat`, else its `format`. */
+/** A drawn tick's expected label: its category's label, else the value through `formatAxisValue`. */
 const sceneLabel = (scene: XyScene, axis: SceneAxis, value: unknown) =>
   (axis.scale === 'ordinal'
     ? scene.categories.find(({ x }) => x === value)?.label
-    : undefined) ??
-  formatAxisValue(
-    scene,
-    { format: axis.tickFormat ?? axis.format },
-    value as number
-  );
+    : undefined) ?? formatAxisValue(scene, axis, value as number);
 
 const sorted = (entries: readonly string[]) => [...entries].sort();
 

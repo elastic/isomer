@@ -8,9 +8,9 @@
 export {
   type ChartPrimitiveConfig,
   chartPrimitiveParts,
-  chartSlackRenderer,
   createChartPrimitiveConfig,
   resolveForText,
+  slackChartPrimitiveParts,
 } from './chart_primitive';
 export { cls } from './cls';
 export {

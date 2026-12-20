@@ -66,7 +66,7 @@ const chartRenderers = <TNode extends ChartNode>(config: SceneShim) => ({
 });
 
 /** A `slack` renderer for a chart Slack can draw itself: the chart where it fits, its Markdown where it does not, and its failure text as `markdown` gives it when it cannot resolve. */
-export const chartSlackRenderer =
+const chartSlackRenderer =
   <TNode extends ChartNode>(config: SceneShim) =>
   (
     node: TNode,
@@ -148,3 +148,14 @@ export const chartPrimitiveParts = <TNode extends ChartNode>(
   metrics: { snapshotHeight: snapshotHeight(config) },
   renderers: chartRenderers<TNode>(config),
 });
+
+/** {@link chartPrimitiveParts} with a `slack` renderer for a chart Slack can draw itself. */
+export const slackChartPrimitiveParts = <TNode extends ChartNode>(
+  config: SceneShim
+) => {
+  const parts = chartPrimitiveParts<TNode>(config);
+  return {
+    ...parts,
+    renderers: { ...parts.renderers, slack: chartSlackRenderer<TNode>(config) },
+  };
+};

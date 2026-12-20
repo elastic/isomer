@@ -165,10 +165,7 @@ export const tickLabeler = (
     if (typeof value !== 'number') {
       return '';
     }
-    return (
-      categories.get(value) ??
-      formatAxisValue(scene, { format: axis.tickFormat ?? axis.format }, value)
-    );
+    return categories.get(value) ?? formatAxisValue(scene, axis, value);
   };
 };
 
@@ -283,7 +280,9 @@ export const valueLabeler = (
   axis: SceneAxis | undefined
 ) => {
   const throughAxis = (value: number) =>
-    axis === undefined ? '' : formatAxisValue(scene, axis, value);
+    axis === undefined
+      ? ''
+      : formatAxisValue(scene, { format: axis.format }, value);
   if (series.stack?.mode === 'percentage' && axis !== undefined) {
     return (value: unknown) =>
       typeof value === 'number' ? throughAxis(value) : '';

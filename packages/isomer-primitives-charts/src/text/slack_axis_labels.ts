@@ -53,16 +53,18 @@ const unitOf = ({ format }: SceneAxis, locale: string): string | undefined => {
 const escapeRegExp = (text: string): string =>
   text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** `title` with `aside` in parentheses, unless that would pass Slack's limit; `aside` alone with no title. */
-const withAside = (title: string | undefined, aside: string): string => {
-  if (!title) {
-    return aside;
-  }
-  const labelled = `${title} (${aside})`;
-  return labelled.length > SLACK_LIMITS.dataVisualizationAxisLabelChars
-    ? title
-    : labelled;
-};
+/** `title` with `aside` in parentheses, or `aside` alone with no title. */
+const asideLabel = (title: string | undefined, aside: string): string =>
+  title ? `${title} (${aside})` : aside;
+
+/** Whether {@link asideLabel} fits Slack's axis label limit. */
+const asideFits = (title: string | undefined, aside: string): boolean =>
+  asideLabel(title, aside).length <=
+  SLACK_LIMITS.dataVisualizationAxisLabelChars;
+
+/** {@link asideLabel}, or `title` alone where that would not fit. */
+const withAside = (title: string | undefined, aside: string): string =>
+  !title || asideFits(title, aside) ? asideLabel(title, aside) : title;
 
 /** The axis title with its unit in parentheses, unless the title already names it or would pass Slack's limit; the unit alone with no title. */
 export const withUnit = (
@@ -129,11 +131,6 @@ export interface CategoryLabels {
   /** The date, time zone name, or both, the x format prints that `labels` leave out, the same at every category. */
   readonly shared?: string;
 }
-
-/** Whether `shared` fits the x label, alone or after `title` in parentheses. */
-const captionFits = (title: string | undefined, shared: string): boolean =>
-  (title ? `${title} (${shared})` : shared).length <=
-  SLACK_LIMITS.dataVisualizationAxisLabelChars;
 
 /**
  * On a time axis, the fewest date and time fields that tell every category
@@ -252,7 +249,7 @@ export const categoryLabels = ({
       return date ? { labels: short, shared: date } : { labels: short };
     }
     const shared = date ?? zone!;
-    return captionFits(title, shared) ? { labels: short, shared } : undefined;
+    return asideFits(title, shared) ? { labels: short, shared } : undefined;
   };
 
   for (const rung of LABEL_RUNGS) {

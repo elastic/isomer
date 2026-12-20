@@ -8,8 +8,10 @@
 export {
   type Resolution,
   type ResolveChartOptions,
+  GRID_TOLERANCE,
   LABEL_ROTATION,
   NO_RESULTS,
+  andList,
   bandFor,
   cellIdentity,
   cellKey,

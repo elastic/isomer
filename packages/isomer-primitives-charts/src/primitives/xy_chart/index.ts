@@ -7,8 +7,7 @@
 
 import {
   type ChartPrimitiveConfig,
-  chartPrimitiveParts,
-  chartSlackRenderer,
+  slackChartPrimitiveParts,
 } from '../../render';
 import { defaultChartPrimitiveConfig } from '../defaults';
 import { definePrimitive } from '../define';
@@ -39,21 +38,15 @@ export {
 export { type XyChartNode, XY_RULES, schema as xyChartSchema } from './schema';
 
 /** The `xyChart` primitive, drawing through `config`. */
-export const defineXyChartPrimitive = (config: ChartPrimitiveConfig) => {
-  const parts = chartPrimitiveParts<XyChartNode>(config);
-  return definePrimitive({
+export const defineXyChartPrimitive = (config: ChartPrimitiveConfig) =>
+  definePrimitive({
     type: 'xyChart',
     catalog,
     icon,
     examples,
     schema,
-    ...parts,
-    renderers: {
-      ...parts.renderers,
-      slack: chartSlackRenderer<XyChartNode>(config),
-    },
+    ...slackChartPrimitiveParts<XyChartNode>(config),
   });
-};
 
 /** {@link defineXyChartPrimitive} with the pack's defaults. */
 export const xyChartPrimitive = defineXyChartPrimitive(

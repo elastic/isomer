@@ -10,6 +10,7 @@ import { DEFAULT_FORMATS, toEpoch } from '../../format';
 import {
   createResolution,
   describe,
+  GRID_TOLERANCE,
   keyPart,
   LABEL_ROTATION,
   NO_RESULTS,
@@ -921,9 +922,6 @@ const summarize = (
     dimensions.length ? ` by ${dimensions.join(' and ')}` : ''
   }${range}.`;
 };
-
-// Categories on an interval's grid sit a whole number of intervals from the first, within this share of one.
-const GRID_TOLERANCE = 1e-9;
 
 /** The interval buckets between the first and last category that no row reaches; see `XyScene.missingCategories`. */
 const missingCategoriesOf = (

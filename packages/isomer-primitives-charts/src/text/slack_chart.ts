@@ -24,6 +24,7 @@ import type {
   XySeries,
 } from '../primitives/xy_chart/scene';
 import type { XyChartNode } from '../primitives/xy_chart/schema';
+import { andList, GRID_TOLERANCE } from '../resolve';
 import type { Scene } from '../scene';
 
 import {
@@ -42,7 +43,7 @@ export type SlackChartOptions = NonNullable<XyChartNode['slack']>;
 type Fill = 'zero' | 'line' | 'previous' | 'next' | 'mean' | 'nearest';
 
 /** A series' value at one category, and how it was filled when it was missing. */
-export interface FittedValue {
+interface FittedValue {
   readonly y: number | null;
   readonly filled?: Fill;
 }
@@ -62,7 +63,7 @@ const FILLED: Record<Fill, string> = {
  * `fitFunction`), and `null` where it draws a gap. A bar is never filled.
  * Each fill is the branch `fitFunction` takes, in its order.
  */
-export const fittedValues = (
+const fittedValues = (
   { mark, marks, fitting, stack }: XySeries,
   categories: readonly XyCategory[]
 ): FittedValue[] => {
@@ -219,7 +220,6 @@ const filledNote = (values: readonly FittedValue[]): string | undefined => {
     return undefined;
   }
   const filled = ways.reduce((sum, { count }) => sum + count, 0);
-  // Holds beside the chart's table too, where the envelope puts it in the chart's place.
   const missing =
     filled === 1
       ? `1 of ${values.length} points is missing; the chart fills it`
@@ -227,8 +227,7 @@ const filledNote = (values: readonly FittedValue[]): string | undefined => {
   if (ways.length === 1) {
     return `${missing}${filled === 1 ? '' : ' them'} ${ways[0]!.how}.`;
   }
-  const each = ways.map(({ count, how }) => `${count} ${how}`);
-  return `${missing} ${each.slice(0, -1).join(', ')} and ${each.at(-1)}.`;
+  return `${missing} ${andList(ways.map(({ count, how }) => `${count} ${how}`))}.`;
 };
 
 interface SlackChart {
@@ -255,12 +254,50 @@ const fittedLabels = (
   return { groups: short as string[][], ...(shortened ? { shortened } : {}) };
 };
 
+/** Slack draws one unstacked mark, vertically, on one linear `y` axis. */
+const slackShape = (
+  { axes, orientation }: XyScene,
+  series: readonly XySeries[],
+  mark: XySeries['mark']
+): boolean =>
+  orientation === 'vertical' &&
+  (axes.y === undefined || axes.y.scale === 'linear') &&
+  series.every(
+    ({ axis, mark: other, stack }) =>
+      other === mark &&
+      axis === 'y' &&
+      (stack === undefined ||
+        (stack.mode !== 'percentage' && series.length === 1))
+  );
+
+/** Slack joins points with straight lines, so a held value would read as a ramp. */
+const stepped = (series: readonly XySeries[]): boolean =>
+  series.some(
+    ({ mark, interpolation }) => mark !== 'bar' && interpolation === 'stepped'
+  );
+
+/** Slack keeps one value per category. */
+const repeatsCategory = (series: readonly XySeries[]): boolean =>
+  series.some(
+    ({ marks }) => new Set(marks.map(({ x }) => x)).size !== marks.length
+  );
+
+/** A series missing categories past Slack's limits, which the chart would fill only to fall back. */
+const sparsePastLimits = (
+  { categories }: XyScene,
+  series: readonly XySeries[],
+  thinned: boolean
+): boolean =>
+  (series.length > SLACK_LIMITS.dataVisualizationSeries ||
+    (!thinned && categories.length > SLACK_LIMITS.dataVisualizationPoints)) &&
+  series.some(({ marks }) => marks.length !== categories.length);
+
 // Annotations and reference lines are left out: the chart's sentences or caption state them.
 const xyChart = (
   scene: XyScene,
   { thin }: SlackChartOptions
 ): SlackChart | undefined => {
-  const { axes, layers, legend, orientation } = scene;
+  const { axes, layers, legend } = scene;
   const hidden = new Set(
     legend.items.flatMap(({ key, hidden }) => (hidden ? [key] : []))
   );
@@ -269,36 +306,16 @@ const xyChart = (
       ? [layer.series]
       : []
   );
-  const marks = new Set(series.map(({ mark }) => mark));
-  const [mark] = marks;
+  const mark = series[0]?.mark;
   // An ordinal axis has no samples to drop.
   const thinned = thin === true && axes.x.scale !== 'ordinal';
   if (
     scene.empty ||
-    // Slack draws vertical charts of one mark on one linear axis, with no stacking.
-    orientation !== 'vertical' ||
-    marks.size !== 1 ||
     mark === undefined ||
-    series.some(({ axis }) => axis !== 'y') ||
-    series.some(
-      ({ stack }) =>
-        stack?.mode === 'percentage' ||
-        (stack !== undefined && series.length > 1)
-    ) ||
-    (axes.y !== undefined && axes.y.scale !== 'linear') ||
-    // Slack joins points with straight lines, so a held value would read as a ramp.
-    (mark !== 'bar' &&
-      series.some(({ interpolation }) => interpolation === 'stepped')) ||
-    // Slack would keep one of two values at a category.
-    series.some(
-      ({ marks }) => new Set(marks.map(({ x }) => x)).size !== marks.length
-    ) ||
-    // Filling a series that misses categories expands it to all of them; past
-    // Slack's limits the chart falls back anyway, so a sparse split chart is not expanded.
-    ((series.length > SLACK_LIMITS.dataVisualizationSeries ||
-      (!thinned &&
-        scene.categories.length > SLACK_LIMITS.dataVisualizationPoints)) &&
-      series.some(({ marks }) => marks.length !== scene.categories.length))
+    !slackShape(scene, series, mark) ||
+    stepped(series) ||
+    repeatsCategory(series) ||
+    sparsePastLimits(scene, series, thinned)
   ) {
     return undefined;
   }
@@ -307,9 +324,7 @@ const xyChart = (
   if (!evenlySpaced({ ...scene, categories })) {
     return undefined;
   }
-  const fitted = series.map(
-    (entry) => slackXyValues(scene, [entry]).values[0]!
-  );
+  const { values: fitted } = slackXyValues(scene, series);
   const thinning = thinned
     ? thinToExtremes(fitted, categories.length)
     : { kept: new Set(categories.keys()), ends: [], step: 1 };
@@ -392,15 +407,7 @@ interface Thinning {
   readonly step: number;
 }
 
-/**
- * At most Slack's points of `length` categories that keep every series'
- * highest and lowest value. Only steps that can keep half what the fewest
- * `step` past the limit would are tried. Every `step`th, ending as late as it
- * can, at the fewest `step` that keeps them, unless that keeps under half;
- * then, from the fewest `step` up, every `step`th with the first, the last or
- * both categories added, ending as late as it can and within the limit.
- * Failing that, the evenly spaced subset found; else none.
- */
+/** The categories `slack.thin` keeps, as [Thinning](../../../../docs/primitives/charts/rendering.md#thinning) states; none when no subset keeps every extreme. */
 const thinToExtremes = (
   values: readonly (readonly FittedValue[])[],
   length: number
@@ -528,11 +535,8 @@ const endsNote = ({ ends, step }: Thinning): string | undefined => {
     ends.length === 2
       ? 'its first two and last two points are'
       : `its ${ends[0]} two points are`;
-  // Holds beside the chart's table too, where the envelope puts it in the chart's place.
   return `Where Slack draws this chart, it shows every ${nth} point and ${which}, so ${close} closer together than drawn.`;
 };
-
-const SPACING_TOLERANCE = 1e-9;
 
 /**
  * Whether Slack's evenly spaced categories keep the x distances: always on an
@@ -548,7 +552,7 @@ const evenlySpaced = ({ axes, categories }: XyScene): boolean => {
   return xs.every(
     (x, index) =>
       index === 0 ||
-      Math.abs(x - xs[index - 1]! - step) <= SPACING_TOLERANCE * Math.abs(step)
+      Math.abs(x - xs[index - 1]! - step) <= GRID_TOLERANCE * Math.abs(step)
   );
 };
 

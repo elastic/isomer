@@ -455,6 +455,38 @@ describe('sceneSpecs', () => {
     expect(yFormat(4000)).toBe('4K');
   });
 
+  it('labels values through the axis `format`, not its `tickFormat`', () => {
+    const [series] = seriesOf(xyInteractiveScene);
+    const mark = series!.marks[0]!;
+    const { y } = xyInteractiveScene.axes;
+    const scene: XyScene = {
+      ...xyInteractiveScene,
+      axes: {
+        ...xyInteractiveScene.axes,
+        y: { ...y!, tickFormat: { kind: 'number', notation: 'compact' } },
+      },
+      layers: xyInteractiveScene.layers.map((layer) =>
+        layer.kind === 'series' && layer.series === series
+          ? {
+              ...layer,
+              series: {
+                ...series,
+                valueLabels: true,
+                marks: [
+                  { ...mark, y: 4000, label: 'a' },
+                  { ...mark, y: 4000, label: 'b' },
+                ],
+              },
+            }
+          : layer
+      ),
+    };
+    const { displayValueSettings } = specProps(scene, firstSeriesId(scene)) as {
+      displayValueSettings: { valueFormatter: (value: unknown) => string };
+    };
+    expect(displayValueSettings.valueFormatter(4000)).toBe('4,000');
+  });
+
   it('labels value ticks through formatAxisValue and categories by their label', () => {
     const { y } = xyInteractiveScene.axes;
     const yFormat = specProps(xyInteractiveScene, 'y').tickFormat as (

@@ -17,6 +17,7 @@ import {
   toEpoch,
 } from '../../format';
 import {
+  andList,
   bandFor,
   createResolution,
   describe,
@@ -315,11 +316,6 @@ const pagingOf = (pageSize: number, rowCount: number) => {
   };
 };
 
-const list = (labels: readonly string[]) =>
-  labels.length <= 2
-    ? labels.join(' and ')
-    : `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
-
 /** The Scene of a `dataTable` node. */
 export const resolveTable = (
   node: DataTableNode,
@@ -508,10 +504,10 @@ export const resolveTable = (
   const metrics = columns.filter(({ role }) => role === 'metric');
   const count = `${rows.length} ${rows.length === 1 ? 'row' : 'rows'}`;
   const measured = metrics.length
-    ? ` of ${list(metrics.map(({ label }) => label))}`
+    ? ` of ${andList(metrics.map(({ label }) => label))}`
     : '';
   const by = dimensions.length
-    ? ` by ${list(dimensions.map(({ label }) => label))}`
+    ? ` by ${andList(dimensions.map(({ label }) => label))}`
     : '';
   const sentence = rows.length === 0 ? 'no rows.' : `${count}${measured}${by}.`;
 

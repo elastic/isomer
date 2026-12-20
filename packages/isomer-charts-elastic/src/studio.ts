@@ -5,8 +5,6 @@
  * 2.0.
  */
 
-// The one module that composes the charts pack with this engine, for an Isomer Studio config.
-
 import {
   type ChartsRenderContext,
   createChartsPack,
@@ -40,12 +38,12 @@ export const elasticChartsStudio: StudioPreset = {
   ),
   name: 'Elastic Charts',
   stylesheetFiles: ELASTIC_CHARTS_STYLESHEET_FILES,
-  reactContext: (context, { theme }) => {
-    const { sceneRenderers = [] } = context as ChartsRenderContext;
-    const fields: Pick<ChartsRenderContext, 'scheme' | 'sceneRenderers'> = {
+  reactContext: (context, { theme }) =>
+    ({
       scheme: theme,
-      sceneRenderers: [live, ...sceneRenderers],
-    };
-    return fields;
-  },
+      sceneRenderers: [
+        live,
+        ...((context as ChartsRenderContext).sceneRenderers ?? []),
+      ],
+    }) satisfies Pick<ChartsRenderContext, 'scheme' | 'sceneRenderers'>,
 };

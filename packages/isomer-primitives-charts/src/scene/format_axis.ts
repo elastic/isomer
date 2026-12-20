@@ -8,9 +8,9 @@
 import { formatValue } from '../format';
 import type { SceneAxis, XyScene } from '../primitives/xy_chart/scene';
 
-/** A value on a continuous axis as the axis prints it, such as a tick an engine chose. */
+/** A tick an engine chose on a continuous axis, as the axis labels it: in its `tickFormat`, else its `format`. */
 export const formatAxisValue = (
   { locale, timeZone }: Pick<XyScene, 'locale' | 'timeZone'>,
-  { format }: Pick<SceneAxis, 'format'>,
+  { format, tickFormat }: Pick<SceneAxis, 'format' | 'tickFormat'>,
   value: number
-): string => formatValue(value, format, { locale, timeZone });
+): string => formatValue(value, tickFormat ?? format, { locale, timeZone });

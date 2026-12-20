@@ -30,9 +30,8 @@ import { legendSelect, seriesOf, seriesSpecId } from './events';
 
 type Item = CustomLegendProps['items'][number];
 
-const SWATCH = LEGEND_SWATCH;
 /** Elastic Charts' `MARKER_SIZE`, half a swatch. */
-const MARKER = SWATCH / 2;
+const MARKER = LEGEND_SWATCH / 2;
 /** An annotation glyph, as wide as a series marker's box less its padding. */
 const GLYPH = 12;
 /** A range's swatch: a band as wide as the glyph, half as tall. */
@@ -125,7 +124,7 @@ const labelProps = (
 
 /** Elastic Charts' `LegendIcon` for a series: a circle in its color. */
 const SeriesSwatch = ({ color }: { color: string }) => (
-  <svg width={SWATCH} height={SWATCH} aria-hidden="true">
+  <svg width={LEGEND_SWATCH} height={LEGEND_SWATCH} aria-hidden="true">
     <circle
       cx={MARKER}
       cy={MARKER}
@@ -139,7 +138,11 @@ const SeriesSwatch = ({ color }: { color: string }) => (
 
 /** In the hidden item's text color, as Elastic Charts' `Icon` draws it. */
 const HiddenSwatch = () => (
-  <svg width={SWATCH} height={SWATCH} viewBox="-3 -3 22 22" aria-hidden="true">
+  <svg
+    width={LEGEND_SWATCH}
+    height={LEGEND_SWATCH}
+    viewBox="-3 -3 22 22"
+    aria-hidden="true">
     <path d={EYE_CLOSED} fill="currentColor" />
   </svg>
 );

@@ -7,6 +7,8 @@
 
 import { SLACK_LIMITS } from '@elastic/isomer-sdk/slack';
 
+import { andList } from '../resolve';
+
 const MAX = SLACK_LIMITS.dataVisualizationLabelChars;
 
 const graphemes = (text: string): string[] =>
@@ -67,10 +69,6 @@ export const shortenedNote = (
   if (shortened.length === 0) {
     return undefined;
   }
-  const list =
-    shortened.length === 1
-      ? shortened[0]!
-      : `${shortened.slice(0, -1).join(', ')} and ${shortened.at(-1)}`;
-  const note = `The chart shortens ${list}.`;
+  const note = `The chart shortens ${andList(shortened)}.`;
   return note.length <= SLACK_LIMITS.contextElementChars ? note : false;
 };
