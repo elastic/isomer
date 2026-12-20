@@ -6,7 +6,7 @@
  */
 
 import type {
-  RegisteredSurfaceName,
+  AnySurfaceName,
   SurfaceName,
 } from '../composition/body_node_base';
 import type { PrimitiveNode } from '../composition/node';
@@ -46,8 +46,8 @@ export interface SurfaceDefinition<
 > {
   /**
    * The surface's name, as a node's `surfaces` allowlist and `renderOn` name it.
-   * A letter, then letters, digits, `_` or `-`; never a built-in surface name.
-   * Avoid `native`, which a capability report already uses for support.
+   * A letter, then letters, digits, `_` or `-`; never a built-in surface name
+   * or `native`.
    */
   readonly name: TName;
   /**
@@ -72,10 +72,7 @@ export interface SurfaceDefinition<
 }
 
 /** {@link SurfaceDefinition} with its name and env erased, as an inventory holds it. */
-export type AnySurfaceDefinition = SurfaceDefinition<
-  RegisteredSurfaceName,
-  PackTypes
->;
+export type AnySurfaceDefinition = SurfaceDefinition<AnySurfaceName, PackTypes>;
 
 /**
  * How `surface` draws a node of `definition`'s type: `native` through a

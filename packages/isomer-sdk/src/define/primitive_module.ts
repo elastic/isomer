@@ -10,8 +10,8 @@ import { z, type ZodObject, type ZodType } from 'zod';
 
 import type { ActionEventRef } from '../composition/action_event';
 import {
+  type AnySurfaceName,
   type ChildNodeRef,
-  type RegisteredSurfaceName,
   SURFACE_NAME_PATTERN,
   type SurfaceName,
 } from '../composition/body_node_base';
@@ -259,7 +259,7 @@ export interface SurfaceMap<
  */
 export type SurfaceEntry<
   T extends PackTypes,
-  S extends RegisteredSurfaceName,
+  S extends AnySurfaceName,
 > = S extends keyof SurfaceMap<T>
   ? SurfaceMap<T>[S]
   : {
@@ -286,7 +286,7 @@ export interface RenderScope<
    * neither its primitive nor a registered surface's renderers or `fallback`
    * draw it on `surface`.
    */
-  renderOn<S extends RegisteredSurfaceName>(
+  renderOn<S extends AnySurfaceName>(
     surface: S,
     node: TNode,
     extras: Omit<SurfaceEntry<T, S>['env'], 'scope'>

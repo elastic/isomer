@@ -7,6 +7,7 @@
 
 export {
   type ActionEventRef,
+  type AnySurfaceName,
   type ChildNodeRef,
   type ChildNodeWalker,
   type Composition,
@@ -15,7 +16,6 @@ export {
   type IsomerErrorCode,
   type NamedColor,
   type PrimitiveNode,
-  type RegisteredSurfaceName,
   type RenderTheme,
   type StructuredValue,
   type StructuredValueFormat,

@@ -86,7 +86,7 @@ Each key becomes an optional entry of every primitive's `Renderers`, and `scope.
 
 Inside a reused renderer, `scope` keeps children on the registered surface: its `renderOn` for the reused name, and the matching method (`renderReact`, `renderText`, `renderMarkdown` and `renderMarkdownContent`, or `renderSlack`), render on the registered surface instead. So `{ name, renderer: 'react', visibleAs: 'snapshot' }` draws what `snapshot` draws, and `{ name, renderer: 'slack', visibleAs: 'slack', fallback }` with a Markdown `fallback` draws what `renderSlack` draws without a collector. A test holds both equivalences.
 
-A name must be a letter followed by letters, digits, `_`, or `-` (`SURFACE_NAME_PATTERN`), or construction throws `INVALID_SURFACE_NAME`. A built-in name, or one registered twice, throws `DUPLICATE_SURFACE`. Avoid `native`: a capability report already uses that word for how a surface supports a primitive.
+A name must be a letter followed by letters, digits, `_`, or `-` (`SURFACE_NAME_PATTERN`), and not `native`, which a capability report uses for how a surface supports a primitive; otherwise construction throws `INVALID_SURFACE_NAME`. A built-in name, or one registered twice, throws `DUPLICATE_SURFACE`.
 
 ## Slack: three behaviours the other surfaces do not have
 

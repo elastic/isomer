@@ -10,7 +10,7 @@ import {
   markdownContentToEnvelopeBlocks,
   SLACK_LIMITS,
   type SlackBlock,
-  type SlackDataVisualizationBlock,
+  type SlackBlockOf,
   type SlackDataVisualizationChart,
   type SlackDataVisualizationDatum,
   slackWithFallback,
@@ -599,7 +599,11 @@ const sceneToSlackChart = (
   scene: Scene,
   options: SlackChartOptions
 ):
-  | { block: SlackDataVisualizationBlock; note?: string; shortened?: string }
+  | {
+      block: SlackBlockOf<'data_visualization'>;
+      note?: string;
+      shortened?: string;
+    }
   | undefined => {
   if (!scene.title) {
     return undefined;

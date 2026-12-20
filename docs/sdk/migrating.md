@@ -45,18 +45,18 @@
 
 ## Removed from `./slack`
 
-The individual Block Kit types are no longer exported. `SlackBlock`, the union every `slack` renderer returns, stays, with `SlackRichTextBlockElement`, `SlackRichTextInline`, `SlackRichTextSection`, `SlackRichTextText`, `SlackTableCell`, and `SlackTagColor`. `SlackBlockOf` and `SlackElementOf` name the rest by `type`:
+The individual Block Kit types are no longer exported. `SlackBlock`, the union every `slack` renderer returns, stays, with `SlackRichTextBlockElement`, `SlackRichTextInline`, `SlackRichTextSection`, `SlackRichTextText`, `SlackTableCell`, and `SlackTagColor`. Narrow the union by its `type`:
 
 ```ts
-import type { SlackBlockOf, SlackElementOf } from '@elastic/isomer-sdk/slack';
+import type { SlackBlock } from '@elastic/isomer-sdk/slack';
 
-type SlackSectionBlock = SlackBlockOf<'section'>;
-type SlackButtonElement = SlackElementOf<'button'>;
-type SlackRichTextPreformatted = SlackElementOf<'rich_text_preformatted'>;
+type SlackSectionBlock = Extract<SlackBlock, { type: 'section' }>;
 type SlackSectionAccessory = NonNullable<SlackSectionBlock['accessory']>;
 ```
 
-`SlackBlockOf` covers `SlackActionsBlock`, `SlackContainerBlock`, `SlackContextBlock`, `SlackDividerBlock`, `SlackHeaderBlock`, `SlackImageBlock`, `SlackRichTextBlock`, `SlackSectionBlock`, `SlackTableBlock`, and `SlackVideoBlock`. `SlackElementOf` covers the elements of an `actions` block, a `section` accessory, and a `rich_text` block: `SlackButtonElement`, `SlackCheckboxesElement`, `SlackImageElement`, `SlackMultiStaticSelectElement`, `SlackOverflowElement`, `SlackRadioButtonsElement`, `SlackStaticSelectElement`, `SlackRichTextList`, `SlackRichTextPreformatted`, and `SlackRichTextQuote`. The rest (`SlackActionElement`, `SlackContainerChildBlock`, `SlackFileReference`, `SlackHeaderLevel`, `SlackMrkdwnTextObject`, `SlackOptionGroup`, `SlackOptionObject`, `SlackPlainTextObject`, `SlackRawTextElement`, `SlackRichTextLink`, `SlackRichTextStyle`, `SlackRichTextTag`, `SlackSectionAccessory`, `SlackTableColumnSetting`, `SlackTextObject`) are indexed from a block or element the same way.
+That covers `SlackActionsBlock`, `SlackContainerBlock`, `SlackContextBlock`, `SlackDividerBlock`, `SlackHeaderBlock`, `SlackImageBlock`, `SlackRichTextBlock`, `SlackSectionBlock`, `SlackTableBlock`, and `SlackVideoBlock`; their element and object types (`SlackActionElement`, `SlackButtonElement`, `SlackCheckboxesElement`, `SlackContainerChildBlock`, `SlackFileReference`, `SlackHeaderLevel`, `SlackImageElement`, `SlackMrkdwnTextObject`, `SlackMultiStaticSelectElement`, `SlackOptionGroup`, `SlackOptionObject`, `SlackOverflowElement`, `SlackPlainTextObject`, `SlackRadioButtonsElement`, `SlackRawTextElement`, `SlackRichTextLink`, `SlackRichTextList`, `SlackRichTextPreformatted`, `SlackRichTextQuote`, `SlackRichTextStyle`, `SlackRichTextTag`, `SlackSectionAccessory`, `SlackStaticSelectElement`, `SlackTableColumnSetting`, `SlackTextObject`) are indexed from those the same way.
+
+From 0.6, `SlackBlockOf<'section'>` and `SlackElementOf<'button'>` name a block or element by its `type` without the `Extract`.
 
 | 0.4 name | In 0.5 |
 | --- | --- |

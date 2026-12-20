@@ -214,6 +214,11 @@ describe('a registered surface', () => {
     ],
     [{ name: '1st' }, 'INVALID_SURFACE_NAME', 'surface name "1st" must be'],
     [
+      { name: 'native' },
+      'INVALID_SURFACE_NAME',
+      'surface name "native" must be',
+    ],
+    [
       { name: 'terminal', renderers: { missing: () => '' } },
       'UNKNOWN_PRIMITIVE_TYPE',
       'surface "terminal" has a renderer for unregistered primitive type "missing"',

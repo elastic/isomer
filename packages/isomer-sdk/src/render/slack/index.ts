@@ -10,7 +10,6 @@ export { slackBlockKitBuilderUrl } from './block_kit_builder';
 export {
   type SlackBlock,
   type SlackDataTableCell,
-  type SlackDataVisualizationBlock,
   type SlackDataVisualizationChart,
   type SlackDataVisualizationDatum,
   type SlackRichTextBlockElement,

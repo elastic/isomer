@@ -15,4 +15,5 @@ toc:
   - file: url-trust.md
   - file: authoring.md
   - file: api.md
+  - file: migrating-0.7.md
   - file: migrating.md

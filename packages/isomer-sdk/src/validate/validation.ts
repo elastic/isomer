@@ -6,10 +6,10 @@
  */
 
 import {
+  type AnySurfaceName,
   childNodePath,
   createChildNodeWalker,
   isVisibleOnSurface,
-  type RegisteredSurfaceName,
   rendersOnSurface,
   SURFACE_NAMES,
   type SurfaceVisibility,
@@ -49,7 +49,7 @@ import { createNodeIssueFormatter, type IssueRoot } from './node_issues';
  */
 export interface ValidationWarning {
   /** The render target this finding concerns, never the composition as a whole. */
-  surface: RegisteredSurfaceName;
+  surface: AnySurfaceName;
   /**
    * Path of the offending node within the composition, absent for
    * whole-composition findings.
@@ -91,7 +91,7 @@ export interface CheckedValidationResult<
 /** Narrows a result's warnings to the surface a caller is about to render. */
 export const warningsForSurface = (
   result: ValidationResult,
-  surface: RegisteredSurfaceName
+  surface: AnySurfaceName
 ): ValidationWarning[] =>
   result.warnings.filter((warning) => warning.surface === surface);
 

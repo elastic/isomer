@@ -12,7 +12,6 @@ export {
   type SlackBlockOf,
   type SlackContainerOptions,
   type SlackDataTableCell,
-  type SlackDataVisualizationBlock,
   type SlackDataVisualizationChart,
   type SlackDataVisualizationDatum,
   type SlackElementOf,

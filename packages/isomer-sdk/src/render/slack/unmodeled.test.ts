@@ -53,10 +53,9 @@ describe('unmodeledSlackBlock', () => {
     expect(isUnmodeledSlackBlock(null)).toBe(false);
   });
 
-  it('still takes a literal type Isomer models, as a deprecated call', () => {
-    expect(
-      isUnmodeledSlackBlock(unmodeledSlackBlock({ type: 'divider' }))
-    ).toBe(true);
+  it('refuses a literal type Isomer models', () => {
+    // @ts-expect-error Isomer models `divider`: return it unwrapped.
+    unmodeledSlackBlock({ type: 'divider' });
   });
 
   it('checks fields against a given interface', () => {

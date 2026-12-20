@@ -5,6 +5,8 @@
  * 2.0.
  */
 
+import { IsomerError } from './error';
+
 /**
  * Every surface a node renders on or is hidden from, in render order.
  *
@@ -27,17 +29,31 @@ export type SurfaceName = (typeof SURFACE_NAMES)[number];
  * Any {@link SURFACE_NAME_PATTERN} string is accepted, so a composition written
  * for a runtime that registers a surface still validates on one that does not.
  */
-export type RegisteredSurfaceName = SurfaceName | (string & {});
+export type AnySurfaceName = SurfaceName | (string & {});
 
 /** The shape a registered surface's name, and every name in a node's `surfaces`, must have. */
 export const SURFACE_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_-]*$/;
+
+/** Throws `INVALID_SURFACE_NAME` unless `name` matches {@link SURFACE_NAME_PATTERN} and is not `native`, a capability report's word for support. */
+export const assertSurfaceName = (name: unknown, label: string): void => {
+  if (
+    typeof name !== 'string' ||
+    !SURFACE_NAME_PATTERN.test(name) ||
+    name === 'native'
+  ) {
+    throw new IsomerError(
+      'INVALID_SURFACE_NAME',
+      `${label}surface name ${JSON.stringify(name)} must be a letter, then letters, digits, \`_\` or \`-\`, and not \`native\``
+    );
+  }
+};
 
 /**
  * Who sees a node on a surface: the surface's own name, and for a registered
  * surface, the built-in surface it is also visible as.
  */
 export interface SurfaceVisibility {
-  name: RegisteredSurfaceName;
+  name: AnySurfaceName;
   /** Also visible wherever a node's allowlist names this built-in surface. */
   visibleAs?: SurfaceName;
 }
@@ -47,7 +63,7 @@ export interface BodyNodeBase {
   /** Unique within a composition, which `validate` enforces and `parse` does not. */
   id?: string;
   /** Surfaces this node appears on. Absent means every surface. */
-  surfaces?: RegisteredSurfaceName[];
+  surfaces?: AnySurfaceName[];
 }
 
 /**
@@ -141,7 +157,7 @@ export const childNodePath = (parent: string, child: string): string =>
  */
 export const someBodyNode = (
   nodes: readonly unknown[],
-  surface: RegisteredSurfaceName | SurfaceVisibility,
+  surface: AnySurfaceName | SurfaceVisibility,
   predicate: (node: unknown) => boolean,
   walk: ChildNodeWalker
 ): boolean =>
@@ -166,7 +182,7 @@ export const someBodyNode = (
  */
 export const isVisibleOnSurface = (
   node: unknown,
-  surface: RegisteredSurfaceName | SurfaceVisibility
+  surface: AnySurfaceName | SurfaceVisibility
 ): boolean => {
   if (!node || typeof node !== 'object') {
     return false;
@@ -194,7 +210,7 @@ export const isVisibleOnSurface = (
  */
 export const rendersOnSurface = (
   node: unknown,
-  surface: RegisteredSurfaceName | SurfaceVisibility,
+  surface: AnySurfaceName | SurfaceVisibility,
   walk: ChildNodeWalker
 ): boolean => {
   if (!isVisibleOnSurface(node, surface)) {

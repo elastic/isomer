@@ -99,6 +99,35 @@ describe('definePrimitivePack', () => {
     expect(pack.surfaces).toEqual([]);
   });
 
+  it('keeps slack and a registered surface', () => {
+    expect(
+      definePrimitivePack({
+        id: 'p',
+        surfaces: ['slack', 'terminal'],
+        primitives: [leaf('a')],
+      }).surfaces
+    ).toEqual(['slack', 'terminal']);
+  });
+
+  it.each([
+    ['react', 'surfaces lists "react", a built-in surface no pack declares'],
+    ['snapshot', 'surfaces lists "snapshot", a built-in surface'],
+    ['native', 'surface name "native" must be'],
+    ['1st', 'surface name "1st" must be'],
+  ])('refuses surface %s', (name, message) => {
+    const define = () =>
+      definePrimitivePack({
+        id: 'p',
+        surfaces: [name],
+        primitives: [leaf('a')],
+      });
+    expect(define).toThrow(`primitive pack "p": ${message}`);
+    expect(caught(define)).toMatchObject({
+      name: 'IsomerError',
+      code: 'INVALID_SURFACE_NAME',
+    });
+  });
+
   it('rejects duplicate enhancement ids', () => {
     expect(() =>
       definePrimitivePack({

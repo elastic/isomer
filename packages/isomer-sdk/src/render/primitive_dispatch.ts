@@ -8,9 +8,9 @@
 import { cloneElement, isValidElement, type ReactNode } from 'react';
 
 import {
+  type AnySurfaceName,
+  assertSurfaceName,
   isVisibleOnSurface,
-  type RegisteredSurfaceName,
-  SURFACE_NAME_PATTERN,
   SURFACE_NAMES,
   type SurfaceName,
 } from '../composition/body_node_base';
@@ -334,7 +334,7 @@ export const createPrimitiveDispatcher = <
   };
 
   const renderAnyOn = (
-    surface: RegisteredSurfaceName,
+    surface: AnySurfaceName,
     node: TNode,
     extras: object
   ): unknown =>
@@ -587,12 +587,7 @@ const indexSurfaces = (
   const indexed = new Map<string, AnySurfaceDefinition>();
   for (const surface of surfaces) {
     const { name } = surface;
-    if (typeof name !== 'string' || !SURFACE_NAME_PATTERN.test(name)) {
-      throw new IsomerError(
-        'INVALID_SURFACE_NAME',
-        `${label}surface name ${JSON.stringify(name)} must be a letter, then letters, digits, \`_\` or \`-\``
-      );
-    }
+    assertSurfaceName(name, label);
     if (isBuiltInSurface(name) || indexed.has(name)) {
       throw new IsomerError(
         'DUPLICATE_SURFACE',
