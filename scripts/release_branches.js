@@ -5,22 +5,14 @@
  * 2.0.
  */
 
-/**
- * Prints the branch semantic-release should run with as its only release branch, or nothing to use `.releaserc.json`.
- *
- * semantic-release caps a maintenance branch below `main`'s first release that the branch lacks, so until `main`
- * releases past `0.6`, the `0.6` branch can release nothing as one. Until then it holds the newest release, so it
- * releases as the only release branch instead: under `latest`, marked latest on GitHub. `verifyRelease` in
- * `semantic_release_workspace.js` still holds it to patches.
- *
- * Usage: `node scripts/release_branches.js <ref>`.
- */
+/** Prints the branch semantic-release should run as its only release branch, or nothing to use `.releaserc.json`; see RELEASING.md. */
 
 import { pathToFileURL } from 'node:url';
 
 import {
   highestReleaseTag,
   MAINTENANCE_BRANCH,
+  RELEASE_TAG,
 } from './semantic_release_workspace.js';
 
 /** `ref` while it is a maintenance branch that no release has passed, otherwise `undefined`. */
@@ -31,7 +23,7 @@ export const releaseBranchOverride = (ref, highestTag) => {
   }
   const [major, minor] = branch.slice(1).map(Number);
   const [tagMajor = 0, tagMinor = 0] = (
-    /^v(\d+)\.(\d+)\./.exec(highestTag ?? '') ?? []
+    RELEASE_TAG.exec(highestTag ?? '') ?? []
   )
     .slice(1)
     .map(Number);

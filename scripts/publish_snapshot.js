@@ -22,14 +22,13 @@ import { parseArgs } from 'node:util';
 import {
   highestReleaseTag,
   publishPackages,
+  RELEASE_TAG,
   setVersion,
   shipsSince,
 } from './semantic_release_workspace.js';
 import { repoRoot, workspacePackages } from './workspace_packages.js';
 
 export const SNAPSHOT_TAG = 'next';
-
-const RELEASE_TAG = /^v(\d+)\.(\d+)\.(\d+)$/;
 
 /**
  * `<release + 1 patch>-main.<UTC commit time>.g<short sha>`: after the release it builds on, before any later one,

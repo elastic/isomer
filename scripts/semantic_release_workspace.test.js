@@ -19,7 +19,6 @@ import {
   publish,
   publishedFolders,
   shipsChange,
-  shipsSince,
   verifyConditions,
   verifyRelease,
 } from './semantic_release_workspace.js';
@@ -236,6 +235,31 @@ describe('the dry-run guard', () => {
         `gh workflow run release.yml --ref 0.6 -f dry_run=false -f sha=${SHA} -f version=0.6.2`
       );
     });
+
+    const verify = (name, version) => () =>
+      verifyRelease(
+        {},
+        {
+          branch: { name },
+          nextRelease: { version },
+          options: { dryRun: true },
+        }
+      );
+
+    it.each([
+      ['0.6', '0.6.2'],
+      ['main', '0.7.0'],
+    ])('lets %s release %s', (name, version) => {
+      expect(verify(name, version)).not.toThrow();
+    });
+
+    it.each([
+      ['0.6', '0.7.0'],
+      ['0.6', '1.0.0'],
+      ['0.6', '0.60.0'],
+    ])('stops %s releasing %s', (name, version) => {
+      expect(verify(name, version)).toThrow(`not a patch to ${name}`);
+    });
   });
 
   it('stops a run given the inputs that finds nothing to release', async () => {
@@ -274,39 +298,6 @@ describe('the dry-run guard', () => {
     expect(readFileSync(path, 'utf8')).toContain(
       '### Nothing to release\n\nNo commit on `0.6` since v0.6.2'
     );
-  });
-});
-
-describe('verifyRelease', () => {
-  const verify = (name, version) => () =>
-    verifyRelease(
-      {},
-      { branch: { name }, nextRelease: { version }, options: { dryRun: true } }
-    );
-
-  it.each([
-    ['0.6', '0.6.2'],
-    ['main', '0.7.0'],
-  ])('lets %s release %s', (name, version) => {
-    expect(verify(name, version)).not.toThrow();
-  });
-
-  it.each([
-    ['0.6', '0.7.0'],
-    ['0.6', '1.0.0'],
-    ['0.6', '0.60.0'],
-  ])('stops %s releasing %s', (name, version) => {
-    expect(verify(name, version)).toThrow(`not a patch to ${name}`);
-  });
-});
-
-describe('shipsSince', () => {
-  it('ships when the revision is empty or unknown', () => {
-    vi.mocked(execFileSync).mockImplementation(() => {
-      throw new Error('missing');
-    });
-    expect(shipsSince('')).toBe(true);
-    expect(shipsSince('0000000000000000000000000000000000000000')).toBe(true);
   });
 });
 

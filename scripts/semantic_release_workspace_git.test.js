@@ -22,8 +22,8 @@ import {
 
 import { analyzeCommits, shipsSince } from './semantic_release_workspace.js';
 
-/** Nine git processes at most per case (four in its body, five in `shipsSince`); one has taken 1.1 s in full local runs. */
-const TIMEOUT_MS = 9 * 1_500;
+/** Eight git processes at most per case (four in its body, four in `shipsSince`); one has taken 1.1 s in full local runs. */
+const TIMEOUT_MS = 8 * 1_500;
 
 /** `shipsSince` against a real repository, where its other tests stub git out. */
 describe('shipsSince in a git repository', { timeout: TIMEOUT_MS }, () => {

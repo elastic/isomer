@@ -117,15 +117,9 @@ const shipsBetween = (cwd, from, to, folders) =>
     (file, side) => readAt(cwd, side === 'before' ? from : to, file)
   );
 
-/** Whether `HEAD` changes a published package since `rev`; true when `rev` is empty or unknown, as on a first push. */
-export const shipsSince = (rev, cwd = repoRoot) => {
-  try {
-    git(cwd, ['cat-file', '-e', `${rev}^{commit}`]);
-  } catch {
-    return true;
-  }
-  return shipsBetween(cwd, rev, 'HEAD', foldersSince(cwd, rev));
-};
+/** Whether `HEAD` changes a published package since commit `rev`. */
+export const shipsSince = (rev, cwd = repoRoot) =>
+  shipsBetween(cwd, rev, 'HEAD', foldersSince(cwd, rev));
 
 /** The tree with no files, which a root commit's diff starts from. */
 const emptyTree = (cwd) =>
@@ -267,11 +261,14 @@ export const publishPackages = (tag, dryRun = false) => {
 export const prepare = (_pluginConfig, { nextRelease }) =>
   setVersion(nextRelease.version);
 
-/** The highest `vX.Y.Z` tag on any branch. */
+/** A release tag: `vX.Y.Z`, capturing each number. */
+export const RELEASE_TAG = /^v(\d+)\.(\d+)\.(\d+)$/;
+
+/** The highest release tag on any branch. */
 export const highestReleaseTag = (cwd = repoRoot) =>
   git(cwd, ['tag', '--list', 'v[0-9]*', '--sort=-v:refname'])
     .split('\n')
-    .find((tag) => /^v\d+\.\d+\.\d+$/.test(tag));
+    .find((tag) => RELEASE_TAG.test(tag));
 
 /** A maintenance branch, named for the minor it patches: `0.6`. */
 export const MAINTENANCE_BRANCH = /^(\d+)\.(\d+)$/;

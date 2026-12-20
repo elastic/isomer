@@ -61,6 +61,7 @@ export const checkDeclarations = (
         compilerOptions: {
           module,
           moduleResolution,
+          // shortcut: node10 is deprecated in TS 6; drop the node10 leg (and typesVersions) before TS 7.
           ...(moduleResolution === 'node10' && { ignoreDeprecations: '6.0' }),
           target: 'es2022',
           lib: ['es2023', 'dom'],
