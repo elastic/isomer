@@ -36,7 +36,7 @@ What comes back adds `types`, a set for duplicate detection across packs, and `i
 
 ## `surfaces` reports an intent
 
-Its members are `slack` and the names of [registered surfaces](dispatch.md#registered-surfaces) the pack's primitives carry renderers for. Any other built-in surface name, `native`, or a name that is not a letter followed by letters, digits, `_`, or `-` makes `definePrimitivePack` throw `INVALID_SURFACE_NAME`. Each stays optional per primitive: the dispatcher converts the mandatory markdown to Block Kit, and a registered surface has its own `fallback`, so declaring one says what the pack aims at rather than imposing a requirement. Omit the field entirely for a pack that renders Slack through that fallback.
+Its members are `slack` and the names of [registered surfaces](dispatch.md#registered-surfaces) the pack's primitives carry renderers for. `definePrimitivePack` drops any other built-in name, since every primitive renders it, and throws `INVALID_SURFACE_NAME` on `native` or a name that is not a letter followed by letters, digits, `_`, or `-`. Each stays optional per primitive: the dispatcher converts the mandatory markdown to Block Kit, and a registered surface has its own `fallback`, so declaring one says what the pack aims at rather than imposing a requirement. Omit the field entirely for a pack that renders Slack through that fallback.
 
 There is nothing to declare for `snapshot`. Every pack reaches the `snapshot` surface through its `react` renderers, and whether a runtime _has_ that surface depends on a frame, which is a host input rather than a pack's to promise.
 

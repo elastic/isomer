@@ -109,9 +109,17 @@ describe('definePrimitivePack', () => {
     ).toEqual(['slack', 'terminal']);
   });
 
+  it('ignores a built-in surface every primitive renders', () => {
+    expect(
+      definePrimitivePack({
+        id: 'p',
+        surfaces: ['react', 'html', 'text', 'markdown', 'snapshot', 'slack'],
+        primitives: [leaf('a')],
+      }).surfaces
+    ).toEqual(['slack']);
+  });
+
   it.each([
-    ['react', 'surfaces lists "react", a built-in surface no pack declares'],
-    ['snapshot', 'surfaces lists "snapshot", a built-in surface'],
     ['native', 'surface name "native" must be'],
     ['1st', 'surface name "1st" must be'],
   ])('refuses surface %s', (name, message) => {

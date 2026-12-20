@@ -87,8 +87,8 @@ export interface PrimitivePackInput {
   version?: number;
   /**
    * The optional surfaces this pack's primitives implement: `slack`, or a
-   * surface a runtime registers. Any other built-in name, or `native`, throws
-   * `INVALID_SURFACE_NAME`.
+   * surface a runtime registers. Other built-in names are ignored; `native`
+   * or a malformed name throws `INVALID_SURFACE_NAME`.
    *
    * Each stays optional per primitive: the dispatcher converts the mandatory
    * markdown to Block Kit, and a registered surface has its own `fallback`, so
@@ -251,7 +251,6 @@ export const definePrimitivePack = <TTheme = unknown>(
     }
   }
   assertValidInputBudget(input.id, input.inputBudget);
-  assertPackSurfaces(input.id, input.surfaces ?? []);
   const version = input.version ?? 1;
   if (!Number.isSafeInteger(version) || version < 1) {
     throw new IsomerError(
@@ -265,7 +264,7 @@ export const definePrimitivePack = <TTheme = unknown>(
   return {
     id: input.id,
     version,
-    surfaces: input.surfaces ?? [],
+    surfaces: packSurfaces(input.id, input.surfaces ?? []),
     primitives: input.primitives,
     types,
     icons: iconsByType(input.primitives),
@@ -283,24 +282,22 @@ export const definePrimitivePack = <TTheme = unknown>(
   };
 };
 
-const OPTIONAL: ReadonlySet<string> = new Set(OPTIONAL_SURFACES);
-const BUILT_IN: ReadonlySet<string> = new Set(SURFACE_NAMES);
+// Every primitive renders these already, so listing one declares nothing.
+const IMPLIED: ReadonlySet<string> = new Set(
+  [...SURFACE_NAMES, 'html'].filter(
+    (name) => !(OPTIONAL_SURFACES as readonly string[]).includes(name)
+  )
+);
 
-/** Throws unless each of `surfaces` is optional or a name a runtime may register. */
-const assertPackSurfaces = (id: string, surfaces: readonly string[]): void => {
-  for (const name of surfaces) {
-    if (OPTIONAL.has(name)) {
-      continue;
-    }
+/** `surfaces` without the built-in names every primitive renders; throws `INVALID_SURFACE_NAME` on a malformed name or `native`. */
+const packSurfaces = (
+  id: string,
+  surfaces: readonly PackSurfaceName[]
+): PackSurfaceName[] =>
+  surfaces.filter((name) => {
     assertSurfaceName(name, `primitive pack "${id}": `);
-    if (BUILT_IN.has(name)) {
-      throw new IsomerError(
-        'INVALID_SURFACE_NAME',
-        `primitive pack "${id}": surfaces lists "${name}", a built-in surface no pack declares; list \`slack\` or a registered surface`
-      );
-    }
-  }
-};
+    return !IMPLIED.has(name);
+  });
 
 /** Throws unless every limit `budget` sets is a positive integer. */
 const assertValidInputBudget = (

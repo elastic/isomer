@@ -87,8 +87,6 @@ describe('slackWithFallback', () => {
 });
 
 describe('renderSlackEnvelope with nativeBlocks: false', () => {
-  // Widened, since a literal type Isomer models does not compile.
-  const wrappedContainer: string = 'container';
   const picture = (ref: string): SlackImageBlock => ({
     type: 'image',
     alt_text: 'alt',
@@ -123,7 +121,7 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
         slackWithFallback(section('Kept'), [section('as text')]),
       ]),
       unmodeledSlackBlock({
-        type: wrappedContainer,
+        type: 'container',
         child_blocks: [slackWithFallback(carousel('A'), [section('as text')])],
       }),
     ];
@@ -134,10 +132,7 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
       child_blocks: [section('Kept')],
     });
     expect(wrapped).toEqual(
-      unmodeledSlackBlock({
-        type: wrappedContainer,
-        child_blocks: [carousel('A')],
-      })
+      unmodeledSlackBlock({ type: 'container', child_blocks: [carousel('A')] })
     );
   });
 
@@ -157,7 +152,7 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
   it('replaces one in a container from unmodeledSlackBlock, keeping its mark', () => {
     const wrapped = () => [
       unmodeledSlackBlock({
-        type: wrappedContainer,
+        type: 'container',
         child_blocks: [slackWithFallback(carousel('A'), [section('as text')])],
       }),
     ];
@@ -169,7 +164,7 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
   it('lists the upload of a picture fallback in a wrapped container', () => {
     const wrapped = (collector?: SlackAssetCollector) => [
       unmodeledSlackBlock({
-        type: wrappedContainer,
+        type: 'container',
         child_blocks: [
           slackWithFallback(carousel('A'), [
             picture(collector!.allocate({ type: 'n' }, 'alt')),
