@@ -5,10 +5,16 @@
  * 2.0.
  */
 
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import type { ImageInput, PdfInput } from './backend';
+import type { FontLoader } from './index';
+
+const require = createRequire(import.meta.url);
 
 export const input = (css: string): ImageInput => ({
   html: '<div class="box">Ag</div>',
@@ -38,3 +44,24 @@ export const PIXEL = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
   'base64'
 );
+
+/** A lazy Inter 400 face that counts its reads; `firstRead`, when given, answers the first one. */
+export const lazyInter = (firstRead?: () => Promise<Buffer>) => {
+  const file =
+    require.resolve('@fontsource/inter/files/inter-latin-400-normal.woff2');
+  let reads = 0;
+  const font: FontLoader = {
+    name: 'Inter',
+    weight: 400,
+    data: () => {
+      reads += 1;
+      return reads === 1 && firstRead ? firstRead() : readFile(file);
+    },
+  };
+  return {
+    font,
+    get reads() {
+      return reads;
+    },
+  };
+};

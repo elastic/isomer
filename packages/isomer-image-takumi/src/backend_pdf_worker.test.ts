@@ -20,7 +20,7 @@ import {
   type PdfInput,
   type TakumiPdfMetadata,
 } from './backend';
-import { pages, PIXEL, stable } from './backend.fixtures';
+import { lazyInter, pages, PIXEL, stable } from './backend.fixtures';
 import { PDF_ENGINE_CLOSED } from './index';
 
 const require = createRequire(import.meta.url);
@@ -130,21 +130,10 @@ describe('createTakumiImageBackend', () => {
       );
 
       it('restarts after a font the worker cannot register', async () => {
-        let reads = 0;
-        const file =
-          require.resolve('@fontsource/inter/files/inter-latin-400-normal.woff2');
-        const backend = createTakumiImageBackend({
-          fonts: [
-            {
-              name: 'Inter',
-              weight: 400,
-              data: async () => {
-                reads += 1;
-                return reads === 1 ? Buffer.from('not a font') : readFile(file);
-              },
-            },
-          ],
-        });
+        const inter = lazyInter(() =>
+          Promise.resolve(Buffer.from('not a font'))
+        );
+        const backend = createTakumiImageBackend({ fonts: [inter.font] });
 
         await expect(backend.pdf(pages(['a']))).rejects.toThrow();
         const pdf = await backend.pdf(pages(['a']));
@@ -173,21 +162,8 @@ describe('createTakumiImageBackend', () => {
       });
 
       it('starts no second worker when closed during a content-height render', async () => {
-        let reads = 0;
-        const file =
-          require.resolve('@fontsource/inter/files/inter-latin-400-normal.woff2');
-        const backend = createTakumiImageBackend({
-          fonts: [
-            {
-              name: 'Inter',
-              weight: 400,
-              data: () => {
-                reads += 1;
-                return readFile(file);
-              },
-            },
-          ],
-        });
+        const inter = lazyInter();
+        const backend = createTakumiImageBackend({ fonts: [inter.font] });
         await backend.pdf(pages(['a']));
         const inFlight = backend.pdf({
           ...pages(['a']),
@@ -197,7 +173,7 @@ describe('createTakumiImageBackend', () => {
         await backend.close();
 
         await rejected;
-        expect(reads).toBe(1);
+        expect(inter.reads).toBe(1);
       });
 
       it('closes without waiting on a font that never loads', async () => {

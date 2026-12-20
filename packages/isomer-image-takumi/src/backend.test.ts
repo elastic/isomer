@@ -16,7 +16,7 @@ import {
   type PdfInput,
   type TakumiRenderOptions,
 } from './backend';
-import { input } from './backend.fixtures';
+import { input, lazyInter } from './backend.fixtures';
 import { RASTER_OVER_BUDGET } from './index';
 import { decodePng, PNG_MAGIC } from './png.fixtures';
 
@@ -312,46 +312,18 @@ describe('createTakumiImageBackend', () => {
   });
 
   it('registers fonts once across renders', async () => {
-    let reads = 0;
-    const file =
-      require.resolve('@fontsource/inter/files/inter-latin-400-normal.woff2');
-    const backend = createTakumiImageBackend({
-      fonts: [
-        {
-          name: 'Inter',
-          weight: 400,
-          data: () => {
-            reads += 1;
-            return readFile(file);
-          },
-        },
-      ],
-    });
+    const inter = lazyInter();
+    const backend = createTakumiImageBackend({ fonts: [inter.font] });
 
     await backend.png(input('.box { font-family: Inter; }'));
     await backend.png(input('.box { font-family: Inter; }'));
 
-    expect(reads).toBe(1);
+    expect(inter.reads).toBe(1);
   });
 
   it('retries font registration after a failed load', async () => {
-    let reads = 0;
-    const file =
-      require.resolve('@fontsource/inter/files/inter-latin-400-normal.woff2');
-    const backend = createTakumiImageBackend({
-      fonts: [
-        {
-          name: 'Inter',
-          weight: 400,
-          data: () => {
-            reads += 1;
-            return reads === 1
-              ? Promise.reject(new Error('transient'))
-              : readFile(file);
-          },
-        },
-      ],
-    });
+    const inter = lazyInter(() => Promise.reject(new Error('transient')));
+    const backend = createTakumiImageBackend({ fonts: [inter.font] });
 
     await expect(
       backend.png(input('.box { font-family: Inter; }'))
@@ -359,7 +331,7 @@ describe('createTakumiImageBackend', () => {
     const png = await backend.png(input('.box { font-family: Inter; }'));
 
     expect(png.subarray(0, 4).equals(PNG_MAGIC)).toBe(true);
-    expect(reads).toBe(2);
+    expect(inter.reads).toBe(2);
   });
 
   describe('heightMode content', () => {

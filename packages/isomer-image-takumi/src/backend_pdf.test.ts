@@ -16,7 +16,7 @@ import {
   type TakumiPdfMetadata,
   type TakumiPdfOptions,
 } from './backend';
-import { input, pages, PIXEL, stable } from './backend.fixtures';
+import { input, lazyInter, pages, PIXEL, stable } from './backend.fixtures';
 import { type ImagesInput } from './index';
 
 const require = createRequire(import.meta.url);
@@ -244,47 +244,19 @@ describe('createTakumiImageBackend', () => {
     });
 
     it('reads a lazy font once per engine', async () => {
-      let reads = 0;
-      const file =
-        require.resolve('@fontsource/inter/files/inter-latin-400-normal.woff2');
-      const backend = createTakumiImageBackend({
-        fonts: [
-          {
-            name: 'Inter',
-            weight: 400,
-            data: () => {
-              reads += 1;
-              return readFile(file);
-            },
-          },
-        ],
-      });
+      const inter = lazyInter();
+      const backend = createTakumiImageBackend({ fonts: [inter.font] });
 
       await backend.png(input('.box { font-family: Inter; }'));
       await backend.pdf(pages(['a'], '.box { font-family: Inter; }'));
       await backend.pdf(pages(['a'], '.box { font-family: Inter; }'));
 
-      expect(reads).toBe(2);
+      expect(inter.reads).toBe(2);
     });
 
     it('retries font registration after a failed load', async () => {
-      let reads = 0;
-      const file =
-        require.resolve('@fontsource/inter/files/inter-latin-400-normal.woff2');
-      const backend = createTakumiImageBackend({
-        fonts: [
-          {
-            name: 'Inter',
-            weight: 400,
-            data: () => {
-              reads += 1;
-              return reads === 1
-                ? Promise.reject(new Error('transient'))
-                : readFile(file);
-            },
-          },
-        ],
-      });
+      const inter = lazyInter(() => Promise.reject(new Error('transient')));
+      const backend = createTakumiImageBackend({ fonts: [inter.font] });
 
       await expect(
         backend.pdf(pages(['a'], '.box { font-family: Inter; }'))
@@ -294,7 +266,7 @@ describe('createTakumiImageBackend', () => {
       );
 
       expect(pdf.subarray(0, 5).toString('latin1')).toBe('%PDF-');
-      expect(reads).toBe(2);
+      expect(inter.reads).toBe(2);
     });
   });
 });
