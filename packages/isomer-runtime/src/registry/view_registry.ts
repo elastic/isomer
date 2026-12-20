@@ -94,10 +94,8 @@ export interface RegisteredView<
    */
   input?: ZodType<TInput>;
   /**
-   * Known-good inputs, checked at `register` against the input budget and
-   * `input` as a request's input is, and refused when JSON can't express them. Throws {@link RegisteredViewInputError}
-   * on one that fails, or {@link IsomerError} (`DUPLICATE_VIEW_EXAMPLE`) on a
-   * repeated `name`.
+   * Known-good inputs, checked at `register` as a request's input is and refused when JSON can't express them.
+   * Throws {@link RegisteredViewInputError} on one that fails, or {@link IsomerError} (`DUPLICATE_VIEW_EXAMPLE`) on a repeated `name`.
    */
   examples?: readonly ViewExample[];
   /**

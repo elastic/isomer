@@ -209,7 +209,7 @@ runtime.surfaces.terminal.render(composition.body, 80);
 - **`getCapabilities`.** It lists the surface, and `support` reports each primitive as `native` when a renderer draws it, `fallback` when only `fallback` does, and leaves the primitive out when neither does.
 - **`rendererOverrides`.** An override can target it, and takes the place of the primitive's own renderer.
 
-`html` is registered the same way, but it sets `wraps: 'react'`: nodes target the surface whose output it wraps, so its name is not one an allowlist can use. A definition named for a built-in surface, such as `snapshotSurface`, supplies only that surface's API. With no surface registered, every pack, composition, and host behaves as before.
+`html` is registered the same way, but it sets `wraps: 'react'`: nodes target the surface whose output it wraps, so its name is not one an allowlist can use. A definition named for a built-in surface, such as `snapshotSurface`, supplies only that surface's API. `createIsomerRuntime` registers `html`, and `snapshot` when it has frames, the same way.
 
 ## Surfaces and formats
 

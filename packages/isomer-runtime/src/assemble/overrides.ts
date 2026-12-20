@@ -73,10 +73,8 @@ type OpenRenderer = {
 /**
  * Per-primitive-type renderer replacements, keyed by primitive `type`.
  *
- * `applyRendererOverrides` already checks that the type and the surface key
- * are real; this closes the value side: the built-in surfaces and those
- * `SurfaceExtensions` types by their signatures, any other key as a renderer. A registered surface's override takes the place of
- * the primitive's own renderer for it, ahead of the surface's `renderers`.
+ * Built-in and `SurfaceExtensions` surfaces are typed by their signatures; any other key is a renderer.
+ * A registered surface's override takes the place of the primitive's own renderer, ahead of the surface's `renderers`.
  */
 export type RuntimeRendererOverrides = Readonly<
   Record<

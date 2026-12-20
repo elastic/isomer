@@ -38,17 +38,7 @@ export interface RuntimeSurfaceHost<TRenderContext = PrimitiveRenderContext> {
   readonly frameFor: FrameResolver | undefined;
 }
 
-/**
- * A surface a core runtime adds from an entry of its own, such as `htmlSurface`
- * from `@elastic/isomer-runtime/html`, so a runtime that does not register it
- * never loads what it imports.
- *
- * Unless it is named for a built-in surface or `wraps` one, nodes render on it
- * by its {@link SurfaceDefinition} rules: `create` draws through
- * `host.dispatcher.renderOn(name, …)`, and a node's `surfaces` allowlist,
- * the validator's warnings, `getCapabilities`, and `rendererOverrides` all know
- * its name.
- */
+/** A surface a core runtime registers through `surfaces`; see `docs/runtime/surfaces.md#adding-a-surface`. */
 export interface RuntimeSurfaceDefinition<
   TName extends string = string,
   TSurface = unknown,
