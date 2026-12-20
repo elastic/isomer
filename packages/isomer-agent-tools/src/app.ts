@@ -241,25 +241,25 @@ export type IsomerAppHtmlRenderer = (
   options: IsomerAppHtmlOptions
 ) => string | Promise<string>;
 
-/** Options for {@link renderAppResult}. */
-export interface IsomerAppRenderOptions<
-  TSurface extends IsomerAppSurface = IsomerAppSurface,
-> {
+/** Options for {@link renderAppResult}. `surface` may be left out only when `TSurface` includes `markdown`, the surface it then defaults to. */
+export type IsomerAppRenderOptions<
+  TSurface extends IsomerAppSurface = 'markdown',
+> = {
   /** Overrides the composition's own `theme` in the HTML. */
   theme?: RenderTheme | undefined;
   /** Whether both renders draw the title and subtitle. Defaults to `true`. */
   heading?: boolean | undefined;
   /** The surface the model reads, as `isomer_render` returns it: `slack`'s Block Kit as JSON. Defaults to `markdown`; only this surface is rendered for the model. */
   surface?: TSurface | undefined;
-}
+} & ('markdown' extends TSurface ? unknown : { surface: NoInfer<TSurface> });
 
 /** Options for {@link renderAppResult} when the host renders the HTML. */
-export interface IsomerAppHostRenderOptions<
-  TSurface extends IsomerAppSurface = IsomerAppSurface,
-> extends IsomerAppRenderOptions<TSurface> {
+export type IsomerAppHostRenderOptions<
+  TSurface extends IsomerAppSurface = 'markdown',
+> = IsomerAppRenderOptions<TSurface> & {
   /** Renders the HTML in place of the runtime's `html` surface. When it returns a promise, so does {@link renderAppResult}. */
   renderHtml: IsomerAppHtmlRenderer;
-}
+};
 
 /** The options {@link renderAppResult} renders the shell's HTML with. */
 export const appHtmlOptions = (
@@ -330,7 +330,7 @@ export function renderAppResult(
     heading = true,
     surface = 'markdown',
     renderHtml,
-  }: IsomerAppRenderOptions & {
+  }: IsomerAppRenderOptions<IsomerAppSurface> & {
     renderHtml?: IsomerAppHtmlRenderer | undefined;
   } = {}
 ): IsomerToolResult | Promise<IsomerToolResult> {

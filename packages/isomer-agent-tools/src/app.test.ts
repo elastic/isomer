@@ -24,7 +24,10 @@ import {
   ISOMER_APP_HTML_META_KEY,
   ISOMER_APP_MIME_TYPE,
   ISOMER_APP_URI,
+  type IsomerAppHostRenderOptions,
+  type IsomerAppMarkdownRuntime,
   type IsomerAppRenderOptions,
+  type IsomerAppRuntime,
   isomerAppToolMeta,
   renderAppResult,
 } from './app';
@@ -138,6 +141,17 @@ describe('renderAppResult', () => {
   it('takes a value typed as IsomerAppRenderOptions and stays synchronous', () => {
     const forward = (options: IsomerAppRenderOptions): IsomerToolResult =>
       renderAppResult(runtime, withCommand, options);
+    const forwardTo = (
+      markdownRuntime: IsomerAppRuntime,
+      options: IsomerAppRenderOptions
+    ): IsomerToolResult =>
+      renderAppResult(markdownRuntime, withCommand, options);
+    const forwardHost = (
+      markdownRuntime: IsomerAppMarkdownRuntime,
+      options: IsomerAppHostRenderOptions
+    ) => renderAppResult(markdownRuntime, withCommand, options);
+    expect(forwardTo(runtime, {})).toEqual(forward({}));
+    expect(forwardHost(runtime, { renderHtml: () => '' })).toBeDefined();
     expect(forward({ heading: false }).content).toEqual([
       {
         type: 'text',
@@ -242,6 +256,15 @@ describe('renderAppResult', () => {
       _meta: { [ISOMER_APP_HTML_META_KEY]: '<p>host</p>' },
     });
     const markdownOnly = { surfaces: { markdown: runtime.surfaces.markdown } };
+    const slackOptions: IsomerAppHostRenderOptions<'slack'> = {
+      surface: 'slack',
+      renderHtml: () => '',
+    };
+    // @ts-expect-error Without Markdown, the surface must be named.
+    const unnamed: IsomerAppHostRenderOptions<'slack'> = {
+      renderHtml: () => '',
+    };
+    expect([slackOptions, unnamed]).toHaveLength(2);
     expect(() =>
       // @ts-expect-error The runtime has no slack surface.
       renderAppResult(markdownOnly, withCommand, {
