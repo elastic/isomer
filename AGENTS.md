@@ -73,12 +73,10 @@ Every package under `packages/` without `"private": true` publishes, at one vers
 
 ## Release operations
 
-To prepare a release, open a maintenance branch and its label, or backport a fix, follow [Prepare a release](RELEASING.md#prepare-a-release) and [Ship a fix to an earlier minor](RELEASING.md#ship-a-fix-to-an-earlier-minor). They are runbooks of `git` and `gh` commands, run with the maintainer's `gh` login so that the pull requests they open start `ci`.
+Follow [RELEASING.md](RELEASING.md) with the maintainer's `gh` login, so that the pull requests you open start `ci`.
 
-- When asked, run dry runs, open `N.N` branches at their line's latest release tag, create `backport:N.N` labels, and open backport pull requests without further confirmation. Run **Publish a Release** with `dry_run: false` only when a maintainer asks to publish that release.
+- When asked, run dry runs, open `N.N` branches at their line's latest release tag, create `backport:N.N` labels, and open backport pull requests without further confirmation. Run **Publish a Release** with `dry_run: false` only when a maintainer asks to publish that release, and only with the command its dry run's job summary prints.
 - Push nothing to `main` or an `N.N` branch except the push that creates the branch; everything else lands by pull request.
-- Backport only `fix:` and `perf:` changes, plus a labeled revert whose target is already on the maintenance branch, each under the original commit's subject. When a pick depends on a feature the branch lacks, abort and report it rather than backporting the feature.
-- Publish only with the command a passed dry run's job summary prints. When a live run stops because its commit or version no longer matches that dry run, report it and dry-run again; never edit the `sha` or `version` inputs to match. When you cannot tell which run a dispatch started, find it on the Actions page before dispatching again.
 - End with what the dry run reported, what is still pending, and every branch, label, and pull request you created.
 
 ## Where work happens
