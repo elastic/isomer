@@ -624,7 +624,7 @@ const xyChartObjectSchema = z.object({
         .boolean()
         .optional()
         .describe(
-          'On a `temporal` or `linear` x axis past the 20 categories Slack draws, keep every nth category, so the axis stays evenly spaced, n the fewest whose latest way to take them keeps every shown series’ highest and lowest value. Where that keeps under half the categories the fewest n would, keep every nth, n again from the fewest up, and add the first category, the last, or both, within the 20, with a line under the chart saying which ends are closer together than drawn. Where neither keeps them, Slack shows its fallback. Absent means false: Slack shows its fallback, the table or the picture.'
+          'On a `temporal` or `linear` x axis with more categories than Slack draws, drop categories evenly, keeping every shown series’ highest and lowest value, so Slack draws the chart. Absent means false: Slack shows its fallback, the table or the picture.'
         ),
       annotations: z
         .enum(['above', 'below'])
