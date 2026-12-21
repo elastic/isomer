@@ -445,6 +445,14 @@ describe('md', () => {
       expect(shapeOf(output)).toEqual(shapeOf(source));
     });
 
+    it.each([
+      ['CRLF', '\r\n'],
+      ['a lone CR', '\r'],
+    ])('replaces a destination on the next line after %s', (_name, eol) => {
+      const source = `![i][x]${eol}${eol}[x]:${eol}  ${DATA} "t"`;
+      expect(printed(source)).toBe(`![i](${DATA} "t")${eol}${eol}[x]: # "t"`);
+    });
+
     it('keeps literal character references and pipes in alt text and titles', () => {
       const output = printed(
         `| h |\n| - |\n| ![a &amp;copy; b\\|c][i] |\n\n[i]: ${DATA} "&amp;copy; p|q"`

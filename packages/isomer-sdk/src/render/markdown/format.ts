@@ -233,7 +233,7 @@ const sanitizePass = (source: string): [string, Root] => {
 // A definition's label and `:`, captured, then its destination, which may
 // start on the next line of the same container.
 const DEFINITION_DESTINATION_RE =
-  /^(\[(?:[^\\\]]|\\.)*\]:)[ \t]*(?:\r?\n[ \t>]*)?(?:<(?:[^\\>\n]|\\.)*>|\S+)/;
+  /^(\[(?:[^\\\]]|\\[\s\S])*\]:)[ \t]*(?:(?:\r\n|\r|\n)[ \t>]*)?(?:<(?:[^\\>\r\n]|\\[\s\S])*>|\S+)/;
 
 // GFM resolves a reference against any source printed beside it, so a
 // definition only images may use is inlined into its own images and blocked.
