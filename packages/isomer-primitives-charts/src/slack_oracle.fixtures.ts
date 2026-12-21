@@ -42,16 +42,7 @@ const asDrawn = (axis: SceneAxis | undefined, y: number) =>
     ? Number((y * 100).toPrecision(15))
     : y;
 
-/**
- * The categories a `slack.thin` chart keeps: every nth, n from the fewest past
- * Slack's points up while every nth can keep half of every nth at the fewest
- * n, ending as late as it can, the first such that keeps each
- * series' lowest and highest value, unless it keeps under half of every nth at
- * the fewest n ending on the last; then, n from the fewest up, every nth with
- * the first, the last or both added, ending as late as it can, the first of
- * those that holds them within Slack's points. Failing both, that wider step;
- * failing all, none.
- */
+/** The categories a `slack.thin` chart keeps, written apart from `thinToExtremes` from [Thinning](../../../docs/primitives/charts/rendering.md#thinning); none when no subset keeps every extreme. */
 const thinnedIndices = (
   values: readonly (readonly { y: number | null }[])[],
   length: number,
