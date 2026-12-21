@@ -271,7 +271,7 @@ describe('md', () => {
       markdown.replace(/isomer-[0-9a-z]+-/g, 'P-');
 
     // Each link and image as GFM resolves it: type, URL, title, and alt.
-    const resolved = (markdown: string): unknown[] => {
+    const resolved = (markdown: string): unknown[][] => {
       const root = parse(markdown);
       const definitions = new Map<string, Definition>();
       for (const node of descendants(root)) {
@@ -320,15 +320,47 @@ describe('md', () => {
 
     it("resolves nothing against another source's prefixed label", () => {
       const asset = md.authored('![i][x]\n\n[x]: data:image/png;base64,AA');
-      const [label] = /isomer-[0-9a-z]+-x/.exec(serializeMarkdown(asset))!;
+      const label = /^\[(isomer-[^\]]+)\]:/m.exec(
+        serializeMarkdown(asset)
+      )![1]!;
+      const long = 'l'.repeat(999);
       for (const content of [
         [asset, md.authored(`[${label}] and [a][${label.toUpperCase()}]`)],
         [md.authored(`[${label}]`), asset],
+        [asset, md.authored(`www.a.co [${label}] https://a.co [${label}]`)],
+        [asset, md.authored(`www.a.co/[${label}] y`)],
+        [asset, md.authored(`https://a.co/?q=[${label}] z`)],
+        [asset, md.authored(`a@b.co [${label}] and [a [${label}] b](/u)`)],
+        [asset, md.authored(`![a [${label}] b](/u.png) - [ ] [${label}]`)],
+        [asset, md.authored(`[${label}][${long}]\n\n[${long}]: /u`)],
       ]) {
-        expect(resolved(serializeMarkdown(content))).toEqual([
-          ['image', 'data:image/png;base64,AA', null],
-        ]);
+        expect(
+          resolved(serializeMarkdown(content)).filter(([, url]) =>
+            String(url).startsWith('data:')
+          )
+        ).toEqual([['image', 'data:image/png;base64,AA', null]]);
       }
+    });
+
+    it.each([
+      ['an autolink', '<https://a.co/?q=[x]>', '<https://a.co/?q=[x]>'],
+      ['a literal autolink', 'www.a.co/[x] y', 'www.a.co/[x] y'],
+      ['a link text with brackets', '[a [b] c](/u)', '[a \\[b\\] c](/u)'],
+      [
+        'an image alt with brackets',
+        '![a [b] c](/u.png)',
+        '![a [b] c](/u.png)',
+      ],
+      ['a task item', '- [ ] a [b]', '- [ ] a \\[b]'],
+    ])('keeps %s working', (_name, source, expected) => {
+      expect(printed(source)).toBe(expected);
+    });
+
+    it('keeps a 999-character label resolving', () => {
+      const long = 'l'.repeat(999);
+      expect(resolved(printed(`[a][${long}]\n\n[${long}]: /u`))).toEqual([
+        ['link', '/u', null],
+      ]);
     });
 
     it('resolves each node against its own definitions in the envelope', () => {
@@ -362,9 +394,7 @@ describe('md', () => {
 
     it('folds case and whitespace in labels as GFM does', () => {
       const output = printed('[a][Foo  Bar] [Foo\nbar][]\n\n[foo bar]: /u');
-      expect(unprefixed(output)).toBe(
-        '[a][P-foo bar] [Foo\nbar][P-foo bar]\n\n[P-foo bar]: /u'
-      );
+      expect(unprefixed(output)).toBe('[a][P-0] [Foo\nbar][P-0]\n\n[P-0]: /u');
       expect(resolved(output)).toEqual([
         ['link', '/u', null],
         ['link', '/u', null],
@@ -416,27 +446,27 @@ describe('md', () => {
       [
         'a definition-only quote',
         '> [d]: https://x.co\n\n[a][d]',
-        '> [P-d]: https://x.co\n\n[a][P-d]',
+        '> [P-0]: https://x.co\n\n[a][P-0]',
       ],
       [
         'a definition-only list item',
         '- a\n- [d]: https://x.co',
-        '- a\n- [P-d]: https://x.co',
+        '- a\n- [P-0]: https://x.co',
       ],
       [
         'a wide table row',
         '| a | b |\n| - | - |\n| 1 | 2 | 3 |\n\n[d]: /u',
-        '| a | b |\n| - | - |\n| 1 | 2 | 3 |\n\n[P-d]: /u',
+        '| a | b |\n| - | - |\n| 1 | 2 | 3 |\n\n[P-0]: /u',
       ],
       [
         'lists a definition separates',
         '- a\n\n[d]: /u\n\n- b',
-        '- a\n\n[P-d]: /u\n\n- b',
+        '- a\n\n[P-0]: /u\n\n- b',
       ],
       [
         'emphasis with `*`',
         '* x *y* [z][d]\n\n[d]: /u',
-        '* x *y* [z][P-d]\n\n[P-d]: /u',
+        '* x *y* [z][P-0]\n\n[P-0]: /u',
       ],
     ])('keeps %s as written', (_name, source, expected) => {
       expect(unprefixed(printed(source))).toBe(expected);
@@ -444,7 +474,7 @@ describe('md', () => {
 
     it('keeps an ordered list item holding only a definition as written', () => {
       expect(unprefixed(printed('1. a\n2. [d]: /u\n3. b'))).toBe(
-        '1. a\n2. [P-d]: /u\n3. b'
+        '1. a\n2. [P-0]: /u\n3. b'
       );
     });
 
@@ -457,7 +487,7 @@ describe('md', () => {
     it('keeps deeply nested emphasis beside a definition as written', () => {
       const deep = `${'*a '.repeat(100)}x${' a*'.repeat(100)}`;
       expect(unprefixed(printed(`${deep}\n\n[d]: /u`))).toBe(
-        `${deep}\n\n[P-d]: /u`
+        `${deep}\n\n[P-0]: /u`
       );
     });
 

@@ -44,7 +44,7 @@ describe('sanitizeMarkdownSource', () => {
 
   it('preserves a reference decoded once, under its prefixed label', () => {
     expect(scoped('[x][ref]\n\n[ref]: /a?x=&amp;#47;')).toBe(
-      '[x][P-ref]\n\n[P-ref]: /a?x=&amp;#47;'
+      '[x][P-0]\n\n[P-0]: /a?x=&amp;#47;'
     );
   });
 
@@ -136,7 +136,7 @@ describe('sanitizeMarkdownSource', () => {
     it('keeps a safe reference definition and its usages', () => {
       expect(
         scoped('See [open][x] and [x].\n\n[x]: https://elastic.co/docs')
-      ).toBe('See [open][P-x] and [x][P-x].\n\n[P-x]: https://elastic.co/docs');
+      ).toBe('See [open][P-0] and [x][P-0].\n\n[P-0]: https://elastic.co/docs');
     });
 
     it('leaves ordinary prose, emphasis, code, and comparisons alone', () => {
@@ -171,7 +171,7 @@ describe('sanitizeMarkdownSource', () => {
             `${usage}\n\n[asset]:\n  data:image/png;base64,aGVsbG8= "Chart"`
           )
         ).toBe(
-          `![${alt}][P-asset]\n\n[P-asset]:\n  data:image/png;base64,aGVsbG8= "Chart"`
+          `![${alt}][P-0]\n\n[P-0]:\n  data:image/png;base64,aGVsbG8= "Chart"`
         );
       }
     );
@@ -179,13 +179,13 @@ describe('sanitizeMarkdownSource', () => {
     it('applies each policy to a definition shared by a link and an image', () => {
       const data = 'data:image/png;base64,aGVsbG8=';
       expect(scoped(`[open][asset] ![chart][asset]\n\n[asset]: ${data}`)).toBe(
-        `open ![chart][P-asset]\n\n[P-asset]: ${data}`
+        `open ![chart][P-0]\n\n[P-0]: ${data}`
       );
       expect(
         scoped(
           '[email][asset] ![chart][asset]\n\n[asset]: mailto:a@example.com'
         )
-      ).toBe('[email][P-asset] chart\n\n[P-asset]: mailto:a@example.com');
+      ).toBe('[email][P-0] chart\n\n[P-0]: mailto:a@example.com');
     });
 
     it('keeps safe HTTP references shared by links and images unchanged', () => {
@@ -194,7 +194,7 @@ describe('sanitizeMarkdownSource', () => {
           '[open][asset] ![chart][asset]\n\n[asset]: https://example.com/chart.png'
         )
       ).toBe(
-        '[open][P-asset] ![chart][P-asset]\n\n[P-asset]: https://example.com/chart.png'
+        '[open][P-0] ![chart][P-0]\n\n[P-0]: https://example.com/chart.png'
       );
     });
 
@@ -204,13 +204,13 @@ describe('sanitizeMarkdownSource', () => {
           '![chart][ASSET]\n\n[asset]: data:image/png;base64,aGVsbG8=\n[Asset]: mailto:a@example.com'
         )
       ).toBe(
-        '![chart][P-asset]\n\n[P-asset]: data:image/png;base64,aGVsbG8=\n[P-asset]: mailto:a@example.com'
+        '![chart][P-0]\n\n[P-0]: data:image/png;base64,aGVsbG8=\n[P-0]: mailto:a@example.com'
       );
     });
 
     it('degrades a blocked reference image to escaped alt text', () => {
       expect(scoped('![a\\[b\\]][asset]\n\n[asset]: javascript:alert(1)')).toBe(
-        'a\\[b\\]\n\n[P-asset]: #'
+        'a\\[b\\]\n\n[P-0]: #'
       );
     });
   });
@@ -230,7 +230,7 @@ describe('sanitizeMarkdownSource', () => {
 
     it('rewrites a blocked reference definition to an inert target', () => {
       expect(scoped('See [x].\n\n[x]: javascript:alert(1)')).toBe(
-        'See [x][P-x].\n\n[P-x]: #'
+        'See [x][P-0].\n\n[P-0]: #'
       );
     });
 

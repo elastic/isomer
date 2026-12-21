@@ -251,47 +251,96 @@ const isEscaped = (source: string, index: number): boolean => {
 };
 
 /**
- * `source` with each definition's and reference's label under a prefix drawn
- * from the source, and every other `[` in text escaped, so once sources are
- * printed together a reference resolves only against its own source.
- * Offsets are `root`'s, which `source` may extend past.
+ * `source` with each definition's and reference's label renamed to
+ * `isomer-<hash>-<n>`, and every `[` outside code, HTML, autolinks, image alt
+ * text and link syntax escaped, so once sources are printed together a
+ * reference resolves only against its own source. Offsets are `root`'s, which
+ * `source` may extend past.
  */
 const scopeReferences = (source: string, root: Root): string => {
-  const prefix = `isomer-${hash(source)}-`;
-  const edits: [start: number, end: number, text: string][] = [];
-  const visit = (node: Nodes): void => {
+  const prefix = `isomer-${hash(source)}`;
+  const labels = new Map<string, string>();
+  const labelOf = (identifier: string): string => {
+    if (!labels.has(identifier)) {
+      labels.set(identifier, `${prefix}-${labels.size}`);
+    }
+    return labels.get(identifier)!;
+  };
+  const kept: [start: number, end: number][] = [];
+  const renames: [start: number, end: number, text: string][] = [];
+  const escapes: [start: number, end: number, text: string][] = [];
+  const closeAfter = (from: number): number => {
+    let close = from;
+    while (source[close] !== ']' || isEscaped(source, close)) {
+      close += 1;
+    }
+    return close;
+  };
+  const visit = (node: Nodes, inLabel: boolean): void => {
     const range = offsets(node);
+    let label = inLabel;
     if (range) {
       const [start, end] = range;
       switch (node.type) {
+        case 'code':
+        case 'inlineCode':
+        case 'html':
+        case 'footnoteReference':
+          kept.push([start, end]);
+          break;
+        case 'footnoteDefinition':
+          kept.push([start, closeAfter(start) + 1]);
+          break;
+        case 'listItem': {
+          // A task item's checkbox sits before its first child.
+          const first = node.children[0] && offsets(node.children[0]);
+          if (first) {
+            kept.push([start, first[0]]);
+          }
+          break;
+        }
         case 'text':
-          for (let index = start; index < end; index++) {
-            if (source[index] === '[' && !isEscaped(source, index)) {
-              edits.push([index, index, '\\']);
+          // Link text keeps its brackets balanced once its `[` are escaped.
+          for (let index = start; inLabel && index < end; index++) {
+            if (source[index] === ']' && !isEscaped(source, index)) {
+              escapes.push([index, index, '\\']);
             }
           }
           break;
-        case 'definition': {
-          let close = start + 1;
-          while (source[close] !== ']' || isEscaped(source, close)) {
-            close += 1;
+        case 'link':
+          if (source[start] === '[') {
+            kept.push([start, start + 1]);
+            label = true;
+          } else {
+            kept.push([start, end]);
           }
-          edits.push([start + 1, close, prefix + node.identifier]);
+          break;
+        // A reference inside alt text only adds to the alt text.
+        case 'image':
+          kept.push([start, end]);
+          break;
+        case 'definition': {
+          const close = closeAfter(start + 1);
+          kept.push([start, close + 1]);
+          renames.push([start + 1, close, labelOf(node.identifier)]);
           break;
         }
         case 'linkReference':
         case 'imageReference': {
-          const label = prefix + node.identifier;
+          const text = labelOf(node.identifier);
+          kept.push(
+            node.type === 'imageReference' ? [start, end] : [start, start + 1]
+          );
+          label = true;
           if (node.referenceType === 'shortcut') {
-            edits.push([end, end, `[${label}]`]);
-          } else if (node.referenceType === 'collapsed') {
-            edits.push([end - 1, end - 1, label]);
+            renames.push([end, end, `[${text}]`]);
           } else {
-            let open = end - 2;
-            while (source[open] !== '[' || isEscaped(source, open)) {
-              open -= 1;
+            let labelOpen = end - 2;
+            while (source[labelOpen] !== '[' || isEscaped(source, labelOpen)) {
+              labelOpen -= 1;
             }
-            edits.push([open + 1, end - 1, label]);
+            kept.push([labelOpen, end]);
+            renames.push([labelOpen + 1, end - 1, text]);
           }
           break;
         }
@@ -300,12 +349,27 @@ const scopeReferences = (source: string, root: Root): string => {
       }
     }
     if ('children' in node) {
-      node.children.forEach(visit);
+      node.children.forEach((child) => visit(child, label));
     }
   };
-  visit(root);
+  visit(root, false);
+  for (
+    let index = source.indexOf('[');
+    index !== -1;
+    index = source.indexOf('[', index + 1)
+  ) {
+    if (
+      !isEscaped(source, index) &&
+      !kept.some(([start, end]) => start <= index && index < end)
+    ) {
+      escapes.push([index, index, '\\']);
+    }
+  }
   let scoped = source;
-  for (const [start, end, text] of edits.sort(([a], [b]) => b - a)) {
+  // Stable sort: at one offset, a rename lands before an escape.
+  for (const [start, end, text] of [...escapes, ...renames].sort(
+    ([a], [b]) => b - a
+  )) {
     scoped = scoped.slice(0, start) + text + scoped.slice(end);
   }
   return scoped;

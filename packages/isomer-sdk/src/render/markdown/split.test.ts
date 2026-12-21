@@ -134,13 +134,13 @@ describe('splitAuthoredMarkdown', () => {
     expect(
       printed(`![chart ${TAG}]\n\n[chart ${TAG}]: https://elastic.co/chart.png`)
     ).toEqual([
-      `[P-chart ${TAG}]: https://elastic.co/chart.png\n\n![chart \\${TAG}][P-chart ${TAG}]`,
+      `[P-0]: https://elastic.co/chart.png\n\n![chart \\${TAG}][P-0]`,
     ]);
     // In a link label the tag is a tag, as in an inline link's label.
     expect(
       printed(`[chart ${TAG}]\n\n[CHART ${TAG}]: https://elastic.co/chart.png`)
     ).toEqual([
-      `[P-chart ${TAG}]: https://elastic.co/chart.png\n\n[chart][P-chart ${TAG}]`,
+      `[P-0]: https://elastic.co/chart.png\n\n[chart][P-0]`,
       { render_attachment: { id: 'x' } },
     ]);
   });
@@ -358,7 +358,7 @@ describe('splitAuthoredMarkdown', () => {
           `See [d] and ![i][img].\n\n${TAG}\n\n[d]: https://elastic.co "docs"\n[d]: https://ignored.example\n[img]: https://elastic.co/a.png`
         )
       ).toEqual([
-        '[P-d]: https://elastic.co "docs"\n\n[P-img]: https://elastic.co/a.png\n\nSee [d][P-d] and ![i][P-img].',
+        '[P-0]: https://elastic.co "docs"\n\n[P-1]: https://elastic.co/a.png\n\nSee [d][P-0] and ![i][P-1].',
         { render_attachment: { id: 'x' } },
       ]);
     });
@@ -369,15 +369,15 @@ describe('splitAuthoredMarkdown', () => {
           `> [d]: https://first.example\n\n${TAG}\n\nSee [d]\n\n> [d]: https://second.example`
         )
       ).toEqual([
-        '> [P-d]: https://first.example',
+        '> [P-0]: https://first.example',
         { render_attachment: { id: 'x' } },
-        '[P-d]: https://first.example\n\nSee [d][P-d]\n\n> [P-d]: https://second.example',
+        '[P-0]: https://first.example\n\nSee [d][P-0]\n\n> [P-0]: https://second.example',
       ]);
     });
 
     it('does not copy a definition the segment already holds', () => {
       expect(printed(`See [d]\n\n[d]: https://elastic.co\n\n${TAG}`)).toEqual([
-        '[P-d]: https://elastic.co\n\nSee [d][P-d]',
+        '[P-0]: https://elastic.co\n\nSee [d][P-0]',
         { render_attachment: { id: 'x' } },
       ]);
     });
