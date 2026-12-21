@@ -63,7 +63,7 @@ const rows = (blocks: readonly SlackBlock[]) =>
             width ? `${titleOf(item)}:${width}` : titleOf(item)
           )
         )
-      : [titleOf(block)]
+      : [block.type === 'divider' ? '---' : titleOf(block)]
   );
 
 describe('grid on Slack side by side', () => {
@@ -189,8 +189,9 @@ describe('grid on Slack side by side', () => {
     ).toEqual([['Top'], 'Details', ['Left', 'Right']]);
   });
 
-  it('places a top-level panel below a section after it, in a layout of its own', () => {
-    // Panels and sections sort together by row (`getLayoutInOrder` in resolve_grid_section.ts).
+  it('places a top-level panel below a section after it, in a layout of its own past a divider', () => {
+    // Panels and sections sort together by row (`getLayoutInOrder` in resolve_grid_section.ts);
+    // Kibana closes a section with its footer (grid_section_footer.tsx), so a divider ends it here.
     expect(
       rows(
         render(
@@ -198,7 +199,7 @@ describe('grid on Slack side by side', () => {
           [{ title: 'Details', y: 4, panels: [panel('Inside', 0, 0, 48, 4)] }]
         )
       )
-    ).toEqual([['Top'], 'Details', ['Inside'], ['After']]);
+    ).toEqual([['Top'], 'Details', ['Inside'], '---', ['After']]);
   });
 
   it('shows a collapsed section as its title alone', () => {

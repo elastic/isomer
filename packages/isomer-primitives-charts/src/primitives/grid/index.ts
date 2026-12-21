@@ -62,6 +62,13 @@ export {
   gridSchemaFor,
 } from './schema';
 
+// A run of top-level panels after a section has no title, so a rule ends the section above it.
+const followsSection = (block: Block, index: number): boolean =>
+  !block.section && index > 0;
+
+const THEMATIC_BREAK = md.authored('---');
+const DIVIDER: SlackBlock = { type: 'divider' };
+
 const text = (
   node: GridNode,
   renderText: (node: PrimitiveNode) => string
@@ -70,8 +77,9 @@ const text = (
     ...(node.title || node.description
       ? [[node.title, node.description].filter(Boolean).join('\n')]
       : []),
-    ...blocksOf(node).flatMap((block) => [
+    ...blocksOf(node).flatMap((block, index) => [
       ...(block.section ? [block.section.title.toUpperCase()] : []),
+      ...(followsSection(block, index) ? ['---'] : []),
       ...shown(block).map(({ panel }) =>
         [panel.title, panel.description, renderText(panel.node)]
           .filter((part) => part !== undefined && part !== '')
@@ -88,8 +96,9 @@ const markdown = (
 ): MarkdownContent => [
   ...(node.title ? [md.heading(2, node.title)] : []),
   ...(node.description ? [md.paragraph(node.description)] : []),
-  ...blocksOf(node).flatMap((block) => [
+  ...blocksOf(node).flatMap((block, index) => [
     ...(block.section ? [md.heading(3, block.section.title)] : []),
+    ...(followsSection(block, index) ? [THEMATIC_BREAK] : []),
     ...shown(block).flatMap(({ panel }) => [
       ...(panel.title ? [md.heading(4, panel.title)] : []),
       ...(panel.description
@@ -191,11 +200,12 @@ const slack = (
   ...(node.description
     ? markdownContentToSlackBlocks(md.paragraph(node.description))
     : []),
-  ...blocksOf(node).flatMap((block) =>
-    node.slack?.layout === 'sideBySide'
+  ...blocksOf(node).flatMap((block, index) => [
+    ...(followsSection(block, index) ? [DIVIDER] : []),
+    ...(node.slack?.layout === 'sideBySide'
       ? sideBySide(block, node.title ?? 'Panels', renderSlack)
-      : stacked(block, renderSlack)
-  ),
+      : stacked(block, renderSlack)),
+  ]),
 ];
 
 // `<Grid.Panel>` takes its node as its one child element, or as the `node` prop.
