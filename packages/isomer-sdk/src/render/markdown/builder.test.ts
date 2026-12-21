@@ -442,6 +442,18 @@ describe('md', () => {
       expect(unprefixed(printed(source))).toBe(expected);
     });
 
+    it('keeps an ordered list item holding only a definition as written', () => {
+      expect(unprefixed(printed('1. a\n2. [d]: /u\n3. b'))).toBe(
+        '1. a\n2. [P-d]: /u\n3. b'
+      );
+    });
+
+    it('keeps a multiline title for a reference in a heading', () => {
+      expect(
+        resolved(printed('# [go][d]\n\n[d]: /docs "first\nsecond"'))
+      ).toEqual([['link', '/docs', 'first\nsecond']]);
+    });
+
     it('keeps deeply nested emphasis beside a definition as written', () => {
       const deep = `${'*a '.repeat(100)}x${' a*'.repeat(100)}`;
       expect(unprefixed(printed(`${deep}\n\n[d]: /u`))).toBe(
