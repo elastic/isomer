@@ -1,0 +1,35 @@
+{
+  "type": "view",
+  "title": "Each plan answers faster",
+  "body": [
+    {
+      "type": "slideFrame",
+      "tone": "page",
+      "logo": false,
+      "footer": {
+        "brand": "Support",
+        "sectionNumber": "01",
+        "section": "Support plans",
+        "url": "https://example.com/support"
+      },
+      "body": [
+        {
+          "type": "slideHeading",
+          "title": "Each plan step **answers faster**",
+          "lede": "Three support plans, from free email help to round-the-clock phone support with a one-hour response."
+        },
+        {
+          "type": "slideTable",
+          "label": "Support plans",
+          "columns": ["Plan", "Channels", "Response time", "Price"],
+          "rowHeaders": true,
+          "rows": [
+            ["Basic", "Email", "2 business days", "Free"],
+            ["Pro", "Email and chat", "8 hours", "$49 per user per month"],
+            ["Enterprise", "24/7 phone", "1 hour", "Custom pricing"]
+          ]
+        }
+      ]
+    }
+  ]
+}

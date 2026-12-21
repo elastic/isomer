@@ -1,0 +1,30 @@
+No primitive in this catalog can embed a live Grafana dashboard: slides render static content, and `slideRender` only embeds slides. The closest fit is a slide that frames the dashboard in a browser window, with its latency figures as placeholders you fill in or link out to during the talk:
+
+```jsx
+<Composition title="Checkout latency, live">
+  <SlideFrame tone="page" logo={false}>
+    <SlideFrame.Footer
+      brand="Checkout"
+      section="Performance"
+      sectionNumber="01"
+      url="https://example.com"
+    />
+    <SlideHeading lede="The live view is in Grafana; open it there to watch latency move during the talk.">
+      Checkout latency, as it stands right now
+    </SlideHeading>
+    <SlideWindowLayout chrome="browser" title="grafana.example.com/d/checkout-latency">
+      <SlideStats>
+        <SlideStats.Stat label="p50 latency">
+          Median time for a checkout request, from the live dashboard.
+        </SlideStats.Stat>
+        <SlideStats.Stat label="p95 latency">
+          The slow tail most customers still notice.
+        </SlideStats.Stat>
+        <SlideStats.Stat label="p99 latency">
+          The worst one percent of checkout requests.
+        </SlideStats.Stat>
+      </SlideStats>
+    </SlideWindowLayout>
+  </SlideFrame>
+</Composition>
+```

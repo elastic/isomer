@@ -1,0 +1,25 @@
+```jsx
+<Composition title="Support plans">
+  <SlideFrame tone="page" logo={false}>
+    <SlideFrame.Footer
+      brand="Support"
+      section="Support plans"
+      sectionNumber="01"
+      url="https://example.com/support"
+    />
+    <SlideHeading lede="Each plan adds a channel and cuts the wait for a first response.">
+      Faster answers come with each plan
+    </SlideHeading>
+    <SlideTable
+      label="Support plans"
+      columns={["Plan", "Channels", "First response", "Price"]}
+      rowHeaders={true}
+      rows={[
+        ["Basic", "Email", "2 business days", "Free"],
+        ["Pro", "Email and chat", "8 hours", "$49 per user per month"],
+        ["Enterprise", "24/7 phone", "1 hour", "Custom pricing"],
+      ]}
+    />
+  </SlideFrame>
+</Composition>
+```

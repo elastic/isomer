@@ -1,0 +1,26 @@
+```jsx
+<Composition title="Serverless trades control for less to run">
+  <SlideFrame tone="page" logo={false}>
+    <SlideFrame.Footer
+      brand="Search platform"
+      section="Where to run search"
+      sectionNumber="01"
+      url="https://www.elastic.co"
+    />
+    <SlideHeading lede="Self-managed keeps every knob in your hands; Serverless hands upgrades, scaling, and capacity planning to Elastic.">
+      Serverless trades control for **less to run**
+    </SlideHeading>
+    <SlideTable
+      columns={["Concern", "Self-managed Elasticsearch", "Elastic Cloud Serverless"]}
+      rowHeaders={true}
+      rows={[
+        ["Upgrades", "Your team plans, tests, and rolls each one", "Elastic applies them, with no window to book"],
+        ["Scaling", "Add nodes and rebalance shards yourself", "Search and ingest scale on their own, with load"],
+        ["Cost model", "Servers or VMs, plus a subscription", "Pay for the ingest, search, and storage you use"],
+        ["Control", "You pick the version, plugins, and hardware", "Always the latest release, on Elastic’s choice of hardware"]
+      ]}
+    />
+    <SlideSource>Elastic documentation for self-managed and Serverless deployments</SlideSource>
+  </SlideFrame>
+</Composition>
+```

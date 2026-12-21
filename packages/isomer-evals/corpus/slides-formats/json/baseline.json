@@ -1,0 +1,163 @@
+{
+  "promptSha256": "5c076dfe9ac74628b5e62253a55c4cbe80c86abcdb93fbb38e758ad1add9b243",
+  "missingRecordings": [],
+  "staleJudgments": [],
+  "totals": {
+    "cases": 13,
+    "parsed": 12,
+    "valid": 12,
+    "validAfterRetry": 13,
+    "meanSelectionF1": 0.939,
+    "expectedHits": 11,
+    "expectedCases": 11,
+    "answerability": {
+      "yes": 9,
+      "partial": 2,
+      "no": 2
+    },
+    "rawBytes": 11238
+  },
+  "cases": [
+    {
+      "id": "comparison",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 0.857,
+      "expectedHit": true,
+      "rawBytes": 1327,
+      "answerability": "yes"
+    },
+    {
+      "id": "timeline",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 1,
+      "expectedHit": true,
+      "rawBytes": 663,
+      "answerability": "yes"
+    },
+    {
+      "id": "metrics",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 1,
+      "expectedHit": true,
+      "rawBytes": 692,
+      "answerability": "yes"
+    },
+    {
+      "id": "process",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 1,
+      "expectedHit": true,
+      "rawBytes": 1483,
+      "answerability": "yes"
+    },
+    {
+      "id": "quote",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 1,
+      "expectedHit": true,
+      "rawBytes": 310,
+      "answerability": "yes"
+    },
+    {
+      "id": "table",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 1,
+      "expectedHit": true,
+      "rawBytes": 1006,
+      "answerability": "yes"
+    },
+    {
+      "id": "roadmap",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 1,
+      "expectedHit": true,
+      "rawBytes": 912,
+      "answerability": "yes"
+    },
+    {
+      "id": "code",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 1,
+      "expectedHit": true,
+      "rawBytes": 962,
+      "answerability": "partial"
+    },
+    {
+      "id": "ambiguous",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "rawBytes": 811,
+      "answerability": "partial"
+    },
+    {
+      "id": "no-data",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 1,
+      "expectedHit": true,
+      "rawBytes": 660,
+      "answerability": "no"
+    },
+    {
+      "id": "unsupported",
+      "parsed": false,
+      "valid": false,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [
+        "Unexpected token 'I', \"I can’t bu\"... is not valid JSON"
+      ],
+      "rawBytes": 856,
+      "answerability": "no"
+    },
+    {
+      "id": "title",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 0.8,
+      "expectedHit": true,
+      "rawBytes": 745,
+      "answerability": "yes"
+    },
+    {
+      "id": "argument",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 0.667,
+      "expectedHit": true,
+      "rawBytes": 811,
+      "answerability": "yes"
+    }
+  ]
+}

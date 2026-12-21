@@ -1,0 +1,21 @@
+```jsx
+<Composition title="Revenue by region">
+  <SlideFrame tone="page" logo={false}>
+    <SlideFrame.Footer section="Revenue" sectionNumber="01" />
+    <SlideHeading lede="Each region’s exact figure for last quarter goes here once finance supplies it; no number is shown until then.">
+      Last quarter’s revenue, region by region
+    </SlideHeading>
+    <SlideStats>
+      <SlideStats.Stat label="Americas">
+        Revenue booked last quarter, awaiting the finance figure.
+      </SlideStats.Stat>
+      <SlideStats.Stat label="EMEA">
+        Revenue booked last quarter, awaiting the finance figure.
+      </SlideStats.Stat>
+      <SlideStats.Stat label="APAC">
+        Revenue booked last quarter, awaiting the finance figure.
+      </SlideStats.Stat>
+    </SlideStats>
+  </SlideFrame>
+</Composition>
+```

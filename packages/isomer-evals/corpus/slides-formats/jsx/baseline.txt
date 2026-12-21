@@ -1,0 +1,7 @@
+cases              13
+parsed             13 (100%)
+valid              13 (100%)
+valid after retry  13 (100%)
+mean selection F1  0.93
+expected primitive 11 of 11 (100%)
+answerability      yes 9 / partial 3 / no 1

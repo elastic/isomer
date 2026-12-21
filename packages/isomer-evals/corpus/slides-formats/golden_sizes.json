@@ -1,0 +1,87 @@
+{
+  "total": {
+    "minifiedJson": 5247,
+    "indentedJson": 9816,
+    "jsx": 6806,
+    "jsxUnindented": 5894
+  },
+  "goldens": [
+    {
+      "id": "comparison",
+      "minifiedJson": 673,
+      "indentedJson": 1159,
+      "jsx": 809,
+      "jsxUnindented": 683
+    },
+    {
+      "id": "timeline",
+      "minifiedJson": 541,
+      "indentedJson": 1030,
+      "jsx": 711,
+      "jsxUnindented": 637
+    },
+    {
+      "id": "metrics",
+      "minifiedJson": 504,
+      "indentedJson": 945,
+      "jsx": 641,
+      "jsxUnindented": 561
+    },
+    {
+      "id": "process",
+      "minifiedJson": 576,
+      "indentedJson": 1077,
+      "jsx": 836,
+      "jsxUnindented": 720
+    },
+    {
+      "id": "quote",
+      "minifiedJson": 289,
+      "indentedJson": 447,
+      "jsx": 308,
+      "jsxUnindented": 286
+    },
+    {
+      "id": "table",
+      "minifiedJson": 478,
+      "indentedJson": 1010,
+      "jsx": 568,
+      "jsxUnindented": 490
+    },
+    {
+      "id": "roadmap",
+      "minifiedJson": 683,
+      "indentedJson": 1538,
+      "jsx": 1058,
+      "jsxUnindented": 904
+    },
+    {
+      "id": "code",
+      "minifiedJson": 392,
+      "indentedJson": 629,
+      "jsx": 451,
+      "jsxUnindented": 383
+    },
+    {
+      "id": "no-data",
+      "minifiedJson": 428,
+      "indentedJson": 789,
+      "jsx": 575,
+      "jsxUnindented": 495
+    },
+    {
+      "id": "title",
+      "minifiedJson": 249,
+      "indentedJson": 397,
+      "jsx": 275,
+      "jsxUnindented": 241
+    },
+    {
+      "id": "argument",
+      "minifiedJson": 434,
+      "indentedJson": 795,
+      "jsx": 574,
+      "jsxUnindented": 494
+    }
+  ]
+}

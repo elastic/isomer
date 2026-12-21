@@ -1,0 +1,32 @@
+```jsx
+<Composition title="Search roadmap">
+  <SlideFrame tone="page" logo={false}>
+    <SlideFrame.Footer brand="Search" section="Roadmap" sectionNumber="01" />
+    <SlideHeading lede="Each quarter ships one step toward better results at lower cost.">
+      Search gets smarter every quarter this year
+    </SlideHeading>
+    <SlideRoadmap>
+      <SlideRoadmap.Column title="Q1" status="GA" current={true}>
+        <SlideRoadmap.Item title="Semantic reranking">
+          Reorders top results by meaning, not just keywords
+        </SlideRoadmap.Item>
+      </SlideRoadmap.Column>
+      <SlideRoadmap.Column title="Q2" status="Planned">
+        <SlideRoadmap.Item title="Multilingual models">
+          Relevant results for queries beyond English
+        </SlideRoadmap.Item>
+      </SlideRoadmap.Column>
+      <SlideRoadmap.Column title="Q3" status="Beta">
+        <SlideRoadmap.Item title="Query rewriting">
+          Turns vague queries into ones that find answers
+        </SlideRoadmap.Item>
+      </SlideRoadmap.Column>
+      <SlideRoadmap.Column title="Q4" status="Planned">
+        <SlideRoadmap.Item title="Cost-based autoscaling">
+          Scales capacity to load and cost, not fixed headroom
+        </SlideRoadmap.Item>
+      </SlideRoadmap.Column>
+    </SlideRoadmap>
+  </SlideFrame>
+</Composition>
+```
