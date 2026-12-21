@@ -64,6 +64,11 @@ test.describe('browser-only', () => {
   test.afterAll(() => {
     rmSync(config, { force: true });
     rmSync(dir, { recursive: true, force: true });
+    // Vite's dependency cache is per directory, so a later dev server on `CONFIG` would reuse this config's and re-optimize mid-load.
+    rmSync(join(dirname(CONFIG), 'node_modules/.vite'), {
+      recursive: true,
+      force: true,
+    });
   });
 
   test('static build loads no image backend and offers no PNGs or PDFs', async ({
