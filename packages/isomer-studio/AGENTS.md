@@ -16,6 +16,6 @@ For editor changes, check affected draft-retention transitions and stale compila
 
 ## Evidence required
 
-For browser behavior changes, use `e2e/studio.spec.ts` and `pnpm test:browser` for affected editing, navigation, hot-update, recovery, or dev/static states.
+For browser behavior changes, use the specs in `e2e/` and `pnpm test:browser` for affected editing, navigation, hot-update, recovery, or dev/static states.
 
 For config resolution, dependencies, assets, binary entry, or packaging changes, run `pnpm check:studio-consumer`. Build prerequisites are in [Contributing](../../CONTRIBUTING.md#development).
