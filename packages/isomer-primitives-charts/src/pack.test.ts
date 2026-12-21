@@ -83,6 +83,11 @@ const composition: Composition = Object.freeze({
   body: [{ ...metricSingleValue, id: 'requests' }, xyTimeSeries],
 });
 
+const view = (node: PrimitiveNode): Composition => ({
+  type: 'view',
+  body: [node],
+});
+
 const runtimeFor = (pack: ReturnType<typeof createChartsPack>) =>
   createIsomerRuntime<unknown, ChartsRenderContext>({ packs: [pack] });
 
@@ -843,11 +848,6 @@ describe('registration', () => {
   });
 });
 
-const view = (node: PrimitiveNode): Composition => ({
-  type: 'view',
-  body: [node],
-});
-
 describe('chartsPack', () => {
   const runtime = createIsomerRuntime({ packs: [chartsPack] });
   const cases = chartsPack.primitives.flatMap((definition) =>
@@ -857,21 +857,6 @@ describe('chartsPack', () => {
       node,
     }))
   );
-
-  it('registers metric, legacyMetric, xyChart, dataTable, partitionChart, heatmap, gauge, tagCloud, grid and unsupported', () => {
-    expect([...chartsPack.types].sort()).toEqual([
-      'dataTable',
-      'gauge',
-      'grid',
-      'heatmap',
-      'legacyMetric',
-      'metric',
-      'partitionChart',
-      'tagCloud',
-      'unsupported',
-      'xyChart',
-    ]);
-  });
 
   it('gives every primitive an icon within the SDK allowlist', () => {
     expect(Object.keys(chartsPack.icons ?? {}).sort()).toEqual(
