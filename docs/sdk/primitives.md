@@ -109,7 +109,7 @@ A `markdown` renderer returns content built with `md` from `./markdown`. `md` es
 
 A `text` renderer returns plain text, and the Slack envelope's default notification `text` is built from it. Markdown a pack holds goes through `markdownContentToText` from `./markdown`, such as `markdownContentToText(md.authored(source))`, rather than printing the source: it drops emphasis and code marks and prints a link as `label (url)`, so `**bold**` never reaches a reader, or Slack, as literal asterisks.
 
-`slack` is the one optional renderer, and it degrades: with none the dispatcher converts the mandatory markdown to Block Kit, so a missing renderer costs fidelity and nothing else. A container that titles its body renders through `slackContainer` ([Titled sections on Slack](rendering.md#titled-sections-on-slack)). A block Isomer does not model yet goes through `unmodeledSlackBlock` ([Slack blocks Isomer does not model yet](rendering.md#slack-blocks-isomer-does-not-model-yet)).
+`slack` is the one optional renderer, and it degrades: with none the dispatcher converts the mandatory markdown to Block Kit, so a missing renderer costs fidelity and nothing else. A container that titles its body renders through `slackContainer` ([Titled sections on Slack](slack.md#titled-sections-on-slack)). A block Isomer does not model yet goes through `unmodeledSlackBlock` ([Slack blocks Isomer does not model yet](slack.md#slack-blocks-isomer-does-not-model-yet)).
 
 The second argument is a bag so a new extra on a surface is additive: an existing renderer destructures a subset and keeps compiling. `scope` is a `RenderScope`, the dispatcher erased to `PrimitiveNode` so a container can recurse into a child owned by another pack. Leaf renderers can omit the bag.
 

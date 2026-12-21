@@ -4,7 +4,7 @@
 
 ## Slack blocks are posted as rendered
 
-The envelope no longer arranges a message. It posts the blocks the renderers return, in their order and shape, and only fits them to Slack's limits ([How Slack output is fitted](rendering.md#how-slack-output-is-fitted)). A host whose tests pin Slack output sees these diffs:
+The envelope no longer arranges a message. It posts the blocks the renderers return, in their order and shape, and only fits them to Slack's limits ([How Slack output is fitted](slack.md#how-slack-output-is-fitted)). A host whose tests pin Slack output sees these diffs:
 
 - **No dividers added.** 0.6 put a `divider` before every `header` and `actions` block that did not start the message or follow a divider.
 - **No spacers added.** 0.6 put a section holding a single space between consecutive content blocks, and between a content block and such a divider.

@@ -11,6 +11,7 @@ toc:
   - file: composition.md
   - file: dispatch.md
   - file: rendering.md
+  - file: slack.md
   - file: frame.md
   - file: url-trust.md
   - file: authoring.md

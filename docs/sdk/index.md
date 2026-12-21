@@ -35,6 +35,7 @@ Pack authors, mostly. If you are writing primitives, a theme, or a frame, this i
 | [Composition and validation](composition.md) | `Composition`, schema composition, validate vs parse, JSON Schema |
 | [Dispatch](dispatch.md) | How a node reaches its renderer, and what happens when one is missing |
 | [Rendering](rendering.md) | The envelopes, the HTML renderer, style adapters, enhancements |
+| [Slack](slack.md) | How the Slack envelope fits a payload, sections and layouts, and blocks Isomer does not model yet |
 | [Frame](frame.md) | The document contract a `snapshot` render is drawn inside |
 | [URL trust](url-trust.md) | The one policy every URL-bearing field goes through |
 | [Authoring](authoring.md) | JSX and agent prompt assembly |
