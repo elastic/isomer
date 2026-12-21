@@ -46,3 +46,21 @@ describe('a grid on its columns', () => {
     expect(html.split('1 / span 4').length - 1).toBe(2);
   });
 });
+
+describe('a grid that fails its schema', () => {
+  it('reports panels far past the last column instead of scanning to them', () => {
+    // `x` too large for `column++` to advance, and `w` too wide to scan.
+    const invalid: GridNode = {
+      type: 'grid',
+      panels: [
+        { x: 2 ** 53, y: 0, w: 16, h: 1, node },
+        { x: 0, y: 0, w: 1e12, h: 1, node },
+      ],
+    };
+    const { errors } = createIsomerRuntime({ packs: [chartsPack] }).validate({
+      type: 'view',
+      body: [invalid],
+    });
+    expect(errors.length).toBeGreaterThan(0);
+  });
+});

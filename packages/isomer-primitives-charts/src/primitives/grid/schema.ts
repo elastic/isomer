@@ -232,7 +232,7 @@ export interface GridReadingEntry<TNode = PrimitiveNode> {
 const byPosition = <TNode>(
   panels: readonly GridPanel<TNode>[]
 ): { panel: GridPanel<TNode>; index: number; row: number }[] => {
-  const rows = settledRows(panels);
+  const rows = settledRows(panels, GRID_COLUMNS);
   return panels
     .map((panel, index) => ({ panel, index, row: rows[index]! }))
     .sort(
