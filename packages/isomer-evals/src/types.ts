@@ -17,6 +17,8 @@ import type {
   AuthoringViewSummary,
 } from '@elastic/isomer-sdk/author';
 
+import type { ParsedAttempt } from './score/validity';
+
 /**
  * One prompt to author a view from, and optionally the answer it should reach.
  *
@@ -80,7 +82,7 @@ export type Judge = (request: JudgeRequest) => Promise<AnswerabilityVerdict>;
 
 /** The validity axis for one case: did the output parse, validate, and validate after a retry. */
 export interface ValidityScore {
-  /** Whether the raw output parsed as JSON at all. */
+  /** Whether the raw output parsed at all, in the run's {@link EvalFormat}. */
   parsed: boolean;
   /** Whether the composition validated on the first attempt. */
   valid: boolean;
@@ -141,7 +143,7 @@ export interface EvalReport {
   results: readonly EvalCaseResult[];
   totals: {
     cases: number;
-    /** Cases whose first attempt parsed as JSON. */
+    /** Cases whose first attempt parsed, in the run's {@link EvalFormat}. */
     parsed: number;
     /** Cases whose first attempt validated. */
     valid: number;
@@ -158,6 +160,25 @@ export interface EvalReport {
   };
 }
 
+/** What a format's prompt is built from; every format gets the same. */
+export interface EvalPromptInput {
+  runtime: EvalRuntime;
+  profile: AuthoringProfileId;
+  guide: string;
+  rules?: string | undefined;
+}
+
+/**
+ * The syntax a run asks for a composition in: the prompt that asks, and the
+ * parser that reads the answer back to a value. Every axis scores that value,
+ * so two formats compare on the same numbers.
+ */
+export interface EvalFormat {
+  buildPrompt(input: EvalPromptInput): string;
+  /** Reports a failure rather than throwing; its `error` is what a retry is handed. */
+  parse(raw: string, runtime: EvalRuntime): ParsedAttempt;
+}
+
 /** Options for `runEvals`. */
 export interface RunEvalsOptions {
   /** The pack's assembled runtime. Supplies the authoring context, validation, and text rendering. */
@@ -168,6 +189,8 @@ export interface RunEvalsOptions {
   generate: Generate;
   /** The answerability judge; omitted, that axis is skipped. */
   judge?: Judge | undefined;
+  /** The syntax answers are asked for and read in. Defaults to `jsonFormat`. */
+  format?: EvalFormat | undefined;
   /** Authoring profile the prompt is built for. Defaults to `'general'`. */
   profile?: AuthoringProfileId | undefined;
   /** Hand a failed attempt its own validation errors and try once more. Defaults to true. */

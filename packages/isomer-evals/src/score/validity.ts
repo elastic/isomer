@@ -13,12 +13,19 @@ import {
 
 import type { EvalFrame, EvalRuntime, ValidityScore } from '../types';
 
-/** Model output with the code fence some models wrap JSON in removed. */
-export const stripCodeFence = (raw: string): string => {
+/**
+ * Model output with the code fence some models wrap their answer in removed.
+ * A fence may name one of `languages`, or none.
+ */
+export const stripCodeFence = (
+  raw: string,
+  languages: readonly string[] = ['json']
+): string => {
   const isValidHeader = (opening: number, headerEnd: number): boolean => {
     let start = opening + 3;
-    if (raw.startsWith('json', start)) {
-      start += 4;
+    const language = languages.find((name) => raw.startsWith(name, start));
+    if (language !== undefined) {
+      start += language.length;
     }
     for (let index = start; index < headerEnd; index += 1) {
       const character = raw[index]!;
@@ -57,7 +64,7 @@ export const stripCodeFence = (raw: string): string => {
   return raw.trim();
 };
 
-/** One `generate` call's output, parsed from JSON exactly once. `raw` is the text as the model sent it. */
+/** One `generate` call's output, parsed exactly once. `raw` is the text as the model sent it. */
 export type ParsedAttempt =
   | { parsed: true; raw: string; value: unknown }
   | { parsed: false; raw: string; error: string };

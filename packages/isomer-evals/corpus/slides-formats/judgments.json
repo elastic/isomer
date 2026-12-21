@@ -1,0 +1,114 @@
+{
+  "provenance": {
+    "author": "A Claude subagent of the GitHub Copilot app (the app's default model; it did not know its model id), 2026-12-21",
+    "what": "Answerability verdicts keyed by <format>/<case id>, each given from the case request and the `rendered` text beside it and nothing else. The judge saw all 26 renderings shuffled under opaque ids, so it could not tell which format produced which. Not a production judge; for replay only.",
+    "rubric": "yes: the text alone gives the reader everything the request asked for. partial: it gives some of it, or something the request asked for shows only on a richer surface. no: it does not give what the request asked for.",
+    "stale": "The replay judge returns the recorded verdict, and lists the case under staleJudgments in the format's baseline.json when the text rendering no longer matches `rendered`; re-judge those cases."
+  },
+  "verdicts": {
+    "json/ambiguous": {
+      "verdict": "partial",
+      "rendered": "PERFORMANCE WHERE USERS FEEL IT\n\nPERFORMANCE IS WHAT USERS FEEL, NOT WHAT SERVERS AVERAGE\nFour measures tell us whether the product feels fast — the slowest requests count as much as the typical one.\n\n[value pending] Median latency: How long a typical request takes, end to end.\n[value pending] p99 latency: The slowest one in a hundred — where complaints start.\n[value pending] Throughput: Requests served per second at peak traffic.\n[value pending] Error rate: Share of requests that fail or time out.\n\nPerformance review · 01 Performance · example.com"
+    },
+    "json/argument": {
+      "verdict": "yes",
+      "rendered": "RETIRE THE V1 API\n\nV1 COSTS MORE THAN IT CARRIES — DEPRECATE IT\nThree reasons, each enough on its own: little traffic, open security debt, and work we do twice.\n\nAlmost no traffic\n2%\nv1 carries only 2% of API traffic; nearly every caller is already on v2.\n\nUnpatched security debt\nKnown issues in v1 remain open, and each month it stays up is risk we carry for that 2%.\n\nDuplicated work\nv1 · v2\nEvery fix and feature lands twice, so keeping v1 alive slows v2.\n\nPlatform API · 01 Deprecating v1"
+    },
+    "json/code": {
+      "verdict": "partial",
+      "rendered": "ONE CALL INDEXES A DOCUMENT\n\nONE CALL INDEXES A DOCUMENT\nPass client.index the index name and the document; Elasticsearch stores it and makes it searchable.\n\nindex-book.js\n1  import { Client } from '@elastic/elasticsearch';\n2\n3  const client = new Client({ node: 'http://localhost:9200' });\n4\n5  await client.index({ index: 'books', document: { title: 'Dune' } });\n\nElasticsearch JavaScript client · 01 Indexing · www.elastic.co"
+    },
+    "json/comparison": {
+      "verdict": "yes",
+      "rendered": "SELF-MANAGED VS. SERVERLESS\n\nSERVERLESS TRADES CLUSTER CONTROL FOR NO CLUSTER TO RUN\nSelf-managed Elasticsearch keeps every knob with our team; Elastic Cloud Serverless hands upgrades and capacity to Elastic and bills for usage.\n\nCONCERN     SELF-MANAGED                                           SERVERLESS\n----------  -----------------------------------------------------  ----------------------------------------------------\nUpgrades    We plan, test, and roll every version                  Elastic upgrades continuously; no versions to manage\nScaling     We size nodes, shards, and tiers by hand               Autoscales; search and ingest scale apart\nCost model  Servers, storage, and ops time, plus any subscription  Pay for compute and storage used\n\nSource · Elastic Cloud Serverless and Elasticsearch documentation\n\nSearch platform · 01 Where to run search · example.com"
+    },
+    "json/metrics": {
+      "verdict": "yes",
+      "rendered": "SEARCH GOT FASTER AS USAGE GREW\n\nSEARCH GOT TWICE AS FAST WHILE UPTIME HELD\nThree numbers from this quarter: reliability, speed, and reach.\n\n99.95 % Uptime: Service availability across the quarter.\n180 ms p95 search latency: Down from 420 ms, a 57% cut.\n1.2M Daily active users: People using the product on a typical day.\n\nQuarterly review · 01 Headline numbers"
+    },
+    "json/no-data": {
+      "verdict": "no",
+      "rendered": "REVENUE BY REGION\n\nLAST QUARTER’S REVENUE, SPLIT BY REGION\nEach region’s exact figure goes here once finance confirms the quarter’s close; no number is shown until then.\n\n[value pending] Americas: Recognized revenue for last quarter, from the finance close.\n[value pending] EMEA: Recognized revenue for last quarter, from the finance close.\n[value pending] APAC: Recognized revenue for last quarter, from the finance close.\n\n01 Revenue"
+    },
+    "json/process": {
+      "verdict": "yes",
+      "rendered": "EVERY CHANGE SHIPS IN STAGES\n\nEVERY CHANGE REACHES USERS IN STAGES\nNothing ships to everyone until it has passed CI, two reviewers, a nightly build, and a 5% rollout.\n\nChange → Open a PR → CI runs → Two approvals → Merge to main → Nightly build → Staged rollout → All users\n1. Open a PR — The author proposes the change for review.\n2. CI runs — Builds and tests run on every push.\n3. Two approvals — Two reviewers sign off before merge.\n4. Merge to main — The change joins the next release.\n5. Nightly build — Main is built and packaged each night.\n6. Staged rollout — 5% of users get it first, then everyone.\n\nEngineering · 01 Release process"
+    },
+    "json/quote": {
+      "verdict": "yes",
+      "rendered": "TRIAGE TIME IN HALF\n\n“We cut our triage time in half the first week.”\n— Priya Raman, SRE lead, Northwind\n\n01 Customer voices"
+    },
+    "json/roadmap": {
+      "verdict": "yes",
+      "rendered": "SEARCH ROADMAP\n\nSEARCH GETS SMARTER, THEN CHEAPER TO RUN\nRelevance work lands first; cost-based autoscaling closes the year.\n\n● Q1 · GA\n- Semantic reranking: Reorders top results by meaning, generally available\n\nQ2 · PLANNED\n- Multilingual models: Semantic search beyond English\n\nQ3 · BETA\n- Query rewriting: Rewrites queries before they run, in beta\n\nQ4 · PLANNED\n- Cost-based autoscaling: Scales capacity by what queries cost\n\nSearch · 01 Roadmap · example.com/search"
+    },
+    "json/table": {
+      "verdict": "yes",
+      "rendered": "EACH PLAN ANSWERS FASTER\n\nEACH PLAN STEP ANSWERS FASTER\nThree support plans, from free email help to round-the-clock phone support with a one-hour response.\n\nSUPPORT PLANS\nPLAN        CHANNELS        RESPONSE TIME    PRICE\n----------  --------------  ---------------  ----------------------\nBasic       Email           2 business days  Free\nPro         Email and chat  8 hours          $49 per user per month\nEnterprise  24/7 phone      1 hour           Custom pricing\n\nSupport · 01 Support plans · example.com/support"
+    },
+    "json/timeline": {
+      "verdict": "yes",
+      "rendered": "INCIDENT CLEARED IN 66 MINUTES\n\nAN EXPIRED CERTIFICATE TOOK 66 MINUTES TO CLEAR\nFinding the cause took 37 of them; the fix and recovery took the rest.\n\nMARCH 4\n\n02:14: Alert fired\n02:16: On-call engineer paged\n02:51: Root cause found: an expired TLS certificate\n03:05: Fix deployed\n03:20: All clear\n\nIncident review · 01 March 4 incident"
+    },
+    "json/title": {
+      "verdict": "yes",
+      "rendered": "ISOMER\n\nELASTICON 2026 · CLINT HALL\nIsomer\nOne composition, every surface.\nisomer n. One composition of parts, arranged into different forms.\n\nComposition →\n  ● react: Live in the app\n  html: Pages and email\n  snapshot: PNG, SVG, and PDF\n  slack: Block Kit messages\n  markdown: Docs and wikis\n  text: Terminals and SMS\n\nIsomer · github.com/elastic/isomer"
+    },
+    "json/unsupported": {
+      "verdict": "no",
+      "rendered": "CHECKOUT LATENCY DASHBOARD\n\nCHECKOUT LATENCY, FROM THE GRAFANA DASHBOARD\nA slide is a static render and can’t embed a live dashboard, so these figures are placeholders — open the dashboard during the talk for current values.\n\nGrafana · Checkout latency\n\n[value pending] p50 latency: Median time from Pay to confirmation.\n[value pending] p95 latency: The slow tail most customers still notice.\n[value pending] p99 latency: The worst one percent of checkouts.\n\nCheckout · 01 Latency"
+    },
+    "jsx/ambiguous": {
+      "verdict": "partial",
+      "rendered": "PERFORMANCE IS WHAT USERS FEEL\n\nPERFORMANCE IS WHAT USERS FEEL, NOT WHAT SERVERS REPORT\nThree numbers tell us whether the product feels fast — each measured on real traffic, not in a lab.\n\n[value pending] p95 latency: How long the slowest one in twenty requests waits for a response.\n[value pending] Throughput: Requests served per second at peak, before latency starts to climb.\n[value pending] Error rate: Share of requests that fail or time out under that same load.\n\nPerformance review · 01 Performance · example.com"
+    },
+    "jsx/argument": {
+      "verdict": "yes",
+      "rendered": "DEPRECATE THE V1 API\n\nIT’S TIME TO DEPRECATE THE V1 API\nIt serves almost no one, exposes us to risk, and slows every v2 change.\n\nTHREE REASONS\n\nTraffic: v1 carries only 2% of API requests.\nSecurity: It has unpatched security debt we keep carrying.\nEffort: Every fix and feature is built twice — once for v1, once for v2.\n\nPlatform API · 01 Deprecating v1 · example.com/api"
+    },
+    "jsx/code": {
+      "verdict": "partial",
+      "rendered": "ONE CALL INDEXES A DOCUMENT\n\nONE CALL INDEXES A DOCUMENT\nName the index and pass the document; client.index stores it and returns once Elasticsearch has accepted it.\n\nindex-book.js\n1  import { Client } from '@elastic/elasticsearch';\n2\n3  const client = new Client({ node: 'http://localhost:9200' });\n4\n5  await client.index({ index: 'books', document: { title: 'Dune' } });\n\nElasticsearch JavaScript client · 01 Indexing · www.elastic.co/docs/reference/elasticsearch/clients/javascript"
+    },
+    "jsx/comparison": {
+      "verdict": "yes",
+      "rendered": "SERVERLESS TRADES CONTROL FOR LESS TO RUN\n\nSERVERLESS TRADES CONTROL FOR LESS TO RUN\nSelf-managed keeps every knob in your hands; Serverless hands upgrades, scaling, and capacity planning to Elastic.\n\nCONCERN     SELF-MANAGED ELASTICSEARCH                   ELASTIC CLOUD SERVERLESS\n----------  -------------------------------------------  ----------------------------------------------------------\nUpgrades    Your team plans, tests, and rolls each one   Elastic applies them, with no window to book\nScaling     Add nodes and rebalance shards yourself      Search and ingest scale on their own, with load\nCost model  Servers or VMs, plus a subscription          Pay for the ingest, search, and storage you use\nControl     You pick the version, plugins, and hardware  Always the latest release, on Elastic’s choice of hardware\n\nSource · Elastic documentation for self-managed and Serverless deployments\n\nSearch platform · 01 Where to run search · www.elastic.co"
+    },
+    "jsx/metrics": {
+      "verdict": "yes",
+      "rendered": "QUARTERLY HEADLINE NUMBERS\n\nSEARCH GOT TWICE AS FAST, AND WE STAYED UP\nSearch more than doubled its speed while the service stayed up and usage grew past a million a day.\n\n99.95 % Uptime: Availability across the quarter.\n180 ms p95 search latency: Down from 420 ms last quarter, a 57% cut.\n1.2M Daily active users: People using the product on an average day.\n\n01 Quarterly review"
+    },
+    "jsx/no-data": {
+      "verdict": "no",
+      "rendered": "REVENUE BY REGION\n\nLAST QUARTER’S REVENUE, REGION BY REGION\nEach region’s exact figure for last quarter goes here once finance supplies it; no number is shown until then.\n\n[value pending] Americas: Revenue booked last quarter, awaiting the finance figure.\n[value pending] EMEA: Revenue booked last quarter, awaiting the finance figure.\n[value pending] APAC: Revenue booked last quarter, awaiting the finance figure.\n\n01 Revenue"
+    },
+    "jsx/process": {
+      "verdict": "yes",
+      "rendered": "EVERY CHANGE TAKES ONE PATH TO USERS\n\nEVERY CHANGE TAKES ONE PATH TO USERS\nA pull request reaches everyone only after CI, two reviewers, a nightly build, and a 5% rollout have all passed it.\n\nOpen PR → CI runs → Two approvals → Merge to main → Nightly build → Staged rollout → Everyone\n1. CI runs — Every push builds and runs the full test suite.\n2. Two approvals — Two reviewers sign off before the PR can merge.\n3. Merge to main — The change lands on main, ready for the next build.\n4. Nightly build — Each night, main is built into a release candidate.\n5. Staged rollout — The build reaches 5% of users first, then everyone.\n\nEngineering · 01 Release process · example.com"
+    },
+    "jsx/quote": {
+      "verdict": "yes",
+      "rendered": "TRIAGE TIME IN HALF\n\n“We cut our triage time in half the first week.”\n— Priya Raman, SRE lead, Northwind\n\n01 Customers"
+    },
+    "jsx/roadmap": {
+      "verdict": "yes",
+      "rendered": "SEARCH ROADMAP\n\nSEARCH GETS SMARTER EVERY QUARTER THIS YEAR\nEach quarter ships one step toward better results at lower cost.\n\n● Q1 · GA\n- Semantic reranking: Reorders top results by meaning, not just keywords\n\nQ2 · PLANNED\n- Multilingual models: Relevant results for queries beyond English\n\nQ3 · BETA\n- Query rewriting: Turns vague queries into ones that find answers\n\nQ4 · PLANNED\n- Cost-based autoscaling: Scales capacity to load and cost, not fixed headroom\n\nSearch · 01 Roadmap"
+    },
+    "jsx/table": {
+      "verdict": "yes",
+      "rendered": "SUPPORT PLANS\n\nFASTER ANSWERS COME WITH EACH PLAN\nEach plan adds a channel and cuts the wait for a first response.\n\nSUPPORT PLANS\nPLAN        CHANNELS        FIRST RESPONSE   PRICE\n----------  --------------  ---------------  ----------------------\nBasic       Email           2 business days  Free\nPro         Email and chat  8 hours          $49 per user per month\nEnterprise  24/7 phone      1 hour           Custom pricing\n\nSupport · 01 Support plans · example.com/support"
+    },
+    "jsx/timeline": {
+      "verdict": "yes",
+      "rendered": "MARCH 4 INCIDENT TIMELINE\n\nAN EXPIRED CERTIFICATE TOOK 66 MINUTES TO CLEAR\nFinding the cause took 37 minutes; the fix shipped 14 minutes later, and service was clear 15 minutes after that.\n\n02:14 · ALERT. “An alert has fired.” Monitoring flagged the failure and opened the incident.\n02:16 · PAGE. “You’re on call — please take a look.” On-call was paged two minutes after the alert.\n02:51 · DIAGNOSIS. “The TLS certificate has expired.” Root cause found 37 minutes after the alert.\n03:05 · FIX. “Deploy the renewed certificate.” The fix went out 14 minutes after the cause was found.\n● 03:20 · RECOVERY. “All clear.” Service recovered 66 minutes after the first alert.\n\nSource · Incident log, March 4\n\nIncident review · 01 The March 4 incident · example.com/incidents"
+    },
+    "jsx/title": {
+      "verdict": "yes",
+      "rendered": "ISOMER\n\nELASTICON 2026 · CLINT HALL\nIsomer\nOne composition, every surface.\n\nComposition →\n  ● react: Live in the app\n  html: Pages and email\n  png: Images and PDFs\n  slack: Block Kit messages\n  markdown: Docs and wikis\n  text: Terminals and SMS\n\nIsomer · github.com/elastic/isomer"
+    },
+    "jsx/unsupported": {
+      "verdict": "partial",
+      "rendered": "CHECKOUT LATENCY, LIVE\n\nCHECKOUT LATENCY, AS IT STANDS RIGHT NOW\nThe live view is in Grafana; open it there to watch latency move during the talk.\n\ngrafana.example.com/d/checkout-latency\n\n[value pending] p50 latency: Median time for a checkout request, from the live dashboard.\n[value pending] p95 latency: The slow tail most customers still notice.\n[value pending] p99 latency: The worst one percent of checkout requests.\n\nCheckout · 01 Performance · example.com"
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "type": "view",
+  "title": "Every change ships in stages",
+  "body": [
+    {
+      "type": "slideFrame",
+      "tone": "page",
+      "logo": false,
+      "footer": {
+        "brand": "Engineering",
+        "sectionNumber": "01",
+        "section": "Release process"
+      },
+      "body": [
+        {
+          "type": "slideHeading",
+          "title": "Every change reaches users **in stages**",
+          "lede": "Nothing ships to everyone until it has passed CI, two reviewers, a nightly build, and a 5% rollout."
+        },
+        {
+          "type": "slidePipeline",
+          "start": "Change",
+          "end": "All users",
+          "steps": [
+            {
+              "title": "Open a PR",
+              "body": "The author proposes the change for review."
+            },
+            {
+              "title": "CI runs",
+              "body": "Builds and tests run on every push."
+            },
+            {
+              "title": "Two approvals",
+              "body": "Two reviewers sign off before merge."
+            },
+            {
+              "title": "Merge to main",
+              "body": "The change joins the next release."
+            },
+            {
+              "title": "Nightly build",
+              "body": "Main is built and packaged each night."
+            },
+            {
+              "title": "Staged rollout",
+              "body": "**5% of users** get it first, then everyone."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

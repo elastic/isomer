@@ -1,0 +1,33 @@
+```jsx
+<Composition title="March 4 incident timeline">
+  <SlideFrame tone="page" logo={false}>
+    <SlideFrame.Footer
+      brand="Incident review"
+      section="The March 4 incident"
+      sectionNumber="01"
+      url="https://example.com/incidents"
+    />
+    <SlideHeading lede="Finding the cause took 37 minutes; the fix shipped 14 minutes later, and service was clear 15 minutes after that.">
+      An expired certificate took **66 minutes** to clear
+    </SlideHeading>
+    <SlideTimeline>
+      <SlideTimeline.Item label="02:14" channel="Alert" heading="An alert has fired.">
+        Monitoring flagged the failure and opened the incident.
+      </SlideTimeline.Item>
+      <SlideTimeline.Item label="02:16" channel="Page" heading="You’re on call — please take a look.">
+        On-call was paged two minutes after the alert.
+      </SlideTimeline.Item>
+      <SlideTimeline.Item label="02:51" channel="Diagnosis" heading="The TLS certificate has expired.">
+        Root cause found **37 minutes** after the alert.
+      </SlideTimeline.Item>
+      <SlideTimeline.Item label="03:05" channel="Fix" heading="Deploy the renewed certificate.">
+        The fix went out 14 minutes after the cause was found.
+      </SlideTimeline.Item>
+      <SlideTimeline.Item label="03:20" channel="Recovery" heading="All clear." current={true}>
+        Service recovered 66 minutes after the first alert.
+      </SlideTimeline.Item>
+    </SlideTimeline>
+    <SlideSource>Incident log, March 4</SlideSource>
+  </SlideFrame>
+</Composition>
+```

@@ -1,0 +1,10 @@
+```jsx
+<Composition title="Triage time in half">
+  <SlideFrame tone="page" logo={false}>
+    <SlideFrame.Footer sectionNumber="01" section="Customers" />
+    <QuoteSlide source="Priya Raman" context="SRE lead, Northwind">
+      We cut our triage time in half the first week.
+    </QuoteSlide>
+  </SlideFrame>
+</Composition>
+```
