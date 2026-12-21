@@ -8,7 +8,7 @@
 // Authored Markdown source made safe to print, for `md.authored`, and the GFM
 // parse it shares with the Slack fallback.
 
-import type { Definition, Nodes, Parents, Root } from 'mdast';
+import type { Definition, Nodes, Parents, PhrasingContent, Root } from 'mdast';
 
 import {
   BLOCKED_HREF,
@@ -17,6 +17,7 @@ import {
 } from '../../validate/url';
 
 import { fromMarkdown, gfm, gfmFromMarkdown } from './parsers';
+import { printParsed } from './print';
 
 // Escapes label characters that could close a `[...]` early and smuggle in a
 // hostile destination of their own.
@@ -226,6 +227,64 @@ const closeOpenFence = (source: string, root: Root): string => {
     : `${source}\n${fence}`;
 };
 
+const REFERENCE_TYPES = new Set([
+  'definition',
+  'linkReference',
+  'imageReference',
+]);
+
+const hasReferences = (node: Nodes): boolean =>
+  REFERENCE_TYPES.has(node.type) ||
+  ('children' in node && node.children.some(hasReferences));
+
+// Each reference as the link or image its own source's definition makes it,
+// and no definitions, so no reference resolves against another source's.
+const scopeReferences = (root: Root): string => {
+  const definitions = new Map<string, Definition>();
+  const collect = (node: Nodes): void => {
+    if (node.type === 'definition' && !definitions.has(node.identifier)) {
+      definitions.set(node.identifier, node);
+    }
+    if ('children' in node) {
+      node.children.forEach(collect);
+    }
+  };
+  collect(root);
+  const scoped = (node: Nodes): Nodes[] => {
+    switch (node.type) {
+      case 'definition':
+        return [];
+      case 'linkReference': {
+        const definition = definitions.get(node.identifier);
+        const url = definition && sanitizeParsedNavigationHref(definition.url);
+        const children = node.children.flatMap(scoped) as PhrasingContent[];
+        return url
+          ? [{ type: 'link', url, title: definition.title ?? null, children }]
+          : children;
+      }
+      case 'imageReference': {
+        const definition = definitions.get(node.identifier);
+        const url = definition && sanitizeParsedAssetUrl(definition.url);
+        return url
+          ? [
+              {
+                type: 'image',
+                url,
+                title: definition.title ?? null,
+                alt: node.alt ?? null,
+              },
+            ]
+          : [{ type: 'text', value: node.alt ?? '' }];
+      }
+      default:
+        return 'children' in node
+          ? [{ ...node, children: node.children.flatMap(scoped) } as Nodes]
+          : [node];
+    }
+  };
+  return printParsed(root.children.flatMap(scoped));
+};
+
 /** {@link sanitizeMarkdownSource}'s result, and whether it degraded to inert text. */
 export const sanitizeAuthoredSource = (
   markdown: string
@@ -242,7 +301,9 @@ export const sanitizeAuthoredSource = (
         return { markdown: inert(markdown), inert: true };
       }
       if (next === current) {
-        const closed = closeOpenFence(current, root);
+        const closed = hasReferences(root)
+          ? scopeReferences(root)
+          : closeOpenFence(current, root);
         return exceedsParseBudget(closed)
           ? { markdown: inert(markdown), inert: true }
           : { markdown: closed, inert: false };

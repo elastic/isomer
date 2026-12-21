@@ -247,6 +247,120 @@ describe('md', () => {
     expect(typesIn(parse(markdown))).not.toContain('html');
   });
 
+  describe('authored references', () => {
+    // A tree without positions or definitions, to compare what two sources
+    // render.
+    const shapeOf = (markdown: string): unknown =>
+      JSON.parse(
+        JSON.stringify(parse(markdown), (key, value: unknown) =>
+          key === 'position'
+            ? undefined
+            : Array.isArray(value)
+              ? value.filter(
+                  (node: { type?: string }) => node.type !== 'definition'
+                )
+              : value
+        )
+      );
+
+    const printed = (source: string): string =>
+      serializeMarkdown(md.authored(source));
+
+    it.each<[string, MarkdownContent]>([
+      [
+        'a definition in an earlier source',
+        [md.authored('[x]: data:image/png;base64,AA'), md.authored('[x]')],
+      ],
+      [
+        'a definition in a later source',
+        [md.authored('[x]'), md.authored('[x]: data:image/png;base64,AA')],
+      ],
+      [
+        'a definition in a later source, for a full reference',
+        [md.authored('[a][x]'), md.authored('[x]: https://x.co')],
+      ],
+    ])('resolves nothing against %s', (_name, content) => {
+      expect(
+        typesIn(read(content)).filter(
+          (type) =>
+            type === 'link' || type === 'linkReference' || type === 'definition'
+        )
+      ).toEqual([]);
+    });
+
+    it('resolves each reference against its own source', () => {
+      expect(
+        printed(
+          '[a][x] ![b][y] [c][z]\n\n[x]: https://x.co "t"\n[y]: https://x.co/i.png\n[z]: data:image/png;base64,AA'
+        )
+      ).toBe('[a](https://x.co "t") ![b](https://x.co/i.png) c');
+    });
+
+    it.each([
+      '[x]: /u\n    note',
+      '[x]: /u\n2. step',
+      '[x]: /u\nnote',
+      '> [x]: /u\n> note',
+    ])('reads the lines after a definition as they read in %j', (source) => {
+      expect(shapeOf(printed(source))).toEqual(shapeOf(source));
+    });
+
+    it('keeps a literal character reference in alt text and titles', () => {
+      const [paragraph] = parse(
+        printed(
+          '![a &amp;copy;][i] [b][l]\n\n[i]: /i.png "&amp;copy;"\n[l]: /u "&amp;amp;"'
+        )
+      ).children;
+      expect(
+        descendants(paragraph!).flatMap((node) =>
+          node.type === 'image' || node.type === 'link'
+            ? [[node.type, 'alt' in node ? node.alt : null, node.title]]
+            : []
+        )
+      ).toEqual([
+        ['image', 'a &copy;', '&copy;'],
+        ['link', null, '&amp;'],
+      ]);
+    });
+
+    it('keeps a reference with a pipe in its destination or title in one table cell', () => {
+      const table = parse(
+        printed(
+          '| h | i |\n| - | - |\n| [a][x] | ![b][y] |\n\n[x]: </u|v> "t|u"\n[y]: /i|j.png "p|q"'
+        )
+      ).children[0];
+      if (table?.type !== 'table') {
+        throw new Error('expected a table');
+      }
+      expect(table.children.map((row) => row.children.length)).toEqual([2, 2]);
+      expect(
+        descendants(table).flatMap((node) =>
+          node.type === 'link' || node.type === 'image'
+            ? [[node.url, node.title]]
+            : []
+        )
+      ).toEqual([
+        ['/u|v', 't|u'],
+        ['/i|j.png', 'p|q'],
+      ]);
+    });
+
+    it.each([
+      ['a table', '| a | b |\n| :- | -: |\n| *1* | `2` |'],
+      ['a footnote', 'a[^n]\n\n[^n]: note *b*'],
+      ['strikethrough', 'a ~~b~~ c'],
+      ['a task list', '- [x] done\n- [ ] open'],
+      ['autolinks', 'see www.x.co, <https://y.co> and a@b.co'],
+      ['HTML', '<div>\n\n*a*\n\n</div> <b>c</b>'],
+      ['nested blocks', '> - a\n>\n>   ```ts\n>   b\n>   ```\n\n1. c\n2. d'],
+      ['emphasis and breaks', '_a_ **b** `c`  \nd\\\ne'],
+    ])('round-trips %s beside a definition', (_name, source) => {
+      expect(shapeOf(printed(`${source}\n\n[d]: https://x.co`))).toEqual(
+        shapeOf(serializeMarkdown(md.authored(source)))
+      );
+    });
+  });
+
   it('prints sanitized authored Markdown between builder blocks', () => {
     expect(
       serializeMarkdown([
