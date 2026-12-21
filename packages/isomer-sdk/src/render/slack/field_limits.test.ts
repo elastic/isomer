@@ -13,7 +13,6 @@ import type {
   SlackButtonElement,
   SlackOptionObject,
   SlackPlainTextObject,
-  SlackVideoBlock,
 } from './blocks';
 import { SLACK_LIMITS } from './blocks';
 import type { SlackEnvelopeDispatcher } from './envelope';
@@ -62,11 +61,6 @@ const section = (text: string): SlackBlock => ({
   text: { type: 'mrkdwn', text },
 });
 
-const fieldSection = (text: string): SlackBlock => ({
-  type: 'section',
-  fields: [{ type: 'mrkdwn', text }],
-});
-
 const textOption = (text: string): SlackOptionObject => ({
   text: plain(text),
   value: 'v',
@@ -77,15 +71,6 @@ const long = 'x'.repeat(SLACK_LIMITS.optionTextChars + 1);
 const button = (text: string): SlackButtonElement => ({
   type: 'button',
   text: plain(text),
-});
-
-const video = (fields: Partial<SlackVideoBlock>): SlackBlock => ({
-  type: 'video',
-  title: plain('V'),
-  video_url: 'https://x.test/v',
-  thumbnail_url: 'https://x.test/t.png',
-  alt_text: 'V',
-  ...fields,
 });
 
 const fitted = (block: SlackBlock): string => {
@@ -150,6 +135,27 @@ const charCases: CharCase[] = [
     }),
     where: 'blocks[0] (context) elements[0]',
   },
+  {
+    name: 'section accessory button text',
+    max: 75,
+    fit: 'clamp',
+    block: (text) => ({ ...section('s'), accessory: button(text) }),
+    where: 'blocks[0] (section) accessory text',
+  },
+  {
+    name: 'section accessory image alt_text',
+    max: 2000,
+    fit: 'clamp',
+    block: (alt) => ({
+      ...section('s'),
+      accessory: {
+        type: 'image',
+        image_url: 'https://a.test/i.png',
+        alt_text: alt,
+      },
+    }),
+    where: 'blocks[0] (section) accessory alt_text',
+  },
   // https://docs.slack.dev/reference/block-kit/blocks/image-block
   {
     name: 'image block image_url',
@@ -193,6 +199,18 @@ const charCases: CharCase[] = [
     }),
     where: 'blocks[0] (context) elements[0] image_url',
     url: true,
+  },
+  {
+    name: 'image element alt_text',
+    max: 2000,
+    fit: 'clamp',
+    block: (alt) => ({
+      type: 'context',
+      elements: [
+        { type: 'image', image_url: 'https://a.test/i.png', alt_text: alt },
+      ],
+    }),
+    where: 'blocks[0] (context) elements[0] alt_text',
   },
   // https://docs.slack.dev/reference/block-kit/blocks/video-block ("less than" 200 and 50)
   ...(['title', 'description'] as const).map((field): CharCase => ({
@@ -307,6 +325,18 @@ const charCases: CharCase[] = [
     where: `blocks[0] (actions) elements[0] options[0] ${field}`,
     url: field === 'url',
   })),
+  {
+    name: 'radio_buttons option description',
+    max: 75,
+    fit: 'clamp',
+    block: (text) =>
+      actions({
+        type: 'radio_buttons',
+        action_id: 'a',
+        options: [option({ description: plain(text) })],
+      }),
+    where: 'blocks[0] (actions) elements[0] options[0] description',
+  },
   // https://docs.slack.dev/reference/block-kit/block-elements/select-menu-element
   {
     name: 'select placeholder',
@@ -336,6 +366,20 @@ const charCases: CharCase[] = [
       where: 'blocks[0] (actions) elements[0] option_groups[0] label',
     })
   ),
+  {
+    name: 'option group option text',
+    max: 75,
+    fit: 'clamp',
+    block: (text) =>
+      actions({
+        type: 'static_select',
+        action_id: 'a',
+        option_groups: [
+          { label: plain('g'), options: [option({ text: plain(text) })] },
+        ],
+      }),
+    where: 'blocks[0] (actions) elements[0] option_groups[0] options[0] text',
+  },
 ];
 
 describe('Slack field character limits', () => {
@@ -361,6 +405,7 @@ describe('Slack field character limits', () => {
       switch (fit) {
         case 'clamp':
           expect(payload).toContain(`${value(max - 1)}…`);
+          expect(payload).not.toContain(value(max));
           break;
         case 'cut':
           expect(payload).toContain(`"${value(max)}"`);
@@ -377,147 +422,7 @@ describe('Slack field character limits', () => {
   });
 });
 
-describe('Slack envelope field clamps', () => {
-  it.each<[string, number, (text: string) => SlackBlock]>([
-    [
-      'header text',
-      SLACK_LIMITS.headerTextChars,
-      (text) => ({ type: 'header', text: plain(text) }),
-    ],
-    ['section text', SLACK_LIMITS.sectionTextChars, section],
-    ['section field', SLACK_LIMITS.sectionFieldChars, fieldSection],
-    [
-      'accessory button text',
-      SLACK_LIMITS.buttonTextChars,
-      (text) => ({ ...section('S'), accessory: button(text) }),
-    ],
-    [
-      'accessory image alt text',
-      SLACK_LIMITS.imageAltTextChars,
-      (text) => ({
-        ...section('S'),
-        accessory: {
-          type: 'image',
-          image_url: 'https://x.test/a.png',
-          alt_text: text,
-        },
-      }),
-    ],
-    [
-      'context text element',
-      SLACK_LIMITS.contextElementChars,
-      (text) => ({ type: 'context', elements: [{ type: 'mrkdwn', text }] }),
-    ],
-    [
-      'context image alt text',
-      SLACK_LIMITS.imageAltTextChars,
-      (text) => ({
-        type: 'context',
-        elements: [
-          { type: 'image', image_url: 'https://x.test/a.png', alt_text: text },
-        ],
-      }),
-    ],
-    [
-      'image alt text',
-      SLACK_LIMITS.imageAltTextChars,
-      (text) => ({
-        type: 'image',
-        image_url: 'https://x.test/a.png',
-        alt_text: text,
-      }),
-    ],
-    [
-      'image title',
-      SLACK_LIMITS.imageTitleChars,
-      (text) => ({
-        type: 'image',
-        image_url: 'https://x.test/a.png',
-        alt_text: 'A',
-        title: plain(text),
-      }),
-    ],
-    [
-      'video title',
-      SLACK_LIMITS.videoTitleChars,
-      (text) => video({ title: plain(text) }),
-    ],
-    [
-      'video description',
-      SLACK_LIMITS.videoDescriptionChars,
-      (text) => video({ description: plain(text) }),
-    ],
-    [
-      'video author name',
-      SLACK_LIMITS.videoAuthorNameChars,
-      (text) => video({ author_name: text }),
-    ],
-    [
-      'actions button text',
-      SLACK_LIMITS.buttonTextChars,
-      (text) => actions(button(text)),
-    ],
-    [
-      'select placeholder',
-      SLACK_LIMITS.placeholderChars,
-      (text) =>
-        actions({
-          type: 'static_select',
-          action_id: 's',
-          placeholder: plain(text),
-          options: [textOption('O')],
-        }),
-    ],
-    [
-      'option text',
-      SLACK_LIMITS.optionTextChars,
-      (text) =>
-        actions({
-          type: 'overflow',
-          action_id: 'o',
-          options: [textOption(text)],
-        }),
-    ],
-    [
-      'option description',
-      SLACK_LIMITS.optionTextChars,
-      (text) =>
-        actions({
-          type: 'radio_buttons',
-          action_id: 'r',
-          options: [{ ...textOption('O'), description: plain(text) }],
-        }),
-    ],
-    [
-      'option group label',
-      SLACK_LIMITS.optionGroupLabelChars,
-      (text) =>
-        actions({
-          type: 'static_select',
-          action_id: 's',
-          option_groups: [{ label: plain(text), options: [textOption('O')] }],
-        }),
-    ],
-    [
-      'grouped option text',
-      SLACK_LIMITS.optionTextChars,
-      (text) =>
-        actions({
-          type: 'static_select',
-          action_id: 's',
-          option_groups: [{ label: plain('G'), options: [textOption(text)] }],
-        }),
-    ],
-  ])('clamps a pack-emitted %s to its limit', (_, limit, build) => {
-    const { blocks } = renderPostable(
-      { type: 'view', body: [{ type: 'a' }] },
-      dispatcherFor([[build('x'.repeat(limit + 1))]])
-    );
-    const json = JSON.stringify(blocks);
-    expect(json).toContain(`"${'x'.repeat(limit - 1)}…"`);
-    expect(json).not.toContain('x'.repeat(limit));
-  });
-
+describe('Slack envelope initial options', () => {
   it.each<[string, SlackActionElement]>([
     [
       'static_select',
