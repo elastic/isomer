@@ -5,18 +5,25 @@
  * 2.0.
  */
 
-import type { ReactNode } from 'react';
+import { createElement, Fragment, type ReactNode } from 'react';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z, type ZodType } from 'zod';
 
-import { definePrimitive } from '../define/primitive_module';
+import {
+  definePrimitive,
+  type PrimitiveNode,
+} from '../define/primitive_module';
 
 import {
   authoredChild,
   type AuthoredChildBrand,
   fromChildren,
+  fromNodeChildren,
+  fromTextChildren,
   readAuthoredSpec,
 } from './authored_fields';
+import { buildJsxShim } from './jsx_shim';
+import { brandedGroup, primitives } from './jsx_shim.fixtures';
 
 type Assert<T extends true> = T;
 
@@ -167,5 +174,305 @@ describe('custom child input schemas', () => {
         toItem: ({ title }) => ({ label: String(title) }),
       })
     ).toThrow(expect.objectContaining({ code: 'AUTHORED_SCHEMA_REUSED' }));
+  });
+});
+
+describe('fromNodeChildren', () => {
+  const nodeSchema = z.object({ type: z.string() }).loose();
+  const embed = {
+    type: 'embed' as const,
+    schema: z.object({
+      type: z.literal('embed'),
+      caption: z.string().optional(),
+      body: fromNodeChildren(z.array(nodeSchema)).optional(),
+    }),
+  };
+  const gallery = {
+    type: 'gallery' as const,
+    schema: z.object({
+      type: z.literal('gallery'),
+      tiles: fromChildren('tile', z.array(z.object({ label: z.string() })), {
+        text: 'label',
+      }),
+      body: fromNodeChildren(z.array(nodeSchema)),
+    }),
+  };
+  const shim = buildJsxShim([...primitives, embed, gallery] as const);
+
+  it('fills the field from primitive elements, nested in turn', () => {
+    const { Composition, Embed, Note, Stack } = shim;
+    expect(
+      shim.toComposition(
+        createElement(
+          Composition,
+          null,
+          createElement(
+            Embed,
+            { caption: 'Shown' },
+            createElement(Stack, null, createElement(Note))
+          )
+        )
+      ).body
+    ).toEqual([
+      {
+        type: 'embed',
+        caption: 'Shown',
+        body: [{ type: 'stack', items: [{ type: 'note' }] }],
+      },
+    ]);
+  });
+
+  it('takes the elements a branded child field leaves', () => {
+    const { Composition, Gallery, Note } = shim;
+    expect(
+      shim.toComposition(
+        createElement(
+          Composition,
+          null,
+          createElement(
+            Gallery,
+            null,
+            createElement(Note),
+            createElement(Gallery.Tile, null, 'One')
+          )
+        )
+      ).body
+    ).toEqual([
+      { type: 'gallery', tiles: [{ label: 'One' }], body: [{ type: 'note' }] },
+    ]);
+  });
+
+  it('rejects a second element for a single-node field', () => {
+    const pinned = buildJsxShim([
+      { type: 'note' as const },
+      {
+        type: 'pin' as const,
+        schema: z.object({
+          type: z.literal('pin'),
+          caption: z.string().optional(),
+          node: fromNodeChildren(nodeSchema),
+        }),
+      },
+      {
+        type: 'card' as const,
+        children: (node: { header: PrimitiveNode }) => [
+          { node: node.header, path: 'header' },
+        ],
+      },
+    ] as const);
+    const { Card, Composition: View, Note: Leaf, Pin } = pinned;
+    const twoNotes = [createElement(Leaf), createElement(Leaf)];
+
+    expect(
+      pinned.toComposition(
+        createElement(View, null, createElement(Pin, null, createElement(Leaf)))
+      ).body
+    ).toEqual([{ type: 'pin', node: { type: 'note' } }]);
+    for (const [element, field] of [
+      [createElement(Pin, null, ...twoNotes), 'node'],
+      [createElement(Card, null, ...twoNotes), 'header'],
+      [
+        createElement(Card, {
+          header: createElement(Fragment, null, ...twoNotes),
+        }),
+        'header',
+      ],
+    ] as const) {
+      expect(() =>
+        pinned.toComposition(createElement(View, null, element))
+      ).toThrow(
+        expect.objectContaining({
+          code: 'UNEXPECTED_CHILDREN',
+          message: `"${field}" takes one node, not 2.`,
+        })
+      );
+    }
+  });
+
+  it('reads as a node field on the spec and leaves the prop optional', () => {
+    expect(readAuthoredSpec(embed.schema).nodes).toEqual([
+      { field: 'body', array: true },
+    ]);
+    expectTypeOf<Parameters<typeof shim.Gallery>[0]>()
+      .toHaveProperty('body')
+      .toEqualTypeOf<{ type: string; [key: string]: unknown }[] | undefined>();
+  });
+});
+
+describe('readAuthoredSpec', () => {
+  it('reads a child field as one item or an array, and its own brands from itemSchema', () => {
+    const delta = fromChildren('delta', z.object({ label: z.string() }));
+    const stat = z.object({ label: z.string(), delta: delta.optional() });
+    const spec = readAuthoredSpec(
+      z.object({
+        stats: fromChildren('stat', z.array(stat), { text: 'label' }),
+        title: fromTextChildren(z.string()).optional(),
+      })
+    );
+
+    expect(spec.children).toMatchObject([
+      { field: 'stats', name: 'stat', array: true, textField: 'label' },
+    ]);
+    expect(spec.text).toEqual([
+      { field: 'title', collapseWhitespace: true, optional: true },
+    ]);
+    expect(
+      readAuthoredSpec(spec.children[0]!.itemSchema).children
+    ).toMatchObject([
+      { field: 'delta', name: 'delta', array: false, optional: true },
+    ]);
+  });
+});
+
+describe('fromChildren through wrappers', () => {
+  it.each([
+    ['optional', <T extends z.ZodType>(s: T) => s.optional()],
+    ['nullable', <T extends z.ZodType>(s: T) => s.nullable()],
+    ['default', <T extends z.ZodType>(s: T) => s.default([] as never)],
+    ['readonly', <T extends z.ZodType>(s: T) => s.readonly()],
+  ])('generates the child component past %s', (_name, wrap) => {
+    const {
+      Composition: Root,
+      Group,
+      toComposition: convert,
+    } = buildJsxShim([
+      brandedGroup(
+        wrap(fromChildren('item', z.array(z.object({ label: z.string() }))))
+      ),
+    ]);
+    expect(Group.Item).toBeDefined();
+    const spec = convert(
+      createElement(
+        Root,
+        null,
+        createElement(Group, null, createElement(Group.Item, { label: 'A' }))
+      )
+    );
+    expect(spec.body).toEqual([{ type: 'group', items: [{ label: 'A' }] }]);
+  });
+
+  it('fills a text field past optional', () => {
+    const {
+      Composition: Root,
+      Group,
+      toComposition: convert,
+    } = buildJsxShim([
+      {
+        type: 'group' as const,
+        schema: z.object({
+          type: z.literal('group'),
+          title: fromTextChildren(z.string()).optional(),
+        }),
+      },
+    ]);
+    expect(
+      convert(createElement(Root, null, createElement(Group, null, 'Open')))
+        .body
+    ).toEqual([{ type: 'group', title: 'Open' }]);
+  });
+
+  it('refuses to brand one schema instance as two child types', () => {
+    const shared = z.array(z.object({ label: z.string() }));
+    fromChildren('item', shared);
+    expect(() => fromChildren('entry', shared)).toThrow(
+      expect.objectContaining({
+        name: 'IsomerError',
+        code: 'AUTHORED_SCHEMA_REUSED',
+      })
+    );
+  });
+
+  it('treats text children as optional when an inner layer is', () => {
+    const {
+      Composition: Root,
+      Group,
+      toComposition: convert,
+    } = buildJsxShim([
+      {
+        type: 'group' as const,
+        schema: z.object({
+          type: z.literal('group'),
+          title: fromTextChildren(z.string().optional().nullable()),
+        }),
+      },
+    ]);
+    expect(
+      convert(createElement(Root, null, createElement(Group))).body
+    ).toEqual([{ type: 'group' }]);
+  });
+
+  it('reads the items of a nullable or readonly child array', () => {
+    const items = () => z.array(z.object({ label: z.string() }));
+    for (const wrapped of [items().nullable(), items().readonly()]) {
+      const {
+        Composition: Root,
+        Group,
+        toComposition: convert,
+      } = buildJsxShim([brandedGroup(fromChildren('item', wrapped))]);
+      expect(
+        convert(
+          createElement(
+            Root,
+            null,
+            createElement(
+              Group,
+              null,
+              createElement(Group.Item, { label: 'A' })
+            )
+          )
+        ).body
+      ).toEqual([{ type: 'group', items: [{ label: 'A' }] }]);
+    }
+  });
+
+  it('names the function that rebranded a schema', () => {
+    const shared = z.string();
+    fromTextChildren(shared);
+    expect(() =>
+      fromTextChildren(shared, { collapseWhitespace: false })
+    ).toThrow(/^fromTextChildren:/);
+  });
+
+  it('treats text children as optional when any wrapper layer is', () => {
+    const {
+      Composition: Root,
+      Group,
+      toComposition: convert,
+    } = buildJsxShim([
+      {
+        type: 'group' as const,
+        schema: z.object({
+          type: z.literal('group'),
+          title: fromTextChildren(z.string()).optional().nullable(),
+        }),
+      },
+    ]);
+    expect(
+      convert(createElement(Root, null, createElement(Group))).body
+    ).toEqual([{ type: 'group' }]);
+  });
+
+  it.each([
+    [
+      'a different toItem',
+      (s: z.ZodType) => fromChildren('item', s, { toItem: () => ({}) }),
+    ],
+    [
+      'an added text field',
+      (s: z.ZodType) => fromChildren('item', s, { text: 'label' }),
+    ],
+    ['a text brand', (s: z.ZodType) => fromTextChildren(s)],
+  ])('refuses to rebrand one instance with %s', (_name, rebrand) => {
+    const shared = z.array(z.object({ label: z.string() }));
+    fromChildren('item', shared, { toItem: () => ({}) });
+    expect(() => rebrand(shared)).toThrow(
+      expect.objectContaining({ code: 'AUTHORED_SCHEMA_REUSED' })
+    );
+  });
+
+  it('allows branding one instance twice the same way', () => {
+    const shared = z.array(z.object({ label: z.string() }));
+    fromChildren('item', shared);
+    expect(() => fromChildren('item', shared)).not.toThrow();
   });
 });
