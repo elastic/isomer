@@ -54,6 +54,29 @@ describe('slackLimitProblems', () => {
     ]);
   });
 
+  it('names a header or container title that is missing or not text, rather than throwing', () => {
+    expect(
+      slackLimitProblems({
+        text: 'T',
+        blocks: [
+          { type: 'header' } as unknown as SlackBlock,
+          {
+            type: 'header',
+            text: { type: 'plain_text', text: 3 },
+          } as unknown as SlackBlock,
+          {
+            type: 'container',
+            child_blocks: [{ type: 'divider' }],
+          } as unknown as SlackBlock,
+        ],
+      })
+    ).toEqual([
+      'blocks[0] (header) text is empty; Slack requires at least 1.',
+      'blocks[1] (header) text is empty; Slack requires at least 1.',
+      'blocks[2] (container) title is empty; Slack requires at least 1.',
+    ]);
+  });
+
   it('accepts a message within every limit', () => {
     const blocks: SlackBlock[] = [
       { type: 'header', text: plain('Summary') },
