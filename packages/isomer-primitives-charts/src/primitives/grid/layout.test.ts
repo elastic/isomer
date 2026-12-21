@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { chartsPack } from '../../pack';
 import type { UnsupportedNode } from '../unsupported/schema';
 
-import { gridSnapshotHeight, rowsHeight } from './layout';
+import { GRID_GEOMETRY, gridSnapshotHeight, rowsHeight } from './layout';
 import type { GridNode } from './schema';
 
 const node: UnsupportedNode = {
@@ -33,6 +33,29 @@ const floating: GridNode = {
 describe('a grid on its columns', () => {
   it('measures its settled rows', () => {
     expect(gridSnapshotHeight(floating)).toBe(rowsHeight(4));
+  });
+
+  it('measures a top-level panel below a section as a block of its own', () => {
+    // Each run of panels between sections settles from its first row (`getOrderedLayout` in conversions.ts).
+    const { headerHeight, sectionGap } = GRID_GEOMETRY;
+    expect(
+      gridSnapshotHeight({
+        type: 'grid',
+        panels: [
+          { x: 0, y: 0, w: 48, h: 4, node },
+          { x: 0, y: 20, w: 48, h: 4, node },
+        ],
+        sections: [
+          { title: 'S', y: 4, panels: [{ x: 0, y: 0, w: 48, h: 4, node }] },
+        ],
+      })
+    ).toBe(
+      rowsHeight(4) +
+        sectionGap +
+        (headerHeight + sectionGap / 2 + rowsHeight(4)) +
+        sectionGap +
+        rowsHeight(4)
+    );
   });
 
   it('draws each panel at its settled row', () => {

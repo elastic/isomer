@@ -63,6 +63,34 @@ describe('gridReadingOrder', () => {
     ]);
   });
 
+  it('reads a top-level panel below a section after it, settled in a block of its own', () => {
+    // `getLayoutInOrder` sorts panels and sections together by row
+    // (resolve_grid_section.ts), and `getOrderedLayout` gives each run of
+    // panels between sections its own main section, settled from its first
+    // row (conversions.ts). A tie sorts as 0, and the dashboard lists
+    // sections before panels (`transformDashboardLayoutToGridLayout`), so a
+    // panel at a section's `y` follows it.
+    const panel = (id: string, y: number) => ({
+      id,
+      x: 0,
+      y,
+      w: 48,
+      h: 4,
+      node: { type: 'unsupported' },
+    });
+    expect(
+      gridReadingOrder({
+        panels: [panel('after', 30), panel('tied', 10), panel('first', 0)],
+        sections: [{ title: 'S', y: 10, panels: [panel('inside', 0)] }],
+      }).map(({ panel: { id }, row, section }) => [id, row, section?.title])
+    ).toEqual([
+      ['first', 0, undefined],
+      ['inside', 0, 'S'],
+      ['tied', 0, undefined],
+      ['after', 4, undefined],
+    ]);
+  });
+
   it('keeps array order for panels at the same position', () => {
     const panel = (id: string) => ({
       id,

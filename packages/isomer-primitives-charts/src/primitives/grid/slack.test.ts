@@ -189,6 +189,18 @@ describe('grid on Slack side by side', () => {
     ).toEqual([['Top'], 'Details', ['Left', 'Right']]);
   });
 
+  it('places a top-level panel below a section after it, in a layout of its own', () => {
+    // Panels and sections sort together by row (`getLayoutInOrder` in resolve_grid_section.ts).
+    expect(
+      rows(
+        render(
+          [panel('Top', 0, 0, 48, 4), panel('After', 0, 20, 48, 4)],
+          [{ title: 'Details', y: 4, panels: [panel('Inside', 0, 0, 48, 4)] }]
+        )
+      )
+    ).toEqual([['Top'], 'Details', ['Inside'], ['After']]);
+  });
+
   it('shows a collapsed section as its title alone', () => {
     // A collapsed section draws its header and no panels (grid_layout.tsx).
     const blocks = render(

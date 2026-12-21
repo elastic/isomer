@@ -9,10 +9,10 @@ import { CHARTS_THEME } from '../../theme';
 
 import {
   GRID_SINGLE_COLUMN_BELOW,
+  type GridBlock,
+  gridBlocks,
   type GridNode,
   type GridReadingEntry,
-  gridReadingOrder,
-  type GridSection,
 } from './schema';
 
 /**
@@ -31,27 +31,9 @@ export const rowsHeight = (rows: number) =>
 const extent = (entries: readonly GridReadingEntry[]) =>
   entries.reduce((rows, { row, panel: { h } }) => Math.max(rows, row + h), 0);
 
-export interface Block {
-  /** Absent for the top-level panels. */
-  readonly section?: GridSection;
-  readonly entries: readonly GridReadingEntry[];
-}
+export type Block = GridBlock;
 
-/** Top-level panels, then each section by `y`, each in reading order. */
-export const blocksOf = (node: GridNode): Block[] => {
-  const entries = gridReadingOrder(node);
-  const sections = (node.sections ?? [])
-    .map((section, index) => ({ section, index }))
-    .sort((a, b) => a.section.y - b.section.y || a.index - b.index)
-    .map(({ section }) => ({
-      section,
-      entries: entries.filter((entry) => entry.section === section),
-    }));
-  return [
-    { entries: entries.filter((entry) => entry.section === undefined) },
-    ...sections,
-  ];
-};
+export const blocksOf = (node: GridNode): Block[] => gridBlocks(node);
 
 /** The height a title and description take. */
 export const headerOf = ({

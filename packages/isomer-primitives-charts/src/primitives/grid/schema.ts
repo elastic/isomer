@@ -34,7 +34,7 @@ export const GRID_RULES = {
 } as const;
 
 const GRID_READING_ORDER =
-  'Panels settle as on a Kibana dashboard: an overlapping panel moves below the one before it, then each panel rises until it meets another or the top of its section. Reading order is the top-level panels by settled row, then `x`, followed by each section by `y` with its panels the same way; ties keep array order.';
+  'Top-level panels and sections share one `y`: sections follow by `y`, and the top-level panels between two sections form a block of their own, after any section at their `y`. Panels settle within their section or block as on a Kibana dashboard: in reading order, each rises until it meets one before it or the top, and one overlapping a panel before it lands below it. Reading order is each block or section in turn, its panels by settled row, then `x`; ties keep array order.';
 
 const panelShape = <TNode extends ZodType>(node: TNode) => ({
   id: z.string().min(1).optional(),
@@ -221,7 +221,7 @@ export interface GridNode<TNode = PrimitiveNode> extends PrimitiveNode {
 /** A panel in reading order, with where it sits in the grid. */
 export interface GridReadingEntry<TNode = PrimitiveNode> {
   panel: GridPanel<TNode>;
-  /** The panel's row once its section settles, in place of its `y`. */
+  /** The panel's row once its section or block settles, in place of its `y`. */
   row: number;
   /** The field path of the panel's node, such as `sections[0].panels[2].node`. */
   path: string;
@@ -230,14 +230,73 @@ export interface GridReadingEntry<TNode = PrimitiveNode> {
 }
 
 const byPosition = <TNode>(
-  panels: readonly GridPanel<TNode>[]
+  panels: readonly { panel: GridPanel<TNode>; index: number }[]
 ): { panel: GridPanel<TNode>; index: number; row: number }[] => {
-  const rows = settledRows(panels, GRID_COLUMNS);
+  const rows = settledRows(
+    panels.map(({ panel }) => panel),
+    GRID_COLUMNS
+  );
   return panels
-    .map((panel, index) => ({ panel, index, row: rows[index]! }))
+    .map((entry, at) => ({ ...entry, row: rows[at]! }))
     .sort(
       (a, b) => a.row - b.row || a.panel.x - b.panel.x || a.index - b.index
     );
+};
+
+/** A section, or a run of top-level panels between sections, with its panels in reading order. */
+export interface GridBlock<TNode = PrimitiveNode> {
+  /** Absent for a run of top-level panels. */
+  section?: GridSection<TNode>;
+  entries: GridReadingEntry<TNode>[];
+}
+
+/** The grid's blocks in reading order ({@link GRID_READING_ORDER}); runs of top-level panels are never empty. */
+export const gridBlocks = <TNode>(
+  node: Pick<GridNode<TNode>, 'panels' | 'sections'>
+): GridBlock<TNode>[] => {
+  const sections = (node.sections ?? [])
+    .map((section, index) => ({ section, index }))
+    .sort((a, b) => a.section.y - b.section.y || a.index - b.index);
+  // A panel at a section's `y` follows it: Kibana's sort ties them, and lists sections first.
+  const runs = sections.map(
+    () => [] as { panel: GridPanel<TNode>; index: number }[]
+  );
+  const before: { panel: GridPanel<TNode>; index: number }[] = [];
+  node.panels.forEach((panel, index) => {
+    const after = sections.filter(({ section }) => section.y <= panel.y).length;
+    (after === 0 ? before : runs[after - 1]!).push({ panel, index });
+  });
+  const topLevel = (
+    panels: readonly { panel: GridPanel<TNode>; index: number }[]
+  ): GridBlock<TNode>[] =>
+    panels.length === 0
+      ? []
+      : [
+          {
+            entries: byPosition(panels).map(({ panel, index, row }) => ({
+              panel,
+              row,
+              path: `panels[${index}].node`,
+            })),
+          },
+        ];
+  return [
+    ...topLevel(before),
+    ...sections.flatMap(({ section, index: sectionIndex }, at) => [
+      {
+        section,
+        entries: byPosition(
+          section.panels.map((panel, index) => ({ panel, index }))
+        ).map(({ panel, index, row }) => ({
+          panel,
+          row,
+          section,
+          path: `sections[${sectionIndex}].panels[${index}].node`,
+        })),
+      },
+      ...topLevel(runs[at]!),
+    ]),
+  ];
 };
 
 /**
@@ -247,21 +306,5 @@ const byPosition = <TNode>(
  */
 export const gridReadingOrder = <TNode>(
   node: Pick<GridNode<TNode>, 'panels' | 'sections'>
-): GridReadingEntry<TNode>[] => [
-  ...byPosition(node.panels).map(({ panel, index, row }) => ({
-    panel,
-    row,
-    path: `panels[${index}].node`,
-  })),
-  ...(node.sections ?? [])
-    .map((section, index) => ({ section, index }))
-    .sort((a, b) => a.section.y - b.section.y || a.index - b.index)
-    .flatMap(({ section, index: sectionIndex }) =>
-      byPosition(section.panels).map(({ panel, index, row }) => ({
-        panel,
-        row,
-        section,
-        path: `sections[${sectionIndex}].panels[${index}].node`,
-      }))
-    ),
-];
+): GridReadingEntry<TNode>[] =>
+  gridBlocks(node).flatMap(({ entries }) => entries);
