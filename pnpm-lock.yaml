@@ -278,6 +278,9 @@ importers:
         specifier: ^4.5.4
         version: 4.6.7
     devDependencies:
+      '@elastic/isomer-primitives-charts':
+        specifier: workspace:*
+        version: link:../isomer-primitives-charts
       '@elastic/isomer-primitives-slides':
         specifier: workspace:*
         version: link:../isomer-primitives-slides

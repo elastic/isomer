@@ -37,7 +37,7 @@
   "scripts": {
     "build": "pnpm build:clean && pnpm build:compile && pnpm build:compile:esm && pnpm build:types",
     "build:clean": "rimraf lib/",
-    "build:compile": "NODE_ENV=production babel src --out-dir=lib/cjs --extensions .js,.ts,.tsx --ignore \"**/*.test.ts,**/*.fixtures.ts\"",
+    "build:compile": "NODE_ENV=production babel src --out-dir=lib/cjs --extensions .js,.ts,.tsx --ignore \"**/*.test.ts,**/*.fixtures.ts,src/experiments/**\"",
     "build:compile:esm": "tsc --project ./tsconfig.esm.json",
     "build:types": "NODE_ENV=production tsc --project tsconfig.types.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"
@@ -50,6 +50,7 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
+    "@elastic/isomer-primitives-charts": "workspace:*",
     "@elastic/isomer-primitives-slides": "workspace:*",
     "@elastic/isomer-runtime": "workspace:*"
   }
