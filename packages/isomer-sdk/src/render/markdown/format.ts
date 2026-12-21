@@ -230,9 +230,18 @@ const sanitizePass = (source: string): [string, Root] => {
   return [emitChildren(0, source.length, root.children), root];
 };
 
+// A definition's label and `:`, captured, then its destination, which may
+// start on the next line of the same container.
+const DEFINITION_DESTINATION_RE =
+  /^(\[(?:[^\\\]]|\\.)*\]:)[ \t]*(?:\r?\n[ \t>]*)?(?:<(?:[^\\>\n]|\\.)*>|\S+)/;
+
 // GFM resolves a reference against any source printed beside it, so a
 // definition only images may use is inlined into its own images and blocked.
-const blockAssetOnlyDefinitions = (source: string, root: Root): string => {
+// `null` when a definition's destination cannot be found to replace.
+const blockAssetOnlyDefinitions = (
+  source: string,
+  root: Root
+): string | null => {
   const nodes: Nodes[] = [];
   const pending: Nodes[] = [root];
   for (let node = pending.pop(); node; node = pending.pop()) {
@@ -272,11 +281,16 @@ const blockAssetOnlyDefinitions = (source: string, root: Root): string => {
         edits.push([...range, image]);
       }
     } else if (node.type === 'definition' && assetOnly(node) !== null) {
+      // Only the destination changes, onto the label's line, where a `#`
+      // cannot open a heading; label and title stay as written.
+      const match = DEFINITION_DESTINATION_RE.exec(source.slice(...range));
+      if (!match) {
+        return null;
+      }
       edits.push([
-        ...range,
-        `[${node.label ?? node.identifier}]: ${BLOCKED_HREF}${
-          node.title ? ` ${escapeTitle(node.title)}` : ''
-        }`,
+        range[0] + match[1]!.length,
+        range[0] + match[0].length,
+        ` ${BLOCKED_HREF}`,
       ]);
     }
   }
@@ -323,7 +337,7 @@ export const sanitizeAuthoredSource = (
         // Re-parsed by the next pass, until no asset-only definition is left.
         const blocked = blockAssetOnlyDefinitions(current, root);
         if (blocked !== current) {
-          if (exceedsParseBudget(blocked)) {
+          if (blocked === null || exceedsParseBudget(blocked)) {
             return { markdown: inert(markdown), inert: true };
           }
           current = blocked;

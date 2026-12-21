@@ -434,6 +434,17 @@ describe('md', () => {
       }
     );
 
+    it.each([
+      [`[x]: ${DATA} "&#10;&#10;# heading"`, '[x]: # "&#10;&#10;# heading"'],
+      [`[x]:\n  ${DATA} "t"`, '[x]: # "t"'],
+      [`> [x]:\n> <${DATA}>\n> "t"`, '> [x]: #\n> "t"'],
+      [`[x\\]]: ${DATA}`, '[x\\]]: #'],
+    ])('replaces only the destination of %j', (source, expected) => {
+      const output = printed(source);
+      expect(output).toBe(expected);
+      expect(shapeOf(output)).toEqual(shapeOf(source));
+    });
+
     it('keeps literal character references and pipes in alt text and titles', () => {
       const output = printed(
         `| h |\n| - |\n| ![a &amp;copy; b\\|c][i] |\n\n[i]: ${DATA} "&amp;copy; p|q"`
