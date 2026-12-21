@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { chartsPack } from '../../pack';
 import type { UnsupportedNode } from '../unsupported/schema';
 
+import { sectioned } from './grid.fixtures';
 import { GRID_GEOMETRY, gridSnapshotHeight, rowsHeight } from './layout';
 import type { GridNode } from './schema';
 
@@ -85,5 +86,53 @@ describe('a grid that fails its schema', () => {
       body: [invalid],
     });
     expect(errors.length).toBeGreaterThan(0);
+  });
+});
+
+describe('a grid’s snapshot height', () => {
+  it('estimates its snapshot height from its rows and sections', () => {
+    // Title 24; top panels 6 rows: 6×20 + 5×8 = 160; open section: header 24
+    // + 8 + 3 rows (3×20 + 2×8 = 76); closed section: header 24; 3 gaps × 16.
+    expect(gridSnapshotHeight(sectioned)).toBe(
+      24 + 160 + (24 + 8 + 76) + 24 + 3 * 16
+    );
+  });
+
+  it('estimates one column, each panel as tall as its rows, below 768 px', () => {
+    // Title 24; top panels stacked in reading order, 4, 4 and 2 rows:
+    // 104 + 8 + 104 + 8 + 48 = 272; open section: header 24 + 8 + 3 rows (76);
+    // closed section: header 24; 3 gaps × 16.
+    expect(gridSnapshotHeight(sectioned, { width: 767 })).toBe(
+      24 + 272 + (24 + 8 + 76) + 24 + 3 * 16
+    );
+    expect(gridSnapshotHeight(sectioned, { width: 768 })).toBe(
+      gridSnapshotHeight(sectioned)
+    );
+  });
+
+  it('counts its description line in its snapshot height', () => {
+    expect(
+      gridSnapshotHeight({ ...sectioned, description: 'About the board' })
+    ).toBe(gridSnapshotHeight(sectioned) + 18);
+  });
+});
+
+describe('a grid with more panels than a call takes arguments', () => {
+  it('still measures its height', () => {
+    const snapshotHeight = chartsPack.primitives.find(
+      ({ type }) => type === 'grid'
+    )!.metrics?.snapshotHeight as (node: GridNode, env: object) => number;
+    const node: GridNode = {
+      type: 'grid',
+      panels: Array.from({ length: 200_000 }, (_, y) => ({
+        x: 0,
+        y,
+        w: 12,
+        h: 1,
+        node: { type: 'unsupported', title: 'Map', reason: 'Not supported' },
+      })),
+    };
+    // 200,000 rows of 20 px with an 8 px gap between them.
+    expect(snapshotHeight(node, {})).toBe(200_000 * 20 + 199_999 * 8);
   });
 });
