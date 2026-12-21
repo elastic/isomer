@@ -14,11 +14,10 @@ import { categoryLabels } from './slack_axis_labels';
 import {
   axisConfigOf,
   categoriesOf,
-  charts,
   DAY_AND_TIME,
   FIVE_MINUTES,
   HOUR,
-  runtime,
+  nativeChart,
   T0,
   timeSeries,
 } from './slack_chart.fixtures';
@@ -319,10 +318,8 @@ describe('time labels on Slack', () => {
 });
 
 describe('the y axis title on Slack, which draws values unformatted', () => {
-  const chartOf = (
-    format: XyChartNode['data']['columns'][number]['format'],
-    title?: string
-  ) => {
+  type Format = XyChartNode['data']['columns'][number]['format'];
+  const yAxisOf = (format: Format, title?: string) => {
     const base = timeSeries([T0, T0 + HOUR], {
       kind: 'date',
       hour: '2-digit',
@@ -341,62 +338,45 @@ describe('the y axis title on Slack, which draws values unformatted', () => {
       },
       ...(title === undefined ? {} : { axes: { y: { title } } }),
     };
-    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
-    const [block] = charts(node) as {
-      chart?: {
-        series: { data: { value: number }[] }[];
-        axis_config: { y_label?: string };
-      };
-    }[];
+    const chart = nativeChart(node);
     return {
-      yLabel: block?.chart?.axis_config.y_label,
-      values: block?.chart?.series[0]?.data.map(({ value }) => value),
+      yLabel: chart?.axis_config?.y_label,
+      values: chart?.series?.[0]?.data.map(({ value }) => value),
     };
   };
 
-  it('gains the unit of the y column’s format', () => {
-    expect(
-      chartOf({ kind: 'duration', input: 'milliseconds' }, 'Latency').yLabel
-    ).toBe('Latency (ms)');
-    expect(chartOf({ kind: 'bytes' }, 'Memory').yLabel).toBe('Memory (bytes)');
-    expect(chartOf({ kind: 'bits' }, 'Throughput').yLabel).toBe(
-      'Throughput (bits)'
-    );
-    expect(chartOf({ kind: 'number', suffix: ' req/s' }, 'Load').yLabel).toBe(
-      'Load (req/s)'
-    );
-  });
-
-  it('is the unit alone without a title, and the title alone without a unit', () => {
-    expect(chartOf({ kind: 'duration', input: 'seconds' }).yLabel).toBe('sec');
-    expect(chartOf({ kind: 'number' }, 'Count').yLabel).toBe('Count');
-    expect(chartOf({ kind: 'number' }).yLabel).toBeUndefined();
-  });
-
-  it('keeps a title that already names its unit, as a word', () => {
-    expect(
-      chartOf({ kind: 'duration', input: 'milliseconds' }, 'Latency, ms').yLabel
-    ).toBe('Latency, ms');
-    expect(chartOf({ kind: 'bytes' }, 'Bytes sent').yLabel).toBe('Bytes sent');
-    expect(
-      chartOf({ kind: 'duration', input: 'milliseconds' }, 'Items').yLabel
-    ).toBe('Items (ms)');
-  });
+  it.each<[Format, string | undefined, string | undefined]>([
+    [{ kind: 'duration', input: 'milliseconds' }, 'Latency', 'Latency (ms)'],
+    [{ kind: 'bytes' }, 'Memory', 'Memory (bytes)'],
+    [{ kind: 'bits' }, 'Throughput', 'Throughput (bits)'],
+    [{ kind: 'number', suffix: ' req/s' }, 'Load', 'Load (req/s)'],
+    [{ kind: 'duration', input: 'seconds' }, undefined, 'sec'],
+    [{ kind: 'number' }, 'Count', 'Count'],
+    [{ kind: 'number' }, undefined, undefined],
+    [{ kind: 'duration', input: 'milliseconds' }, 'Latency, ms', 'Latency, ms'],
+    [{ kind: 'bytes' }, 'Bytes sent', 'Bytes sent'],
+    [{ kind: 'duration', input: 'milliseconds' }, 'Items', 'Items (ms)'],
+  ])(
+    'labels %o titled %s as %s: the unit after the title, alone without one, and not twice',
+    (format, title, label) => {
+      expect(yAxisOf(format, title).yLabel).toBe(label);
+    }
+  );
 
   it('keeps a title the unit would push past 50 characters', () => {
     const title = 'A'.repeat(47);
-    expect(chartOf({ kind: 'percent', fractional: false }, title).yLabel).toBe(
+    expect(yAxisOf({ kind: 'percent', fractional: false }, title).yLabel).toBe(
       title
     );
   });
 
   it('draws a fractional percent as hundredths, so 0.07 is 7%', () => {
-    expect(chartOf({ kind: 'percent' }, 'Error rate')).toEqual({
+    expect(yAxisOf({ kind: 'percent' }, 'Error rate')).toEqual({
       yLabel: 'Error rate (%)',
       values: [7, 153600],
     });
     expect(
-      chartOf({ kind: 'percent', fractional: false }, 'Error rate')
+      yAxisOf({ kind: 'percent', fractional: false }, 'Error rate')
     ).toEqual({ yLabel: 'Error rate (%)', values: [0.07, 1536] });
   });
 });

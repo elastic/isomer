@@ -15,10 +15,12 @@ import {
   example,
   FIVE_MINUTES,
   HOUR,
+  nativeChart,
   nightshiftEvidence,
-  runtime,
+  slackOf,
   T0,
   timeSeries,
+  withoutSlackRenderer,
 } from './slack_chart.fixtures';
 
 describe('a series missing values, on Slack', () => {
@@ -41,17 +43,13 @@ describe('a series missing values, on Slack', () => {
       layers: [{ kind: 'data', mark, x: 'x', y: [{ column: 'v' }] }],
       ...(fitting ? { style: { fitting } } : {}),
     };
-    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
-    const [block] = charts(node) as {
-      chart?: { series: { data: { value: number }[] }[] };
-    }[];
-    return block?.chart?.series[0]?.data.map(({ value }) => value);
+    return nativeChart(node)?.series?.[0]?.data.map(({ value }) => value);
   };
-  const gappy = [null, 2, null, null, 8, null];
+  const missing = [null, 2, null, null, 8, null];
 
   it('draws as its table without a fitting, since Slack draws no gap', () => {
-    expect(valuesOf(gappy)).toBeUndefined();
-    expect(valuesOf(gappy, { kind: 'none', extend: 'zero' })).toBeUndefined();
+    expect(valuesOf(missing)).toBeUndefined();
+    expect(valuesOf(missing, { kind: 'none', extend: 'zero' })).toBeUndefined();
   });
 
   it.each<[Fitting, (number | undefined)[] | undefined]>([
@@ -64,11 +62,11 @@ describe('a series missing values, on Slack', () => {
     [{ kind: 'carry' }, undefined],
     [{ kind: 'linear' }, undefined],
   ])('fills them as the chart draws them with %o', (fitting, expected) => {
-    expect(valuesOf(gappy, fitting)).toEqual(expected);
+    expect(valuesOf(missing, fitting)).toEqual(expected);
   });
 
   it('leaves bars unfitted, as the chart draws them', () => {
-    expect(valuesOf(gappy, { kind: 'zero' }, 'bar')).toBeUndefined();
+    expect(valuesOf(missing, { kind: 'zero' }, 'bar')).toBeUndefined();
   });
 
   it('fills a category another series has and this one lacks', () => {
@@ -103,13 +101,7 @@ describe('a series missing values, on Slack', () => {
       ],
       style: { fitting: { kind: 'linear' } },
     };
-    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
-    const [block] = charts(node) as {
-      chart?: { series: { data: { value: number }[] }[] };
-    }[];
-    expect(
-      block?.chart?.series.map(({ data }) => data.map(({ value }) => value))
-    ).toEqual([
+    expect(drawn(node)?.values).toEqual([
       [1, 2, 3],
       [10, 20, 30],
     ]);
@@ -363,10 +355,7 @@ describe('charts Slack draws itself, across a bucket no row reaches', () => {
         ],
         note: '3 of 36 points are missing; the chart fills them on a straight line between the points either side.',
       });
-      const [chart] = charts(node) as unknown as {
-        chart: { axis_config: { categories: string[] } };
-      }[];
-      expect(chart!.chart.axis_config.categories[4]).toBe('14:20');
+      expect(nativeChart(node)?.axis_config?.categories[4]).toBe('14:20');
     }
   );
 
@@ -375,5 +364,17 @@ describe('charts Slack draws itself, across a bucket no row reaches', () => {
       layer.kind === 'data' ? { ...layer, mark: 'bar' as const } : layer
     );
     expect(drawn(skipped({ layers }))).toBeUndefined();
+  });
+
+  it('draws the Markdown where a time axis with no `interval` misses a bucket, since Slack would close the gap', () => {
+    const node: XyChartNode = {
+      ...nightshiftEvidence,
+      data: {
+        ...nightshiftEvidence.data,
+        rows: nightshiftEvidence.data.rows.filter((_, index) => index !== 5),
+      },
+    };
+    expect(slackOf([node]).blocks).toEqual(withoutSlackRenderer(node));
+    expect(charts(node)).toEqual([]);
   });
 });

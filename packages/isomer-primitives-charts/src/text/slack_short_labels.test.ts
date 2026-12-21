@@ -13,8 +13,8 @@ import type { XyChartNode } from '../primitives/xy_chart/schema';
 import {
   charts,
   example,
+  nativeChart,
   nightshiftEvidence,
-  runtime,
   slackOf,
   withoutSlackRenderer,
 } from './slack_chart.fixtures';
@@ -46,10 +46,7 @@ describe('labels past Slack’s 20 characters', () => {
   it('draws the chart with each name shortened in the middle, and names them in full under it', () => {
     const node = named(LONG);
     const { blocks } = slackOf([node]);
-    const [chart] = charts(node) as unknown as {
-      chart: { series: { name: string }[] };
-    }[];
-    expect(chart!.chart.series.map(({ name }) => name)).toEqual([
+    expect(nativeChart(node)?.series?.map(({ name }) => name)).toEqual([
       'checkout-…-eu-west-1',
       'checkout-…-us-east-1',
       'cart',
@@ -97,18 +94,12 @@ describe('labels past Slack’s 20 characters', () => {
       },
       layers: [{ kind: 'data', mark: 'bar', x: 's', y: [{ column: 'v' }] }],
     };
-    expect(runtime.validate({ type: 'view', body: [bars] }).errors).toEqual([]);
-    const [chart] = charts(bars) as unknown as {
-      chart: {
-        axis_config: { categories: string[] };
-        series: { data: { label: string }[] }[];
-      };
-    }[];
-    expect(chart!.chart.axis_config.categories).toEqual([
+    const chart = nativeChart(bars);
+    expect(chart?.axis_config?.categories).toEqual([
       'checkout-…-eu-west-1',
       'cart',
     ]);
-    expect(chart!.chart.series[0]!.data.map(({ label }) => label)).toEqual([
+    expect(chart?.series?.[0]?.data.map(({ label }) => label)).toEqual([
       'checkout-…-eu-west-1',
       'cart',
     ]);
@@ -125,9 +116,8 @@ describe('labels past Slack’s 20 characters', () => {
         ]),
       },
     };
-    const [slices] = charts(longPie) as unknown as {
-      chart: { segments: { label: string }[] };
-    }[];
-    expect(slices!.chart.segments[0]!.label).toBe('200-respo…code-label');
+    expect(nativeChart(longPie)?.segments?.[0]?.label).toBe(
+      '200-respo…code-label'
+    );
   });
 });

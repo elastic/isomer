@@ -44,6 +44,10 @@ export const slackOf = (
   };
 };
 
+/** The index of the first `data_visualization` block in `blocks`, or -1. */
+export const chartIndex = (blocks: readonly { type: string }[]) =>
+  blocks.findIndex(({ type }) => type === 'data_visualization');
+
 export const charts = (node: PrimitiveNode) =>
   slackOf([node]).blocks.filter(({ type }) => type === 'data_visualization');
 
@@ -73,6 +77,24 @@ export const T0 = Date.UTC(2026, 10, 3, 14, 0);
 export const FIVE_MINUTES = 5 * 60_000;
 export const SERIES = ['checkout', 'payments-api', 'cart'];
 
+export const DAY_AND_TIME = {
+  kind: 'date',
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+  timeZone: 'UTC',
+  timeZoneName: 'short',
+} as const;
+
+export const MINUTES = {
+  kind: 'date',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+} as const;
+
 // The shape Kibana's Nightshift maps its evidence chart to (`evidenceChartToXyChart`, kibana#309567).
 export const nightshiftEvidence: XyChartNode = {
   type: 'xyChart',
@@ -84,16 +106,7 @@ export const nightshiftEvidence: XyChartNode = {
         label: 'Time',
         type: 'date',
         role: 'dimension',
-        format: {
-          kind: 'date',
-          month: 'short',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-          timeZone: 'UTC',
-          timeZoneName: 'short',
-        },
+        format: DAY_AND_TIME,
       },
       ...SERIES.map((label, index) => ({
         id: `series${index}`,
@@ -164,45 +177,54 @@ export const timeSeries = (
   layers: [{ kind: 'data', mark: 'line', x: 'x', y: [{ column: 'v' }] }],
 });
 
-export const axisConfigOf = (node: XyChartNode) => {
-  expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
-  const [chart] = charts(node) as {
-    chart?: { axis_config?: { categories: string[]; x_label?: string } };
+/** The fields of a chart Slack draws that these tests read. */
+export interface DrawnChart {
+  readonly series?: {
+    readonly name: string;
+    readonly data: readonly {
+      readonly label: string;
+      readonly value: number;
+    }[];
   }[];
-  return chart?.chart?.axis_config;
+  readonly segments?: readonly {
+    readonly label: string;
+    readonly value: number;
+  }[];
+  readonly axis_config?: {
+    readonly categories: string[];
+    readonly x_label?: string;
+    readonly y_label?: string;
+  };
+}
+
+/** The chart Slack draws for `node`, which must validate; `undefined` when it draws none. */
+export const nativeChart = (node: PrimitiveNode): DrawnChart | undefined => {
+  expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+  const [block] = charts(node) as { chart?: DrawnChart }[];
+  return block?.chart;
 };
+
+export const axisConfigOf = (node: XyChartNode) =>
+  nativeChart(node)?.axis_config;
 
 export const categoriesOf = (node: XyChartNode) =>
   axisConfigOf(node)?.categories;
-
-export const DAY_AND_TIME = {
-  kind: 'date',
-  month: 'short',
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-  timeZone: 'UTC',
-  timeZoneName: 'short',
-} as const;
 
 // A native chart's values and the line under it; `undefined` when Slack does not draw it.
 export const drawn = (node: XyChartNode) => {
   expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
   const { blocks } = slackOf([node]);
-  const index = blocks.findIndex(({ type }) => type === 'data_visualization');
+  const index = chartIndex(blocks);
   if (index === -1) {
     return undefined;
   }
-  const { chart } = blocks[index] as unknown as {
-    chart: { series: { data: { value: number }[] }[] };
-  };
+  const { chart } = blocks[index] as { chart?: DrawnChart };
   const next = blocks[index + 1] as {
     type: string;
     elements?: { text: string }[];
   };
   return {
-    values: chart.series.map(({ data }) => data.map(({ value }) => value)),
+    values: chart!.series!.map(({ data }) => data.map(({ value }) => value)),
     note: next?.type === 'context' ? next.elements![0]!.text : undefined,
   };
 };

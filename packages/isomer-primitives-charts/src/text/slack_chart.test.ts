@@ -10,8 +10,10 @@ import { describe, expect, it } from 'vitest';
 import type { XyChartNode } from '../primitives/xy_chart/schema';
 
 import {
+  chartIndex,
   charts,
   example,
+  nativeChart,
   nightshiftEvidence,
   runtime,
   SERIES,
@@ -94,8 +96,7 @@ describe('charts Slack draws itself', () => {
       },
       layers: [{ kind: 'data', mark: 'bar', x: 'x', y: [{ column: 'v' }] }],
     };
-    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
-    expect(charts(node)).toEqual([]);
+    expect(nativeChart(node)).toBeUndefined();
   });
 
   it('draws smooth lines natively, joining the same points', () => {
@@ -103,9 +104,8 @@ describe('charts Slack draws itself', () => {
       ...nightshiftEvidence,
       style: { interpolation: 'smooth' },
     };
-    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
-    expect(charts(node)).toEqual(charts(nightshiftEvidence));
-    expect(charts(node)).toHaveLength(1);
+    expect(nativeChart(node)).toBeDefined();
+    expect(nativeChart(node)).toEqual(nativeChart(nightshiftEvidence));
   });
 
   it('draws stepped lines as their Markdown, since Slack would draw a held value as a ramp', () => {
@@ -113,8 +113,7 @@ describe('charts Slack draws itself', () => {
       ...nightshiftEvidence,
       style: { interpolation: 'stepped' },
     };
-    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
-    expect(charts(node)).toEqual([]);
+    expect(nativeChart(node)).toBeUndefined();
   });
 
   describe('draws as its Markdown, where the native chart would mislead', () => {
@@ -176,10 +175,7 @@ describe('charts Slack draws itself', () => {
         },
       ],
     ])('%s', (_, node) => {
-      expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual(
-        []
-      );
-      expect(charts(node)).toEqual([]);
+      expect(nativeChart(node)).toBeUndefined();
     });
   });
 
@@ -201,20 +197,11 @@ describe('charts Slack draws itself', () => {
       layers: [{ kind: 'data', mark: 'line', x: 'x', y: [{ column: 'v' }] }],
       axes: { x: { scale: 'linear' } },
     };
-    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
-    expect(charts(node)).toHaveLength(1);
-  });
-
-  it('draws a time axis missing a bucket as its Markdown, since Slack would close the gap', () => {
-    const node: XyChartNode = {
-      ...nightshiftEvidence,
-      data: {
-        ...nightshiftEvidence.data,
-        rows: nightshiftEvidence.data.rows.filter((_, index) => index !== 5),
-      },
-    };
-    expect(slackOf([node]).blocks).toEqual(withoutSlackRenderer(node));
-    expect(charts(node)).toEqual([]);
+    const chart = nativeChart(node);
+    expect(chart?.axis_config?.categories).toEqual(['0.1', '0.2', '0.3']);
+    expect(chart?.series?.[0]?.data.map(({ value }) => value)).toEqual([
+      5, 7, 12,
+    ]);
   });
 
   it('draws Nightshift’s evidence chart natively, above its annotation', () => {
@@ -222,7 +209,7 @@ describe('charts Slack draws itself', () => {
       runtime.validate({ type: 'view', body: [nightshiftEvidence] }).errors
     ).toEqual([]);
     const { blocks } = slackOf([nightshiftEvidence]);
-    const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
+    const chart = chartIndex(blocks);
     const event = blocks.findIndex((block) =>
       JSON.stringify(block).includes('payments-api deploy')
     );

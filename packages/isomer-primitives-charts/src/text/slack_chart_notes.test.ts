@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import type { XyChartNode } from '../primitives/xy_chart/schema';
 
 import {
+  chartIndex,
   charts,
   nightshiftEvidence,
   runtime,
@@ -36,6 +37,10 @@ describe('annotations and reference lines below a chart Slack draws', () => {
   type RichText = { type: string; text?: string; elements?: RichText[] };
   const textOf = ({ text = '', elements = [] }: RichText): string =>
     text + elements.map(textOf).join('');
+  const flat = (element: RichText): RichText[] => [
+    element,
+    ...(element.elements ?? []).flatMap(flat),
+  ];
   // The text of each bulleted item in the blocks after `index`.
   const itemsAfter = (blocks: readonly RichText[], index: number) =>
     blocks
@@ -57,14 +62,18 @@ describe('annotations and reference lines below a chart Slack draws', () => {
       []
     );
     const { blocks } = slackOf([helpers]);
-    const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
+    const chart = chartIndex(blocks);
     expect(itemsAfter(blocks, chart)).toEqual([
       'payments-api deploy · Nov 3, 14:07 UTC',
     ]);
+    expect(
+      (blocks.slice(chart + 1) as RichText[]).flatMap(flat)
+    ).toContainEqual({
+      type: 'text',
+      text: 'payments-api deploy',
+      style: { bold: true },
+    });
     const after = JSON.stringify(blocks.slice(chart + 1));
-    expect(after).toContain(
-      '"text":"payments-api deploy","style":{"bold":true}'
-    );
     expect(after.indexOf('rich_text_list')).toBeLessThan(after.indexOf(LINE));
     expect(after.indexOf(LINE)).toBeLessThan(after.indexOf('example.com/a'));
     const before = JSON.stringify(blocks.slice(0, chart));
@@ -75,18 +84,18 @@ describe('annotations and reference lines below a chart Slack draws', () => {
   });
 
   it('list each name once, with all its times', () => {
-    const at = (minutes: number, label: string) => ({
+    const point = (minutes: number, label: string) => ({
       kind: 'point' as const,
       at: T0 + minutes * 60_000,
       label,
     });
     const node = withEvents([
-      at(1, 'Delayed'),
-      at(2, 'Cancelled'),
-      at(3, 'Delayed'),
+      point(1, 'Delayed'),
+      point(2, 'Cancelled'),
+      point(3, 'Delayed'),
     ]);
     const { blocks } = slackOf([node]);
-    const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
+    const chart = chartIndex(blocks);
     expect(itemsAfter(blocks, chart)).toEqual([
       'Delayed · Nov 3, 14:01 UTC; Nov 3, 14:03 UTC',
       'Cancelled · Nov 3, 14:02 UTC',
@@ -97,7 +106,7 @@ describe('annotations and reference lines below a chart Slack draws', () => {
     const { blocks } = slackOf([
       withEvents([{ kind: 'point', at: T0 + 60_000, label: '<!channel> *x*' }]),
     ]);
-    const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
+    const chart = chartIndex(blocks);
     expect(itemsAfter(blocks, chart)).toEqual([
       '<!channel> *x* · Nov 3, 14:01 UTC',
     ]);
@@ -119,7 +128,7 @@ describe('annotations and reference lines below a chart Slack draws', () => {
   it('are the same list and sentence above it with `above`', () => {
     const above: XyChartNode = { ...helpers, slack: { annotations: 'above' } };
     const { blocks } = slackOf([above]);
-    const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
+    const chart = chartIndex(blocks);
     expect(itemsAfter(blocks.slice(0, chart), -1)).toEqual(
       itemsAfter(slackOf([helpers]).blocks, chart)
     );
@@ -135,7 +144,7 @@ describe('annotations and reference lines below a chart Slack draws', () => {
         { kind: 'range', from: T0 + 120_000, to: T0 + 180_000 },
       ]),
     ]);
-    const chart = blocks.findIndex(({ type }) => type === 'data_visualization');
+    const chart = chartIndex(blocks);
     expect(itemsAfter(blocks, chart)).toEqual([
       'Event · Nov 3, 14:01 UTC',
       'Event range · Nov 3, 14:02 UTC to Nov 3, 14:03 UTC',
@@ -148,7 +157,10 @@ describe('annotations and reference lines below a chart Slack draws', () => {
       style: { interpolation: 'stepped' },
     };
     const above: XyChartNode = { ...stepped, slack: { annotations: 'above' } };
-    expect(slackOf([stepped]).blocks).toEqual(slackOf([above]).blocks);
+    const { blocks } = slackOf([stepped]);
+    expect(chartIndex(blocks)).toBe(-1);
+    expect(JSON.stringify(blocks)).toContain(LINE);
+    expect(blocks).toEqual(slackOf([above]).blocks);
   });
 });
 
@@ -156,7 +168,7 @@ describe('the summary of a chart Slack draws', () => {
   const SUMMARY =
     'Checkout error rate: checkout and payments-api and cart by Time, from 0% to 22.5%.';
   const EVENT = '"text":"payments-api deploy"';
-  const at = (node: XyChartNode, options: SlackEnvelopeOptions = {}) => {
+  const placed = (node: XyChartNode, options: SlackEnvelopeOptions = {}) => {
     const blocks = slackOf([node], options).blocks;
     const chart = blocks.findIndex(({ type }) =>
       ['data_visualization', 'table'].includes(type)
@@ -170,7 +182,7 @@ describe('the summary of a chart Slack draws', () => {
   };
 
   it('is above it by default', () => {
-    const { above, below } = at(nightshiftEvidence);
+    const { above, below } = placed(nightshiftEvidence);
     expect(above).toContain(SUMMARY);
     expect(below).not.toContain(SUMMARY);
   });
@@ -181,7 +193,7 @@ describe('the summary of a chart Slack draws', () => {
       slack: { summary: 'below', annotations: 'above' },
     };
     expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
-    const { blocks, chart, above } = at(node);
+    const { blocks, chart, above } = placed(node);
     expect(blocks[chart + 1]).toEqual({
       type: 'context',
       elements: [{ type: 'plain_text', text: SUMMARY }],
@@ -195,10 +207,10 @@ describe('the summary of a chart Slack draws', () => {
       ...nightshiftEvidence,
       slack: { summary: 'none', annotations: 'above' },
     };
-    const native = at(node);
+    const native = placed(node);
     expect(JSON.stringify(native.blocks)).not.toContain(SUMMARY);
     expect(native.above).toContain(EVENT);
-    const fallback = at(node, { nativeBlocks: false });
+    const fallback = placed(node, { nativeBlocks: false });
     expect(fallback.blocks[fallback.chart]!.type).toBe('table');
     expect(fallback.above).toContain(SUMMARY);
     expect(
@@ -212,7 +224,7 @@ describe('the summary of a chart Slack draws', () => {
       slack: { summary: 'none', annotations: 'above' },
     };
     const options = { nativeFallback: 'summary' } as const;
-    expect(at(node, options).above).toContain(SUMMARY);
+    expect(placed(node, options).above).toContain(SUMMARY);
     expect(
       JSON.stringify(
         slackOf([node], { ...options, nativeBlocks: false }).blocks
@@ -235,6 +247,9 @@ describe('the summary of a chart Slack draws', () => {
       style: { interpolation: 'stepped' },
     };
     const none: XyChartNode = { ...stepped, slack: { summary: 'none' } };
-    expect(slackOf([none]).blocks).toEqual(slackOf([stepped]).blocks);
+    const { blocks } = slackOf([stepped]);
+    expect(blocks.map(({ type }) => type)).toContain('table');
+    expect(JSON.stringify(blocks)).toContain(SUMMARY);
+    expect(slackOf([none]).blocks).toEqual(blocks);
   });
 });
