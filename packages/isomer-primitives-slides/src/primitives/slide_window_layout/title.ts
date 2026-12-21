@@ -5,7 +5,8 @@
  * 2.0.
  */
 
-import { oneLine } from '../../render/one_line';
+import { oneLine } from '@elastic/isomer-sdk';
+
 import { slideDistillery } from '../../theme/distillery';
 
 import type { SlideWindowLayoutNode } from './types';

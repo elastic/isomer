@@ -5,6 +5,7 @@
  * 2.0.
  */
 
+import { oneLine } from '@elastic/isomer-sdk';
 import { md } from '@elastic/isomer-sdk/markdown';
 import { bold, type SlackBlock } from '@elastic/isomer-sdk/slack';
 
@@ -21,7 +22,6 @@ import {
   plainText,
   richTextRun,
 } from '../../render/marks';
-import { oneLine } from '../../render/one_line';
 import { toneCueText } from '../../render/tone_cue';
 import { definePrimitive } from '../define';
 

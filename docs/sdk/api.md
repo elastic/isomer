@@ -89,6 +89,8 @@ Types: `ValidationError`, `ValidationResult`, `CheckedValidationResult` (`Valida
 
 `scopeScript` wraps one script body in its own function, for anything that joins bodies, such as a render joining its enhancements' scripts and its style adapter's `getScriptText`. It lives here rather than on `./html` because it needs no server renderer. See [Enhancements](rendering.md#enhancements).
 
+`oneLine` puts a string on one line: each run of whitespace holding a line terminator (`\r`, `\n`, U+2028, U+2029) becomes one space, and other whitespace stays. A renderer passes a one-line authored value through it on the text and Slack surfaces.
+
 Value types: `DisplayValue`, `StructuredValue`, `StructuredValueFormat`, `NamedColor`, `RenderTheme` (`'light' | 'dark' | 'auto'`).
 
 Zod helpers so a pack states constraints the same way everywhere: `z` and `requiredString`. Zod 4's `z.number()` already rejects `NaN` and both infinities, and an enum's error is worded centrally.

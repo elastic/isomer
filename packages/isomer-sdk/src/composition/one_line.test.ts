@@ -50,6 +50,16 @@ describe('nameText', () => {
 });
 
 describe('oneLine', () => {
+  it.each([
+    ['\\n', '\n'],
+    ['\\r', '\r'],
+    ['\\r\\n', '\r\n'],
+    ['U+2028', '\u2028'],
+    ['U+2029', '\u2029'],
+  ])('puts text on one line across %s', (_name, terminator) => {
+    expect(oneLine(`a${terminator}b`)).toBe('a b');
+  });
+
   it('collapses each run of line terminators and its surrounding whitespace', () => {
     expect(oneLine('a \r\n\n  b\u2028c\u2029 d')).toBe('a b c d');
   });

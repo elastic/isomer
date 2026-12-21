@@ -18,7 +18,6 @@ import {
   strongMarksMarkdown,
   strongMarksRichText,
 } from './marks';
-import { oneLine } from './one_line';
 
 describe('marks', () => {
   it('moves whitespace at a strong run’s edges outside it, so every surface reads the same emphasis', () => {
@@ -72,8 +71,7 @@ describe('marks', () => {
     ['\\r\\n', '\r\n'],
     ['U+2028', '\u2028'],
     ['U+2029', '\u2029'],
-  ])('puts text on one line across %s', (_name, terminator) => {
-    expect(oneLine(`a${terminator}b`)).toBe('a b');
+  ])('puts marked text on one line across %s', (_name, terminator) => {
     expect(plainText(`**a**${terminator}\`b\``)).toBe('a b');
   });
 

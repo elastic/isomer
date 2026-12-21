@@ -5,11 +5,11 @@
  * 2.0.
  */
 
+import { oneLine } from '@elastic/isomer-sdk';
 import { md } from '@elastic/isomer-sdk/markdown';
 import type { SlackBlock } from '@elastic/isomer-sdk/slack';
 
 import { slackCodePanel } from '../../render';
-import { oneLine } from '../../render/one_line';
 import { slideDistillery } from '../../theme/distillery';
 import { withGutter } from '../line_gutter';
 

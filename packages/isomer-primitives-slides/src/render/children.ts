@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import { oneLine, type PrimitiveNode } from '@elastic/isomer-sdk';
 import {
   type MarkdownBlock,
   type MarkdownContent,
@@ -19,7 +19,6 @@ import {
 
 import type { SlideRenderScope } from './context';
 import { richTextRun } from './marks';
-import { oneLine } from './one_line';
 import {
   richTextSection,
   slackBold,

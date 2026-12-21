@@ -33,6 +33,7 @@ export {
   IsomerError,
   isVisibleOnSurface,
   mapCompositionNodes,
+  oneLine,
   someBodyNode,
 } from '../composition';
 export {
