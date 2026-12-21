@@ -5,7 +5,12 @@
  * 2.0.
  */
 
-import { createElement, Fragment } from 'react';
+import {
+  createElement,
+  Fragment,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import {
   type AnyPrimitiveDefinition,
   definePrimitive,
@@ -211,6 +216,10 @@ export const testFrame: Frame<string> = {
       body
     ),
 };
+
+/** The frame's root, inside the `.isomer` scope the surface wraps every page in. */
+export const frameOf = <TProps>(element: ReactNode): ReactElement<TProps> =>
+  (element as ReactElement<{ children: ReactElement<TProps> }>).props.children;
 
 /** A pack declaring no optional surfaces and requiring nothing of a runtime's theme. */
 export const packOf = (
