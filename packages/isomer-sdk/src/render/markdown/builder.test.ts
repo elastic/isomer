@@ -346,6 +346,51 @@ describe('md', () => {
     });
 
     it.each([
+      ['a quote', '> [d]: https://x.co\n\n[a][d]', '[a](https://x.co)'],
+      [
+        'a list item',
+        '- a\n- [d]: https://x.co\n- [b][d]',
+        '- a\n- [b](https://x.co)',
+      ],
+    ])('removes %s that held only definitions', (_name, source, expected) => {
+      expect(printed(source)).toBe(expected);
+    });
+
+    it('keeps a footnote its reference cites, its definition pointing at `#`', () => {
+      expect(printed('a[^n] [b][d]\n\n[^n]: [d]: https://x.co')).toBe(
+        'a[^n] [b](https://x.co)\n\n[^n]: [d]: #'
+      );
+    });
+
+    it('keeps the source of everything but references and definitions', () => {
+      const source =
+        '| a | b |\n| - | - |\n| 1 | 2 | 3 |\n\n* x *y* [z][d]\n\n[d]: https://x.co';
+      expect(printed(source)).toBe(
+        '| a | b |\n| - | - |\n| 1 | 2 | 3 |\n\n* x *y* [z](https://x.co)'
+      );
+    });
+
+    it('keeps a definition that separates two lists, pointing at `#`', () => {
+      const output = printed('- a\n\n[d]: /u\n\n- b');
+      expect(output).not.toContain('<!---->');
+      expect(shapeOf(output)).toEqual(shapeOf('- a\n\n[d]: /u\n\n- b'));
+      expect(output).toBe('- a\n\n[d]: #\n\n- b');
+    });
+
+    it('prints deeply nested emphasis beside a definition as written', () => {
+      const deep = `${'*a '.repeat(100)}x${' a*'.repeat(100)}`;
+      expect(printed(`${deep}\n\n[d]: /u`)).toBe(deep);
+    });
+
+    it('prints references as their text when inlining them passes the parse budget', () => {
+      const data = `data:image/png;base64,${'A'.repeat(6000)}`;
+      const output = printed(
+        `![one][i] ![two][i] ![three][i] [link][i]\n\n[i]: ${data}`
+      );
+      expect(output).toBe('one two three link');
+    });
+
+    it.each([
       ['a table', '| a | b |\n| :- | -: |\n| *1* | `2` |'],
       ['a footnote', 'a[^n]\n\n[^n]: note *b*'],
       ['strikethrough', 'a ~~b~~ c'],

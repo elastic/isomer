@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { RootContent } from 'mdast';
+import type { Nodes, RootContent } from 'mdast';
 import type { Options } from 'mdast-util-to-markdown';
 
 import { gfmToMarkdown, toMarkdown } from './parsers';
@@ -30,3 +30,7 @@ export const printParsed = (nodes: readonly unknown[]): string =>
     { type: 'root', children: nodes as RootContent[] },
     PRINT_OPTIONS
   ).replace(/\n$/, '');
+
+/** One mdast node as GFM, unsanitized. */
+export const printInline = (node: unknown): string =>
+  toMarkdown(node as Nodes, PRINT_OPTIONS).replace(/\n$/, '');

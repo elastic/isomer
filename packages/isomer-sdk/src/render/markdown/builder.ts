@@ -256,7 +256,9 @@ export const md = {
       return [];
     }
     const { markdown, inert } = sanitizeAuthoredSource(source);
-    return verbatim(markdown, inert ? source : undefined);
+    return markdown === ''
+      ? []
+      : verbatim(markdown, inert ? source : undefined);
   },
 };
 

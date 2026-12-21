@@ -366,9 +366,9 @@ describe('splitAuthoredMarkdown', () => {
           `> [d]: https://first.example\n\n${TAG}\n\nSee [d]\n\n> [d]: https://second.example`
         )
       ).toEqual([
-        '>',
+        '',
         { render_attachment: { id: 'x' } },
-        'See [d](https://first.example)\n\n>',
+        'See [d](https://first.example)',
       ]);
     });
 

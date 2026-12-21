@@ -210,7 +210,7 @@ describe('sanitizeMarkdownSource', () => {
         sanitizeMarkdownSource(
           '![a\\[b\\]][asset]\n\n[asset]: javascript:alert(1)'
         )
-      ).toBe('a\\[b]');
+      ).toBe('a\\[b\\]');
     });
   });
 
