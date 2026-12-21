@@ -22,9 +22,22 @@ import {
 } from '../fixtures/preview_harness';
 import type { RasterizePng } from '../types';
 
+import type { SurfaceBoardProps } from './surface_board';
 import { SurfaceBoard } from './surface_board';
 
 setUpPreviewHarness();
+
+const boardProps = (
+  overrides: Partial<SurfaceBoardProps> = {}
+): SurfaceBoardProps => ({
+  surfaces: ['html'],
+  headingLevel: 2,
+  composition: composition('first'),
+  validation: noWarnings,
+  view: 'render',
+  zoom: 'fit',
+  ...overrides,
+});
 
 describe('SurfaceBoard', () => {
   /** The child of `card` that holds `element`. */
@@ -42,14 +55,7 @@ describe('SurfaceBoard', () => {
       Promise.reject(new Error('Rasterizer failed.'));
 
     render(
-      <SurfaceBoard
-        surfaces={['snapshot', 'png']}
-        headingLevel={2}
-        composition={composition('first')}
-        validation={noWarnings}
-        view="render"
-        zoom="fit"
-      />,
+      <SurfaceBoard {...boardProps({ surfaces: ['snapshot', 'png'] })} />,
       { wrapper: withStudio(studio(rasterizePng)) }
     );
     await act(async () => {
@@ -82,17 +88,9 @@ describe('SurfaceBoard', () => {
     [['snapshot', 'png'], 'Snapshot preview'],
     [['html'], 'Web preview'],
   ] as const)('paints the preview canvas once in %j', (surfaces, card) => {
-    render(
-      <SurfaceBoard
-        surfaces={surfaces}
-        headingLevel={2}
-        composition={composition('first')}
-        validation={noWarnings}
-        view="render"
-        zoom="fit"
-      />,
-      { wrapper: withStudio(studio()) }
-    );
+    render(<SurfaceBoard {...boardProps({ surfaces })} />, {
+      wrapper: withStudio(studio()),
+    });
     const section = screen.getByRole('region', { name: card });
     const canvases = [section, ...section.querySelectorAll('*')].filter(
       (element) =>
@@ -103,14 +101,7 @@ describe('SurfaceBoard', () => {
 
   it('groups visual previews without redundant group headings or kind badges', () => {
     render(
-      <SurfaceBoard
-        surfaces={['snapshot', 'png']}
-        headingLevel={2}
-        composition={composition('first')}
-        validation={noWarnings}
-        view="render"
-        zoom="fit"
-      />,
+      <SurfaceBoard {...boardProps({ surfaces: ['snapshot', 'png'] })} />,
       { wrapper: withStudio(studio()) }
     );
 
@@ -134,12 +125,7 @@ describe('SurfaceBoard', () => {
   it('titles each output one level below the heading the caller puts the board under', () => {
     const { rerender } = render(
       <SurfaceBoard
-        surfaces={['snapshot', 'markdown']}
-        headingLevel={3}
-        composition={composition('first')}
-        validation={noWarnings}
-        view="render"
-        zoom="fit"
+        {...boardProps({ surfaces: ['snapshot', 'markdown'], headingLevel: 3 })}
       />,
       { wrapper: withStudio(studio()) }
     );
@@ -152,12 +138,7 @@ describe('SurfaceBoard', () => {
 
     rerender(
       <SurfaceBoard
-        surfaces={['markdown']}
-        headingLevel={3}
-        composition={composition('first')}
-        validation={noWarnings}
-        view="render"
-        zoom="fit"
+        {...boardProps({ surfaces: ['markdown'], headingLevel: 3 })}
       />
     );
     expect(
@@ -167,14 +148,9 @@ describe('SurfaceBoard', () => {
 
   it('uses HTML for combined browser outputs without a dropdown and keeps PNG separate', () => {
     vi.useFakeTimers();
-    const props = {
-      surfaces: ['react', 'html', 'snapshot', 'png'] as const,
-      composition: composition('first'),
-      validation: noWarnings,
-      view: 'render' as const,
-      zoom: 'fit' as const,
-      headingLevel: 2 as const,
-    };
+    const props = boardProps({
+      surfaces: ['react', 'html', 'snapshot', 'png'],
+    });
     const { rerender } = render(<SurfaceBoard {...props} />, {
       wrapper: withStudio(studio()),
     });
@@ -210,13 +186,7 @@ describe('SurfaceBoard', () => {
   });
 
   it('names React among the Web panel surfaces only when React has a context, and labels a lone React card by what it draws', () => {
-    const props = {
-      composition: composition('first'),
-      validation: noWarnings,
-      view: 'render' as const,
-      zoom: 'fit' as const,
-      headingLevel: 2 as const,
-    };
+    const props = boardProps();
     const { unmount } = render(
       <SurfaceBoard {...props} surfaces={['react', 'html', 'snapshot']} />,
       {
@@ -237,14 +207,7 @@ describe('SurfaceBoard', () => {
 
   it('centers every render in its card and insets the visual ones', () => {
     vi.useFakeTimers();
-    const props = {
-      surfaces: ['html', 'png', 'markdown'] as const,
-      composition: composition('first'),
-      validation: noWarnings,
-      view: 'render' as const,
-      zoom: 'fit' as const,
-      headingLevel: 2 as const,
-    };
+    const props = boardProps({ surfaces: ['html', 'png', 'markdown'] });
     const frameOf = (name: string) => {
       const frame = screen
         .getByRole('region', { name })
@@ -303,14 +266,7 @@ describe('SurfaceBoard', () => {
         surfaces: { ...value.runtime.surfaces, react: { render: reactRender } },
       } as unknown as StudioRuntime,
     });
-    const props = {
-      surfaces: ['react', 'html', 'snapshot'] as const,
-      composition: composition('first'),
-      validation: noWarnings,
-      view: 'render' as const,
-      zoom: 'fit' as const,
-      headingLevel: 2 as const,
-    };
+    const props = boardProps({ surfaces: ['react', 'html', 'snapshot'] });
     const { rerender } = render(<SurfaceBoard {...props} />, { wrapper });
     fireEvent.click(screen.getByRole('button', { name: 'Enhancements (0/1)' }));
     const toggle = screen.getByRole('checkbox', { name: 'copy' });
@@ -350,17 +306,9 @@ describe('SurfaceBoard', () => {
         ],
       },
     });
-    render(
-      <SurfaceBoard
-        surfaces={['html']}
-        headingLevel={2}
-        composition={composition('first')}
-        validation={noWarnings}
-        view="render"
-        zoom="fit"
-      />,
-      { wrapper }
-    );
+    render(<SurfaceBoard {...boardProps({ surfaces: ['html'] })} />, {
+      wrapper,
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Enhancements (0/1)' }));
     expect(screen.getByRole('checkbox', { name: 'copy' })).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'builds' })).toBeNull();
@@ -386,14 +334,7 @@ describe('SurfaceBoard', () => {
         ],
       } as unknown as StudioRuntime,
     });
-    const props = {
-      surfaces: ['html'] as const,
-      composition: composition('first'),
-      validation: noWarnings,
-      view: 'render' as const,
-      zoom: 'fit' as const,
-      headingLevel: 2 as const,
-    };
+    const props = boardProps({ surfaces: ['html'] });
     const { rerender } = render(<SurfaceBoard {...props} />, { wrapper });
     fireEvent.click(screen.getByRole('button', { name: 'Enhancements (0/2)' }));
     const copy = screen.getByRole('checkbox', { name: 'Copy' });
@@ -477,14 +418,7 @@ describe('SurfaceBoard', () => {
         ],
       } as unknown as StudioRuntime,
     });
-    const props = {
-      surfaces: ['html'] as const,
-      composition: composition('first'),
-      validation: noWarnings,
-      view: 'render' as const,
-      zoom: 'fit' as const,
-      headingLevel: 2 as const,
-    };
+    const props = boardProps({ surfaces: ['html'] });
     const { rerender } = render(<SurfaceBoard {...props} />, { wrapper });
     expect(
       screen.getByRole('button', { name: 'Enhancements (0/0)' })
@@ -512,14 +446,7 @@ describe('SurfaceBoard', () => {
     snapshotRender.mockImplementationOnce(() => {
       throw new Error('Frame failed.');
     });
-    const props = {
-      surfaces: ['snapshot'] as const,
-      composition: composition('first'),
-      validation: noWarnings,
-      view: 'render' as const,
-      zoom: 'fit' as const,
-      headingLevel: 2 as const,
-    };
+    const props = boardProps({ surfaces: ['snapshot'] });
     const { rerender } = render(<SurfaceBoard {...props} />, {
       wrapper: withStudio(studio()),
     });
@@ -533,18 +460,9 @@ describe('SurfaceBoard', () => {
     htmlRender.mockImplementationOnce(() => {
       throw new Error('HTML renderer failed.');
     });
-    render(
-      <SurfaceBoard
-        surfaces={['html']}
-        headingLevel={2}
-        composition={composition('first')}
-        validation={noWarnings}
-        view="render"
-        zoom="fit"
-        errorHref="#/dev/first/0"
-      />,
-      { wrapper: withStudio(studio()) }
-    );
+    render(<SurfaceBoard {...boardProps({ errorHref: '#/dev/first/0' })} />, {
+      wrapper: withStudio(studio()),
+    });
 
     expect(screen.getByText('HTML renderer failed.')).toBeInTheDocument();
     expect(
