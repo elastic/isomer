@@ -18,7 +18,7 @@ import {
   topLevelOnlyStandIn,
 } from './fallback';
 import { SLACK_FIELD_LIMITS } from './field_limits';
-import { formatHeaderText } from './format';
+import { formatHeaderText, hasText } from './format';
 import { isLayout, layoutItemBlocks, listedLayout } from './layout_shape';
 import { isUnmodeledSlackBlock } from './unmodeled';
 
@@ -121,13 +121,19 @@ export const slackContainer = (
   children: readonly SlackBlock[],
   { fallbackLevel, ...fields }: SlackContainerOptions = {}
 ): SlackBlock[] =>
-  containerWithChildren(
-    {
-      type: 'container',
-      title: { type: 'plain_text', text: formatHeaderText(title), emoji: true },
-      ...fields,
-      child_blocks: [],
-    },
-    children,
-    fallbackLevel
-  );
+  hasText(title)
+    ? containerWithChildren(
+        {
+          type: 'container',
+          title: {
+            type: 'plain_text',
+            text: formatHeaderText(title),
+            emoji: true,
+          },
+          ...fields,
+          child_blocks: [],
+        },
+        children,
+        fallbackLevel
+      )
+    : [...children];

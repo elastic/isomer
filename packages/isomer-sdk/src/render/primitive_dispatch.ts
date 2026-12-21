@@ -34,6 +34,7 @@ import {
 import { createNodeIssueFormatter } from '../validate/node_issues';
 import { assertBaseUrl } from '../validate/url';
 
+import { append } from './append';
 import { serializeMarkdown } from './markdown/builder';
 import type { MarkdownNodeOptions } from './markdown/envelope';
 import type { SlackAssetCollector } from './slack/assets';
@@ -525,7 +526,7 @@ export const createPrimitiveDispatcher = <
         reportInput: true,
       });
       if (!result.success) {
-        errors.push(...formatIssues(node, [node], result.error.issues, path));
+        append(errors, formatIssues(node, [node], result.error.issues, path));
       }
     },
   };

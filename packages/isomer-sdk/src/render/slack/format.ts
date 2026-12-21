@@ -48,20 +48,20 @@ export const bold = (text: string): string => `*${escapeMrkdwn(text)}*`;
 export const italic = (text: string): string => `_${escapeMrkdwn(text)}_`;
 
 /**
- * Inline code span. Contents are not mrkdwn-escaped, since `<` and friends are
- * literal inside a code span; only embedded backticks are demoted, to a
- * modifier letter that cannot close the span.
+ * Inline code span, mrkdwn-escaped, since Slack reads `<!channel>` and links
+ * inside one; embedded backticks are demoted to a modifier letter that cannot
+ * close the span.
  */
 export const code = (text: string): string =>
-  `\`${text.replace(/`/g, '\u02CB')}\``;
+  `\`${escapeMrkdwn(text).replace(/`/g, '\u02CB')}\``;
 
 /**
- * Fenced code block. Slack honours the triple-backtick fence but not a language
- * hint. Embedded triple-backticks are demoted with a zero-width joiner so they
- * cannot terminate the block early.
+ * Fenced code block, mrkdwn-escaped as {@link code} is. Slack honours the
+ * triple-backtick fence but not a language hint. Embedded triple-backticks are
+ * demoted with a zero-width joiner so they cannot terminate the block early.
  */
 export const codeBlock = (text: string): string =>
-  `\`\`\`\n${text.replace(/```/g, '``\u200d`')}\n\`\`\``;
+  `\`\`\`\n${escapeMrkdwn(text).replace(/```/g, '``\u200d`')}\n\`\`\``;
 
 const URL_PARTS_RE = /^([a-z][a-z0-9+.-]*:(?:\/\/[^/?#]*)?)(.*)$/is;
 
@@ -308,6 +308,10 @@ export const cutSlackValue = (value: string, max: number): string => {
   const cut = value.slice(0, max);
   return /[\ud800-\udbff]$/.test(cut) ? cut.slice(0, -1) : cut;
 };
+
+/** Whether `value` has text besides whitespace, as Slack requires of a title. */
+export const hasText = (value: string | undefined): value is string =>
+  value !== undefined && value.trim() !== '';
 
 /**
  * Collapses whitespace and clamps to `SLACK_LIMITS.headerTextChars`. Header

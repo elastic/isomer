@@ -45,6 +45,18 @@ const charted = (title: string) =>
   slackWithFallback(pie({ title }), [section(`${title} as text`)]);
 
 describe('data_visualization on Slack', () => {
+  it('drops a chart past the count with no fallback and only whitespace for a title', () => {
+    const blocks = render([
+      [pie({ title: 'A' })],
+      [pie({ title: 'B' })],
+      [pie({ title: ' ' })],
+    ]);
+    expect(blocks.map((block) => block.type)).toEqual([
+      'data_visualization',
+      'data_visualization',
+    ]);
+  });
+
   it('posts a chart within its limits as it is, without its fallback', () => {
     const chart = line(['Mon', 'Tue'], [{ name: 'Free', values: [1, -2] }], {
       x_label: 'Day',

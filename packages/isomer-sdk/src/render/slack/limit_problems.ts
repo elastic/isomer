@@ -251,6 +251,9 @@ const blockProblems = ({ where, block }: LocatedBlock): string[] => {
       const children = list(block.child_blocks);
       return [
         ...fieldLimitProblems(where, block, container),
+        ...(block.title && !block.rich_text_title
+          ? empty(`${where} title`, block.title.text.trim().length)
+          : []),
         ...(block.icon
           ? fieldLimitProblems(`${where} icon`, block.icon, imageElement)
           : []),
@@ -282,7 +285,10 @@ const blockProblems = ({ where, block }: LocatedBlock): string[] => {
     case 'layout':
       return isUnmodeledSlackBlock(block) ? [] : layoutProblems(where, block);
     case 'header':
-      return fieldLimitProblems(where, block, header);
+      return [
+        ...fieldLimitProblems(where, block, header),
+        ...empty(`${where} text`, block.text.text.trim().length),
+      ];
     case 'section':
       return [
         ...fieldLimitProblems(where, block, section),

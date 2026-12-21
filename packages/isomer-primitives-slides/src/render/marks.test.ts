@@ -85,7 +85,7 @@ describe('marks', () => {
 
   it('converts strong to Slack bold and escapes the rest', () => {
     expect(marksSlack('Call `a<b` before **render** & <go>.')).toBe(
-      'Call `a<b` before *render* &amp; &lt;go&gt;.'
+      'Call `a&lt;b` before *render* &amp; &lt;go&gt;.'
     );
   });
 

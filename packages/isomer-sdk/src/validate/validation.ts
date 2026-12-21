@@ -324,7 +324,7 @@ const collectEmptySurfaceWarnings = (
       message: `composition renders no nodes on surface "${name}"`,
     }));
 
-/** Warns about each name in a node's `surfaces` that `surfaces` does not hold, once per surface it does, so every `warningsForSurface` caller sees it. */
+/** One warning per node per known surface, naming every unknown name in the node's `surfaces`, so every `warningsForSurface` caller sees it. */
 const collectUnknownSurfaceWarnings = (
   body: readonly unknown[],
   walk: ReturnType<typeof createChildNodeWalker>,

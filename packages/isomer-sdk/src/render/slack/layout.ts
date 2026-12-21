@@ -5,6 +5,8 @@
  * 2.0.
  */
 
+import { append } from '../append';
+
 import {
   SLACK_LIMITS,
   type SlackBlock,
@@ -27,7 +29,7 @@ import {
   slackStandInFor,
   slackWithFallback,
 } from './fallback';
-import { formatHeaderText } from './format';
+import { formatHeaderText, hasText } from './format';
 import {
   isLayout,
   layoutItemBlocks,
@@ -258,7 +260,7 @@ const oneItem = (
   blocks: readonly SlackBlock[],
   level: SlackHeaderLevel | undefined
 ): SlackLayoutChildBlock | undefined => {
-  if (!title) {
+  if (!hasText(title)) {
     return blocks.length === 1 ? asItemBlock(blocks[0]) : undefined;
   }
   if (blocks.length === 0) {
@@ -283,7 +285,7 @@ const cellRows = (
 ): SlackLayoutItem[][] | undefined => {
   const wide = blocks.filter(isWideSlackBlock);
   if (wide.length === 0) {
-    if (!title && blocks.length === 0) {
+    if (!hasText(title) && blocks.length === 0) {
       return [];
     }
     const block = oneItem(title, blocks, level);
@@ -295,7 +297,9 @@ const cellRows = (
   }
   const others = blocks.filter((block) => block !== chart);
   const sideTitle =
-    others.length === 0 && title === wideTitle(chart!) ? undefined : title;
+    !hasText(title) || (others.length === 0 && title === wideTitle(chart!))
+      ? undefined
+      : title;
   const side =
     !sideTitle && others.length === 0
       ? undefined
@@ -314,7 +318,10 @@ const cellRows = (
 const listedCell = (
   { blocks, title }: SlackLayoutCell,
   level: SlackHeaderLevel | undefined
-): SlackBlock[] => [...(title ? [headerBlock(title, level)] : []), ...blocks];
+): SlackBlock[] => [
+  ...(hasText(title) ? [headerBlock(title, level)] : []),
+  ...blocks,
+];
 
 /**
  * Rows of cells side by side as Block Kit `layout` blocks, from the blocks
@@ -345,8 +352,9 @@ export const slackLayout = (
   const flush = () => {
     if (pending.length > 0) {
       const first = !out.some(isLayout);
-      out.push(
-        ...shapeLayout({
+      append(
+        out,
+        shapeLayout({
           type: 'layout',
           label,
           rows: pending.map((items) => ({ items })),
@@ -362,7 +370,10 @@ export const slackLayout = (
     const placed = row.map((cell) => cellRows(cell, fallbackLevel));
     if (placed.some((cellRowsOf) => cellRowsOf === undefined)) {
       flush();
-      out.push(...row.flatMap((cell) => listedCell(cell, fallbackLevel)));
+      append(
+        out,
+        row.flatMap((cell) => listedCell(cell, fallbackLevel))
+      );
       continue;
     }
     let shared: SlackLayoutItem[] = [];
@@ -376,13 +387,13 @@ export const slackLayout = (
         more.length === 0 &&
         !only.some(({ block }) => isWideSlackBlock(block))
       ) {
-        shared.push(...only);
+        append(shared, only);
       } else {
         if (shared.length > 0) {
           pending.push(shared);
         }
         shared = [];
-        pending.push(...cellRowsOf);
+        append(pending, cellRowsOf);
       }
     }
     if (shared.length > 0) {

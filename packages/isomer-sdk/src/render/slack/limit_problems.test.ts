@@ -35,6 +35,25 @@ const dataTable = (rows: SlackDataTableCell[][]): SlackDataTableBlock => ({
 const mrkdwn = (text: string) => ({ type: 'mrkdwn' as const, text });
 
 describe('slackLimitProblems', () => {
+  it('names a header or container title of only whitespace', () => {
+    expect(
+      slackLimitProblems({
+        text: 'T',
+        blocks: [
+          { type: 'header', text: plain(' ') },
+          {
+            type: 'container',
+            title: plain('\n'),
+            child_blocks: [{ type: 'divider' }],
+          },
+        ],
+      })
+    ).toEqual([
+      'blocks[0] (header) text is empty; Slack requires at least 1.',
+      'blocks[1] (container) title is empty; Slack requires at least 1.',
+    ]);
+  });
+
   it('accepts a message within every limit', () => {
     const blocks: SlackBlock[] = [
       { type: 'header', text: plain('Summary') },

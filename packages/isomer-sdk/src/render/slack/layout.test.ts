@@ -77,6 +77,16 @@ const types = (row: { items: SlackLayoutItem[] }) =>
   row.items.map(({ block }) => block.type);
 
 describe('slackLayout', () => {
+  it('treats a title of only whitespace as none', () => {
+    const [built] = slackLayout('Board', [
+      [
+        { title: ' ', blocks: [section('a')] },
+        { title: '\t', blocks: [] },
+      ],
+    ]) as [SlackLayoutBlock];
+    expect(built.rows[0]!.items).toEqual([{ block: section('a') }]);
+  });
+
   it('makes each cell one item: its block, a container under its title, or its title alone', () => {
     const [built] = slackLayout('Board', [
       [

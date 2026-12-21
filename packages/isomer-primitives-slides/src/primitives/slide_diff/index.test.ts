@@ -16,6 +16,7 @@ import {
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
 import { serializeMarkdown } from '@elastic/isomer-sdk/markdown';
+import { escapeMrkdwn } from '@elastic/isomer-sdk/slack';
 import { describe, expect, it } from 'vitest';
 
 import { renderedHtmlElementTexts } from '../../content_parity.fixtures';
@@ -242,7 +243,7 @@ describe('slideDiff output', () => {
         type: 'section',
         text: {
           type: 'mrkdwn',
-          text: `refund.ts · before and after\n\`\`\`\n${text({ ...example, file: undefined })}\n\`\`\``,
+          text: `refund.ts · before and after\n\`\`\`\n${escapeMrkdwn(text({ ...example, file: undefined }))}\n\`\`\``,
         },
       },
     ]);

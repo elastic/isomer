@@ -11,6 +11,7 @@ import type { ZodType } from 'zod';
 import type { Composition } from '../composition/composition';
 import { IsomerError } from '../composition/error';
 import type { PrimitiveNode } from '../define/primitive_module';
+import { append } from '../render/append';
 import { isJsonObject } from '../validate/json_helpers';
 
 import type {
@@ -463,7 +464,7 @@ const createPrinter = ({
         );
         if (items.length && nestedTrees.every(isTree)) {
           claimed.add(nested.name);
-          children.push(...nestedTrees);
+          append(children, nestedTrees);
           return;
         }
       }
