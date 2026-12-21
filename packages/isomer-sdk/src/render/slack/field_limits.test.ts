@@ -10,14 +10,17 @@ import { describe, expect, it } from 'vitest';
 import type {
   SlackActionElement,
   SlackBlock,
+  SlackButtonElement,
   SlackOptionObject,
   SlackPlainTextObject,
+  SlackVideoBlock,
 } from './blocks';
 import { SLACK_LIMITS } from './blocks';
 import type { SlackEnvelopeDispatcher } from './envelope';
 import { renderSlackEnvelope } from './envelope';
 import { SLACK_FIELD_LIMITS } from './field_limits';
 import { slackLimitProblems } from './limit_problems';
+import { renderPostable } from './postable.fixtures';
 
 // Every number below is Slack's, read from https://docs.slack.dev/reference/block-kit, not from `SLACK_LIMITS`.
 
@@ -41,6 +44,48 @@ const urlOf = (length: number): string =>
 const actions = (element: SlackActionElement): SlackBlock => ({
   type: 'actions',
   elements: [element],
+});
+
+const dispatcherFor = (
+  blocks: ReadonlyArray<readonly SlackBlock[]>
+): SlackEnvelopeDispatcher<{ type: string }> => {
+  let index = 0;
+  return {
+    renderText: (node) => node.type,
+    renderMarkdown: (node) => node.type,
+    renderSlack: () => blocks[index++] ?? [],
+  };
+};
+
+const section = (text: string): SlackBlock => ({
+  type: 'section',
+  text: { type: 'mrkdwn', text },
+});
+
+const fieldSection = (text: string): SlackBlock => ({
+  type: 'section',
+  fields: [{ type: 'mrkdwn', text }],
+});
+
+const textOption = (text: string): SlackOptionObject => ({
+  text: plain(text),
+  value: 'v',
+});
+
+const long = 'x'.repeat(SLACK_LIMITS.optionTextChars + 1);
+
+const button = (text: string): SlackButtonElement => ({
+  type: 'button',
+  text: plain(text),
+});
+
+const video = (fields: Partial<SlackVideoBlock>): SlackBlock => ({
+  type: 'video',
+  title: plain('V'),
+  video_url: 'https://x.test/v',
+  thumbnail_url: 'https://x.test/t.png',
+  alt_text: 'V',
+  ...fields,
 });
 
 const fitted = (block: SlackBlock): string => {
@@ -332,6 +377,203 @@ describe('Slack field character limits', () => {
   });
 });
 
+describe('Slack envelope field clamps', () => {
+  it.each<[string, number, (text: string) => SlackBlock]>([
+    [
+      'header text',
+      SLACK_LIMITS.headerTextChars,
+      (text) => ({ type: 'header', text: plain(text) }),
+    ],
+    ['section text', SLACK_LIMITS.sectionTextChars, section],
+    ['section field', SLACK_LIMITS.sectionFieldChars, fieldSection],
+    [
+      'accessory button text',
+      SLACK_LIMITS.buttonTextChars,
+      (text) => ({ ...section('S'), accessory: button(text) }),
+    ],
+    [
+      'accessory image alt text',
+      SLACK_LIMITS.imageAltTextChars,
+      (text) => ({
+        ...section('S'),
+        accessory: {
+          type: 'image',
+          image_url: 'https://x.test/a.png',
+          alt_text: text,
+        },
+      }),
+    ],
+    [
+      'context text element',
+      SLACK_LIMITS.contextElementChars,
+      (text) => ({ type: 'context', elements: [{ type: 'mrkdwn', text }] }),
+    ],
+    [
+      'context image alt text',
+      SLACK_LIMITS.imageAltTextChars,
+      (text) => ({
+        type: 'context',
+        elements: [
+          { type: 'image', image_url: 'https://x.test/a.png', alt_text: text },
+        ],
+      }),
+    ],
+    [
+      'image alt text',
+      SLACK_LIMITS.imageAltTextChars,
+      (text) => ({
+        type: 'image',
+        image_url: 'https://x.test/a.png',
+        alt_text: text,
+      }),
+    ],
+    [
+      'image title',
+      SLACK_LIMITS.imageTitleChars,
+      (text) => ({
+        type: 'image',
+        image_url: 'https://x.test/a.png',
+        alt_text: 'A',
+        title: plain(text),
+      }),
+    ],
+    [
+      'video title',
+      SLACK_LIMITS.videoTitleChars,
+      (text) => video({ title: plain(text) }),
+    ],
+    [
+      'video description',
+      SLACK_LIMITS.videoDescriptionChars,
+      (text) => video({ description: plain(text) }),
+    ],
+    [
+      'video author name',
+      SLACK_LIMITS.videoAuthorNameChars,
+      (text) => video({ author_name: text }),
+    ],
+    [
+      'actions button text',
+      SLACK_LIMITS.buttonTextChars,
+      (text) => actions(button(text)),
+    ],
+    [
+      'select placeholder',
+      SLACK_LIMITS.placeholderChars,
+      (text) =>
+        actions({
+          type: 'static_select',
+          action_id: 's',
+          placeholder: plain(text),
+          options: [textOption('O')],
+        }),
+    ],
+    [
+      'option text',
+      SLACK_LIMITS.optionTextChars,
+      (text) =>
+        actions({
+          type: 'overflow',
+          action_id: 'o',
+          options: [textOption(text)],
+        }),
+    ],
+    [
+      'option description',
+      SLACK_LIMITS.optionTextChars,
+      (text) =>
+        actions({
+          type: 'radio_buttons',
+          action_id: 'r',
+          options: [{ ...textOption('O'), description: plain(text) }],
+        }),
+    ],
+    [
+      'option group label',
+      SLACK_LIMITS.optionGroupLabelChars,
+      (text) =>
+        actions({
+          type: 'static_select',
+          action_id: 's',
+          option_groups: [{ label: plain(text), options: [textOption('O')] }],
+        }),
+    ],
+    [
+      'grouped option text',
+      SLACK_LIMITS.optionTextChars,
+      (text) =>
+        actions({
+          type: 'static_select',
+          action_id: 's',
+          option_groups: [{ label: plain('G'), options: [textOption(text)] }],
+        }),
+    ],
+  ])('clamps a pack-emitted %s to its limit', (_, limit, build) => {
+    const { blocks } = renderPostable(
+      { type: 'view', body: [{ type: 'a' }] },
+      dispatcherFor([[build('x'.repeat(limit + 1))]])
+    );
+    const json = JSON.stringify(blocks);
+    expect(json).toContain(`"${'x'.repeat(limit - 1)}…"`);
+    expect(json).not.toContain('x'.repeat(limit));
+  });
+
+  it.each<[string, SlackActionElement]>([
+    [
+      'static_select',
+      {
+        type: 'static_select',
+        action_id: 's',
+        options: [textOption(long)],
+        initial_option: textOption(long),
+      },
+    ],
+    [
+      'radio_buttons',
+      {
+        type: 'radio_buttons',
+        action_id: 'r',
+        options: [textOption(long)],
+        initial_option: textOption(long),
+      },
+    ],
+    [
+      'multi_static_select',
+      {
+        type: 'multi_static_select',
+        action_id: 'm',
+        options: [textOption(long)],
+        initial_options: [textOption(long)],
+      },
+    ],
+    [
+      'checkboxes',
+      {
+        type: 'checkboxes',
+        action_id: 'c',
+        options: [textOption(long)],
+        initial_options: [textOption(long)],
+      },
+    ],
+  ])('keeps a clamped %s initial option equal to its option', (_, element) => {
+    const { blocks } = renderPostable(
+      { type: 'view', body: [{ type: 'a' }] },
+      dispatcherFor([[actions(element)]])
+    );
+    const [block] = blocks;
+    const [clamped] = block?.type === 'actions' ? block.elements : [];
+    const { options = [] } = clamped && 'options' in clamped ? clamped : {};
+    const initial =
+      clamped && 'initial_option' in clamped
+        ? clamped.initial_option
+        : clamped && 'initial_options' in clamped
+          ? clamped.initial_options?.[0]
+          : undefined;
+    expect(options[0]?.text.text).toHaveLength(SLACK_LIMITS.optionTextChars);
+    expect(initial).toEqual(options[0]);
+  });
+});
+
 interface CountCase {
   name: string;
   max: number;
@@ -572,6 +814,335 @@ describe('Slack field count limits', () => {
       const blocks = JSON.parse(fitted(block(max + 1))) as SlackBlock[];
       expect(largest(blocks)).toBeLessThanOrEqual(max);
     });
+  });
+});
+
+describe('Slack envelope count limits', () => {
+  const mrkdwn = (text: string) => ({ type: 'mrkdwn' as const, text });
+  const render = (blocks: SlackBlock[]) =>
+    renderPostable(
+      { type: 'view', body: [{ type: 'n' }] },
+      dispatcherFor([blocks])
+    ).blocks;
+
+  it('splits a context past its element limit', () => {
+    const elements = Array.from({ length: 12 }, (_, i) => mrkdwn(`c${i}`));
+    const blocks = render([{ type: 'context', block_id: 'ctx', elements }]);
+    expect(
+      blocks.map((b) => b.type === 'context' && b.elements.length)
+    ).toEqual([10, 2]);
+    expect(blocks.map((b) => b.block_id)).toEqual(['ctx', undefined]);
+  });
+
+  it('splits section fields past the field limit, text staying on the first', () => {
+    const fields = Array.from({ length: 12 }, (_, i) => mrkdwn(`f${i}`));
+    const blocks = render([
+      { type: 'section', text: mrkdwn('T'), fields },
+    ]).filter((b) => b.type === 'section' && b.fields);
+    expect(
+      blocks.map(
+        (b) => b.type === 'section' && [b.text?.text, b.fields?.length]
+      )
+    ).toEqual([
+      ['T', 10],
+      [undefined, 2],
+    ]);
+  });
+
+  it('splits actions past the button limit', () => {
+    const elements = Array.from({ length: 30 }, (_, i) => button(`b${i}`));
+    const blocks = render([{ type: 'actions', elements }]).filter(
+      (b) => b.type === 'actions'
+    );
+    expect(
+      blocks.map((b) => b.type === 'actions' && b.elements.length)
+    ).toEqual([25, 5]);
+  });
+
+  it('caps the options of a menu', () => {
+    const options = Array.from({ length: 7 }, (_, i) => ({
+      ...textOption(`o${i}`),
+      value: `v${i}`,
+    }));
+    const [block] = render([
+      {
+        type: 'actions',
+        elements: [{ type: 'overflow', action_id: 'a', options }],
+      },
+    ]).filter((b) => b.type === 'actions');
+    expect(
+      block?.type === 'actions' &&
+        block.elements[0]?.type === 'overflow' &&
+        block.elements[0].options
+    ).toHaveLength(SLACK_LIMITS.optionsPerOverflow);
+  });
+
+  it('caps radio buttons and checkboxes at the choice limit', () => {
+    const options = Array.from({ length: 12 }, (_, i) => ({
+      ...textOption(`o${i}`),
+      value: `v${i}`,
+    }));
+    const [block] = render([
+      {
+        type: 'actions',
+        elements: [
+          {
+            type: 'checkboxes',
+            action_id: 'c',
+            options,
+            initial_options: [options[11]!],
+          },
+        ],
+      },
+    ]).filter((b) => b.type === 'actions');
+    const [element] = block?.type === 'actions' ? block.elements : [];
+    expect(
+      element?.type === 'checkboxes' && [
+        element.options.length,
+        element.initial_options,
+      ]
+    ).toEqual([SLACK_LIMITS.optionsPerChoice, undefined]);
+  });
+
+  it.each(['static_select', 'multi_static_select'] as const)(
+    'fits a %s option group and keeps an initial option from it',
+    (type) => {
+      // Slack's option label maximum is 75: https://docs.slack.dev/reference/block-kit/composition-objects/option-object
+      const grouped = { ...textOption('o'), value: 'v'.repeat(151) };
+      const initial =
+        type === 'static_select'
+          ? { initial_option: grouped }
+          : { initial_options: [grouped] };
+      const [block] = render([
+        {
+          type: 'actions',
+          elements: [
+            {
+              type,
+              action_id: 's',
+              option_groups: [
+                { label: plain('g'.repeat(76)), options: [grouped] },
+              ],
+              ...initial,
+            },
+          ],
+        },
+      ]).filter((b) => b.type === 'actions');
+      const [element] = block?.type === 'actions' ? block.elements : [];
+      const fitted = { ...grouped, value: 'v'.repeat(150) };
+      expect(element).toMatchObject({
+        option_groups: [
+          { label: { text: `${'g'.repeat(74)}…` }, options: [fitted] },
+        ],
+        ...(type === 'static_select'
+          ? { initial_option: fitted }
+          : { initial_options: [fitted] }),
+      });
+    }
+  );
+
+  it('drops an image whose URL is past the URL limit', () => {
+    const image_url = `https://x.test/${'a'.repeat(SLACK_LIMITS.imageUrlChars)}`;
+    const blocks = render([{ type: 'image', image_url, alt_text: 'chart' }]);
+    expect(blocks).toEqual([{ type: 'context', elements: [mrkdwn('chart')] }]);
+  });
+
+  it('keeps every block exactly at its limits', () => {
+    const image_url = `https://x.test/${'a'.repeat(SLACK_LIMITS.imageUrlChars - 15)}`;
+    expect(image_url).toHaveLength(SLACK_LIMITS.imageUrlChars);
+    const options = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        ...textOption(`o${i}`),
+        value: `v${i}`,
+      }));
+    const input: SlackBlock[] = [
+      { type: 'image', image_url, alt_text: 'chart' },
+      {
+        type: 'context',
+        elements: Array.from({ length: SLACK_LIMITS.contextElements }, (_, i) =>
+          mrkdwn(`c${i}`)
+        ),
+      },
+      {
+        type: 'section',
+        fields: Array.from({ length: SLACK_LIMITS.fieldsPerSection }, (_, i) =>
+          mrkdwn(`f${i}`)
+        ),
+      },
+      {
+        type: 'actions',
+        elements: [
+          ...Array.from(
+            { length: SLACK_LIMITS.buttonsPerActions - 2 },
+            (_, i) => button(`b${i}`)
+          ),
+          {
+            type: 'overflow',
+            action_id: 'o',
+            options: options(SLACK_LIMITS.optionsPerOverflow),
+          },
+          {
+            type: 'checkboxes',
+            action_id: 'c',
+            options: options(SLACK_LIMITS.optionsPerChoice),
+          },
+        ],
+      },
+    ];
+    const output = render(input).filter(
+      (block) =>
+        block.type !== 'divider' && !(block.type === 'section' && block.text)
+    );
+    expect(output).toEqual(input);
+  });
+
+  it('degrades a context image element past the URL limit to its alt text, or drops it', () => {
+    const image_url = `https://x.test/${'a'.repeat(SLACK_LIMITS.imageUrlChars)}`;
+    expect(
+      render([
+        {
+          type: 'context',
+          elements: [
+            { type: 'image', image_url, alt_text: 'chart' },
+            { type: 'image', image_url, alt_text: '' },
+            mrkdwn('note'),
+          ],
+        },
+      ])
+    ).toEqual([
+      { type: 'context', elements: [mrkdwn('chart'), mrkdwn('note')] },
+    ]);
+    expect(
+      render([
+        {
+          type: 'context',
+          elements: [{ type: 'image', image_url, alt_text: '' }],
+        },
+      ])
+    ).toEqual([]);
+  });
+
+  it('cuts option values and action ids, and drops a URL past its limit', () => {
+    const long = (n: number) => 'v'.repeat(n + 1);
+    const [block] = render([
+      {
+        type: 'actions',
+        elements: [
+          {
+            type: 'button',
+            text: plain('Go'),
+            action_id: long(SLACK_LIMITS.actionIdChars),
+            value: long(SLACK_LIMITS.buttonValueChars),
+            url: `https://x.test/${long(SLACK_LIMITS.urlChars)}`,
+          },
+          {
+            type: 'static_select',
+            action_id: 's',
+            options: [
+              {
+                ...textOption('A'),
+                value: long(SLACK_LIMITS.optionValueChars),
+              },
+            ],
+            initial_option: {
+              ...textOption('A'),
+              value: long(SLACK_LIMITS.optionValueChars),
+            },
+          },
+        ],
+      },
+    ]).filter((b) => b.type === 'actions');
+    const [go, select] = block?.type === 'actions' ? block.elements : [];
+    expect(go).toEqual({
+      type: 'button',
+      text: plain('Go'),
+      action_id: 'v'.repeat(SLACK_LIMITS.actionIdChars),
+      value: 'v'.repeat(SLACK_LIMITS.buttonValueChars),
+    });
+    const value = 'v'.repeat(SLACK_LIMITS.optionValueChars);
+    expect(select?.type === 'static_select' && select.options?.[0]?.value).toBe(
+      value
+    );
+    expect(
+      select?.type === 'static_select' && select.initial_option?.value
+    ).toBe(value);
+  });
+
+  it('keeps the alt text of a section accessory past the URL limit', () => {
+    const image_url = `https://x.test/${'a'.repeat(SLACK_LIMITS.imageUrlChars)}`;
+    const blocks = render([
+      {
+        type: 'section',
+        text: mrkdwn('T'),
+        accessory: { type: 'image', image_url, alt_text: 'chart' },
+      },
+    ]);
+    expect(blocks).toEqual([
+      { type: 'section', text: mrkdwn('T') },
+      { type: 'context', elements: [mrkdwn('chart')] },
+    ]);
+  });
+
+  it('caps option groups and the options in each', () => {
+    const group = (g: number) => ({
+      label: plain(`g${g}`),
+      options: Array.from({ length: 101 }, (_, i) => ({
+        ...textOption(`o${i}`),
+        value: `g${g}o${i}`,
+      })),
+    });
+    const [block] = render([
+      {
+        type: 'actions',
+        elements: [
+          {
+            type: 'static_select',
+            action_id: 's',
+            option_groups: Array.from({ length: 101 }, (_, g) => group(g)),
+          },
+        ],
+      },
+    ]).filter((b) => b.type === 'actions');
+    const [select] = block?.type === 'actions' ? block.elements : [];
+    const groups =
+      select?.type === 'static_select' ? (select.option_groups ?? []) : [];
+    expect(groups).toHaveLength(SLACK_LIMITS.optionGroupsPerSelect);
+    expect(groups.every(({ options }) => options.length === 100)).toBe(true);
+  });
+
+  it('replaces an initial option with the emitted option of its value', () => {
+    const emitted = { ...textOption('Shown'), value: 'v1' };
+    const [block] = render([
+      {
+        type: 'actions',
+        elements: [
+          {
+            type: 'static_select',
+            action_id: 's',
+            option_groups: [{ label: plain('g'), options: [emitted] }],
+            initial_option: { ...textOption('Different'), value: 'v1' },
+          },
+        ],
+      },
+    ]).filter((b) => b.type === 'actions');
+    const [select] = block?.type === 'actions' ? block.elements : [];
+    expect(select?.type === 'static_select' && select.initial_option).toEqual(
+      emitted
+    );
+  });
+
+  it('splits one actions block into consecutive blocks with nothing between them', () => {
+    const elements = Array.from({ length: 626 }, (_, i) => button(`b${i}`));
+    const blocks = render([section('lead'), { type: 'actions', elements }]);
+    const actions = blocks.filter((b) => b.type === 'actions');
+    expect(actions).toHaveLength(26);
+    expect(blocks).toEqual([section('lead'), ...actions]);
+    expect(
+      actions.reduce(
+        (sum, b) => sum + (b.type === 'actions' ? b.elements.length : 0),
+        0
+      )
+    ).toBe(626);
   });
 });
 
