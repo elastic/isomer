@@ -16,10 +16,9 @@ import type { Definition, Nodes, RootContent } from 'mdast';
 
 import type { MarkdownContent } from '../../define/markdown_content';
 
-import { md, verbatim } from './builder';
+import { md, printParsed, verbatim } from './builder';
 import { exceedsParseBudget, inert, parseGfmBlocks } from './format';
 import { findHostTags, type HostTag } from './host_tags';
-import { printParsed } from './print';
 
 /** A piece of authored Markdown, or one of the host's elements cut out of it. */
 export type AuthoredMarkdownSegment =

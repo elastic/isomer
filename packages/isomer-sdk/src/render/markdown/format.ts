@@ -8,7 +8,7 @@
 // Authored Markdown source made safe to print, for `md.authored`, and the GFM
 // parse it shares with the Slack fallback.
 
-import type { Definition, Nodes, Parents, PhrasingContent, Root } from 'mdast';
+import type { Definition, Nodes, Parents, Root } from 'mdast';
 
 import {
   BLOCKED_HREF,
@@ -17,7 +17,6 @@ import {
 } from '../../validate/url';
 
 import { fromMarkdown, gfm, gfmFromMarkdown } from './parsers';
-import { printInline } from './print';
 
 // Escapes label characters that could close a `[...]` early and smuggle in a
 // hostile destination of their own.
@@ -227,240 +226,89 @@ const closeOpenFence = (source: string, root: Root): string => {
     : `${source}\n${fence}`;
 };
 
-const REFERENCE_TYPES = new Set([
-  'definition',
-  'linkReference',
-  'imageReference',
-]);
+// cyrb53: a fast, deterministic 53-bit string hash.
+const hash = (text: string): string => {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let index = 0; index < text.length; index++) {
+    const code = text.charCodeAt(index);
+    h1 = Math.imul(h1 ^ code, 2654435761);
+    h2 = Math.imul(h2 ^ code, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507);
+  h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507);
+  h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+};
 
-const hasReferences = (node: Nodes): boolean =>
-  REFERENCE_TYPES.has(node.type) ||
-  ('children' in node && node.children.some(hasReferences));
-
-const CONTAINER_TYPES = new Set([
-  'blockquote',
-  'footnoteDefinition',
-  'list',
-  'listItem',
-]);
-
-const holdsOnlyDefinitions = (node: Nodes): boolean =>
-  node.type === 'definition' ||
-  (CONTAINER_TYPES.has(node.type) &&
-    'children' in node &&
-    node.children.length > 0 &&
-    node.children.every(holdsOnlyDefinitions));
-
-interface ScopeMode {
-  // Each reference as its label or alt text rather than a link or image.
-  readonly asText: boolean;
-  // Each definition kept, pointing at `#`, rather than removed.
-  readonly keepDefinitions: boolean;
-}
-
-// The modes tried in order: the first whose output parses as intended wins.
-const SCOPE_MODES: readonly ScopeMode[] = [
-  { asText: false, keepDefinitions: false },
-  { asText: false, keepDefinitions: true },
-  { asText: true, keepDefinitions: false },
-  { asText: true, keepDefinitions: true },
-];
-
-// A tree as JSON with sorted keys, no positions, and adjacent text merged,
-// to compare parses.
-const shapeOf = (nodes: readonly Nodes[]): string =>
-  JSON.stringify(nodes, (key, value: unknown) => {
-    if (key === 'position') {
-      return undefined;
-    }
-    if (!Array.isArray(value)) {
-      return value !== null && typeof value === 'object'
-        ? Object.fromEntries(
-            Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))
-          )
-        : value;
-    }
-    const merged: unknown[] = [];
-    for (const item of value as unknown[]) {
-      const last = merged[merged.length - 1] as Nodes | undefined;
-      if (
-        last?.type === 'text' &&
-        (item as Nodes | undefined)?.type === 'text'
-      ) {
-        merged[merged.length - 1] = {
-          ...last,
-          value: last.value + (item as { value: string }).value,
-        };
-      } else {
-        merged.push(item);
-      }
-    }
-    return merged;
-  });
+const isEscaped = (source: string, index: number): boolean => {
+  let backslashes = 0;
+  while (source[index - 1 - backslashes] === '\\') {
+    backslashes += 1;
+  }
+  return backslashes % 2 === 1;
+};
 
 /**
- * `source` with each reference resolved against its own definitions, so no
- * reference resolves against another source's. Edits splice the source at
- * the parse's offsets; a mode is used only when its output parses to the tree
- * it intends. `null` when no mode does.
+ * `source` with each definition's and reference's label under a prefix drawn
+ * from the source, and every other `[` in text escaped, so once sources are
+ * printed together a reference resolves only against its own source.
+ * Offsets are `root`'s, which `source` may extend past.
  */
-const scopeReferences = (source: string, root: Root): [string, Root] | null => {
-  const definitions = new Map<string, Definition>();
-  const collect = (node: Nodes): void => {
-    if (node.type === 'definition' && !definitions.has(node.identifier)) {
-      definitions.set(node.identifier, node);
-    }
-    if ('children' in node) {
-      node.children.forEach(collect);
-    }
-  };
-  collect(root);
-  const linkUrl = (identifier: string): string | null => {
-    const definition = definitions.get(identifier);
-    return definition ? sanitizeParsedNavigationHref(definition.url) : null;
-  };
-  const imageUrl = (identifier: string): string | null => {
-    const definition = definitions.get(identifier);
-    return definition ? sanitizeParsedAssetUrl(definition.url) : null;
-  };
-  const titleOf = (identifier: string): string | null =>
-    definitions.get(identifier)?.title ?? null;
-
-  const intended = (node: Nodes, mode: ScopeMode): Nodes[] => {
-    if (!mode.keepDefinitions && holdsOnlyDefinitions(node)) {
-      return [];
-    }
-    switch (node.type) {
-      case 'definition':
-        return [{ ...node, url: '#', title: null }];
-      case 'linkReference': {
-        const url = linkUrl(node.identifier);
-        const children = node.children.flatMap((child) =>
-          intended(child, mode)
-        ) as PhrasingContent[];
-        return url === null || mode.asText
-          ? children
-          : [{ type: 'link', url, title: titleOf(node.identifier), children }];
-      }
-      case 'imageReference': {
-        const url = imageUrl(node.identifier);
-        const alt = node.alt ?? '';
-        return url === null || mode.asText
-          ? [{ type: 'text', value: alt }]
-          : [{ type: 'image', url, title: titleOf(node.identifier), alt }];
-      }
-      default:
-        return 'children' in node
-          ? [
-              {
-                ...node,
-                children: node.children.flatMap((child) =>
-                  intended(child, mode)
-                ),
-              } as Nodes,
-            ]
-          : [node];
-    }
-  };
-
-  const spliced = (mode: ScopeMode): string => {
-    const inCell = (printed: string, cell: boolean): string =>
-      cell ? printed.replace(/\|/g, '\\|') : printed;
-    const emitChildren = (
-      start: number,
-      end: number,
-      children: readonly Nodes[],
-      cell: boolean
-    ): string => {
-      let out = '';
-      let cursor = start;
-      for (const child of children) {
-        const range = offsets(child);
-        if (!range) {
-          continue;
-        }
-        const gap = source.slice(cursor, range[0]);
-        if (!mode.keepDefinitions && holdsOnlyDefinitions(child)) {
-          // A removed block takes its line, prefix and line ending included.
-          const lineEnd = gap.lastIndexOf('\n');
-          out += lineEnd === -1 ? gap : gap.slice(0, lineEnd);
-        } else {
-          out += gap + emit(child, cell);
-        }
-        cursor = range[1];
-      }
-      return out + source.slice(cursor, end);
-    };
-    const emit = (node: Nodes, cell: boolean): string => {
-      const range = offsets(node);
-      if (!range) {
-        return '';
-      }
+const scopeReferences = (source: string, root: Root): string => {
+  const prefix = `isomer-${hash(source)}-`;
+  const edits: [start: number, end: number, text: string][] = [];
+  const visit = (node: Nodes): void => {
+    const range = offsets(node);
+    if (range) {
+      const [start, end] = range;
       switch (node.type) {
-        case 'definition':
-          return `[${node.label ?? node.identifier}]: #`;
-        case 'linkReference': {
-          const first = offsets(node.children[0] ?? node);
-          const last = offsets(node.children[node.children.length - 1] ?? node);
-          const label =
-            first && last && node.children.length > 0
-              ? emitChildren(first[0], last[1], node.children, cell)
-              : '';
-          const url = linkUrl(node.identifier);
-          if (url === null || mode.asText) {
-            return label;
+        case 'text':
+          for (let index = start; index < end; index++) {
+            if (source[index] === '[' && !isEscaped(source, index)) {
+              edits.push([index, index, '\\']);
+            }
           }
-          const link = printInline({
-            type: 'link',
-            url,
-            title: titleOf(node.identifier),
-            children: [],
-          });
-          return `[${label}${inCell(link.slice(1), cell)}`;
+          break;
+        case 'definition': {
+          let close = start + 1;
+          while (source[close] !== ']' || isEscaped(source, close)) {
+            close += 1;
+          }
+          edits.push([start + 1, close, prefix + node.identifier]);
+          break;
         }
+        case 'linkReference':
         case 'imageReference': {
-          const url = imageUrl(node.identifier);
-          const alt = node.alt ?? '';
-          return inCell(
-            url === null || mode.asText
-              ? printInline({ type: 'text', value: alt })
-              : printInline({
-                  type: 'image',
-                  url,
-                  title: titleOf(node.identifier),
-                  alt,
-                }),
-            cell
-          );
+          const label = prefix + node.identifier;
+          if (node.referenceType === 'shortcut') {
+            edits.push([end, end, `[${label}]`]);
+          } else if (node.referenceType === 'collapsed') {
+            edits.push([end - 1, end - 1, label]);
+          } else {
+            let open = end - 2;
+            while (source[open] !== '[' || isEscaped(source, open)) {
+              open -= 1;
+            }
+            edits.push([open + 1, end - 1, label]);
+          }
+          break;
         }
         default:
-          return 'children' in node
-            ? emitChildren(
-                range[0],
-                range[1],
-                node.children,
-                cell || node.type === 'tableCell'
-              )
-            : source.slice(...range);
+          break;
       }
-    };
-    return emitChildren(0, source.length, root.children, false);
+    }
+    if ('children' in node) {
+      node.children.forEach(visit);
+    }
   };
-
-  for (const mode of SCOPE_MODES) {
-    const out = spliced(mode);
-    if (exceedsParseBudget(out)) {
-      continue;
-    }
-    const parsed = parse(out);
-    if (
-      shapeOf(parsed.children) ===
-      shapeOf(root.children.flatMap((child) => intended(child, mode)))
-    ) {
-      return [out, parsed];
-    }
+  visit(root);
+  let scoped = source;
+  for (const [start, end, text] of edits.sort(([a], [b]) => b - a)) {
+    scoped = scoped.slice(0, start) + text + scoped.slice(end);
   }
-  return null;
+  return scoped;
 };
 
 /** {@link sanitizeMarkdownSource}'s result, and whether it degraded to inert text. */
@@ -479,16 +327,7 @@ export const sanitizeAuthoredSource = (
         return { markdown: inert(markdown), inert: true };
       }
       if (next === current) {
-        const scoped: [string, Root] | null = hasReferences(root)
-          ? scopeReferences(current, root)
-          : [current, root];
-        if (scoped === null) {
-          return { markdown: inert(markdown), inert: true };
-        }
-        // Removed definitions can leave blank lines at either end.
-        const closed = closeOpenFence(...scoped)
-          .replace(/^(?:[ \t]*(?:\r\n?|\n))+/, '')
-          .trimEnd();
+        const closed = scopeReferences(closeOpenFence(current, root), root);
         return exceedsParseBudget(closed)
           ? { markdown: inert(markdown), inert: true }
           : { markdown: closed, inert: false };

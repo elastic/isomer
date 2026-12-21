@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { Nodes, Root } from 'mdast';
+import type { Definition, Nodes, Root } from 'mdast';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { gfmFromMarkdown } from 'mdast-util-gfm';
 import { gfm } from 'micromark-extension-gfm';
@@ -23,6 +23,7 @@ import {
 } from '../slack/markdown_content';
 
 import { md, serializeMarkdown } from './builder';
+import { renderMarkdownEnvelope } from './envelope';
 import { SAFE_INPUTS } from './safe_inputs.fixtures';
 
 const viaString = (content: MarkdownContent) =>
@@ -266,6 +267,40 @@ describe('md', () => {
     const printed = (source: string): string =>
       serializeMarkdown(md.authored(source));
 
+    const unprefixed = (markdown: string): string =>
+      markdown.replace(/isomer-[0-9a-z]+-/g, 'P-');
+
+    // Each link and image as GFM resolves it: type, URL, title, and alt.
+    const resolved = (markdown: string): unknown[] => {
+      const root = parse(markdown);
+      const definitions = new Map<string, Definition>();
+      for (const node of descendants(root)) {
+        if (node.type === 'definition' && !definitions.has(node.identifier)) {
+          definitions.set(node.identifier, node);
+        }
+      }
+      return descendants(root).flatMap((node) => {
+        switch (node.type) {
+          case 'link':
+          case 'image':
+            return [[node.type, node.url, node.title ?? null]];
+          case 'linkReference':
+          case 'imageReference': {
+            const definition = definitions.get(node.identifier);
+            return [
+              [
+                node.type === 'linkReference' ? 'link' : 'image',
+                definition?.url,
+                definition?.title ?? null,
+              ],
+            ];
+          }
+          default:
+            return [];
+        }
+      });
+    };
+
     it.each<[string, MarkdownContent]>([
       [
         'a definition in an earlier source',
@@ -280,20 +315,64 @@ describe('md', () => {
         [md.authored('[a][x]'), md.authored('[x]: https://x.co')],
       ],
     ])('resolves nothing against %s', (_name, content) => {
-      expect(
-        typesIn(read(content)).filter(
-          (type) =>
-            type === 'link' || type === 'linkReference' || type === 'definition'
-        )
-      ).toEqual([]);
+      expect(resolved(serializeMarkdown(content))).toEqual([]);
+    });
+
+    it("resolves nothing against another source's prefixed label", () => {
+      const asset = md.authored('![i][x]\n\n[x]: data:image/png;base64,AA');
+      const [label] = /isomer-[0-9a-z]+-x/.exec(serializeMarkdown(asset))!;
+      for (const content of [
+        [asset, md.authored(`[${label}] and [a][${label.toUpperCase()}]`)],
+        [md.authored(`[${label}]`), asset],
+      ]) {
+        expect(resolved(serializeMarkdown(content))).toEqual([
+          ['image', 'data:image/png;base64,AA', null],
+        ]);
+      }
+    });
+
+    it('resolves each node against its own definitions in the envelope', () => {
+      const markdown = renderMarkdownEnvelope(
+        { type: 'view', body: [{ type: 'one' }, { type: 'two' }] },
+        {
+          renderText: () => '',
+          renderMarkdown: ({ type }) =>
+            printed(`[${type}][x]\n\n[x]: https://${type}.example`),
+        }
+      );
+      expect(resolved(markdown)).toEqual([
+        ['link', 'https://one.example', null],
+        ['link', 'https://two.example', null],
+      ]);
     });
 
     it('resolves each reference against its own source', () => {
       expect(
-        printed(
-          '[a][x] ![b][y] [c][z]\n\n[x]: https://x.co "t"\n[y]: https://x.co/i.png\n[z]: data:image/png;base64,AA'
+        resolved(
+          printed(
+            '[a][x] ![b][y] [c][z] [d][]\n\n[x]: https://x.co "t"\n[y]: https://x.co/i.png\n[z]: data:image/png;base64,AA\n[d]: /d'
+          )
         )
-      ).toBe('[a](https://x.co "t") ![b](https://x.co/i.png) c');
+      ).toEqual([
+        ['link', 'https://x.co', 't'],
+        ['image', 'https://x.co/i.png', null],
+        ['link', '/d', null],
+      ]);
+    });
+
+    it('folds case and whitespace in labels as GFM does', () => {
+      const output = printed('[a][Foo  Bar] [Foo\nbar][]\n\n[foo bar]: /u');
+      expect(unprefixed(output)).toBe(
+        '[a][P-foo bar] [Foo\nbar][P-foo bar]\n\n[P-foo bar]: /u'
+      );
+      expect(resolved(output)).toEqual([
+        ['link', '/u', null],
+        ['link', '/u', null],
+      ]);
+    });
+
+    it('escapes a shortcut reference with no local definition', () => {
+      expect(printed('See [x] and [y][z].')).toBe('See \\[x] and \\[y]\\[z].');
     });
 
     it.each([
@@ -306,88 +385,76 @@ describe('md', () => {
     });
 
     it('keeps a literal character reference in alt text and titles', () => {
-      const [paragraph] = parse(
-        printed(
-          '![a &amp;copy;][i] [b][l]\n\n[i]: /i.png "&amp;copy;"\n[l]: /u "&amp;amp;"'
-        )
-      ).children;
       expect(
-        descendants(paragraph!).flatMap((node) =>
-          node.type === 'image' || node.type === 'link'
-            ? [[node.type, 'alt' in node ? node.alt : null, node.title]]
-            : []
+        resolved(
+          printed(
+            '![a &amp;copy;][i] [b][l]\n\n[i]: /i.png "&amp;copy;"\n[l]: /u "&amp;amp;"'
+          )
         )
       ).toEqual([
-        ['image', 'a &copy;', '&copy;'],
-        ['link', null, '&amp;'],
+        ['image', '/i.png', '&copy;'],
+        ['link', '/u', '&amp;'],
       ]);
     });
 
     it('keeps a reference with a pipe in its destination or title in one table cell', () => {
-      const table = parse(
-        printed(
-          '| h | i |\n| - | - |\n| [a][x] | ![b][y] |\n\n[x]: </u|v> "t|u"\n[y]: /i|j.png "p|q"'
-        )
-      ).children[0];
-      if (table?.type !== 'table') {
-        throw new Error('expected a table');
-      }
-      expect(table.children.map((row) => row.children.length)).toEqual([2, 2]);
+      const output = printed(
+        '| h | i |\n| - | - |\n| [a][x] | ![b][y] |\n\n[x]: </u|v> "t|u"\n[y]: /i|j.png "p|q"'
+      );
+      const table = parse(output).children[0];
       expect(
-        descendants(table).flatMap((node) =>
-          node.type === 'link' || node.type === 'image'
-            ? [[node.url, node.title]]
-            : []
-        )
-      ).toEqual([
-        ['/u|v', 't|u'],
-        ['/i|j.png', 'p|q'],
+        table?.type === 'table' &&
+          table.children.map((row) => row.children.length)
+      ).toEqual([2, 2]);
+      expect(resolved(output)).toEqual([
+        ['link', '/u|v', 't|u'],
+        ['image', '/i|j.png', 'p|q'],
       ]);
     });
 
     it.each([
-      ['a quote', '> [d]: https://x.co\n\n[a][d]', '[a](https://x.co)'],
       [
-        'a list item',
-        '- a\n- [d]: https://x.co\n- [b][d]',
-        '- a\n- [b](https://x.co)',
+        'a definition-only quote',
+        '> [d]: https://x.co\n\n[a][d]',
+        '> [P-d]: https://x.co\n\n[a][P-d]',
       ],
-    ])('removes %s that held only definitions', (_name, source, expected) => {
-      expect(printed(source)).toBe(expected);
+      [
+        'a definition-only list item',
+        '- a\n- [d]: https://x.co',
+        '- a\n- [P-d]: https://x.co',
+      ],
+      [
+        'a wide table row',
+        '| a | b |\n| - | - |\n| 1 | 2 | 3 |\n\n[d]: /u',
+        '| a | b |\n| - | - |\n| 1 | 2 | 3 |\n\n[P-d]: /u',
+      ],
+      [
+        'lists a definition separates',
+        '- a\n\n[d]: /u\n\n- b',
+        '- a\n\n[P-d]: /u\n\n- b',
+      ],
+      [
+        'emphasis with `*`',
+        '* x *y* [z][d]\n\n[d]: /u',
+        '* x *y* [z][P-d]\n\n[P-d]: /u',
+      ],
+    ])('keeps %s as written', (_name, source, expected) => {
+      expect(unprefixed(printed(source))).toBe(expected);
     });
 
-    it('keeps a footnote its reference cites, its definition pointing at `#`', () => {
-      expect(printed('a[^n] [b][d]\n\n[^n]: [d]: https://x.co')).toBe(
-        'a[^n] [b](https://x.co)\n\n[^n]: [d]: #'
-      );
-    });
-
-    it('keeps the source of everything but references and definitions', () => {
-      const source =
-        '| a | b |\n| - | - |\n| 1 | 2 | 3 |\n\n* x *y* [z][d]\n\n[d]: https://x.co';
-      expect(printed(source)).toBe(
-        '| a | b |\n| - | - |\n| 1 | 2 | 3 |\n\n* x *y* [z](https://x.co)'
-      );
-    });
-
-    it('keeps a definition that separates two lists, pointing at `#`', () => {
-      const output = printed('- a\n\n[d]: /u\n\n- b');
-      expect(output).not.toContain('<!---->');
-      expect(shapeOf(output)).toEqual(shapeOf('- a\n\n[d]: /u\n\n- b'));
-      expect(output).toBe('- a\n\n[d]: #\n\n- b');
-    });
-
-    it('prints deeply nested emphasis beside a definition as written', () => {
+    it('keeps deeply nested emphasis beside a definition as written', () => {
       const deep = `${'*a '.repeat(100)}x${' a*'.repeat(100)}`;
-      expect(printed(`${deep}\n\n[d]: /u`)).toBe(deep);
+      expect(unprefixed(printed(`${deep}\n\n[d]: /u`))).toBe(
+        `${deep}\n\n[P-d]: /u`
+      );
     });
 
-    it('prints references as their text when inlining them passes the parse budget', () => {
+    it('keeps a long definition used many times within the parse budget', () => {
       const data = `data:image/png;base64,${'A'.repeat(6000)}`;
-      const output = printed(
-        `![one][i] ![two][i] ![three][i] [link][i]\n\n[i]: ${data}`
+      const output = printed(`![one][i] ![two][i] ![three][i]\n\n[i]: ${data}`);
+      expect(resolved(output)).toEqual(
+        ['one', 'two', 'three'].map(() => ['image', data, null])
       );
-      expect(output).toBe('one two three link');
     });
 
     it.each([
@@ -401,7 +468,7 @@ describe('md', () => {
       ['emphasis and breaks', '_a_ **b** `c`  \nd\\\ne'],
     ])('round-trips %s beside a definition', (_name, source) => {
       expect(shapeOf(printed(`${source}\n\n[d]: https://x.co`))).toEqual(
-        shapeOf(serializeMarkdown(md.authored(source)))
+        shapeOf(printed(source))
       );
     });
   });

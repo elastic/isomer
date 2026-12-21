@@ -35,8 +35,7 @@ import {
 } from '../../validate/url';
 
 import { sanitizeAuthoredSource } from './format';
-import { defaultHandlers, toMarkdown } from './parsers';
-import { PRINT_OPTIONS } from './print';
+import { defaultHandlers, gfmToMarkdown, toMarkdown } from './parsers';
 
 // A fence-info string only allows word-ish tokens; anything else would
 // terminate the fence early or inject markdown.
@@ -256,9 +255,7 @@ export const md = {
       return [];
     }
     const { markdown, inert } = sanitizeAuthoredSource(source);
-    return markdown === ''
-      ? []
-      : verbatim(markdown, inert ? source : undefined);
+    return verbatim(markdown, inert ? source : undefined);
   },
 };
 
@@ -305,10 +302,26 @@ const separateIndented: Join = (_left, right) =>
     : undefined;
 
 const OPTIONS: Options = {
-  ...PRINT_OPTIONS,
+  bullet: '-',
+  // With `*`, emphasis around strong prints `***x***`, which the Slack
+  // fallback cannot split. `_` costs character references around emphasis
+  // inside a word.
+  emphasis: '_',
+  fence: '`',
+  listItemIndent: 'one',
+  rule: '-',
+  strong: '*',
+  extensions: [gfmToMarkdown({ tablePipeAlign: false })],
   handlers: handlers as Options['handlers'],
   join: [separateIndented],
 };
+
+/** Parsed mdast blocks as GFM, unsanitized, for `md.authored` to sanitize as it sanitizes source. */
+export const printParsed = (nodes: readonly unknown[]): string =>
+  toMarkdown(
+    { type: 'root', children: nodes as RootContent[] },
+    { ...OPTIONS, handlers: {} }
+  ).replace(/\n$/, '');
 
 /** `content` as flat mdast blocks, typed `unknown` so no declaration names mdast. */
 export const markdownBlocks = (content: MarkdownContent): readonly unknown[] =>
