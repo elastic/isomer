@@ -7,12 +7,15 @@
 
 import type { ChildProcess } from 'node:child_process';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import type { Page } from '@playwright/test';
 import { expect, test as base } from '@playwright/test';
+
+import type { StaticServer } from './serve_static';
+import { serveStatic } from './serve_static';
 
 // Playwright loads the specs as CommonJS: the package has no `"type": "module"`.
 export const packageDir = resolve(__dirname, '..');
@@ -104,6 +107,43 @@ export const startDev = (config = CONFIG): Promise<StartedDev> =>
       reject(new Error(`isomer-studio dev exited ${code}:\n${output}`))
     );
   });
+
+/**
+ * `isomer-studio dev` on `config`, written to a new directory with whatever `prepare` writes first.
+ * The directory is inside the package, so the config resolves React and the runtime, but outside `node_modules`, which the dev server does not watch.
+ */
+export const startDevWithConfig = async (
+  prefix: string,
+  config: string,
+  prepare: (dir: string) => unknown = () => undefined
+): Promise<{ dev: StartedDev; dir: string; dispose: () => void }> => {
+  const artifacts = join(packageDir, '.artifacts');
+  mkdirSync(artifacts, { recursive: true });
+  const dir = mkdtempSync(join(artifacts, prefix));
+  const remove = () => rmSync(dir, { recursive: true, force: true });
+  try {
+    writeFileSync(
+      join(dir, 'package.json'),
+      JSON.stringify({ type: 'commonjs' })
+    );
+    await prepare(dir);
+    const configPath = join(dir, 'isomer-studio.config.ts');
+    writeFileSync(configPath, config);
+    const dev = await startDev(configPath);
+    return {
+      dev,
+      dir,
+      dispose: () => {
+        dev.child.removeAllListeners('close');
+        dev.child.kill('SIGTERM');
+        remove();
+      },
+    };
+  } catch (error) {
+    remove();
+    throw error;
+  }
+};
 
 /** Every failed response, console error and uncaught error on `page`. */
 export const watchProblems = (page: Page): string[] => {
@@ -379,5 +419,24 @@ export const layoutOf = (page: Page, name: string) =>
         scrollable,
       };
     });
+
+/** Serves `builtSite` at {@link BASE} around the calling describe's tests. */
+export const serveBuiltSite = (): { readonly url: string } => {
+  let server: StaticServer | undefined;
+  test.beforeAll(async ({ builtSite }) => {
+    server = await serveStatic(builtSite, BASE);
+  });
+  test.afterAll(async () => {
+    await server?.close();
+  });
+  return {
+    get url() {
+      if (!server) {
+        throw new Error('The built site is served only while its tests run.');
+      }
+      return server.url;
+    },
+  };
+};
 
 export { expect };

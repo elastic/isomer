@@ -5,10 +5,7 @@
  * 2.0.
  */
 
-import type { StaticServer } from './serve_static';
-import { serveStatic } from './serve_static';
 import {
-  BASE,
   CUSTOM_CONFIG,
   EDIT_ROUTE,
   editor,
@@ -16,19 +13,12 @@ import {
   expectMonacoReady,
   expectPngLoaded,
   layoutOf,
+  serveBuiltSite,
   test,
 } from './studio_helpers';
 
 test.describe('static build', () => {
-  let site: StaticServer;
-
-  test.beforeAll(async ({ builtSite }) => {
-    site = await serveStatic(builtSite, BASE);
-  });
-
-  test.afterAll(async () => {
-    await site.close();
-  });
+  const site = serveBuiltSite();
 
   test('fits a slide inside its padded card without scrolling', async ({
     page,

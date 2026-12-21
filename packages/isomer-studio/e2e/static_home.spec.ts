@@ -5,28 +5,18 @@
  * 2.0.
  */
 
-import type { StaticServer } from './serve_static';
-import { serveStatic } from './serve_static';
 import {
   APP_ID,
   APP_TITLE,
-  BASE,
   expect,
   expectMonacoReady,
+  serveBuiltSite,
   test,
   watchProblems,
 } from './studio_helpers';
 
 test.describe('static build', () => {
-  let site: StaticServer;
-
-  test.beforeAll(async ({ builtSite }) => {
-    site = await serveStatic(builtSite, BASE);
-  });
-
-  test.afterAll(async () => {
-    await site.close();
-  });
+  const site = serveBuiltSite();
 
   test('opens the gallery, the Workbench and the composer from Home, and returns from #/home and the mark', async ({
     page,

@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { ChildProcess } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import type { Page } from '@playwright/test';
 
+import type { StartedDev } from './studio_helpers';
 import {
   CUSTOM_CONFIG,
   editor,
@@ -21,26 +20,20 @@ import {
   layoutOf,
   packageDir,
   SKIP_DEV,
-  startDev,
+  startDevWithConfig,
   test,
 } from './studio_helpers';
 
 test.describe('preview layout', () => {
   test.skip(SKIP_DEV || CUSTOM_CONFIG, 'needs the repository fixture pack');
 
-  let dir: string;
-  let dev: { url: string; child: ChildProcess };
+  let dev: StartedDev;
+
+  let dispose: (() => void) | undefined;
 
   test.beforeAll(async () => {
-    const artifacts = join(packageDir, '.artifacts');
-    mkdirSync(artifacts, { recursive: true });
-    dir = mkdtempSync(join(artifacts, 'isomer-studio-layout-'));
-    writeFileSync(
-      join(dir, 'package.json'),
-      JSON.stringify({ type: 'commonjs' })
-    );
-    writeFileSync(
-      join(dir, 'isomer-studio.config.ts'),
+    ({ dev, dispose } = await startDevWithConfig(
+      'isomer-studio-layout-',
       [
         "import { createElement } from 'react';",
         "import { createIsomerRuntime } from '@elastic/isomer-runtime';",
@@ -60,15 +53,10 @@ test.describe('preview layout', () => {
         '};',
         '',
       ].join('\n')
-    );
-    dev = await startDev(join(dir, 'isomer-studio.config.ts'));
+    ));
   });
 
-  test.afterAll(() => {
-    dev.child.removeAllListeners('close');
-    dev.child.kill('SIGTERM');
-    rmSync(dir, { recursive: true, force: true });
-  });
+  test.afterAll(() => dispose?.());
 
   /** Replaces the editor's composition with its body repeated `times` times. */
   const repeatBody = async (page: Page, times: number) => {

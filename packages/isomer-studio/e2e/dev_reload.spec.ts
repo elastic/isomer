@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -15,14 +15,13 @@ import {
   expect,
   packageDir,
   SKIP_DEV,
-  startDev,
+  startDevWithConfig,
   test,
 } from './studio_helpers';
 
 test.describe('dev server reload', () => {
   test.skip(SKIP_DEV || CUSTOM_CONFIG, 'needs the repository fixture pack');
 
-  // Inside the package, so the config resolves React and the runtime, but outside `node_modules`, which the dev server does not watch.
   let dir: string;
   let dev: StartedDev;
 
@@ -43,32 +42,11 @@ test.describe('dev server reload', () => {
   const writeFonts = (exported: string) =>
     writeFileSync(join(dir, 'fonts.ts'), `export default ${exported};\n`);
 
+  let dispose: (() => void) | undefined;
+
   test.beforeAll(async () => {
-    const artifacts = join(packageDir, '.artifacts');
-    mkdirSync(artifacts, { recursive: true });
-    dir = mkdtempSync(join(artifacts, 'isomer-studio-reload-'));
-    writeFileSync(
-      join(dir, 'package.json'),
-      JSON.stringify({ type: 'commonjs' })
-    );
-    await writeOptions('Before reload', false);
-    writeFonts('[]');
-    writeFileSync(
-      join(dir, 'counter.ts'),
-      [
-        "import { createElement, useState } from 'react';",
-        '',
-        'const Counter = () => {',
-        '  const [count, setCount] = useState(0);',
-        "  return createElement('button', { type: 'button', onClick: () => setCount(count + 1) }, `Count ${count}`);",
-        '};',
-        '',
-        'export default Counter;',
-        '',
-      ].join('\n')
-    );
-    writeFileSync(
-      join(dir, 'isomer-studio.config.ts'),
+    ({ dev, dir, dispose } = await startDevWithConfig(
+      'isomer-studio-reload-',
       [
         "import { createElement } from 'react';",
         "import { createIsomerRuntime } from '@elastic/isomer-runtime';",
@@ -94,16 +72,30 @@ test.describe('dev server reload', () => {
         '  }),',
         '};',
         '',
-      ].join('\n')
-    );
-    dev = await startDev(join(dir, 'isomer-studio.config.ts'));
+      ].join('\n'),
+      async (created) => {
+        dir = created;
+        await writeOptions('Before reload', false);
+        writeFonts('[]');
+        writeFileSync(
+          join(dir, 'counter.ts'),
+          [
+            "import { createElement, useState } from 'react';",
+            '',
+            'const Counter = () => {',
+            '  const [count, setCount] = useState(0);',
+            "  return createElement('button', { type: 'button', onClick: () => setCount(count + 1) }, `Count ${count}`);",
+            '};',
+            '',
+            'export default Counter;',
+            '',
+          ].join('\n')
+        );
+      }
+    ));
   });
 
-  test.afterAll(() => {
-    dev.child.removeAllListeners('close');
-    dev.child.kill('SIGTERM');
-    rmSync(dir, { recursive: true, force: true });
-  });
+  test.afterAll(() => dispose?.());
 
   test('hot-updates the page and the server-side config when a pack module changes', async ({
     page,

@@ -5,12 +5,10 @@
  * 2.0.
  */
 
-import type { StaticServer } from './serve_static';
-import { serveStatic } from './serve_static';
 import {
-  BASE,
   CUSTOM_CONFIG,
   expect,
+  serveBuiltSite,
   test,
   watchProblems,
 } from './studio_helpers';
@@ -18,15 +16,7 @@ import {
 test.describe('decks', () => {
   test.skip(CUSTOM_CONFIG, 'needs the repository slides pack');
 
-  let site: StaticServer;
-
-  test.beforeAll(async ({ builtSite }) => {
-    site = await serveStatic(builtSite, BASE);
-  });
-
-  test.afterAll(async () => {
-    await site.close();
-  });
+  const site = serveBuiltSite();
 
   test('draws a focus ring around a deck tile', async ({ page }) => {
     await page.goto(`${site.url}#/dev`);

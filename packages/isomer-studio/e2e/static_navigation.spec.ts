@@ -7,10 +7,7 @@
 
 import type { Page } from '@playwright/test';
 
-import type { StaticServer } from './serve_static';
-import { serveStatic } from './serve_static';
 import {
-  BASE,
   CUSTOM_CONFIG,
   EDIT_ROUTE,
   EDITED_TEXT,
@@ -22,20 +19,13 @@ import {
   expectSlackStyled,
   navigateApp,
   reactPreview,
+  serveBuiltSite,
   test,
   watchProblems,
 } from './studio_helpers';
 
 test.describe('static build', () => {
-  let site: StaticServer;
-
-  test.beforeAll(async ({ builtSite }) => {
-    site = await serveStatic(builtSite, BASE);
-  });
-
-  test.afterAll(async () => {
-    await site.close();
-  });
+  const site = serveBuiltSite();
 
   test('serves the Studio from a sub-path with no failed requests', async ({
     page,

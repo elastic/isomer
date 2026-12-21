@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -17,7 +17,7 @@ import {
   expect,
   packageDir,
   SKIP_DEV,
-  startDev,
+  startDevWithConfig,
   test,
   watchProblems,
 } from './studio_helpers';
@@ -37,36 +37,11 @@ test.describe('snapshot frames', () => {
     );
   };
 
+  let dispose: (() => void) | undefined;
+
   test.beforeAll(async () => {
-    const artifacts = join(packageDir, '.artifacts');
-    mkdirSync(artifacts, { recursive: true });
-    dir = mkdtempSync(join(artifacts, 'isomer-studio-frames-'));
-    writeFileSync(
-      join(dir, 'package.json'),
-      JSON.stringify({ type: 'commonjs' })
-    );
-    await writeOptions('rule');
-    writeFileSync(
-      join(dir, 'frames_app.ts'),
-      [
-        "import { createElement } from 'react';",
-        '',
-        'const previews = [',
-        "  ['Callout', { type: 'callout', body: 'Framed callout.' }],",
-        "  ['Divider', { type: 'divider' }],",
-        '] as const;',
-        '',
-        'const FramesApp = ({ Surface }: { Surface: (props: object) => unknown }) =>',
-        "  createElement('div', null, ...previews.map(([label, node]) =>",
-        "    createElement('section', { key: label, 'aria-label': label },",
-        "      createElement(Surface, { surface: 'snapshot', composition: { type: 'view', body: [node] } }))));",
-        '',
-        'export default FramesApp;',
-        '',
-      ].join('\n')
-    );
-    writeFileSync(
-      join(dir, 'isomer-studio.config.ts'),
+    ({ dev, dir, dispose } = await startDevWithConfig(
+      'isomer-studio-frames-',
       [
         "import { createElement } from 'react';",
         "import { createIsomerRuntime } from '@elastic/isomer-runtime';",
@@ -96,16 +71,34 @@ test.describe('snapshot frames', () => {
         "    body.every(({ type }) => type === 'divider') ? dividerFrame : undefined,",
         '};',
         '',
-      ].join('\n')
-    );
-    dev = await startDev(join(dir, 'isomer-studio.config.ts'));
+      ].join('\n'),
+      async (created) => {
+        dir = created;
+        await writeOptions('rule');
+        writeFileSync(
+          join(dir, 'frames_app.ts'),
+          [
+            "import { createElement } from 'react';",
+            '',
+            'const previews = [',
+            "  ['Callout', { type: 'callout', body: 'Framed callout.' }],",
+            "  ['Divider', { type: 'divider' }],",
+            '] as const;',
+            '',
+            'const FramesApp = ({ Surface }: { Surface: (props: object) => unknown }) =>',
+            "  createElement('div', null, ...previews.map(([label, node]) =>",
+            "    createElement('section', { key: label, 'aria-label': label },",
+            "      createElement(Surface, { surface: 'snapshot', composition: { type: 'view', body: [node] } }))));",
+            '',
+            'export default FramesApp;',
+            '',
+          ].join('\n')
+        );
+      }
+    ));
   });
 
-  test.afterAll(() => {
-    dev.child.removeAllListeners('close');
-    dev.child.kill('SIGTERM');
-    rmSync(dir, { recursive: true, force: true });
-  });
+  test.afterAll(() => dispose?.());
 
   /** The `data-frame` the snapshot preview in the `label` section was drawn in. */
   const frameIn = (page: Page, label: string) =>

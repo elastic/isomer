@@ -5,26 +5,24 @@
  * 2.0.
  */
 
-import type { StaticServer } from './serve_static';
-import { serveStatic } from './serve_static';
+import type { Browser } from '@playwright/test';
+
 import {
-  BASE,
   EDIT_ROUTE,
   expect,
   expectMonacoReady,
+  serveBuiltSite,
   test,
 } from './studio_helpers';
 
 test.describe('static build', () => {
-  let site: StaticServer;
+  const site = serveBuiltSite();
 
-  test.beforeAll(async ({ builtSite }) => {
-    site = await serveStatic(builtSite, BASE);
-  });
-
-  test.afterAll(async () => {
-    await site.close();
-  });
+  const phoneContext = (browser: Browser) =>
+    browser.newContext({
+      viewport: { width: 320, height: 640 },
+      hasTouch: true,
+    });
 
   test('keeps a long search that matches nothing inside a phone screen', async ({
     page,
@@ -81,10 +79,7 @@ test.describe('static build', () => {
   test('opens a readable header search from a button on a 320px touch screen', async ({
     browser,
   }) => {
-    const context = await browser.newContext({
-      viewport: { width: 320, height: 640 },
-      hasTouch: true,
-    });
+    const context = await phoneContext(browser);
     try {
       const page = await context.newPage();
       await page.goto(`${site.url}${EDIT_ROUTE.replace('#/dev/', '#/docs/')}`);
@@ -309,10 +304,7 @@ test.describe('static build', () => {
   });
 
   test('fits the header on a 320px touch screen', async ({ browser }) => {
-    const context = await browser.newContext({
-      viewport: { width: 320, height: 640 },
-      hasTouch: true,
-    });
+    const context = await phoneContext(browser);
     try {
       const page = await context.newPage();
       await page.goto(`${site.url}#/docs/slidePipeline/0`);
