@@ -288,6 +288,10 @@ const overLength = (where: string, text: string | undefined, limit: number) =>
 export const empty = (where: string, count: number): string[] =>
   count === 0 ? [`${where} is empty; Slack requires at least 1.`] : [];
 
+/** `${where} is empty; …` when `value` has no text besides whitespace, including when it is not a text at all. */
+export const blankText = (where: string, value: unknown): string[] =>
+  empty(where, (textOf(value) ?? '').trim().length);
+
 /** `${where} has ${count}; Slack allows ${limit}.` when `count` is past `limit`. */
 export const overCount = (
   where: string,

@@ -199,13 +199,13 @@ describe('charts Slack draws itself, filling missing points as Kibana does', () 
       'average',
       'zero',
       [0, 10, 17.5, 25, 32.5, 40, 0],
-      '5 of 7 points are missing; the chart fills 2 with zero, 2 on a straight line between the points either side and 1 with the mean of the points either side.',
+      '5 of 7 points are missing; the chart fills 2 with zero, 2 on a straight line between the points either side, and 1 with the mean of the points either side.',
     ],
     [
       'carry',
       'zero',
       [0, 10, 10, 10, 25, 40, 40],
-      '5 of 7 points are missing; the chart fills 1 with zero, 2 on a straight line between the points either side and 2 with the previous value.',
+      '5 of 7 points are missing; the chart fills 1 with zero, 2 on a straight line between the points either side, and 2 with the previous value.',
     ],
   ] as const)(
     'fills a %s area to both ends with extend %s',

@@ -62,6 +62,23 @@ const onlyContainer = (blocks: readonly SlackBlock[]): SlackContainerBlock => {
 };
 
 describe('slackContainer', () => {
+  it('leaves the blocks unwrapped under a title of only whitespace', () => {
+    expect(slackContainer(' \n ', sections(2))).toEqual(sections(2));
+    expect(render(slackContainer(' ', sections(1)))).toEqual(sections(1));
+  });
+
+  it('heads a message only with a title or subtitle that has text', () => {
+    const { blocks } = renderPostable(
+      { type: 'view', title: ' ', subtitle: '\t', body: [{ type: 'n' }] },
+      {
+        renderText: ({ type }) => type,
+        renderMarkdown: ({ type }) => type,
+        renderSlack: () => sections(1),
+      } satisfies SlackEnvelopeDispatcher<{ type: string }>
+    );
+    expect(blocks).toEqual(sections(1));
+  });
+
   it('holds between one and ten children in one container', () => {
     expect(slackContainer('Impact', sections(1))).toEqual([
       container(sections(1), { title: { ...plain('Impact'), emoji: true } }),

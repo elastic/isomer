@@ -249,7 +249,7 @@ describe('slideCode output', () => {
           "text": {
             "text": "refund.ts
       \`\`\`
-      1  export const refund = async (order: Order) => {
+      1  export const refund = async (order: Order) =&gt; {
       2    await ledger.write(order.id, -order.total);
       3    await fraud.check(order);
       4    return notify(order.customer);

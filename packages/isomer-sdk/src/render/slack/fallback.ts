@@ -8,7 +8,7 @@
 import type { SurfaceMap } from '../../define/primitive_module';
 
 import { SLACK_LIMITS, type SlackBlock } from './blocks';
-import { escapeMrkdwn, type SlackLinkOptions } from './format';
+import { escapeMrkdwn, hasText, type SlackLinkOptions } from './format';
 import { listedLayout, nestedBlocks, withNestedBlocks } from './layout_shape';
 import { dataTableAsTable } from './rich_text';
 import { isUnmodeledSlackBlock } from './unmodeled';
@@ -151,9 +151,15 @@ const SLACK_BLOCK_RULES: {
   data_visualization: {
     topLevelOnly: true,
     perMessage: SLACK_LIMITS.dataVisualizationsPerMessage,
-    standIn: ({ title }) => [
-      { type: 'section', text: { type: 'mrkdwn', text: escapeMrkdwn(title) } },
-    ],
+    standIn: ({ title }) =>
+      hasText(title)
+        ? [
+            {
+              type: 'section',
+              text: { type: 'mrkdwn', text: escapeMrkdwn(title) },
+            },
+          ]
+        : [],
   },
 };
 

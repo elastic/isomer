@@ -11,10 +11,15 @@ import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import {
   type ActionEventRef,
   type Composition,
+  primitiveExamples,
+  type PrimitiveNode,
   type PrimitivePack,
   withLayoutWidth,
 } from '@elastic/isomer-sdk';
-import { assertPackRegistrationComplete } from '@elastic/isomer-sdk/testing';
+import {
+  assertPackIconsValid,
+  assertPackRegistrationComplete,
+} from '@elastic/isomer-sdk/testing';
 import { describe, expect, it } from 'vitest';
 
 import { chartsPack, chartsStylesheet, createChartsPack } from './pack';
@@ -22,6 +27,7 @@ import { dataTableTopHosts } from './primitives/data_table/examples';
 import { legacyMetricSingleValue } from './primitives/legacy_metric/examples';
 import { metricSingleValue } from './primitives/metric/examples';
 import { resolveChart } from './primitives/resolve_chart';
+import { unsupportedVega } from './primitives/unsupported/examples';
 import { chartEventExamples } from './primitives/xy_chart/events';
 import { xyInteractive, xyTimeSeries } from './primitives/xy_chart/examples';
 import type { XyChartNode } from './primitives/xy_chart/schema';
@@ -75,6 +81,11 @@ const tagging = (
 const composition: Composition = Object.freeze({
   type: 'view',
   body: [{ ...metricSingleValue, id: 'requests' }, xyTimeSeries],
+});
+
+const view = (node: PrimitiveNode): Composition => ({
+  type: 'view',
+  body: [node],
 });
 
 const runtimeFor = (pack: ReturnType<typeof createChartsPack>) =>
@@ -834,5 +845,179 @@ describe('registration', () => {
       ({ types }) => types
     );
     expect([...grouped].sort()).toEqual([...typesOf(chartsPack)].sort());
+  });
+});
+
+describe('chartsPack', () => {
+  const runtime = createIsomerRuntime({ packs: [chartsPack] });
+  const cases = chartsPack.primitives.flatMap((definition) =>
+    primitiveExamples(definition).map(({ name, node }) => ({
+      type: definition.type,
+      name,
+      node,
+    }))
+  );
+
+  it('gives every primitive an icon within the SDK allowlist', () => {
+    expect(Object.keys(chartsPack.icons ?? {}).sort()).toEqual(
+      [...chartsPack.types].sort()
+    );
+    expect(() => assertPackIconsValid(chartsPack)).not.toThrow();
+  });
+
+  it.each(cases)('$type: $name validates through the runtime', ({ node }) => {
+    expect(runtime.validate(view(node)).errors).toEqual([]);
+  });
+
+  it('reports an invalid chart nested in a grid at its path', () => {
+    const result = runtime.validate(
+      view({
+        type: 'grid',
+        panels: [
+          {
+            x: 0,
+            y: 0,
+            w: 48,
+            h: 4,
+            node: { type: 'metric', title: 'Broken' },
+          },
+        ],
+      } as PrimitiveNode)
+    );
+    expect(result.errors.map(({ path }) => path)).toContain(
+      'body[0].panels[0].node.data'
+    );
+  });
+
+  it('draws unsupported nodes, and charts through resolveChart', () => {
+    expect(
+      runtime.surfaces.text.render(view(unsupportedVega), { heading: false })
+    ).toBe(
+      `${unsupportedVega.title}: ${unsupportedVega.reason}\n${unsupportedVega.link?.label}: ${unsupportedVega.link?.href}`
+    );
+    const [metric] = primitiveExamples(
+      chartsPack.primitives.find(({ type }) => type === 'metric')!
+    );
+    expect(
+      runtime.surfaces.text.render(view(metric!.node), { heading: false })
+    ).toContain(
+      resolveChart(metric!.node as ChartNode, { scheme: 'light' }).summary
+    );
+  });
+
+  // `react` skips validation, so its node may carry any href.
+  it.each([
+    'metric',
+    'legacyMetric',
+    'xyChart',
+    'dataTable',
+    'partitionChart',
+    'heatmap',
+    'gauge',
+    'tagCloud',
+  ])('%s loses an unsafe href before the resolver sees the node', (type) => {
+    const seen: ChartNode[] = [];
+    const spying = createIsomerRuntime({
+      packs: [
+        createChartsPack({
+          resolveScene: (node, options) => {
+            seen.push(node);
+            return resolveChart(node, options);
+          },
+        }),
+      ],
+    });
+    const { node } = cases.find((example) => example.type === type)!;
+    const unsafe = view({
+      ...node,
+      interactions: {
+        ...(node as ChartNode).interactions,
+        link: { label: 'Open', href: 'javascript:alert(1)' },
+      },
+    } as ChartNode);
+    const html = renderToStaticMarkup(
+      createElement(
+        'div',
+        null,
+        spying.surfaces.react.render(unsafe, { heading: false })
+      )
+    );
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.map(({ interactions }) => interactions?.link)).toEqual(
+      seen.map(() => undefined)
+    );
+    expect(html).not.toContain('javascript:');
+  });
+
+  it.each(
+    cases.filter(({ type }) =>
+      [
+        'metric',
+        'xyChart',
+        'partitionChart',
+        'heatmap',
+        'gauge',
+        'tagCloud',
+      ].includes(type)
+    )
+  )(
+    '$type: $name draws its summary with no engine registered, and Slack draws it or sends a picture',
+    ({ node }) => {
+      const composition = view(node);
+      const { summary } = resolveChart(node as ChartNode, { scheme: 'light' });
+      expect(
+        renderToStaticMarkup(
+          createElement(
+            'div',
+            null,
+            runtime.surfaces.react.render(composition, { heading: false })
+          )
+        )
+      ).toContain(
+        renderToStaticMarkup(
+          createElement('p', { className: 'chartsScene-summary' }, summary)
+        )
+      );
+      const { blocks, assets } = runtime.surfaces.slack.render(composition, {
+        collectAssets: true,
+      });
+      const native = blocks.filter(({ type }) => type === 'data_visualization');
+      expect(assets.length + native.length).toBe(1);
+    }
+  );
+});
+
+describe('a Scene description', () => {
+  const described: Scene = {
+    ...metricSingleValueScene,
+    description: 'Requests the edge served',
+  };
+  const runtime = createIsomerRuntime<unknown, ChartsRenderContext>({
+    packs: [createChartsPack({ resolveScene: () => described })],
+  });
+  const metric = primitiveExamples(
+    chartsPack.primitives.find(({ type }) => type === 'metric')!
+  )[0]!.node;
+
+  it('follows the summary on text, Markdown and the summary renderer', () => {
+    expect(
+      runtime.surfaces.text.render(view(metric), { heading: false })
+    ).toContain(`${described.summary}\nRequests the edge served`);
+    expect(
+      runtime.surfaces.markdown.render(view(metric), { heading: false })
+    ).toContain(`${described.summary}\n\nRequests the edge served`);
+    const out = renderToStaticMarkup(
+      createElement(
+        'div',
+        null,
+        runtime.surfaces.react.render(view(metric), {
+          heading: false,
+          context: { environment: 'node' },
+        })
+      )
+    );
+    expect(out).toContain(
+      `<p class="chartsScene-summary">${described.summary}</p><p class="chartsScene-summary">Requests the edge served</p>`
+    );
   });
 });

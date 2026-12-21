@@ -11,6 +11,7 @@
 // tile's text, color and type size decided here.
 
 import {
+  andList,
   bandFor,
   createResolution,
   describe,
@@ -339,7 +340,7 @@ export const resolveLegacyMetric = (
       ? { reason: 'noResults' as const, text: NO_RESULTS }
       : undefined;
   const sentence = empty
-    ? `${labels.join(' and ')} ${labels.length === 1 ? 'has' : 'have'} no data.`
+    ? `${andList(labels)} ${labels.length === 1 ? 'has' : 'have'} no data.`
     : tiles.length === 1
       ? `${tiles[0]!.label} is ${tiles[0]!.value.text}.`
       : `${tiles.map(({ label, value }) => `${label} ${value.text}`).join(', ')}.`;

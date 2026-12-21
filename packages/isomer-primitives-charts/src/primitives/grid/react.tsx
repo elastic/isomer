@@ -128,7 +128,7 @@ const Header = ({
   ) : null;
 
 const Panel = ({
-  entry: { panel },
+  entry: { panel, row },
   env: { context, scope },
   oneColumn,
 }: {
@@ -145,7 +145,7 @@ const Panel = ({
         ? { height: px(rowsHeight(panel.h)) }
         : {
             column: `${panel.x + 1} / span ${panel.w}`,
-            row: `${panel.y + 1} / span ${panel.h}`,
+            row: `${row + 1} / span ${panel.h}`,
           }
     )}>
     <Header

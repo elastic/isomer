@@ -166,7 +166,7 @@ describe('annotations and reference lines below a chart Slack draws', () => {
 
 describe('the summary of a chart Slack draws', () => {
   const SUMMARY =
-    'Checkout error rate: checkout and payments-api and cart by Time, from 0% to 22.5%.';
+    'Checkout error rate: checkout, payments-api, and cart by Time, from 0% to 22.5%.';
   const EVENT = '"text":"payments-api deploy"';
   const placed = (node: XyChartNode, options: SlackEnvelopeOptions = {}) => {
     const blocks = slackOf([node], options).blocks;

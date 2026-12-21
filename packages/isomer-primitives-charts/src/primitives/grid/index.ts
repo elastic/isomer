@@ -38,7 +38,9 @@ import {
   gridCheck,
   type GridNode,
   gridObjectWith,
+  type GridPanel,
   gridPanelSchema,
+  type GridReadingEntry,
   gridReadingOrder,
   gridSchemaFor,
   gridSectionSchema,
@@ -60,6 +62,13 @@ export {
   gridSchemaFor,
 } from './schema';
 
+// A run of top-level panels after a section has no title, so a rule ends the section above it.
+const followsSection = (block: Block, index: number): boolean =>
+  !block.section && index > 0;
+
+const THEMATIC_BREAK = md.authored('---');
+const DIVIDER: SlackBlock = { type: 'divider' };
+
 const text = (
   node: GridNode,
   renderText: (node: PrimitiveNode) => string
@@ -68,8 +77,9 @@ const text = (
     ...(node.title || node.description
       ? [[node.title, node.description].filter(Boolean).join('\n')]
       : []),
-    ...blocksOf(node).flatMap((block) => [
+    ...blocksOf(node).flatMap((block, index) => [
       ...(block.section ? [block.section.title.toUpperCase()] : []),
+      ...(followsSection(block, index) ? ['---'] : []),
       ...shown(block).map(({ panel }) =>
         [panel.title, panel.description, renderText(panel.node)]
           .filter((part) => part !== undefined && part !== '')
@@ -86,8 +96,9 @@ const markdown = (
 ): MarkdownContent => [
   ...(node.title ? [md.heading(2, node.title)] : []),
   ...(node.description ? [md.paragraph(node.description)] : []),
-  ...blocksOf(node).flatMap((block) => [
+  ...blocksOf(node).flatMap((block, index) => [
     ...(block.section ? [md.heading(3, block.section.title)] : []),
+    ...(followsSection(block, index) ? [THEMATIC_BREAK] : []),
     ...shown(block).flatMap(({ panel }) => [
       ...(panel.title ? [md.heading(4, panel.title)] : []),
       ...(panel.description
@@ -136,21 +147,33 @@ const widths = (ws: readonly number[]): (Width | undefined)[] => {
     : ws.map((w) => WIDTHS[Math.min(Math.round(w / narrowest), 3) - 1]);
 };
 
-// Panels sharing a `y` form a row; a section's title heads its layouts.
+// Panels whose settled rows overlap sit side by side, as Kibana's grid draws them.
+const bands = (entries: readonly GridReadingEntry[]): GridPanel[][] => {
+  const out: GridPanel[][] = [];
+  let bottom = 0;
+  for (const { panel, row } of entries) {
+    if (row < bottom) {
+      out.at(-1)!.push(panel);
+    } else {
+      out.push([panel]);
+    }
+    bottom = Math.max(bottom, row + panel.h);
+  }
+  return out;
+};
+
+// A section's title heads its layouts.
 const sideBySide = (
   block: Block,
   label: string,
   renderSlack: (node: PrimitiveNode) => readonly SlackBlock[]
 ): SlackBlock[] => {
-  const rows = new Map<number, Block['entries'][number]['panel'][]>();
-  for (const { panel } of shown(block)) {
-    rows.set(panel.y, [...(rows.get(panel.y) ?? []), panel]);
-  }
+  const rows = bands(shown(block));
   return [
     ...(block.section ? [header(block.section.title, 3)] : []),
     ...slackLayout(
       block.section?.title ?? label,
-      [...rows.values()].map((panels) => {
+      rows.map((panels) => {
         const shares = widths(panels.map(({ w }) => w));
         return panels.map((panel, index): SlackLayoutCell => {
           const width = shares[index];
@@ -177,11 +200,12 @@ const slack = (
   ...(node.description
     ? markdownContentToSlackBlocks(md.paragraph(node.description))
     : []),
-  ...blocksOf(node).flatMap((block) =>
-    node.slack?.layout === 'sideBySide'
+  ...blocksOf(node).flatMap((block, index) => [
+    ...(followsSection(block, index) ? [DIVIDER] : []),
+    ...(node.slack?.layout === 'sideBySide'
       ? sideBySide(block, node.title ?? 'Panels', renderSlack)
-      : stacked(block, renderSlack)
-  ),
+      : stacked(block, renderSlack)),
+  ]),
 ];
 
 // `<Grid.Panel>` takes its node as its one child element, or as the `node` prop.

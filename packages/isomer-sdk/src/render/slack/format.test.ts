@@ -33,9 +33,12 @@ describe('mrkdwn helpers', () => {
     expect(italic('x')).toBe('_x_');
   });
 
-  it('keeps code contents literal and demotes backticks', () => {
-    expect(code('a<b`c')).toBe('`a<bˋc`');
-    expect(codeBlock('x\n```\ny')).toBe('```\nx\n``‍`\ny\n```');
+  it('escapes code contents and demotes backticks', () => {
+    expect(code('a<b`c')).toBe('`a&lt;bˋc`');
+    expect(code('<!channel> & co')).toBe('`&lt;!channel&gt; &amp; co`');
+    expect(codeBlock('x\n```\n<!here>')).toBe(
+      '```\nx\n``‍`\n&lt;!here&gt;\n```'
+    );
   });
 
   it('percent-encodes a pipe so it cannot end the link URL', () => {

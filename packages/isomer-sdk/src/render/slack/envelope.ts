@@ -34,7 +34,12 @@ import {
 } from './fallback';
 import { fitBlock, fitLayoutFallback } from './fit_blocks';
 import { tableLimits } from './fit_tables';
-import { assertSlackBaseUrl, clampMrkdwn, escapeMrkdwn } from './format';
+import {
+  assertSlackBaseUrl,
+  clampMrkdwn,
+  escapeMrkdwn,
+  hasText,
+} from './format';
 import { headerBlock } from './layout';
 import {
   isLayout,
@@ -119,10 +124,10 @@ export const renderSlackEnvelope = <TNode extends PrimitiveNode>(
 
   const { heading = true, baseUrl, nativeBlocks = true } = options;
   assertSlackBaseUrl(baseUrl);
-  if (heading && composition.title) {
+  if (heading && hasText(composition.title)) {
     head.push(headerBlock(composition.title, 1));
   }
-  if (heading && composition.subtitle) {
+  if (heading && hasText(composition.subtitle)) {
     head.push(contextBlock([escapeMrkdwn(composition.subtitle)]));
   }
   const nodeOptions = slackNodeOptions(options);

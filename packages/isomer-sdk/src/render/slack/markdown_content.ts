@@ -22,6 +22,7 @@ import type {
 } from 'mdast';
 
 import type { MarkdownContent } from '../../define/markdown_content';
+import { append } from '../append';
 import {
   gfmBlocks,
   headerWidthRows,
@@ -186,9 +187,9 @@ const listPieces = (list: List, indent: number): Piece[] => {
       }
       if (numbered) {
         flush();
-        out.push(...sections);
+        append(out, sections);
       } else {
-        current.push(...sections);
+        append(current, sections);
         number += 1;
         numbered = true;
       }
@@ -197,10 +198,8 @@ const listPieces = (list: List, indent: number): Piece[] => {
       unquoted
     ) as ListItem['children']) {
       if (ITEM_LINES.has(child.type)) {
-        runs.push(
-          ...(runs.length > 0 ? textElement('\n', {}) : box),
-          ...childInline(child)
-        );
+        append(runs, runs.length > 0 ? textElement('\n', {}) : box);
+        append(runs, childInline(child));
         box = [];
         continue;
       }
@@ -214,7 +213,7 @@ const listPieces = (list: List, indent: number): Piece[] => {
       if (pieces.length > 0) {
         emit();
         flush();
-        out.push(...pieces);
+        append(out, pieces);
       }
     }
     emit();
@@ -316,15 +315,16 @@ const quotePieces = (quote: Blockquote): Piece[] => {
   for (const child of quote.children.flatMap(unquoted)) {
     if (child.type === 'paragraph' || child.type === 'heading') {
       const line = childInline(child);
-      runs.push(
-        ...(runs.length > 0 && line.length > 0 ? textElement('\n', {}) : []),
-        ...line
+      append(
+        runs,
+        runs.length > 0 && line.length > 0 ? textElement('\n', {}) : []
       );
+      append(runs, line);
     } else {
       const pieces = blockPieces(child);
       if (pieces.length > 0) {
         flush();
-        out.push(...pieces.map(bordered));
+        append(out, pieces.map(bordered));
       }
     }
   }

@@ -733,7 +733,8 @@ const dedentSource = (text: string): string => {
   const indents = lines
     .filter((line) => line.trim() !== '')
     .map((line) => line.length - line.trimStart().length);
-  const shared = indents.length > 0 ? Math.min(...indents) : 0;
+  const shared =
+    indents.length > 0 ? indents.reduce((a, b) => Math.min(a, b)) : 0;
   return lines.map((line) => line.slice(shared)).join('\n');
 };
 

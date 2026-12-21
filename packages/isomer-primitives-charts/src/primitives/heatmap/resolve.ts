@@ -13,6 +13,7 @@
 import { coordinateOf } from '../../coordinates';
 import { collator, dateFormat } from '../../format';
 import {
+  andList,
   createResolution,
   describe,
   LABEL_ROTATION,
@@ -402,10 +403,10 @@ export const resolveHeatmap = (
     (most, cell) => (most && most.value >= cell.value ? most : cell),
     undefined
   );
-  const by = [
+  const by = andList([
     xAxis.label,
     ...(yColumn === undefined ? [] : [yAxis.label]),
-  ].join(' and ');
+  ]);
   const sentence = empty
     ? `${valueLabel} by ${by} has no data.`
     : `${valueLabel} by ${by}, from ${lowest!.valueText} to ${highest!.valueText}.`;
