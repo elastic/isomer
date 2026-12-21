@@ -153,13 +153,13 @@ describe('sanitizeMarkdownSource', () => {
 
   describe('reference destination policies', () => {
     it.each(['![chart][asset]', '![asset][]', '![asset]'])(
-      'preserves a multiline data-image reference in %s',
+      'inlines a multiline data-image reference in %s',
       (usage) => {
         const source = `${usage}\n\n[asset]:\n  data:image/png;base64,aGVsbG8= "Chart"`;
-        expect(sanitizeMarkdownSource(source)).toBe(source);
-        expect(sanitizeMarkdownSource(sanitizeMarkdownSource(source))).toBe(
-          source
-        );
+        const alt = usage === '![chart][asset]' ? 'chart' : 'asset';
+        const inlined = `![${alt}](data:image/png;base64,aGVsbG8= "Chart")`;
+        expect(sanitizeMarkdownSource(source)).toBe(inlined);
+        expect(sanitizeMarkdownSource(inlined)).toBe(inlined);
       }
     );
 
@@ -169,7 +169,7 @@ describe('sanitizeMarkdownSource', () => {
         sanitizeMarkdownSource(
           `[open][asset] ![chart][asset]\n\n[asset]: ${data}`
         )
-      ).toBe(`open ![chart][asset]\n\n[asset]: ${data}`);
+      ).toBe(`open ![chart](${data})`);
       expect(
         sanitizeMarkdownSource(
           '[email][asset] ![chart][asset]\n\n[asset]: mailto:a@example.com'
@@ -184,9 +184,13 @@ describe('sanitizeMarkdownSource', () => {
     });
 
     it('resolves case-insensitive references to the first definition', () => {
-      const source =
-        '![chart][ASSET]\n\n[asset]: data:image/png;base64,aGVsbG8=\n[Asset]: mailto:a@example.com';
-      expect(sanitizeMarkdownSource(source)).toBe(source);
+      expect(
+        sanitizeMarkdownSource(
+          '![chart][ASSET]\n\n[asset]: data:image/png;base64,aGVsbG8=\n[Asset]: mailto:a@example.com'
+        )
+      ).toBe(
+        '![chart](data:image/png;base64,aGVsbG8=)\n\n[Asset]: mailto:a@example.com'
+      );
     });
 
     it('degrades a blocked reference image to escaped alt text', () => {

@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { Nodes, Root } from 'mdast';
+import type { Definition, Nodes, Root } from 'mdast';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { gfmFromMarkdown } from 'mdast-util-gfm';
 import { gfm } from 'micromark-extension-gfm';
@@ -290,6 +290,124 @@ describe('md', () => {
       node.type === 'link' ? [node.url] : []
     );
     expect(urls).toEqual([]);
+  });
+
+  describe('asset-only reference definitions', () => {
+    const DATA = 'data:image/png;base64,AA';
+    const printed = (source: string): string =>
+      serializeMarkdown(md.authored(source));
+    // Each link and image as GFM resolves it: type, URL, and title.
+    const resolved = (markdown: string): unknown[][] => {
+      const root = parse(markdown);
+      const definitions = new Map<string, Definition>();
+      for (const node of descendants(root)) {
+        if (node.type === 'definition' && !definitions.has(node.identifier)) {
+          definitions.set(node.identifier, node);
+        }
+      }
+      return descendants(root).flatMap((node) => {
+        if (node.type === 'link' || node.type === 'image') {
+          return [[node.type, node.url, node.title ?? null]];
+        }
+        if (node.type === 'linkReference' || node.type === 'imageReference') {
+          const definition = definitions.get(node.identifier);
+          return [
+            [
+              node.type === 'linkReference' ? 'link' : 'image',
+              definition?.url,
+              definition?.title ?? null,
+            ],
+          ];
+        }
+        return [];
+      });
+    };
+    const shapeOf = (markdown: string): unknown =>
+      JSON.parse(
+        JSON.stringify(parse(markdown), (key, value: unknown) =>
+          key === 'position'
+            ? undefined
+            : Array.isArray(value)
+              ? value.filter(
+                  (node: { type?: string }) => node.type !== 'definition'
+                )
+              : value
+        )
+      );
+
+    it('renders its own images inline', () => {
+      expect(printed(`![i][x] and ![x]\n\n[x]: ${DATA} "t"`)).toBe(
+        `![i](${DATA} "t") and ![x](${DATA} "t")`
+      );
+    });
+
+    it('gives a link reference to it no link', () => {
+      expect(printed(`[a][x] ![i][x]\n\n[x]: ${DATA}`)).toBe(`a ![i](${DATA})`);
+    });
+
+    it.each([
+      '[x]',
+      '[a][x]',
+      '![j][x]',
+      'www.a.co [x] https://a.co [x]',
+      'www.a.co/[x] y',
+      'https://a.co/?q=[x] z',
+      'a@b.co [x]',
+      '[a [x] b](/u)',
+      '![a [x] b](/u.png)',
+      '- [ ] [x]',
+    ])('never reaches %j in another source', (other) => {
+      const asset = md.authored(`![i][x]\n\n[x]: ${DATA}`);
+      for (const content of [
+        [asset, md.authored(other)],
+        [md.authored(other), asset],
+      ]) {
+        expect(
+          resolved(serializeMarkdown(content)).filter(([, url]) =>
+            String(url).startsWith('data:')
+          )
+        ).toEqual([['image', DATA, null]]);
+      }
+    });
+
+    it('leaves a source with only safe definitions as written', () => {
+      const source =
+        '[a][x] ![i][y] [b]\n\n[x]: https://x.co "t"\n[y]: /i.png\n[b]: mailto:a@x.co';
+      expect(printed(source)).toBe(source);
+    });
+
+    it.each([
+      `[x]: ${DATA}\n    note`,
+      `[x]: ${DATA}\n2. step`,
+      `[x]: ${DATA}\nnote`,
+      `> [x]: ${DATA}\n>     note`,
+      `[x]: ${DATA}\n[y]: /u\n\nnote [y]`,
+      `note\n\n[x]: ${DATA}\n\n- a`,
+      '[x]: /u\n    note',
+    ])('reads the lines around it as they read in %j', (source) => {
+      const output = printed(source);
+      expect(shapeOf(output)).toEqual(shapeOf(source));
+      expect(output).not.toContain(DATA);
+    });
+
+    it('keeps literal character references and pipes in alt text and titles', () => {
+      const output = printed(
+        `| h |\n| - |\n| ![a &amp;copy; b\\|c][i] |\n\n[i]: ${DATA} "&amp;copy; p|q"`
+      );
+      const table = parse(output).children[0];
+      expect(
+        table?.type === 'table' &&
+          table.children.map((row) => row.children.length)
+      ).toEqual([1, 1]);
+      const image = descendants(parse(output)).find(
+        (node) => node.type === 'image'
+      );
+      expect(image).toMatchObject({
+        alt: 'a &copy; b|c',
+        title: '&copy; p|q',
+        url: DATA,
+      });
+    });
   });
 
   it('closes an authored fence left open, and only that one', () => {

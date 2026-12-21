@@ -209,6 +209,88 @@ const sanitizePass = (source: string): [string, Root] => {
   return [emitChildren(0, source.length, root.children), root];
 };
 
+// GFM resolves a reference against any source printed beside it, so a
+// definition only images may use is inlined into its own images and dropped.
+const dropAssetOnlyDefinitions = (source: string, root: Root): string => {
+  const nodes: Nodes[] = [];
+  const pending: Nodes[] = [root];
+  for (let node = pending.pop(); node; node = pending.pop()) {
+    nodes.push(node);
+    if ('children' in node) {
+      pending.push(...[...node.children].reverse());
+    }
+  }
+  const assetOnly = (definition: Definition | undefined): string | null =>
+    definition && sanitizeParsedNavigationHref(definition.url) === null
+      ? sanitizeParsedAssetUrl(definition.url)
+      : null;
+  const definitions = nodes.filter(
+    (node): node is Definition => node.type === 'definition'
+  );
+  if (!definitions.some((definition) => assetOnly(definition) !== null)) {
+    return source;
+  }
+  const first = new Map<string, Definition>();
+  const starts = new Set<number>();
+  for (const definition of definitions) {
+    if (!first.has(definition.identifier)) {
+      first.set(definition.identifier, definition);
+    }
+    starts.add(offsets(definition)?.[0] ?? -1);
+  }
+  const escapeText = (text: string): string =>
+    text.replace(/&/g, '&amp;').replace(/\|/g, '\\|');
+  const edits: [start: number, end: number, text: string][] = [];
+  for (const node of nodes) {
+    const range = offsets(node);
+    if (!range) {
+      continue;
+    }
+    const [start, end] = range;
+    if (node.type === 'imageReference') {
+      const definition = first.get(node.identifier);
+      const url = assetOnly(definition);
+      if (url !== null) {
+        const title = definition!.title
+          ? ` ${escapeText(escapeTitle(definition!.title))}`
+          : '';
+        const alt = escapeText(escapeLinkLabel(node.alt ?? ''));
+        edits.push([
+          start,
+          end,
+          `![${alt}](${escapeText(escapeParsedDestination(url))}${title})`,
+        ]);
+      }
+    } else if (node.type === 'definition' && assetOnly(node) !== null) {
+      const lineStart = source.lastIndexOf('\n', start - 1) + 1;
+      const blank = source.slice(lineStart, start).trim() === '';
+      const next = /^\n[ \t]*/.exec(source.slice(end));
+      const after = end + (next?.[0].length ?? 0);
+      if (blank && source.slice(end).trim() === '') {
+        edits.push([source.slice(0, lineStart).trimEnd().length, end, '']);
+      } else if (
+        blank &&
+        next &&
+        (source[after] === '\n' || starts.has(after))
+      ) {
+        edits.push([lineStart, end + 1, '']);
+      } else {
+        // The lines after it would read differently without it.
+        edits.push([
+          start,
+          end,
+          `[${node.label ?? node.identifier}]: ${BLOCKED_HREF}`,
+        ]);
+      }
+    }
+  }
+  let dropped = source;
+  for (const [start, end, text] of edits.sort(([a], [b]) => b - a)) {
+    dropped = dropped.slice(0, start) + text + dropped.slice(end);
+  }
+  return dropped;
+};
+
 const FENCE_RE = /^ {0,3}(`{3,}|~{3,})/;
 
 // A fence left open would swallow whatever is printed after this source.
@@ -242,6 +324,12 @@ export const sanitizeAuthoredSource = (
         return { markdown: inert(markdown), inert: true };
       }
       if (next === current) {
+        // Re-parsed by the next pass, until no asset-only definition is left.
+        const dropped = dropAssetOnlyDefinitions(current, root);
+        if (dropped !== current) {
+          current = dropped;
+          continue;
+        }
         const closed = closeOpenFence(current, root);
         return exceedsParseBudget(closed)
           ? { markdown: inert(markdown), inert: true }
