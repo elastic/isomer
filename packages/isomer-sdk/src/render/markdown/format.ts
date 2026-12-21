@@ -233,18 +233,12 @@ const sanitizePass = (source: string): [string, Root] => {
 // GFM resolves a reference against any source printed beside it, so a
 // definition only images may use is inlined into its own images and blocked.
 const blockAssetOnlyDefinitions = (source: string, root: Root): string => {
-  const nodes: [node: Nodes, inCell: boolean][] = [];
-  const pending: [node: Nodes, inCell: boolean][] = [[root, false]];
-  for (let next = pending.pop(); next; next = pending.pop()) {
-    nodes.push(next);
-    const [node, inCell] = next;
+  const nodes: Nodes[] = [];
+  const pending: Nodes[] = [root];
+  for (let node = pending.pop(); node; node = pending.pop()) {
+    nodes.push(node);
     if ('children' in node) {
-      const cell = inCell || node.type === 'tableCell';
-      pending.push(
-        ...[...node.children]
-          .reverse()
-          .map((child): [Nodes, boolean] => [child, cell])
-      );
+      pending.push(...[...node.children].reverse());
     }
   }
   const assetOnly = (definition: Definition | undefined): string | null =>
@@ -252,13 +246,13 @@ const blockAssetOnlyDefinitions = (source: string, root: Root): string => {
       ? sanitizeParsedAssetUrl(definition.url)
       : null;
   const first = new Map<string, Definition>();
-  for (const [node] of nodes) {
+  for (const node of nodes) {
     if (node.type === 'definition' && !first.has(node.identifier)) {
       first.set(node.identifier, node);
     }
   }
   const edits: [start: number, end: number, text: string][] = [];
-  for (const [node, inCell] of nodes) {
+  for (const node of nodes) {
     const range = offsets(node);
     if (!range) {
       continue;
@@ -272,9 +266,10 @@ const blockAssetOnlyDefinitions = (source: string, root: Root): string => {
           PRINT_OPTIONS
         )
           .replace(/\n$/, '')
-          // A line ending would end a heading or table row.
-          .replace(/\r\n?|\n/g, '&#10;');
-        edits.push([...range, inCell ? image.replace(/\|/g, '\\|') : image]);
+          // A line ending or `|` would end a heading or table cell.
+          .replace(/\r\n?|\n/g, '&#10;')
+          .replace(/\|/g, '&#124;');
+        edits.push([...range, image]);
       }
     } else if (node.type === 'definition' && assetOnly(node) !== null) {
       edits.push([
