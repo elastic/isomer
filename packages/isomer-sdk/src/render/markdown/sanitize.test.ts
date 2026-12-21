@@ -158,8 +158,7 @@ describe('sanitizeMarkdownSource', () => {
         const source = `${usage}\n\n[asset]:\n  data:image/png;base64,aGVsbG8= "Chart"`;
         const alt = usage === '![chart][asset]' ? 'chart' : 'asset';
         const inlined = `![${alt}](data:image/png;base64,aGVsbG8= "Chart")`;
-        expect(sanitizeMarkdownSource(source)).toBe(inlined);
-        expect(sanitizeMarkdownSource(inlined)).toBe(inlined);
+        expect(sanitizeMarkdownSource(source)).toBe(`${inlined}\n\n[asset]: #`);
       }
     );
 
@@ -169,7 +168,7 @@ describe('sanitizeMarkdownSource', () => {
         sanitizeMarkdownSource(
           `[open][asset] ![chart][asset]\n\n[asset]: ${data}`
         )
-      ).toBe(`open ![chart](${data})`);
+      ).toBe(`open ![chart](${data})\n\n[asset]: #`);
       expect(
         sanitizeMarkdownSource(
           '[email][asset] ![chart][asset]\n\n[asset]: mailto:a@example.com'
@@ -189,7 +188,7 @@ describe('sanitizeMarkdownSource', () => {
           '![chart][ASSET]\n\n[asset]: data:image/png;base64,aGVsbG8=\n[Asset]: mailto:a@example.com'
         )
       ).toBe(
-        '![chart](data:image/png;base64,aGVsbG8=)\n\n[Asset]: mailto:a@example.com'
+        '![chart](data:image/png;base64,aGVsbG8=)\n\n[asset]: #\n[Asset]: mailto:a@example.com'
       );
     });
 

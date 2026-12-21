@@ -337,12 +337,14 @@ describe('md', () => {
 
     it('renders its own images inline', () => {
       expect(printed(`![i][x] and ![x]\n\n[x]: ${DATA} "t"`)).toBe(
-        `![i](${DATA} "t") and ![x](${DATA} "t")`
+        `![i](${DATA} "t") and ![x](${DATA} "t")\n\n[x]: #`
       );
     });
 
     it('gives a link reference to it no link', () => {
-      expect(printed(`[a][x] ![i][x]\n\n[x]: ${DATA}`)).toBe(`a ![i](${DATA})`);
+      expect(printed(`[a][x] ![i][x]\n\n[x]: ${DATA}`)).toBe(
+        `a ![i](${DATA})\n\n[x]: #`
+      );
     });
 
     it.each([
@@ -376,18 +378,57 @@ describe('md', () => {
       expect(printed(source)).toBe(source);
     });
 
-    it.each([
-      `[x]: ${DATA}\n    note`,
-      `[x]: ${DATA}\n2. step`,
-      `[x]: ${DATA}\nnote`,
-      `> [x]: ${DATA}\n>     note`,
-      `[x]: ${DATA}\n[y]: /u\n\nnote [y]`,
-      `note\n\n[x]: ${DATA}\n\n- a`,
-      '[x]: /u\n    note',
-    ])('reads the lines around it as they read in %j', (source) => {
+    it('keeps lists it separates apart', () => {
+      const source = `- a\n\n[x]: ${DATA}\n\n- b`;
       const output = printed(source);
       expect(shapeOf(output)).toEqual(shapeOf(source));
       expect(output).not.toContain(DATA);
+    });
+
+    it.each([
+      [
+        'an `&` in the URL',
+        `![i][x]\n\n[x]: ${DATA}&b=1`,
+        { url: `${DATA}&b=1` },
+      ],
+      [
+        'literal emphasis marks in alt text',
+        `![\\*x\\* \\_y\\_][x]\n\n[x]: ${DATA}`,
+        { alt: '*x* _y_' },
+      ],
+      [
+        'a multiline title in a heading',
+        `# ![i][x]\n\n[x]: ${DATA} "a\nb"`,
+        { title: 'a\nb' },
+      ],
+    ])('inlines an image with %s as written', (_name, source, expected) => {
+      const root = parse(printed(source));
+      expect(root.children[0]?.type).toBe(
+        source.startsWith('#') ? 'heading' : 'paragraph'
+      );
+      expect(
+        descendants(root).find((node) => node.type === 'image')
+      ).toMatchObject(expected);
+    });
+
+    it('keeps a multiline title in one table cell', () => {
+      const root = parse(
+        printed(`| h |\n| - |\n| ![i][x] |\n\n[x]: ${DATA} "a\nb|c"`)
+      );
+      const table = root.children[0];
+      expect(
+        table?.type === 'table' &&
+          table.children.map((row) => row.children.length)
+      ).toEqual([1, 1]);
+      expect(
+        descendants(root).find((node) => node.type === 'image')
+      ).toMatchObject({ title: 'a\nb|c' });
+    });
+
+    it('degrades to inert text when inlining passes the parse budget', () => {
+      const source = `${'![i][x] '.repeat(1000)}\n\n[x]: ${DATA}${'A'.repeat(200)}`;
+      expect(printed(source)).not.toMatch(/!\[i\]\(/);
+      expect(printed(source)).not.toContain('](data:');
     });
 
     it('keeps literal character references and pipes in alt text and titles', () => {

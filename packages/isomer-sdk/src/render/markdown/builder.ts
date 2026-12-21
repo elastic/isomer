@@ -34,8 +34,8 @@ import {
   sanitizeNavigationHref,
 } from '../../validate/url';
 
-import { sanitizeAuthoredSource } from './format';
-import { defaultHandlers, gfmToMarkdown, toMarkdown } from './parsers';
+import { PRINT_OPTIONS, sanitizeAuthoredSource } from './format';
+import { defaultHandlers, toMarkdown } from './parsers';
 
 // A fence-info string only allows word-ish tokens; anything else would
 // terminate the fence early or inject markdown.
@@ -302,16 +302,7 @@ const separateIndented: Join = (_left, right) =>
     : undefined;
 
 const OPTIONS: Options = {
-  bullet: '-',
-  // With `*`, emphasis around strong prints `***x***`, which the Slack
-  // fallback cannot split. `_` costs character references around emphasis
-  // inside a word.
-  emphasis: '_',
-  fence: '`',
-  listItemIndent: 'one',
-  rule: '-',
-  strong: '*',
-  extensions: [gfmToMarkdown({ tablePipeAlign: false })],
+  ...PRINT_OPTIONS,
   handlers: handlers as Options['handlers'],
   join: [separateIndented],
 };

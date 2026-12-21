@@ -9,6 +9,7 @@
 // parse it shares with the Slack fallback.
 
 import type { Definition, Nodes, Parents, Root } from 'mdast';
+import type { Options } from 'mdast-util-to-markdown';
 
 import {
   BLOCKED_HREF,
@@ -16,7 +17,27 @@ import {
   sanitizeParsedNavigationHref,
 } from '../../validate/url';
 
-import { fromMarkdown, gfm, gfmFromMarkdown } from './parsers';
+import {
+  fromMarkdown,
+  gfm,
+  gfmFromMarkdown,
+  gfmToMarkdown,
+  toMarkdown,
+} from './parsers';
+
+/** The GFM printer's options, shared with `serializeMarkdown`. */
+export const PRINT_OPTIONS: Options = {
+  bullet: '-',
+  // With `*`, emphasis around strong prints `***x***`, which the Slack
+  // fallback cannot split. `_` costs character references around emphasis
+  // inside a word.
+  emphasis: '_',
+  fence: '`',
+  listItemIndent: 'one',
+  rule: '-',
+  strong: '*',
+  extensions: [gfmToMarkdown({ tablePipeAlign: false })],
+};
 
 // Escapes label characters that could close a `[...]` early and smuggle in a
 // hostile destination of their own.
@@ -210,85 +231,63 @@ const sanitizePass = (source: string): [string, Root] => {
 };
 
 // GFM resolves a reference against any source printed beside it, so a
-// definition only images may use is inlined into its own images and dropped.
-const dropAssetOnlyDefinitions = (source: string, root: Root): string => {
-  const nodes: Nodes[] = [];
-  const pending: Nodes[] = [root];
-  for (let node = pending.pop(); node; node = pending.pop()) {
-    nodes.push(node);
+// definition only images may use is inlined into its own images and blocked.
+const blockAssetOnlyDefinitions = (source: string, root: Root): string => {
+  const nodes: [node: Nodes, inCell: boolean][] = [];
+  const pending: [node: Nodes, inCell: boolean][] = [[root, false]];
+  for (let next = pending.pop(); next; next = pending.pop()) {
+    nodes.push(next);
+    const [node, inCell] = next;
     if ('children' in node) {
-      pending.push(...[...node.children].reverse());
+      const cell = inCell || node.type === 'tableCell';
+      pending.push(
+        ...[...node.children]
+          .reverse()
+          .map((child): [Nodes, boolean] => [child, cell])
+      );
     }
   }
   const assetOnly = (definition: Definition | undefined): string | null =>
     definition && sanitizeParsedNavigationHref(definition.url) === null
       ? sanitizeParsedAssetUrl(definition.url)
       : null;
-  const definitions = nodes.filter(
-    (node): node is Definition => node.type === 'definition'
-  );
-  if (!definitions.some((definition) => assetOnly(definition) !== null)) {
-    return source;
-  }
   const first = new Map<string, Definition>();
-  const starts = new Set<number>();
-  for (const definition of definitions) {
-    if (!first.has(definition.identifier)) {
-      first.set(definition.identifier, definition);
+  for (const [node] of nodes) {
+    if (node.type === 'definition' && !first.has(node.identifier)) {
+      first.set(node.identifier, node);
     }
-    starts.add(offsets(definition)?.[0] ?? -1);
   }
-  const escapeText = (text: string): string =>
-    text.replace(/&/g, '&amp;').replace(/\|/g, '\\|');
   const edits: [start: number, end: number, text: string][] = [];
-  for (const node of nodes) {
+  for (const [node, inCell] of nodes) {
     const range = offsets(node);
     if (!range) {
       continue;
     }
-    const [start, end] = range;
     if (node.type === 'imageReference') {
       const definition = first.get(node.identifier);
       const url = assetOnly(definition);
       if (url !== null) {
-        const title = definition!.title
-          ? ` ${escapeText(escapeTitle(definition!.title))}`
-          : '';
-        const alt = escapeText(escapeLinkLabel(node.alt ?? ''));
-        edits.push([
-          start,
-          end,
-          `![${alt}](${escapeText(escapeParsedDestination(url))}${title})`,
-        ]);
+        const image = toMarkdown(
+          { type: 'image', url, title: definition!.title, alt: node.alt },
+          PRINT_OPTIONS
+        )
+          .replace(/\n$/, '')
+          // A line ending would end a heading or table row.
+          .replace(/\r\n?|\n/g, '&#10;');
+        edits.push([...range, inCell ? image.replace(/\|/g, '\\|') : image]);
       }
     } else if (node.type === 'definition' && assetOnly(node) !== null) {
-      const lineStart = source.lastIndexOf('\n', start - 1) + 1;
-      const blank = source.slice(lineStart, start).trim() === '';
-      const next = /^\n[ \t]*/.exec(source.slice(end));
-      const after = end + (next?.[0].length ?? 0);
-      if (blank && source.slice(end).trim() === '') {
-        edits.push([source.slice(0, lineStart).trimEnd().length, end, '']);
-      } else if (
-        blank &&
-        next &&
-        (source[after] === '\n' || starts.has(after))
-      ) {
-        edits.push([lineStart, end + 1, '']);
-      } else {
-        // The lines after it would read differently without it.
-        edits.push([
-          start,
-          end,
-          `[${node.label ?? node.identifier}]: ${BLOCKED_HREF}`,
-        ]);
-      }
+      edits.push([
+        ...range,
+        `[${node.label ?? node.identifier}]: ${BLOCKED_HREF}`,
+      ]);
     }
   }
-  let dropped = source;
+  let blocked = source;
   for (const [start, end, text] of edits.sort(([a], [b]) => b - a)) {
-    dropped = dropped.slice(0, start) + text + dropped.slice(end);
+    blocked = blocked.slice(0, start) + text + blocked.slice(end);
   }
-  return dropped;
+  return blocked;
 };
 
 const FENCE_RE = /^ {0,3}(`{3,}|~{3,})/;
@@ -325,9 +324,12 @@ export const sanitizeAuthoredSource = (
       }
       if (next === current) {
         // Re-parsed by the next pass, until no asset-only definition is left.
-        const dropped = dropAssetOnlyDefinitions(current, root);
-        if (dropped !== current) {
-          current = dropped;
+        const blocked = blockAssetOnlyDefinitions(current, root);
+        if (blocked !== current) {
+          if (exceedsParseBudget(blocked)) {
+            return { markdown: inert(markdown), inert: true };
+          }
+          current = blocked;
           continue;
         }
         const closed = closeOpenFence(current, root);
