@@ -11,6 +11,7 @@
 // here, so an engine only lays the tree out.
 
 import {
+  andList,
   createResolution,
   describe,
   keyPart,
@@ -414,7 +415,7 @@ export const resolvePartition = (
     ...(slice.selection ? { selection: slice.selection } : {}),
   }));
 
-  const measured = metricLabels.join(' and ');
+  const measured = andList(metricLabels);
   const sentence =
     empty?.reason === 'negative'
       ? `${measured} has negative values, which a ${shape} chart cannot show.`
@@ -422,10 +423,11 @@ export const resolvePartition = (
         ? `${measured} has no data.`
         : `${measured}${
             groups.length
-              ? ` by ${layers
-                  .filter(({ column }) => column !== undefined)
-                  .map(({ label }) => label)
-                  .join(' and ')}`
+              ? ` by ${andList(
+                  layers
+                    .filter(({ column }) => column !== undefined)
+                    .map(({ label }) => label)
+                )}`
               : ''
           }: ${nodes
             .map(({ label, percentText }) => `${label} ${percentText}`)

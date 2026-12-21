@@ -8,6 +8,7 @@
 import { continuousScaleOf, coordinateOf } from '../../coordinates';
 import { DEFAULT_FORMATS, toEpoch } from '../../format';
 import {
+  andList,
   createResolution,
   describe,
   GRID_TOLERANCE,
@@ -918,8 +919,8 @@ const summarize = (
       : oneScale
         ? `, from ${resolution.text(lowest.column, lowest.row)} to ${resolution.text(highest.column, highest.row)}`
         : '';
-  return `${yLabels.join(' and ')}${
-    dimensions.length ? ` by ${dimensions.join(' and ')}` : ''
+  return `${andList(yLabels)}${
+    dimensions.length ? ` by ${andList(dimensions)}` : ''
   }${range}.`;
 };
 

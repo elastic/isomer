@@ -106,11 +106,12 @@ export const NO_RESULTS = 'No results found';
 /** The share of one interval within which an x is on the interval's grid. */
 export const GRID_TOLERANCE = 1e-9;
 
-/** `labels` as `a, b and c`. */
+// English, as the sentences it joins into are.
+const AND_LIST = new Intl.ListFormat('en', { type: 'conjunction' });
+
+/** `labels` as `a, b, and c`. */
 export const andList = (labels: readonly string[]): string =>
-  labels.length <= 2
-    ? labels.join(' and ')
-    : `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}`;
+  AND_LIST.format(labels);
 
 /** An axis label's rotation, in degrees, by its orientation. */
 export const LABEL_ROTATION = {
