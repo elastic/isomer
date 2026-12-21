@@ -25,7 +25,6 @@ import { ISOMER_TOOL_NAMES } from './names';
 import { createIsomerTools } from './tools';
 import {
   call,
-  FRAME_RULE,
   jsonOf,
   nested,
   NOT_PLAIN_OBJECT,
@@ -61,18 +60,6 @@ describe('createIsomerTools', () => {
       expect(jsonOf(result)).toMatchObject({
         valid: true,
         composition: { type: 'view' },
-      });
-    });
-
-    it('reports invalid input as its findings', async () => {
-      const result = await call(tools, ISOMER_TOOL_NAMES.requestView, {
-        id: 'one-slide',
-        input: {},
-      });
-      expect(result.isError).toBe(true);
-      expect(jsonOf(result)).toMatchObject({
-        error: 'Invalid input for view "one-slide":',
-        errors: [expect.stringContaining('title')],
       });
     });
 
@@ -166,21 +153,6 @@ describe('createIsomerTools', () => {
         }
       );
       expect(build).toHaveBeenCalledWith({ user: 'a' });
-    });
-
-    it('returns a built composition that breaks the frame rule, not as a failed call', async () => {
-      const result = await call(
-        viewTools(
-          () => ({ type: 'view', body: [slide, slide] }) as Composition
-        ),
-        ISOMER_TOOL_NAMES.requestView,
-        { id: 'built' }
-      );
-      expect(result.isError).toBeUndefined();
-      expect(jsonOf(result)).toMatchObject({
-        valid: false,
-        errors: [expect.stringMatching(FRAME_RULE)],
-      });
     });
 
     it('reports a composition validation error from a view as its findings', async () => {

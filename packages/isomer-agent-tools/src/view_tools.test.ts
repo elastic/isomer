@@ -6,7 +6,11 @@
  */
 
 import { slideDeckFrame, slidesPack } from '@elastic/isomer-primitives-slides';
-import { createIsomerRuntime, defineView } from '@elastic/isomer-runtime';
+import {
+  createIsomerRuntime,
+  defineView,
+  type IsomerRuntime,
+} from '@elastic/isomer-runtime';
 import {
   type Composition,
   ISOMER_ERROR_CODES,
@@ -16,6 +20,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { ISOMER_TOOL_NAMES } from './names';
+import { createIsomerTools } from './tools';
 import {
   call,
   FRAME_RULE,
@@ -183,45 +188,6 @@ describe('createIsomerViewTools', () => {
     });
   });
 
-  it('reports input the view refuses as its findings', async () => {
-    const build = vi.fn(titled);
-    const [triage] = createIsomerViewTools({ runtime: triageRuntime(build) });
-    const result = await triage!.handler({ range: '1y' });
-    expect(build).not.toHaveBeenCalled();
-    expect(result.isError).toBe(true);
-    expect(jsonOf(result)).toMatchObject({
-      error: 'Invalid input for view "security.triage-open-alerts":',
-      errors: [expect.stringContaining('range')],
-    });
-  });
-
-  it('reports a built composition that fails validation without rendering it', async () => {
-    const tools = createIsomerViewTools({
-      runtime: triageRuntime(
-        () => ({ type: 'view', body: [slide, slide] }) as Composition
-      ),
-      frame: slideDeckFrame,
-    });
-    const result = await call(tools, 'security_triage-open-alerts');
-    expect(result.isError).toBe(true);
-    expect(jsonOf(result)).toEqual({
-      valid: false,
-      errors: [expect.stringMatching(FRAME_RULE)],
-    });
-  });
-
-  it('reports a view that throws as a failed call', async () => {
-    const tools = createIsomerViewTools({
-      runtime: triageRuntime(() => {
-        throw new Error('alerts index is down');
-      }),
-    });
-    expect(await call(tools, 'security_triage-open-alerts')).toEqual({
-      content: [{ type: 'text', text: 'alerts index is down' }],
-      isError: true,
-    });
-  });
-
   it('takes any record for a view without an input schema', async () => {
     const build = vi.fn(() => oneSlide as Composition);
     const [built] = createIsomerViewTools({
@@ -304,5 +270,79 @@ describe('createIsomerViewTools', () => {
     ['x'.repeat(70), 'x'.repeat(64)],
   ])('names %s as %s', (id, name) => {
     expect(isomerViewToolName(id)).toBe(name);
+  });
+});
+
+// An invalid built composition is a normal answer from `isomer_request_view` and a failed call from a view's own tool.
+describe.each([
+  {
+    tool: ISOMER_TOOL_NAMES.requestView,
+    invalidIsError: undefined,
+    call: (runtime: IsomerRuntime, input: Record<string, unknown>) =>
+      call(
+        createIsomerTools({ runtime, frame: slideDeckFrame }),
+        ISOMER_TOOL_NAMES.requestView,
+        { id: 'built', input }
+      ),
+  },
+  {
+    tool: 'a view’s own tool',
+    invalidIsError: true,
+    call: (runtime: IsomerRuntime, input: Record<string, unknown>) =>
+      call(
+        createIsomerViewTools({ runtime, frame: slideDeckFrame }),
+        'built',
+        input
+      ),
+  },
+])('a failing view, through $tool', ({ call: request, invalidIsError }) => {
+  const builtBy = (build: () => Composition) =>
+    createIsomerRuntime({
+      packs: [slidesPack],
+      views: [
+        defineView({
+          id: 'built',
+          title: 'Built',
+          answers: [],
+          input: z.object({ count: z.number().optional() }),
+          build,
+        }),
+      ],
+    });
+
+  it('reports input the view refuses as its findings, before building', async () => {
+    const build = vi.fn(() => oneSlide as Composition);
+    const result = await request(builtBy(build), { count: 'many' });
+    expect(build).not.toHaveBeenCalled();
+    expect(result.isError).toBe(true);
+    expect(jsonOf(result)).toEqual({
+      error: 'Invalid input for view "built":',
+      errors: [expect.stringContaining('count')],
+    });
+  });
+
+  it('reports a view that throws as a failed call with its message', async () => {
+    const result = await request(
+      builtBy(() => {
+        throw new Error('alerts index is down');
+      }),
+      {}
+    );
+    expect(result).toEqual({
+      content: [{ type: 'text', text: 'alerts index is down' }],
+      isError: true,
+    });
+  });
+
+  it('reports an invalid built composition with its findings', async () => {
+    const result = await request(
+      builtBy(() => ({ type: 'view', body: [slide, slide] }) as Composition),
+      {}
+    );
+    expect(result.isError).toBe(invalidIsError);
+    expect(jsonOf(result)).toMatchObject({
+      valid: false,
+      errors: [expect.stringMatching(FRAME_RULE)],
+    });
   });
 });
