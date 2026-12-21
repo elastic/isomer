@@ -337,7 +337,7 @@ describe('md', () => {
 
     it('renders its own images inline', () => {
       expect(printed(`![i][x] and ![x]\n\n[x]: ${DATA} "t"`)).toBe(
-        `![i](${DATA} "t") and ![x](${DATA} "t")\n\n[x]: #`
+        `![i](${DATA} "t") and ![x](${DATA} "t")\n\n[x]: # "t"`
       );
     });
 
@@ -425,11 +425,14 @@ describe('md', () => {
       ).toMatchObject({ title: 'a\nb|c' });
     });
 
-    it('degrades to inert text when inlining passes the parse budget', () => {
-      const source = `${'![i][x] '.repeat(1000)}\n\n[x]: ${DATA}${'A'.repeat(200)}`;
-      expect(printed(source)).not.toMatch(/!\[i\]\(/);
-      expect(printed(source)).not.toContain('](data:');
-    });
+    it.each(['"q"', "'q'", '(q)'])(
+      'keeps the title, so a following %s line stays text',
+      (line) => {
+        const output = printed(`[x]: ${DATA} "t"\n${line}`);
+        expect(output).toBe(`[x]: # "t"\n${line}`);
+        expect(textOf(parse(output))).toBe(line);
+      }
+    );
 
     it('keeps literal character references and pipes in alt text and titles', () => {
       const output = printed(

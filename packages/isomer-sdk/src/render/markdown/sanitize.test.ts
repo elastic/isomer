@@ -5,9 +5,15 @@
  * 2.0.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { sanitizeMarkdownSource } from './format';
+import { exceedsParseBudget, sanitizeMarkdownSource } from './format';
+import { fromMarkdown } from './parsers';
+
+vi.mock('./parsers', async (actual) => {
+  const parsers = await actual<typeof import('./parsers')>();
+  return { ...parsers, fromMarkdown: vi.fn(parsers.fromMarkdown) };
+});
 
 const UNSAFE = String.raw`(?:javascript:|vbscript:|data:text|//evil)`;
 
@@ -158,7 +164,9 @@ describe('sanitizeMarkdownSource', () => {
         const source = `${usage}\n\n[asset]:\n  data:image/png;base64,aGVsbG8= "Chart"`;
         const alt = usage === '![chart][asset]' ? 'chart' : 'asset';
         const inlined = `![${alt}](data:image/png;base64,aGVsbG8= "Chart")`;
-        expect(sanitizeMarkdownSource(source)).toBe(`${inlined}\n\n[asset]: #`);
+        expect(sanitizeMarkdownSource(source)).toBe(
+          `${inlined}\n\n[asset]: # "Chart"`
+        );
       }
     );
 
@@ -318,5 +326,15 @@ describe('sanitizeMarkdownSource', () => {
       sanitizeMarkdownSource(input);
     }
     expect(performance.now() - started).toBeLessThan(1_000);
+  });
+
+  it('never parses source that inlining grew past the parse budget', () => {
+    const source = `${'![i][x] '.repeat(80)}\n\n[x]: data:image/png;base64,${'A'.repeat(300)}`;
+    expect(exceedsParseBudget(source)).toBe(false);
+    vi.mocked(fromMarkdown).mockClear();
+    expect(sanitizeMarkdownSource(source)).not.toContain('](data:');
+    for (const [parsed] of vi.mocked(fromMarkdown).mock.calls) {
+      expect(exceedsParseBudget(String(parsed))).toBe(false);
+    }
   });
 });

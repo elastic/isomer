@@ -274,7 +274,9 @@ const blockAssetOnlyDefinitions = (source: string, root: Root): string => {
     } else if (node.type === 'definition' && assetOnly(node) !== null) {
       edits.push([
         ...range,
-        `[${node.label ?? node.identifier}]: ${BLOCKED_HREF}`,
+        `[${node.label ?? node.identifier}]: ${BLOCKED_HREF}${
+          node.title ? ` ${escapeTitle(node.title)}` : ''
+        }`,
       ]);
     }
   }
