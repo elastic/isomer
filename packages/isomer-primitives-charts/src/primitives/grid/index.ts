@@ -38,7 +38,9 @@ import {
   gridCheck,
   type GridNode,
   gridObjectWith,
+  type GridPanel,
   gridPanelSchema,
+  type GridReadingEntry,
   gridReadingOrder,
   gridSchemaFor,
   gridSectionSchema,
@@ -136,21 +138,33 @@ const widths = (ws: readonly number[]): (Width | undefined)[] => {
     : ws.map((w) => WIDTHS[Math.min(Math.round(w / narrowest), 3) - 1]);
 };
 
-// Panels sharing a `y` form a row; a section's title heads its layouts.
+// Panels whose settled rows overlap sit side by side, as Kibana's grid draws them.
+const bands = (entries: readonly GridReadingEntry[]): GridPanel[][] => {
+  const out: GridPanel[][] = [];
+  let bottom = 0;
+  for (const { panel, row } of entries) {
+    if (row < bottom) {
+      out.at(-1)!.push(panel);
+    } else {
+      out.push([panel]);
+    }
+    bottom = Math.max(bottom, row + panel.h);
+  }
+  return out;
+};
+
+// A section's title heads its layouts.
 const sideBySide = (
   block: Block,
   label: string,
   renderSlack: (node: PrimitiveNode) => readonly SlackBlock[]
 ): SlackBlock[] => {
-  const rows = new Map<number, Block['entries'][number]['panel'][]>();
-  for (const { panel } of shown(block)) {
-    rows.set(panel.y, [...(rows.get(panel.y) ?? []), panel]);
-  }
+  const rows = bands(shown(block));
   return [
     ...(block.section ? [header(block.section.title, 3)] : []),
     ...slackLayout(
       block.section?.title ?? label,
-      [...rows.values()].map((panels) => {
+      rows.map((panels) => {
         const shares = widths(panels.map(({ w }) => w));
         return panels.map((panel, index): SlackLayoutCell => {
           const width = shares[index];

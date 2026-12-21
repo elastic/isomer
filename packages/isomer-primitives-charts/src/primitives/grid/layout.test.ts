@@ -1,0 +1,48 @@
+/*
+ * Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V. under one
+ * or more contributor license agreements. Licensed under the Elastic License
+ * 2.0; you may not use this file except in compliance with the Elastic License
+ * 2.0.
+ */
+
+import { createIsomerRuntime } from '@elastic/isomer-runtime';
+import { describe, expect, it } from 'vitest';
+
+import { chartsPack } from '../../pack';
+import type { UnsupportedNode } from '../unsupported/schema';
+
+import { gridSnapshotHeight, rowsHeight } from './layout';
+import type { GridNode } from './schema';
+
+const node: UnsupportedNode = {
+  type: 'unsupported',
+  title: 'Map',
+  reason: 'Not supported',
+};
+
+// B floats nine rows below A; Kibana's grid compacts a layout it is given
+// (`GridLayout` runs `resolveGridSection` on it), so B draws at row 0.
+const floating: GridNode = {
+  type: 'grid',
+  panels: [
+    { x: 0, y: 0, w: 24, h: 4, node },
+    { x: 24, y: 9, w: 24, h: 4, node },
+  ],
+};
+
+describe('a grid on its columns', () => {
+  it('measures its settled rows', () => {
+    expect(gridSnapshotHeight(floating)).toBe(rowsHeight(4));
+  });
+
+  it('draws each panel at its settled row', () => {
+    const { html } = createIsomerRuntime({
+      packs: [chartsPack],
+    }).surfaces.html.render(
+      { type: 'view', body: [floating] },
+      { css: 'separate' }
+    );
+    expect(html).not.toContain('10 / span 4');
+    expect(html.split('1 / span 4').length - 1).toBe(2);
+  });
+});

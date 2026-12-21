@@ -16,6 +16,8 @@ type ZodType<T = unknown> = z.ZodType<T>;
 
 import { crossSuperRefine } from '../../schema';
 
+import { settledRows } from './compact';
+
 /** Columns across a grid, as on a Kibana dashboard. */
 export const GRID_COLUMNS = 48;
 
@@ -32,7 +34,7 @@ export const GRID_RULES = {
 } as const;
 
 const GRID_READING_ORDER =
-  'Reading order is the top-level panels by `y`, then `x`, followed by each section by `y` with its panels by `y`, then `x`; ties keep array order.';
+  'Panels settle as on a Kibana dashboard: an overlapping panel moves below the one before it, then each panel rises until it meets another or the top of its section. Reading order is the top-level panels by settled row, then `x`, followed by each section by `y` with its panels the same way; ties keep array order.';
 
 const panelShape = <TNode extends ZodType>(node: TNode) => ({
   id: z.string().min(1).optional(),
@@ -153,7 +155,7 @@ export const gridObjectWith = <
             .enum(['stacked', 'sideBySide'])
             .optional()
             .describe(
-              "How Slack places the panels: `stacked`, one under another in reading order, or `sideBySide`, panels sharing a `y` in a row as Slack's `layout` block draws them, up to three across, which lets Slack draw a panel's chart natively beside its text. Clients that cannot draw a layout show its panels stacked. Absent means `stacked`."
+              "How Slack places the panels: `stacked`, one under another in reading order, or `sideBySide`, panels whose settled rows overlap in a row as Slack's `layout` block draws them, in reading order, up to three across, which lets Slack draw a panel's chart natively beside its text. Clients that cannot draw a layout show its panels stacked. Absent means `stacked`."
             ),
         })
         .optional()
@@ -219,6 +221,8 @@ export interface GridNode<TNode = PrimitiveNode> extends PrimitiveNode {
 /** A panel in reading order, with where it sits in the grid. */
 export interface GridReadingEntry<TNode = PrimitiveNode> {
   panel: GridPanel<TNode>;
+  /** The panel's row once its section settles, in place of its `y`. */
+  row: number;
   /** The field path of the panel's node, such as `sections[0].panels[2].node`. */
   path: string;
   /** Absent for a top-level panel. */
@@ -227,13 +231,14 @@ export interface GridReadingEntry<TNode = PrimitiveNode> {
 
 const byPosition = <TNode>(
   panels: readonly GridPanel<TNode>[]
-): { panel: GridPanel<TNode>; index: number }[] =>
-  panels
-    .map((panel, index) => ({ panel, index }))
+): { panel: GridPanel<TNode>; index: number; row: number }[] => {
+  const rows = settledRows(panels);
+  return panels
+    .map((panel, index) => ({ panel, index, row: rows[index]! }))
     .sort(
-      (a, b) =>
-        a.panel.y - b.panel.y || a.panel.x - b.panel.x || a.index - b.index
+      (a, b) => a.row - b.row || a.panel.x - b.panel.x || a.index - b.index
     );
+};
 
 /**
  * Every panel in reading order ({@link GRID_READING_ORDER}), with the path of
@@ -243,16 +248,18 @@ const byPosition = <TNode>(
 export const gridReadingOrder = <TNode>(
   node: Pick<GridNode<TNode>, 'panels' | 'sections'>
 ): GridReadingEntry<TNode>[] => [
-  ...byPosition(node.panels).map(({ panel, index }) => ({
+  ...byPosition(node.panels).map(({ panel, index, row }) => ({
     panel,
+    row,
     path: `panels[${index}].node`,
   })),
   ...(node.sections ?? [])
     .map((section, index) => ({ section, index }))
     .sort((a, b) => a.section.y - b.section.y || a.index - b.index)
     .flatMap(({ section, index: sectionIndex }) =>
-      byPosition(section.panels).map(({ panel, index }) => ({
+      byPosition(section.panels).map(({ panel, index, row }) => ({
         panel,
+        row,
         section,
         path: `sections[${sectionIndex}].panels[${index}].node`,
       }))

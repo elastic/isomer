@@ -37,6 +37,32 @@ describe('gridReadingOrder', () => {
     ]);
   });
 
+  it('orders by settled row, as Kibana orders its one-column view after compacting', () => {
+    // `GridLayout` resolves the layout it is given, then lists panels by
+    // `getPanelKeysInOrder`, the order its mobile view flows in.
+    const panel = (id: string, x: number, y: number, h: number) => ({
+      id,
+      x,
+      y,
+      w: 24,
+      h,
+      node: { type: 'unsupported' },
+    });
+    expect(
+      gridReadingOrder({
+        panels: [
+          panel('raised', 0, 6, 4),
+          panel('right', 24, 2, 4),
+          panel('top', 24, 0, 2),
+        ],
+      }).map(({ panel: { id }, row }) => [id, row])
+    ).toEqual([
+      ['raised', 0],
+      ['top', 0],
+      ['right', 2],
+    ]);
+  });
+
   it('keeps array order for panels at the same position', () => {
     const panel = (id: string) => ({
       id,

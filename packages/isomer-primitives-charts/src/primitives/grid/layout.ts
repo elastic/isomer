@@ -10,7 +10,6 @@ import { CHARTS_THEME } from '../../theme';
 import {
   GRID_SINGLE_COLUMN_BELOW,
   type GridNode,
-  type GridPanel,
   type GridReadingEntry,
   gridReadingOrder,
   type GridSection,
@@ -29,8 +28,8 @@ const { rowHeight, gap, sectionGap, headerHeight, descriptionHeight } =
 export const rowsHeight = (rows: number) =>
   rows === 0 ? 0 : rows * rowHeight + (rows - 1) * gap;
 
-const extent = (panels: readonly GridPanel[]) =>
-  panels.reduce((rows, { y, h }) => Math.max(rows, y + h), 0);
+const extent = (entries: readonly GridReadingEntry[]) =>
+  entries.reduce((rows, { row, panel: { h } }) => Math.max(rows, row + h), 0);
 
 export interface Block {
   /** Absent for the top-level panels. */
@@ -73,15 +72,16 @@ export const isOneColumn = (width: number | undefined): boolean =>
 
 /** The height of panels on the grid's rows, or stacked in one column, each as tall as its rows. */
 const panelsHeight = (
-  panels: readonly GridPanel[],
+  entries: readonly GridReadingEntry[],
   oneColumn: boolean
 ): number =>
   oneColumn
-    ? panels.reduce(
-        (total, { h }, index) => total + rowsHeight(h) + (index > 0 ? gap : 0),
+    ? entries.reduce(
+        (total, { panel: { h } }, index) =>
+          total + rowsHeight(h) + (index > 0 ? gap : 0),
         0
       )
-    : rowsHeight(extent(panels));
+    : rowsHeight(extent(entries));
 
 /** The `snapshot` height of a grid laid out `width` wide, or on its columns when told no width. */
 export const gridSnapshotHeight = (
@@ -91,10 +91,7 @@ export const gridSnapshotHeight = (
   [
     headerOf(node),
     ...blocksOf(node).map(({ section, entries }) => {
-      const panels = panelsHeight(
-        entries.map(({ panel }) => panel),
-        isOneColumn(width)
-      );
+      const panels = panelsHeight(entries, isOneColumn(width));
       if (!section) {
         return panels;
       }
