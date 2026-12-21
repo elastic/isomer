@@ -10,7 +10,15 @@ import { describe, expect, it } from 'vitest';
 import type { Cell } from '../../schema/data';
 import { resolveChart } from '../resolve_chart';
 
-import { resolve, seriesIn, splitBars, xy } from './resolve.fixtures';
+import {
+  categoryColumns,
+  resolve,
+  seriesIn,
+  splitBars,
+  timeColumns,
+  xy,
+  xyRows,
+} from './resolve.fixtures';
 import type { XyScene } from './scene';
 import { schema } from './schema';
 
@@ -18,10 +26,7 @@ describe('xy axes', () => {
   const timed = (rows: Cell[][], interval?: number) =>
     xy({
       data: {
-        columns: [
-          { id: 'x', label: 'Time', type: 'date', role: 'dimension' },
-          { id: 'y', label: 'Y', type: 'number', role: 'metric' },
-        ],
+        columns: timeColumns,
         rows,
       },
       ...(interval === undefined ? {} : { axes: { x: { interval } } }),
@@ -190,10 +195,7 @@ describe('xy axes', () => {
     (scale) => {
       const node = xy({
         data: {
-          columns: [
-            { id: 'x', label: 'X', type: 'string', role: 'dimension' },
-            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
-          ],
+          columns: categoryColumns,
           rows: [['not a coordinate', 1]],
         },
         axes: { x: { scale } },
@@ -212,19 +214,15 @@ describe('xy axes', () => {
     ],
     [
       'bars spanning the whole double range',
-      xy({
-        data: {
-          columns: [
-            { id: 'x', label: 'X', type: 'number', role: 'metric' },
-            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
-          ],
-          rows: [
-            [-Number.MAX_VALUE, 1],
-            [Number.MAX_VALUE, 2],
-          ],
-        },
-        layers: [{ kind: 'data', mark: 'bar', x: 'x', y: [{ column: 'y' }] }],
-      }),
+      xyRows(
+        [
+          [-Number.MAX_VALUE, 1],
+          [Number.MAX_VALUE, 2],
+        ],
+        {
+          layers: [{ kind: 'data', mark: 'bar', x: 'x', y: [{ column: 'y' }] }],
+        }
+      ),
     ],
   ])('keeps %s finite', (_, node) => {
     const scene = resolve(schema.parse(node));
@@ -235,10 +233,7 @@ describe('xy axes', () => {
     const scene = resolve(
       xy({
         data: {
-          columns: [
-            { id: 'x', label: 'X', type: 'string', role: 'dimension' },
-            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
-          ],
+          columns: categoryColumns,
           rows: [
             ['2026-11-06T00:00:00Z', 1],
             [null, 2],
@@ -258,10 +253,7 @@ describe('xy axes', () => {
       for (const timeZone of ['UTC', 'Pacific/Kiritimati', 'Etc/GMT+12']) {
         const node = xy({
           data: {
-            columns: [
-              { id: 'x', label: 'Time', type: 'date', role: 'dimension' },
-              { id: 'y', label: 'Y', type: 'number', role: 'metric' },
-            ],
+            columns: timeColumns,
             rows: [[epoch, 1]],
           },
         });

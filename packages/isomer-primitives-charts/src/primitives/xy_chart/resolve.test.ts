@@ -11,7 +11,15 @@ import { formatAxisValue } from '../../scene/format_axis';
 import type { Cell } from '../../schema/data';
 import { resolveChart } from '../resolve_chart';
 
-import { resolve, seriesIn, splitBars, xy } from './resolve.fixtures';
+import {
+  categoryColumns,
+  resolve,
+  seriesIn,
+  splitBars,
+  timeColumns,
+  xy,
+  xyRows,
+} from './resolve.fixtures';
 import type { XyScene } from './scene';
 import { schema, type XyChartNode } from './schema';
 
@@ -257,23 +265,17 @@ describe('hidden series', () => {
 
 describe('xy rows without an x', () => {
   it('leaves them out without disturbing x order or the legend statistics', () => {
-    const node = xy({
-      data: {
-        columns: [
-          { id: 'x', label: 'X', type: 'number', role: 'metric' },
-          { id: 'y', label: 'Y', type: 'number', role: 'metric' },
-        ],
-        rows: [
-          [10, 100],
-          [null, 1],
-          [1, 10],
-          [null, 2],
-          [5, 50],
-          [0, 0],
-        ],
-      },
-      legend: { statistics: ['first_value', 'last_value'] },
-    });
+    const node = xyRows(
+      [
+        [10, 100],
+        [null, 1],
+        [1, 10],
+        [null, 2],
+        [5, 50],
+        [0, 0],
+      ],
+      { legend: { statistics: ['first_value', 'last_value'] } }
+    );
     const scene = resolve(node);
     expect(seriesIn(scene)[0]!.marks.map(({ x }) => x)).toEqual([0, 1, 5, 10]);
     expect(scene.legend.items[0]!.statistics).toEqual([
@@ -286,17 +288,10 @@ describe('xy rows without an x', () => {
 describe('xy missing categories', () => {
   const at = (xs: number[], changes: Partial<XyChartNode> = {}) =>
     resolve(
-      xy({
-        data: {
-          columns: [
-            { id: 'x', label: 'X', type: 'number', role: 'metric' },
-            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
-          ],
-          rows: xs.map((x) => [x, 1]),
-        },
-        axes: { x: { scale: 'linear', interval: 5 } },
-        ...changes,
-      })
+      xyRows(
+        xs.map((x) => [x, 1]),
+        { axes: { x: { scale: 'linear', interval: 5 } }, ...changes }
+      )
     );
 
   it('lists the interval buckets no row reaches, labelled as categories are', () => {
@@ -700,27 +695,23 @@ describe('legend, points and selections', () => {
     ],
   ])('handles null, zero and single statistics: %j', (ys, expected) => {
     const scene = resolve(
-      xy({
-        data: {
-          columns: [
-            { id: 'x', label: 'X', type: 'number', role: 'metric' },
-            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
-          ],
-          rows: ys.map((y, index) => [index, y]),
-        },
-        legend: {
-          statistics: [
-            'median',
-            'difference',
-            'difference_percentage',
-            'variance',
-            'standard_deviation',
-            'count',
-            'distinct_count',
-            'total',
-          ],
-        },
-      })
+      xyRows(
+        ys.map((y, index) => [index, y]),
+        {
+          legend: {
+            statistics: [
+              'median',
+              'difference',
+              'difference_percentage',
+              'variance',
+              'standard_deviation',
+              'count',
+              'distinct_count',
+              'total',
+            ],
+          },
+        }
+      )
     );
     expect(scene.legend.items[0]?.statistics.map(({ value }) => value)).toEqual(
       expected
@@ -729,29 +720,25 @@ describe('legend, points and selections', () => {
 
   it('passes over 0 for the first and last non-null values', () => {
     const scene = resolve(
-      xy({
-        data: {
-          columns: [
-            { id: 'x', label: 'X', type: 'number', role: 'metric' },
-            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
-          ],
-          rows: [
-            [0, 0],
-            [1, 4],
-            [2, 8],
-            [3, 0],
-          ],
-        },
-        legend: {
-          statistics: [
-            'first_value',
-            'first_non_null_value',
-            'last_non_null_value',
-            'difference',
-            'difference_percentage',
-          ],
-        },
-      })
+      xyRows(
+        [
+          [0, 0],
+          [1, 4],
+          [2, 8],
+          [3, 0],
+        ],
+        {
+          legend: {
+            statistics: [
+              'first_value',
+              'first_non_null_value',
+              'last_non_null_value',
+              'difference',
+              'difference_percentage',
+            ],
+          },
+        }
+      )
     );
     expect(scene.legend.items[0]?.statistics.map(({ value }) => value)).toEqual(
       ['0', '4', '8', '4', '50.0%']
@@ -807,23 +794,19 @@ describe('legend, points and selections', () => {
 
   it('reads the first row at the first x and the last row at the last x', () => {
     const scene = resolve(
-      xy({
-        data: {
-          columns: [
-            { id: 'x', label: 'X', type: 'number', role: 'metric' },
-            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
-          ],
-          rows: [
-            [1, 3],
-            [1, 5],
-            [2, 7],
-            [2, 9],
-          ],
-        },
-        legend: {
-          statistics: ['first_value', 'last_value', 'current_and_last_value'],
-        },
-      })
+      xyRows(
+        [
+          [1, 3],
+          [1, 5],
+          [2, 7],
+          [2, 9],
+        ],
+        {
+          legend: {
+            statistics: ['first_value', 'last_value', 'current_and_last_value'],
+          },
+        }
+      )
     );
     expect(scene.legend.items[0]?.statistics.map(({ value }) => value)).toEqual(
       ['3', '9', '9']
@@ -834,10 +817,7 @@ describe('legend, points and selections', () => {
     const scene = resolve(
       xy({
         data: {
-          columns: [
-            { id: 'x', label: 'X', type: 'string', role: 'dimension' },
-            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
-          ],
+          columns: categoryColumns,
           rows: [
             ['a', 1],
             ['b', 2],
@@ -851,19 +831,11 @@ describe('legend, points and selections', () => {
 
   it('passes automatic points to the engine', () => {
     const scene = resolve(
-      xy({
-        data: {
-          columns: [
-            { id: 'x', label: 'X', type: 'number', role: 'metric' },
-            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
-          ],
-          rows: [
-            [0, 1],
-            [1, 2],
-            [1000000, 3],
-          ],
-        },
-      })
+      xyRows([
+        [0, 1],
+        [1, 2],
+        [1000000, 3],
+      ])
     );
     expect(seriesIn(scene)[0]?.points).toBe('auto');
   });
@@ -873,10 +845,7 @@ describe('visibility, cell identity and bounds', () => {
   const dates = (rows: Cell[][], changes: Partial<XyChartNode> = {}) =>
     xy({
       data: {
-        columns: [
-          { id: 'x', label: 'Time', type: 'date', role: 'dimension' },
-          { id: 'y', label: 'Y', type: 'number', role: 'metric' },
-        ],
+        columns: timeColumns,
         rows,
       },
       ...changes,
@@ -1051,21 +1020,17 @@ describe('visibility, cell identity and bounds', () => {
 
   it('reads legend statistics past the largest double as missing', () => {
     const scene = resolve(
-      xy({
-        data: {
-          columns: [
-            { id: 'x', label: 'X', type: 'number', role: 'metric' },
-            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
-          ],
-          rows: [
-            [0, Number.MAX_VALUE],
-            [1, Number.MAX_VALUE],
-          ],
-        },
-        legend: {
-          statistics: ['avg', 'median', 'standard_deviation', 'total', 'max'],
-        },
-      })
+      xyRows(
+        [
+          [0, Number.MAX_VALUE],
+          [1, Number.MAX_VALUE],
+        ],
+        {
+          legend: {
+            statistics: ['avg', 'median', 'standard_deviation', 'total', 'max'],
+          },
+        }
+      )
     );
     const values = scene.legend.items[0]!.statistics.map(({ value }) => value);
     expect(values.slice(0, 4)).toEqual([
@@ -1079,19 +1044,13 @@ describe('visibility, cell identity and bounds', () => {
 
   it('reads a difference percentage past the largest double as missing', () => {
     const scene = resolve(
-      xy({
-        data: {
-          columns: [
-            { id: 'x', label: 'X', type: 'number', role: 'metric' },
-            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
-          ],
-          rows: [
-            [0, -Number.MAX_VALUE],
-            [1, Number.MAX_VALUE],
-          ],
-        },
-        legend: { statistics: ['difference_percentage'] },
-      })
+      xyRows(
+        [
+          [0, -Number.MAX_VALUE],
+          [1, Number.MAX_VALUE],
+        ],
+        { legend: { statistics: ['difference_percentage'] } }
+      )
     );
     expect(scene.legend.items[0]!.statistics[0]!.value).toBe('(null)');
   });
@@ -1123,18 +1082,10 @@ describe('visibility, cell identity and bounds', () => {
 
   it('draws a -0 x cell at 0', () => {
     const scene = resolve(
-      xy({
-        data: {
-          columns: [
-            { id: 'x', label: 'X', type: 'number', role: 'metric' },
-            { id: 'y', label: 'Y', type: 'number', role: 'metric' },
-          ],
-          rows: [
-            [-0, 1],
-            [1, 2],
-          ],
-        },
-      })
+      xyRows([
+        [-0, 1],
+        [1, 2],
+      ])
     );
     expect(Object.is(seriesIn(scene)[0]?.marks[0]?.x, 0)).toBe(true);
   });
