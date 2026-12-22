@@ -38,7 +38,8 @@ export default defineConfig({
     ],
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'html'],
+      reporter: ['text', 'html', 'cobertura'],
+      reportOnFailure: true,
       include: ['packages/*/src/**/*.{ts,tsx}'],
       exclude: [
         ...(configDefaults.coverage.exclude ?? []),

@@ -47,7 +47,61 @@ jobs:
       - uses: ./.github/actions/setup-workspace
         with:
           node-version: 24
-      - run: pnpm vitest run --project ${{ matrix.project }}
+      - run: >
+          pnpm vitest run --project ${{ matrix.project }} --coverage --coverage.reportOnFailure
+          --reporter=default --reporter=blob --outputFile.blob=.vitest-reports/blob-${{ matrix.project }}.json
+      - name: Upload coverage blob
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-blob-${{ matrix.project }}
+          path: .vitest-reports/blob-${{ matrix.project }}.json
+          if-no-files-found: error
+
+  # Merges the `test` matrix's per-project blob reports into one Cobertura report, the way Vitest merges coverage from
+  # sharded runs, so both projects contribute to the one TypeScript coverage report `upload-coverage-typescript` uploads.
+  coverage-typescript:
+    name: coverage (typescript)
+    needs: test
+    if: ${{ !cancelled() && needs.test.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-workspace
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-blob-*
+          path: .vitest-reports
+          merge-multiple: true
+      - run: pnpm vitest run --mergeReports --coverage --coverage.reporter=cobertura --coverage.reportOnFailure
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report-typescript
+          path: coverage/cobertura-coverage.xml
+
+  upload-coverage-typescript:
+    name: upload-coverage (typescript)
+    needs: coverage-typescript
+    if: ${{ !cancelled() && needs.coverage-typescript.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      code-quality: write
+    steps:
+      - name: Download coverage artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage-report-typescript
+      - uses: actions/upload-code-coverage@v1
+        with:
+          file: cobertura-coverage.xml
+          language: TypeScript
+          label: code-coverage-agent
 
   browser:
     name: browser
