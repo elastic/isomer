@@ -24,8 +24,7 @@ export type KpiNode = z.infer<typeof kpiSchema> & PrimitiveNode;
 `definePrimitive` takes the schema, the agent-facing catalog entry, examples, and one renderer per surface. It returns the definition with `id` and `surfaces` added to the schema, so authors can address any node and hide it from a surface.
 
 ```tsx
-import { definePrimitive } from '@elastic/isomer-sdk';
-import { md } from '@elastic/isomer-sdk/markdown';
+import { definePrimitive, md } from '@elastic/isomer-sdk';
 import { type SlackBlock } from '@elastic/isomer-sdk/slack';
 
 const examples: KpiNode[] = [

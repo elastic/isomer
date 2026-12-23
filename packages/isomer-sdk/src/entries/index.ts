@@ -51,6 +51,10 @@ export {
   type FrameHeader,
   type FrameSizing,
   type FrameViewport,
+  type MarkdownBlock,
+  type MarkdownContent,
+  type MarkdownInline,
+  type MarkdownInlineInput,
   type PackTypes,
   type PrimitiveCatalogEntry,
   type PrimitiveChildRef,
@@ -123,6 +127,9 @@ export {
   withNodeAnchors,
   withoutAnchors,
 } from '../render';
+// From the builder itself, not the render/markdown barrel: the dispatcher
+// already loads it, so the root's module graph does not grow.
+export { md } from '../render/markdown/builder';
 export {
   type PreviewZoom,
   type RenderPdf,
