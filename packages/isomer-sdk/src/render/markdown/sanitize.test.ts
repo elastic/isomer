@@ -431,6 +431,13 @@ describe('sanitizeMarkdownSource', () => {
     }
   );
 
+  it.each(['- [label\n  ](/ok)', '[label\n  ](/ok)', '> [label\n> ](/ok "t")'])(
+    'keeps a link whose label ends on a line break: %j',
+    (source) => {
+      expect(sanitizeMarkdownSource(source)).toBe(source);
+    }
+  );
+
   it('keeps prose with many intraword underscores parseable', () => {
     const prose = 'snake_case_name '.repeat(1_000);
     expect(sanitizeMarkdownSource(`${prose}[x](javascript:alert(1))`)).toBe(

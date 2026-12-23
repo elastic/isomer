@@ -68,8 +68,11 @@ const hardenText = (markdown: string, inert = ']&#40;'): string =>
 
 // The `](destination "title")` after a label, where only the first `](` is its
 // own. A parser that opened an earlier `[` would take the next.
-const hardenTail = (tail: string): string =>
-  LABEL_END + hardenText(tail.slice(LABEL_END.length));
+const hardenTail = (tail: string): string => {
+  // A label's last line break leaves its indentation before the `]`.
+  const end = tail.indexOf(LABEL_END) + LABEL_END.length;
+  return tail.slice(0, end) + hardenText(tail.slice(end));
+};
 
 // A reference followed by `(` can be a link elsewhere, a footnote's above all.
 const hardenAfterReference = (markdown: string): string =>
