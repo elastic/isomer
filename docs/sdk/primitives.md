@@ -94,6 +94,8 @@ A name is non-empty and unique within its primitive, which inventory conformance
 
 `definePrimitive` extends the schema with two optional fields, `id` so any node can be addressed and `surfaces` so an author can hide a node from a surface, and closes it to unknown keys, so a hallucinated field is a validation error rather than a silent strip. A schema that declares `id` or `surfaces` itself throws an `IsomerError` with code `RESERVED_NODE_FIELD`. A schema built with `z.looseObject` keeps its catchall. The extension keeps the concrete schema type, including brands. A container's `schemaFor` gets the same treatment, or a node would be legal standalone and rejected inside a composition.
 
+The schema's `type` field must accept the primitive's own `type`. When it is a literal, an enum, or another set of values that leaves that `type` out, the validator would refuse every node the renderers can draw, so `definePrimitive` throws an `IsomerError` with code `PRIMITIVE_TYPE_MISMATCH`, naming both. A `schemaFor` result is checked the same way when a runtime builds its schema. Use a single `z.literal`: a runtime cannot be built over a schema whose `type` is missing or is an open `z.string()`.
+
 ## Renderers, and which ones you owe
 
 ```ts

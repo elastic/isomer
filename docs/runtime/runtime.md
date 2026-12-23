@@ -90,6 +90,7 @@ Composition errors throw from `createIsomerRuntime` at host startup as `IsomerEr
 | Each key of a registered surface's `renderers` names a registered primitive type | `UNKNOWN_PRIMITIVE_TYPE` | `surface "terminal" has a renderer for unregistered primitive type "…"` |
 | No two packs share an `id` | `DUPLICATE_PACK_ID` | `"components" names more than one pack; pack ids must be unique` |
 | No node type owned by two packs | `DUPLICATE_PRIMITIVE_TYPE` | `primitive type "table" registered by "components" and "charts"` |
+| A container's `schemaFor` result accepts its own `type` | `PRIMITIVE_TYPE_MISMATCH` | `` definePrimitive: primitive "…" has a schema whose `type` accepts only "…"; it must accept "…" `` |
 | No enhancement id owned by two packs | `DUPLICATE_ENHANCEMENT` | `enhancement "tableSort" registered by "components" and "charts"` |
 | An override names a registered type | `UNKNOWN_PRIMITIVE_TYPE` | `renderer override targets unregistered primitive type "…"` |
 | An override names a real surface key | `UNKNOWN_SURFACE` | `renderer override for "table" targets unknown surface "…"` |

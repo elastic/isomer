@@ -13,6 +13,7 @@ import {
   isZodSchema,
   unwrapZod,
   unwrapZodOnce,
+  zodAcceptedValues,
   zodArrayElement,
   zodDef,
   zodDefType,
@@ -101,6 +102,27 @@ describe('zodObjectHasCatchall', () => {
     expect(zodObjectHasCatchall(z.object({}).strict())).toBe(true);
     expect(zodObjectHasCatchall(z.object({}).loose())).toBe(true);
     expect(zodObjectHasCatchall(z.object({}).catchall(z.string()))).toBe(true);
+  });
+});
+
+describe('zodAcceptedValues', () => {
+  it('lists what literals, enums, and wrappers of them accept', () => {
+    expect(zodAcceptedValues(z.literal('a'))).toEqual(new Set(['a']));
+    expect(zodAcceptedValues(z.enum(['a', 'b']))).toEqual(new Set(['a', 'b']));
+    expect(zodAcceptedValues(z.literal('a').optional())).toEqual(
+      new Set(['a', undefined])
+    );
+    expect(
+      zodAcceptedValues(z.union([z.literal('a'), z.literal('b')]))
+    ).toEqual(new Set(['a', 'b']));
+  });
+
+  it('returns undefined when the inputs cannot be listed', () => {
+    expect(zodAcceptedValues(z.string())).toBeUndefined();
+    expect(
+      zodAcceptedValues(z.union([z.literal('a'), z.string()]))
+    ).toBeUndefined();
+    expect(zodAcceptedValues(undefined)).toBeUndefined();
   });
 });
 

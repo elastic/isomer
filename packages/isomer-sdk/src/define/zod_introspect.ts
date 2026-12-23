@@ -140,6 +140,21 @@ export const zodObjectShape = (
 export const zodObjectHasCatchall = (schema: ZodType): boolean =>
   looseDef(schema)?.catchall !== undefined;
 
+/**
+ * Every input `schema` can accept, when Zod can list them (literals, enums,
+ * and wrappers, pipes, and unions of them); otherwise `undefined`. It is the
+ * set `z.discriminatedUnion` keys its options on.
+ */
+export const zodAcceptedValues = (
+  schema: unknown
+): ReadonlySet<unknown> | undefined => {
+  if (!isZodSchema(schema)) {
+    return undefined;
+  }
+  const { values } = schema._zod as { values?: unknown };
+  return values instanceof Set ? values : undefined;
+};
+
 /** The getter a `z.lazy` schema resolves through, or `undefined`. */
 export const zodLazyGetter = (schema: ZodType): (() => ZodType) | undefined => {
   const def = looseDef(schema);

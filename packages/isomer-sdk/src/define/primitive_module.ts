@@ -25,7 +25,11 @@ import type { PrimitiveIcon } from './primitive_icon';
 import type { SlackAssetCollector } from './slack_assets';
 import type { SlackBlock } from './slack_blocks';
 import { requiredString } from './zod_helpers';
-import { unwrapZodOnce, zodObjectHasCatchall } from './zod_introspect';
+import {
+  unwrapZodOnce,
+  zodAcceptedValues,
+  zodObjectHasCatchall,
+} from './zod_introspect';
 
 export type { PrimitiveNode };
 
@@ -564,7 +568,9 @@ export const unresolvedBodyNodeSchema = z.looseObject({
  * Declares one primitive, extending its schema with the `id` and `surfaces`
  * fields every node carries, and closing it to unknown keys so a node is held
  * to the same rule as the composition root and the JSON Schema an agent reads.
- * A schema with its own catchall (`z.looseObject`) keeps it.
+ * A schema with its own catchall (`z.looseObject`) keeps it. Throws
+ * `PRIMITIVE_TYPE_MISMATCH` for a schema whose `type` cannot accept
+ * `definition.type`.
  *
  * A pack normally calls the form {@link definePrimitiveFor} binds to its own
  * {@link PackTypes}, so each primitive names only `TNode`.
@@ -576,7 +582,7 @@ export const definePrimitive = <
 >(
   definition: PrimitiveDefinition<TNode, T, TSchema>
 ): PrimitiveDefinition<TNode, T, WithNodeFields<TSchema>> => {
-  const { schemaFor, schema, catalog } = definition;
+  const { type, schemaFor, schema, catalog } = definition;
   const described =
     catalog.description === undefined ? schema.description : undefined;
   return {
@@ -584,13 +590,13 @@ export const definePrimitive = <
     ...(described === undefined
       ? {}
       : { catalog: { ...catalog, description: described } }),
-    schema: withNodeFields(schema),
+    schema: withNodeFields(type, schema),
     // Both forms get the node fields, or a container would accept `id` and
     // `surfaces` standalone and reject them inside a composition.
     ...(schemaFor
       ? {
           schemaFor: (bodyNodeSchema: ZodType<unknown>) =>
-            withNodeFields(schemaFor(bodyNodeSchema)),
+            withNodeFields(type, schemaFor(bodyNodeSchema)),
         }
       : {}),
   };
@@ -655,9 +661,29 @@ const isNodeField = (schema: unknown): boolean => {
   return false;
 };
 
+/**
+ * Throws when `schema` lists the types it accepts and `type` is not one: the
+ * validator would refuse every node the dispatcher can draw.
+ */
+const assertAcceptsType = (type: string, schema: PrimitiveSchema): void => {
+  const accepted = zodAcceptedValues(schema.shape.type);
+  if (!accepted || accepted.has(type)) {
+    return;
+  }
+  const listed = [...accepted]
+    .map((value) => (typeof value === 'string' ? `"${value}"` : String(value)))
+    .join(', ');
+  throw new IsomerError(
+    ISOMER_ERROR_CODES.PRIMITIVE_TYPE_MISMATCH,
+    `definePrimitive: primitive "${type}" has a schema whose \`type\` accepts only ${listed}; it must accept "${type}".`
+  );
+};
+
 const withNodeFields = <TSchema extends PrimitiveSchema>(
+  type: string,
   schema: TSchema
 ): WithNodeFields<TSchema> => {
+  assertAcceptsType(type, schema);
   const reserved = Object.keys(NODE_FIELDS).find(
     (field) =>
       Object.hasOwn(schema.shape, field) && !isNodeField(schema.shape[field])
