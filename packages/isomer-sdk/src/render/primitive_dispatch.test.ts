@@ -879,3 +879,229 @@ describe('slack asset swap', () => {
     expect(block).toMatchObject({ alt_text: 'pic' });
   });
 });
+
+describe('slack pictures inside a container with no slack renderer', () => {
+  const chart = { type: 'chart', label: 'Series' } satisfies ChartNode;
+  const note = { type: 'note', body: 'Note' } satisfies FixtureNode;
+  const caption = { type: 'caption', body: 'Aside' } satisfies CaptionNode;
+  const noteBlock = {
+    type: 'section',
+    text: { type: 'mrkdwn', text: 'Note' },
+  };
+  const picture = (ref = 'asset-0') => ({
+    type: 'image',
+    alt_text: 'Series',
+    slack_file: { ref },
+  });
+  const stack = (
+    items: FixtureNode[],
+    surfaces?: StackNode['surfaces']
+  ): StackNode => ({ type: 'stack', items, ...(surfaces && { surfaces }) });
+  const render = (node: FixtureNode) => {
+    const collector = createSlackAssetCollector();
+    const blocks = dispatcher().renderSlack(node, collector);
+    return { blocks, requests: collector.requests };
+  };
+  const markdownBlocks = (node: FixtureNode) =>
+    gfmToSlackBlocks(dispatcher().renderMarkdown(node));
+
+  it('collects an asset child', () => {
+    const { blocks, requests } = render(stack([chart]));
+    expect(blocks).toEqual([picture()]);
+    expect(requests).toEqual([
+      expect.objectContaining({ ref: 'asset-0', node: chart }),
+    ]);
+  });
+
+  it('gives each child its own output, in children() order', () => {
+    const { blocks, requests } = render(stack([note, chart, caption, chart]));
+    expect(blocks).toEqual([
+      noteBlock,
+      picture(),
+      ...gfmToSlackBlocks('Aside'),
+      picture('asset-1'),
+    ]);
+    expect(requests).toHaveLength(2);
+  });
+
+  it('reaches a picture through nested containers', () => {
+    const { blocks } = render(
+      stack([stack([note, stack([chart])]), { type: 'group', items: [chart] }])
+    );
+    expect(blocks).toEqual([noteBlock, picture(), picture('asset-1')]);
+  });
+
+  it('keeps the Markdown without a collector, or without a picture to collect', () => {
+    const mixed = stack([note, chart]);
+    expect(dispatcher().renderSlack(mixed)).toEqual(markdownBlocks(mixed));
+    for (const node of [
+      stack([note, caption]),
+      stack([note, { ...chart, surfaces: ['slack', 'markdown'] }]),
+      stack([note, stack([chart], ['markdown'])]),
+    ]) {
+      const { blocks, requests } = render(node);
+      expect(blocks).toEqual(markdownBlocks(node));
+      expect(requests).toEqual([]);
+    }
+  });
+
+  it('renders nothing for a hidden child or container', () => {
+    expect(
+      render(
+        stack([
+          chart,
+          { ...note, surfaces: ['markdown'] },
+          { ...chart, surfaces: ['markdown', 'snapshot'] },
+        ])
+      )
+    ).toMatchObject({ blocks: [picture()], requests: { length: 1 } });
+    expect(render(stack([chart], ['markdown', 'snapshot']))).toEqual({
+      blocks: [],
+      requests: [],
+    });
+  });
+
+  it('collects from a container shown on slack and snapshot alone', () => {
+    expect(render(stack([chart], ['slack', 'snapshot'])).blocks).toEqual([
+      picture(),
+    ]);
+  });
+
+  describe('that has a title or a sanitizer', () => {
+    interface PanelNode {
+      type: 'panel';
+      title?: string;
+      items: FixtureNode[];
+      surfaces?: NonNullable<StackNode['surfaces']>;
+    }
+    const panel = (
+      options: {
+        hasOwnContent?: (node: PanelNode) => boolean;
+        sanitize?: (node: PanelNode) => PanelNode | null;
+      } = {}
+    ) =>
+      createPrimitiveDispatcher<FixtureNode | PanelNode>(
+        [
+          ...fixtureDefinitions,
+          definePrimitive<PanelNode>({
+            type: 'panel',
+            catalog: linkCatalog('panel'),
+            examples: [],
+            schema: z.object({ type: z.literal('panel') }),
+            children: ({ items }) =>
+              items.map((node, index) => ({ node, path: `items[${index}]` })),
+            ...options,
+            renderers: {
+              react: () => null,
+              text: () => '',
+              markdown: ({ title, items }, { scope }) => [
+                title ? md.heading(3, title) : [],
+                items.map((item) => scope.renderMarkdownContent(item)),
+              ],
+            },
+          }),
+        ],
+        { isSlackAssetType: (type) => type === 'chart' }
+      );
+    const titled = {
+      type: 'panel',
+      title: 'Impact',
+      items: [note, chart],
+    } satisfies PanelNode;
+
+    it.each([
+      ['declared', { hasOwnContent: () => true }],
+      ['undeclared', {}],
+      ['misdeclared', { hasOwnContent: () => false }],
+    ])('keeps the whole Markdown when its title is %s', (_, options) => {
+      const collector = createSlackAssetCollector();
+      const dispatch = panel(options);
+      const expected = gfmToSlackBlocks('### Impact\n\nNote\n\nSeries');
+      expect(dispatch.renderSlack(titled, collector)).toEqual(expected);
+      expect(
+        dispatch.renderSlack(
+          { type: 'stack', items: [titled as unknown as FixtureNode] },
+          collector
+        )
+      ).toEqual(expected);
+      expect(collector.requests).toEqual([]);
+    });
+
+    it('stays hidden when shown on slack but not markdown', () => {
+      expect(
+        panel().renderSlack(
+          { ...titled, surfaces: ['slack', 'snapshot'] },
+          createSlackAssetCollector()
+        )
+      ).toEqual([]);
+    });
+
+    it('keeps the Markdown when hasOwnContent is true and no title is set', () => {
+      const collector = createSlackAssetCollector();
+      expect(
+        panel({ hasOwnContent: () => true }).renderSlack(
+          { type: 'panel', items: [chart] },
+          collector
+        )
+      ).toEqual(gfmToSlackBlocks('Series'));
+      expect(collector.requests).toEqual([]);
+    });
+
+    it('sanitizes the container once, then renders what is left', () => {
+      let calls = 0;
+      const sanitize = (node: PanelNode) => {
+        calls += 1;
+        return { ...node, items: node.items.slice(1) };
+      };
+      const collector = createSlackAssetCollector();
+      expect(
+        panel({ sanitize }).renderSlack(
+          { type: 'panel', items: [note, chart, caption] },
+          collector
+        )
+      ).toEqual([picture(), ...gfmToSlackBlocks('Aside')]);
+      expect(calls).toBe(1);
+      expect(
+        panel({ sanitize: () => null }).renderSlack(
+          { type: 'panel', items: [chart] },
+          collector
+        )
+      ).toEqual([]);
+      expect(collector.requests).toHaveLength(1);
+    });
+  });
+
+  it('carries baseUrl and nativeFallback to each child', () => {
+    interface EnvNode {
+      type: 'env';
+    }
+    const seen: unknown[] = [];
+    const env = definePrimitive<EnvNode>({
+      type: 'env',
+      catalog: linkCatalog('env'),
+      examples: [],
+      schema: z.object({ type: z.literal('env') }),
+      renderers: {
+        react: () => null,
+        text: () => '',
+        markdown: (_, { baseUrl }) => md.paragraph(baseUrl ?? 'none'),
+        slack: (_, { baseUrl, nativeFallback }) => {
+          seen.push({ baseUrl, nativeFallback });
+          return [];
+        },
+      },
+    });
+    const options = {
+      baseUrl: 'https://kibana.example/',
+      nativeFallback: 'summary',
+    } as const;
+    createPrimitiveDispatcher<FixtureNode>([...fixtureDefinitions, env], {
+      isSlackAssetType: (type) => type === 'chart',
+    }).renderSlack(
+      stack([chart, { type: 'env' } as unknown as FixtureNode]),
+      createSlackAssetCollector(),
+      options
+    );
+    expect(seen).toEqual([options]);
+  });
+});

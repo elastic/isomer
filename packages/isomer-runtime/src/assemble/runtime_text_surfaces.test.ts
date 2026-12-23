@@ -10,7 +10,13 @@ import { md } from '@elastic/isomer-sdk/markdown';
 import { describe, expect, it } from 'vitest';
 
 import { createIsomerRuntime } from './index';
-import { boldPrimitive, notePrimitive, packOf, view } from './runtime.fixtures';
+import {
+  boldPrimitive,
+  notePrimitive,
+  packOf,
+  view,
+  wrapPrimitive,
+} from './runtime.fixtures';
 
 describe('createIsomerRuntime', () => {
   it('leaves out the title and subtitle on text, markdown, and slack when heading is false', () => {
@@ -96,6 +102,42 @@ describe('createIsomerRuntime', () => {
     expect(result.blocks).toContainEqual(
       expect.objectContaining({ type: 'image' })
     );
+  });
+
+  it('collects a picture inside another pack’s container that has no slack renderer', () => {
+    const columns = definePrimitive({
+      ...wrapPrimitive,
+      renderers: {
+        ...wrapPrimitive.renderers,
+        markdown: (node, { scope }) =>
+          node.items.map((item) => scope.renderMarkdownContent(item)),
+      },
+    });
+    const runtime = createIsomerRuntime({
+      packs: [
+        packOf(columns),
+        definePrimitivePack({
+          id: 'test.pictures',
+          surfaces: [],
+          primitives: [notePrimitive],
+          slackAssetTypes: ['note'],
+        }),
+      ],
+    });
+    const node = { type: 'note' as const, text: 'Drawn' };
+    const spec = {
+      type: 'view' as const,
+      body: [{ type: 'wrap' as const, items: [node] }],
+    };
+
+    const { assets, blocks } = runtime.surfaces.slack.render(spec, {
+      collectAssets: true,
+    });
+    expect(assets).toEqual([expect.objectContaining({ ref: 'asset-0', node })]);
+    expect(blocks).toEqual([
+      { type: 'image', alt_text: 'Drawn', slack_file: { ref: 'asset-0' } },
+    ]);
+    expect(runtime.surfaces.slack.render(spec).assets).toEqual([]);
   });
 
   it('renders a single node to Slack in the same shape as a composition', () => {
