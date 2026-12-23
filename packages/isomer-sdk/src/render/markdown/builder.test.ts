@@ -16,6 +16,7 @@ import {
   type MarkdownBlock,
   type MarkdownContent,
   markdownContent,
+  type MarkdownInlineInput,
 } from '../../define/markdown_content';
 import {
   gfmToSlackBlocks,
@@ -145,6 +146,106 @@ describe('md', () => {
       }
     }
   );
+
+  // Some parsers drop a label's bracket escapes and parse what is left.
+  it.each<[string, MarkdownInlineInput | MarkdownInlineInput[], string]>([
+    ['text', '[x](unsafe:y)', String.raw`\[x&#93;(unsafe:y)`],
+    ['an image mark', '![x](unsafe:y)', String.raw`!\[x&#93;(unsafe:y)`],
+    ['backslashes', '\\](unsafe:y)', String.raw`\\&#93;(unsafe:y)`],
+    [
+      'nested strong',
+      md.strong('[x](unsafe:y)'),
+      String.raw`**\[x&#93;(unsafe:y)**`,
+    ],
+    [
+      'an image alt',
+      md.image('](unsafe:y)', '/i.png'),
+      '![&#93;(unsafe:y)](/i.png)',
+    ],
+    [
+      'code holding a backtick',
+      md.code('`](unsafe:y)'),
+      String.raw`\`&#93;(unsafe:y)`,
+    ],
+  ])('keeps a label read twice inert: %s', (_name, input, label) => {
+    const content = md.paragraph(md.link(input, '/ok'));
+    expect(serializeMarkdown(content)).toBe(`[${label}](/ok)`);
+    const again = parse(label.replace(/\\([[\]])/g, '$1'));
+    expect(
+      descendants(again).flatMap((node) => ('url' in node ? [node.url] : []))
+    ).not.toContain('unsafe:y');
+  });
+
+  it.each<[string, MarkdownInlineInput[], string]>([
+    ['text', ['[x]', '(unsafe:y)'], String.raw`\[x\]\(unsafe:y)`],
+    ['text before both', ['[x', '](unsafe:y)'], '\\[x&#93;(unsafe:y)'],
+    [
+      'a blocked image after',
+      ['[x]', md.image('(unsafe:y)', 'unsafe:z')],
+      String.raw`\[x\]\(unsafe:y)`,
+    ],
+    [
+      'a blocked image before',
+      [md.image('[x]', 'unsafe:z'), '(unsafe:y)'],
+      String.raw`\[x\]\(unsafe:y)`,
+    ],
+    [
+      'html',
+      [
+        '[x]',
+        {
+          type: 'html',
+          value: '(unsafe:y)',
+          [markdownContent]: 'inline',
+        } as unknown as MarkdownInlineInput,
+      ],
+      String.raw`\[x\]\(unsafe:y)`,
+    ],
+    [
+      'strong before',
+      [md.strong('[x]'), '(unsafe:y)'],
+      String.raw`**\[x\]**(unsafe:y)`,
+    ],
+    [
+      'emphasis after',
+      ['[x]', md.emphasis('(unsafe:y)')],
+      String.raw`\[x\]_(unsafe:y)_`,
+    ],
+    ['code after', ['[x]', md.code('(unsafe:y)')], '\\[x\\]`(unsafe:y)`'],
+    [
+      'an image between',
+      ['[', md.image('a', '/i'), ']', '(unsafe:y)'],
+      String.raw`\[![a](/i)\]\(unsafe:y)`,
+    ],
+    [
+      'a nested label',
+      [md.link(['[x]', '(unsafe:y)'], '/in')],
+      String.raw`[\[x\]\(unsafe:y)](/in)`,
+    ],
+  ])('keeps a label split over nodes inert: %s', (_name, inputs, label) => {
+    expect(serializeMarkdown(md.paragraph(md.link(inputs, '/ok')))).toBe(
+      `[${label}](/ok)`
+    );
+    expect(
+      JSON.stringify(parse(label.replace(/\\([[\]])/g, '$1')))
+    ).not.toContain('"url":"unsafe:y"');
+  });
+
+  it('reaches Slack with a hardened label or alt as authored', () => {
+    const content = md.paragraph(
+      md.link('[x](unsafe:y)', 'https://a.b'),
+      md.image('[x](unsafe:y)', 'https://a.b/i.png')
+    );
+    expect(viaString(content)).toEqual(markdownContentToSlackBlocks(content));
+  });
+
+  it('leaves other brackets and parentheses in a label as they were', () => {
+    expect(
+      serializeMarkdown(
+        md.paragraph(md.link('[RFC] title (draft)', '/ok'), ' a (b) [c] (d)')
+      )
+    ).toBe(String.raw`[\[RFC\] title (draft)](/ok) a (b) \[c] (d)`);
+  });
 
   it('escapes a trailing `!` before a link, so no image forms', () => {
     const root = read(md.paragraph('wow!', md.link('x', 'https://a.b')));
