@@ -6,7 +6,7 @@
  */
 
 import { createElement, Fragment, type ReactNode } from 'react';
-import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z, type ZodType } from 'zod';
 
 import {
@@ -17,7 +17,6 @@ import {
 import {
   authoredChild,
   type AuthoredChildBrand,
-  type AuthoredTextBrand,
   fromChildren,
   fromNodeChildren,
   fromTextChildren,
@@ -478,157 +477,115 @@ describe('fromChildren through wrappers', () => {
   });
 });
 
-describe('brands with a Zod method chained after them', () => {
-  const specOf = (field: ZodType) => readAuthoredSpec(z.object({ field }));
-  const text = { field: 'field', collapseWhitespace: true, optional: false };
+describe('brands and cloned schemas', () => {
+  const list = () => z.array(z.looseObject({ type: z.string() }));
+  const kinds: [string, <T extends ZodType>(schema: T) => T][] = [
+    ['fromTextChildren', (schema) => fromTextChildren(schema)],
+    ['fromChildren', (schema) => fromChildren('item', schema)],
+    ['fromNodeChildren', (schema) => fromNodeChildren(schema)],
+  ];
+  const brandedFields = (shape: Record<string, ZodType>) => {
+    const { children, text, nodes = [] } = readAuthoredSpec(z.object(shape));
+    return [...children, ...text, ...nodes].map(({ field }) => field);
+  };
 
-  it.each<[string, ZodType, boolean]>([
-    ['min', fromTextChildren(z.string()).min(1), false],
-    ['describe', fromTextChildren(z.string()).describe('Copy.'), false],
-    ['meta', fromTextChildren(z.string()).meta({ title: 'Copy' }), false],
-    ['refine', fromTextChildren(z.string()).refine(Boolean), false],
-    [
-      'several methods',
-      fromTextChildren(z.string()).max(5).min(1).trim().describe('Copy.'),
-      false,
-    ],
-    [
-      'register, then min',
-      fromTextChildren(z.string())
-        .register(z.globalRegistry, { description: 'Copy.' })
-        .min(1),
-      false,
-    ],
-    [
-      'methods on either side of a wrapper',
-      fromTextChildren(z.string()).min(1).optional().describe('Copy.'),
-      true,
-    ],
-  ])('fills text children after %s', (_name, body, optional) => {
-    expect(specOf(body).text).toEqual([{ ...text, optional }]);
-    const shim = buildJsxShim([
-      {
-        type: 'group' as const,
-        schema: z.object({ type: z.literal('group'), body }),
-      },
-    ]);
-    expect(
-      shim.toComposition(
-        createElement(
-          shim.Composition,
-          null,
-          createElement(shim.Group, null, 'Hello')
-        )
-      ).body
-    ).toEqual([{ type: 'group', body: 'Hello' }]);
-  });
+  it.each(kinds)(
+    '%s leaves clones of a shared schema plain, made before or after it',
+    (_name, apply) => {
+      const base = list();
+      const before = { described: base.describe('Plain.'), min: base.min(1) };
+      const branded = apply(base);
+      const after = { later: base.describe('Plain.'), laterMin: base.min(1) };
+      expect(brandedFields({ ...before, branded, ...after })).toEqual([
+        'branded',
+      ]);
+      expect(() =>
+        buildJsxShim([
+          {
+            type: 'group' as const,
+            schema: z.object({
+              type: z.literal('group'),
+              ...before,
+              branded,
+              ...after,
+            }),
+          },
+        ])
+      ).not.toThrow();
+    }
+  );
 
-  it('keeps the options of a text brand', () => {
-    expect(
-      specOf(fromTextChildren(z.string(), { dedent: true }).min(1)).text
-    ).toEqual([{ ...text, collapseWhitespace: false, dedent: true }]);
-  });
+  it.each(kinds)(
+    '%s returns the instance it was given, with its metadata',
+    (_name, apply) => {
+      const plain = () => list().meta({ id: 'brandedList', title: 'List' });
+      const schema = plain();
+      const expected = z.toJSONSchema(z.object({ field: schema }));
+      const branded = apply(schema);
+      expect(branded).toBe(schema);
+      expect(branded.meta()).toEqual({ id: 'brandedList', title: 'List' });
+      expect(z.toJSONSchema(z.object({ field: branded }))).toEqual(expected);
+    }
+  );
 
-  it('keeps a child brand, its options and its component', () => {
-    const propsSchema = z.strictObject({ title: z.string() });
-    const toItem = ({ title }: { title?: string }) => ({ label: title });
-    const items = fromChildren(
-      'item',
-      z.array(z.object({ label: z.string() })),
-      { text: 'label', propsSchema, toItem }
-    )
-      .min(1)
-      .describe('Items.');
-    const [child] = specOf(items).children;
-    expect(child).toMatchObject({
-      name: 'item',
-      array: true,
-      optional: false,
-      textField: 'label',
-    });
-    expect(child?.toItem).toBe(toItem);
-    expect(child?.propsSchema).toBe(propsSchema);
+  it.each(kinds)(
+    '%s on a clone of a differently branded schema decides the field',
+    (name, apply) => {
+      const inner =
+        name === 'fromChildren'
+          ? fromNodeChildren(list()).min(1)
+          : fromChildren('item', list()).min(1);
+      const field = apply(inner.optional());
+      const spec = readAuthoredSpec(z.object({ field }));
+      expect({
+        fromTextChildren: spec.text.length,
+        fromChildren: spec.children.length,
+        fromNodeChildren: spec.nodes?.length,
+      }).toEqual({
+        fromTextChildren: 0,
+        fromChildren: 0,
+        fromNodeChildren: 0,
+        [name]: 1,
+      });
+    }
+  );
 
-    const shim = buildJsxShim([brandedGroup(items)]);
-    expect(
-      shim.toComposition(
-        createElement(
-          shim.Composition,
-          null,
-          createElement(
-            shim.Group,
-            null,
-            createElement(shim.Group.Item, { title: 'A' })
-          )
-        )
-      ).body
-    ).toEqual([{ type: 'group', items: [{ label: 'A' }] }]);
-  });
-
-  it('keeps a node brand', () => {
-    const nodes = z.array(z.looseObject({ type: z.string() }));
-    expect(specOf(fromNodeChildren(nodes).min(1).describe('Body.'))).toEqual({
-      children: [],
-      text: [],
-      nodes: [{ field: 'field', array: true }],
-    });
-  });
-
-  it('agrees with the type, which keeps or drops the brand the same way', () => {
-    const chained = fromTextChildren(z.string()).min(1);
-    expectTypeOf(chained).toExtend<AuthoredTextBrand>();
-    const rebuilt = fromChildren('item', z.object({ a: z.string() })).extend({
-      b: z.string(),
-    });
-    expectTypeOf(rebuilt).not.toExtend<AuthoredChildBrand<'item', never>>();
-    expect(specOf(rebuilt).children).toEqual([]);
-  });
-
-  it('leaves the schema a brand was chained from unbranded', () => {
-    const base = z.string();
-    fromTextChildren(base.min(1));
-    expect(specOf(base).text).toEqual([]);
-    expect(specOf(base.describe('Copy.')).text).toEqual([]);
-  });
-
-  it('lets a derived schema take its own brand, which wins', () => {
-    const base = fromTextChildren(z.array(z.string()));
-    const own = fromChildren('item', base.min(1)).describe('Items.');
-    expect(specOf(own)).toMatchObject({
-      children: [{ name: 'item' }],
-      text: [],
-    });
-    expect(specOf(base).text).toHaveLength(1);
-    const node = fromNodeChildren(
-      fromChildren('item', z.array(z.any())).min(1)
-    );
-    expect(specOf(node)).toMatchObject({
-      children: [],
-      nodes: [{ field: 'field' }],
-    });
-    expect(() => fromChildren('item', base)).toThrow(
-      expect.objectContaining({ code: 'AUTHORED_SCHEMA_REUSED' })
-    );
-  });
-
-  it('adds nothing to a plain JSON Schema projection', () => {
-    const plain = z.string().min(1).describe('Copy.');
-    const branded = fromTextChildren(z.string()).min(1).describe('Copy.');
-    expect(z.toJSONSchema(branded)).toEqual(z.toJSONSchema(plain));
-    expect(branded.meta()).toEqual({ description: 'Copy.' });
-  });
-
-  it('reads a brand another copy of the SDK applied', async () => {
-    vi.resetModules();
-    const copy = await import('./authored_fields');
-    expect(copy.fromTextChildren).not.toBe(fromTextChildren);
-    expect(specOf(copy.fromTextChildren(z.string()).min(1)).text).toEqual([
-      text,
-    ]);
-    expect(
-      copy.readAuthoredSpec(
-        z.object({ field: fromTextChildren(z.string()).min(1) })
-      ).text
-    ).toEqual([text]);
-  });
+  it.each(kinds)(
+    'names the field when a method chained after %s dropped its brand',
+    (_name, apply) => {
+      const errorFor = (body: ZodType) => {
+        const shim = buildJsxShim([
+          { type: 'leaf' as const },
+          {
+            type: 'note' as const,
+            schema: z.object({ type: z.literal('note'), body }),
+          },
+        ]);
+        try {
+          shim.toComposition(
+            createElement(
+              shim.Composition,
+              null,
+              createElement(shim.Note, null, createElement(shim.Leaf))
+            )
+          );
+        } catch (error) {
+          return error;
+        }
+        return undefined;
+      };
+      const dropped = {
+        code: 'UNEXPECTED_CHILDREN',
+        message:
+          '<Note> takes no JSX children; set its fields through props. "body" is a clone of a branded schema, and a clone has no brand: call the Zod method first and brand the result.',
+      };
+      expect(errorFor(apply(list()).min(1))).toMatchObject(dropped);
+      expect(
+        errorFor(apply(list()).describe('Body.').optional())
+      ).toMatchObject(dropped);
+      expect(errorFor(list().min(1))).toMatchObject({
+        message: '<Note> takes no JSX children; set its fields through props.',
+      });
+    }
+  );
 });

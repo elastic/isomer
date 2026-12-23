@@ -120,9 +120,10 @@ export const unwrapZod = (
  * The nearest schema that owns one of the marker `keys`: `schema`, or one it
  * was cloned from by a chained method such as `.min()` or `.describe()`.
  *
- * Follows the `parent` link `z.globalRegistry` inherits metadata through, so a
- * marker set on an instance outlives the clone and stays out of JSON Schema. A
- * method that builds another schema, such as `.extend()`, leaves no link.
+ * Follows the `parent` link `z.globalRegistry` inherits metadata through, which
+ * a method that builds another schema, such as `.extend()`, does not leave. A
+ * clone made before its source was marked finds the marker too, so rely on this
+ * only for a marker set on a new schema, or as a hint.
  */
 export const zodMarkerHolder = (
   schema: ZodType,

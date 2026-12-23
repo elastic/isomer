@@ -11,6 +11,7 @@ import type { ZodType } from 'zod';
 import { ISOMER_ERROR_CODES, IsomerError } from '../composition/error';
 import type { PrimitiveNode } from '../define/primitive_module';
 import {
+  isZodSchema,
   unwrapZod,
   unwrapZodOnce,
   zodArrayElement,
@@ -169,9 +170,8 @@ const brand = (
  * `options.text` copies leftover text onto that field. `options.toItem` replaces
  * the default prop copy; its props annotation is the child component's props.
  * The brand is read through `.optional()`, `.nullable()`, `.default()`, and
- * `.readonly()`, and through a method that returns the same type, such as
- * `.min()` or `.describe()`. One that builds another schema, such as
- * `.extend()`, drops it from the type and the value.
+ * `.readonly()`; any other method clones without it, so call it on `schema`
+ * before passing it in.
  */
 export function fromChildren<
   const TName extends string,
@@ -330,23 +330,13 @@ export interface AuthoredSpec {
   nodes?: AuthoredNodesField[];
 }
 
-// The layer of `schema` branded with `key`, and the instance holding the brand:
-// that layer, or the schema it was cloned from.
-const findBrand = (
-  schema: ZodType,
-  key: symbol
-): { layer: ZodType; holder: ZodType } | undefined => {
-  for (
-    let layer: ZodType | undefined = schema;
-    layer;
-    layer = unwrapZodOnce(layer)
-  ) {
-    const holder = zodMarkerHolder(layer, BRANDS);
-    if (holder && Object.hasOwn(holder, key)) {
-      return { layer, holder };
-    }
+// The schema holding `brand`: `schema` or one it wraps.
+const brandHolder = (schema: ZodType, key: symbol): ZodType | undefined => {
+  let current: ZodType | undefined = schema;
+  while (current && !Object.hasOwn(current, key)) {
+    current = unwrapZodOnce(current);
   }
-  return undefined;
+  return current;
 };
 
 // Whether any wrapper layer of `schema` accepts `undefined`.
@@ -376,13 +366,11 @@ const readChild = (
   field: string,
   schema: ZodType
 ): AuthoredChildField | undefined => {
-  const found = findBrand(schema, authoredChild);
-  if (!found) {
-    return undefined;
-  }
-  const { layer, holder } = found;
-  const name = (holder as { [authoredChild]?: unknown })[authoredChild];
-  if (typeof name !== 'string') {
+  const holder = brandHolder(schema, authoredChild);
+  const name = (holder as { [authoredChild]?: unknown } | undefined)?.[
+    authoredChild
+  ];
+  if (!holder || typeof name !== 'string') {
     return undefined;
   }
   const textField = (holder as { [authoredTextField]?: unknown })[
@@ -392,8 +380,8 @@ const readChild = (
   const propsSchema = (holder as { [authoredPropsSchema]?: ZodType })[
     authoredPropsSchema
   ];
-  const element = arrayElement(layer);
-  const itemSchema = element ?? unwrapZod(layer);
+  const element = arrayElement(holder);
+  const itemSchema = element ?? unwrapZod(holder);
   const child: AuthoredChildField = {
     field,
     name,
@@ -420,7 +408,7 @@ const readText = (
   field: string,
   schema: ZodType
 ): AuthoredTextField | undefined => {
-  const holder = findBrand(schema, authoredText)?.holder;
+  const holder = brandHolder(schema, authoredText);
   if (!holder) {
     return undefined;
   }
@@ -434,6 +422,29 @@ const readText = (
     text.dedent = true;
   }
   return text;
+};
+
+/**
+ * Unbranded fields whose schema was cloned from a branded one, for an error to
+ * name. Not read as brands: a clone of a schema two fields share looks the same.
+ */
+export const readDroppedBrands = (schema: unknown): string[] => {
+  const shape = isZodSchema(schema) ? zodObjectShape(schema) : undefined;
+  return Object.entries(shape ?? {}).flatMap(([field, fieldSchema]) => {
+    let dropped = false;
+    for (
+      let layer: ZodType | undefined = fieldSchema;
+      layer;
+      layer = unwrapZodOnce(layer)
+    ) {
+      const holder = zodMarkerHolder(layer, BRANDS);
+      if (holder === layer) {
+        return [];
+      }
+      dropped ||= holder !== undefined;
+    }
+    return dropped ? [field] : [];
+  });
 };
 
 /**
@@ -459,9 +470,9 @@ export const readAuthoredSpec = (schema: ZodType): AuthoredSpec => {
       text.push(textField);
       continue;
     }
-    const node = findBrand(fieldSchema, authoredNodes);
-    if (node) {
-      nodes.push({ field, array: arrayElement(node.layer) !== undefined });
+    const holder = brandHolder(fieldSchema, authoredNodes);
+    if (holder) {
+      nodes.push({ field, array: arrayElement(holder) !== undefined });
     }
   }
   return { children, text, nodes };
