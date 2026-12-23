@@ -8,22 +8,92 @@
 // Authored Markdown source made safe to print, for `md.authored`, and the GFM
 // parse it shares with the Slack fallback.
 
-import type { Definition, Nodes, Parents, Root } from 'mdast';
-import type { Options } from 'mdast-util-to-markdown';
+import type {
+  Definition,
+  Image,
+  Link,
+  Nodes,
+  Parents,
+  Root,
+  Text,
+} from 'mdast';
+import type { Handle, Options } from 'mdast-util-to-markdown';
 
 import {
   BLOCKED_HREF,
+  sanitizeNavigationHref,
   sanitizeParsedAssetUrl,
   sanitizeParsedNavigationHref,
 } from '../../validate/url';
 
 import {
+  defaultHandlers,
   fromMarkdown,
   gfm,
   gfmFromMarkdown,
   gfmToMarkdown,
   toMarkdown,
 } from './parsers';
+
+const LABEL_END = '](';
+
+// Some parsers drop a label's bracket escapes and parse it again, where `\](`
+// would open a destination. A reference for the `]` reads the same everywhere.
+const hardenLabel = (markdown: string): string =>
+  markdown.replace(/(?<!\\)((?:\\\\)*)\\\](?=\()/g, '$1&#93;');
+
+const MAX_DESTINATION = 256;
+// As far as a scheme or `//` could reach, tabs in it included.
+const DESTINATION_RE = /^\([\s>]*<?((?:[^\s<>)]|\t){0,256})/;
+
+// Whether `markdown` starts with a `(` whose destination the policy blocks.
+const opensBlocked = (markdown: string): boolean => {
+  const destination = DESTINATION_RE.exec(markdown)?.[1] ?? '';
+  return (
+    destination.length === MAX_DESTINATION ||
+    (destination !== '' &&
+      sanitizeNavigationHref(
+        destination.replace(/\\(?=[!-/:-@[-`{-~])/g, '')
+      ) === null)
+  );
+};
+
+// Text GFM keeps as text can be a link elsewhere: around a nested link, after
+// a bare autolink, or across table cells. Prose with any other destination
+// prints as written.
+const hardenText = (markdown: string): string =>
+  markdown.replace(/\]\(/g, (written, offset: number) =>
+    opensBlocked(markdown.slice(offset + 1)) ? ']&#40;' : written
+  );
+
+// A parser without footnotes reads `[^1](` as a link.
+const hardenAfterFootnote = (markdown: string): string =>
+  opensBlocked(markdown) ? `&#40;${markdown.slice(1)}` : markdown;
+
+// They also misread code fenced by several backticks, so in a label it prints
+// as text when it holds `](`.
+const withoutFencedLabelEnds = <TNode extends Nodes>(node: TNode): TNode => {
+  if (node.type === 'inlineCode') {
+    return node.value.includes('`') && node.value.includes(LABEL_END)
+      ? ({ type: 'text', value: node.value } as Nodes as TNode)
+      : node;
+  }
+  return 'children' in node
+    ? { ...node, children: node.children.map(withoutFencedLabelEnds) }
+    : node;
+};
+
+/** Printers that keep a link's label and an image's alt inert when a parser reads them twice. */
+export const LABEL_HANDLERS = {
+  text: (node: Text, parent, state, info) => {
+    const text = defaultHandlers.text(node, parent, state, info);
+    return state.stack.includes('label') ? hardenLabel(text) : text;
+  },
+  image: (node: Image, ...rest) =>
+    hardenLabel(defaultHandlers.image(node, ...rest)),
+  link: (node: Link, ...rest) =>
+    defaultHandlers.link(withoutFencedLabelEnds(node), ...rest),
+} satisfies Record<string, Handle>;
 
 /** The GFM printer's options, shared with `serializeMarkdown`. */
 export const PRINT_OPTIONS: Options = {
@@ -36,6 +106,7 @@ export const PRINT_OPTIONS: Options = {
   listItemIndent: 'one',
   rule: '-',
   strong: '*',
+  handlers: LABEL_HANDLERS,
   extensions: [gfmToMarkdown({ tablePipeAlign: false })],
 };
 
@@ -95,15 +166,52 @@ const MAX_PASSES = 16;
 const escapeTitle = (title: string): string =>
   `"${title.replace(/["\\]/g, '\\$&')}"`;
 
+// One inline node on one line, for a heading or table cell to hold.
+const printInline = (node: Nodes): string =>
+  toMarkdown(node, PRINT_OPTIONS)
+    .replace(/\n$/, '')
+    .replace(/\r\n?|\n/g, '&#10;')
+    .replace(/\|/g, '&#124;');
+
 const offsets = (node: Nodes): [number, number] | undefined => {
   const start = node.position?.start.offset;
   const end = node.position?.end.offset;
   return start === undefined || end === undefined ? undefined : [start, end];
 };
 
+// A definition's label and `:`, captured, then its destination, which may
+// start on the next line of the same container.
+const DEFINITION_DESTINATION_RE =
+  /^(\[(?:[^\\\]]|\\[\s\S])*\]:)[ \t]*(?:(?:\r\n|\r|\n)[ \t>]*)?(?:<(?:[^\\>\r\n]|\\[\s\S])*>|\S+)/;
+
+// A parser without footnotes reads `[^1]: dest` as a link definition. Text after
+// a blocked destination keeps the note prose.
+const blockFootnoteDestination = (footnote: string, next: string): string => {
+  const [head, label] = DEFINITION_DESTINATION_RE.exec(footnote) ?? [];
+  if (head === undefined || label === undefined) {
+    // An empty note would take its destination from the next line.
+    return opensBlocked(`(${next}`)
+      ? `${footnote.trimEnd()} &#32; &#32;`
+      : footnote;
+  }
+  const rest = footnote.slice(head.length);
+  return /^[ \t]*(?:$|[\r\n"'(])/.test(rest) &&
+    opensBlocked(`(${head.slice(label.length)}`)
+    ? `${head} &#32;${rest}`
+    : footnote;
+};
+
+const isLink = ({ type }: Nodes): boolean =>
+  type === 'link' || type === 'linkReference';
+
 const sanitizePass = (source: string): [string, Root] => {
   const root = parse(source);
   const definitions = new Map<string, Definition>();
+  const slice = (node: Nodes): string => {
+    const range = offsets(node);
+    return range ? source.slice(...range) : '';
+  };
+  const inLabel = new Set<Nodes>();
   const pending: Nodes[] = [...root.children].reverse();
   while (pending.length) {
     const node = pending.pop()!;
@@ -112,13 +220,12 @@ const sanitizePass = (source: string): [string, Root] => {
     }
     if ('children' in node) {
       pending.push(...[...node.children].reverse());
+      // A bare or `<...>` autolink has no label.
+      if (inLabel.has(node) || (isLink(node) && slice(node).startsWith('['))) {
+        node.children.forEach((child) => inLabel.add(child));
+      }
     }
   }
-
-  const slice = (node: Nodes): string => {
-    const range = offsets(node);
-    return range ? source.slice(...range) : '';
-  };
 
   const emitChildren = (
     start: number,
@@ -127,15 +234,33 @@ const sanitizePass = (source: string): [string, Root] => {
   ): string => {
     let out = '';
     let cursor = start;
+    let afterFootnote = false;
+    let hasUnplaced = false;
+    const append = (text: string): void => {
+      if (text !== '') {
+        out += afterFootnote ? hardenAfterFootnote(text) : text;
+        afterFootnote = false;
+      }
+    };
+    // Text the parser split around a bare autolink has no position of its own.
+    const appendGap = (to: number): void => {
+      const gap = source.slice(cursor, to);
+      append(hasUnplaced ? hardenText(gap) : gap);
+      hasUnplaced = false;
+    };
     for (const child of children) {
       const range = offsets(child);
       if (!range) {
+        hasUnplaced = true;
         continue;
       }
-      out += source.slice(cursor, range[0]) + emit(child);
+      appendGap(range[0]);
+      append(emit(child));
       cursor = range[1];
+      afterFootnote = child.type === 'footnoteReference';
     }
-    return out + source.slice(cursor, end);
+    appendGap(end);
+    return out;
   };
 
   const emitLabel = (node: Parents): string => {
@@ -148,6 +273,23 @@ const sanitizePass = (source: string): [string, Root] => {
 
   const rewrite = (node: Nodes): string | undefined => {
     switch (node.type) {
+      case 'text':
+        return hardenText(
+          inLabel.has(node) ? hardenLabel(slice(node)) : slice(node)
+        );
+      case 'inlineCode': {
+        if (
+          !inLabel.has(node) ||
+          !node.value.includes(LABEL_END) ||
+          !slice(node).startsWith('``')
+        ) {
+          return undefined;
+        }
+        // Printed as a label, then taken out of its `[` and `]()`.
+        const { value } = node;
+        const children: Link['children'] = [{ type: 'text', value }];
+        return printInline({ type: 'link', url: '', children }).slice(1, -3);
+      }
       case 'html':
         return slice(node).replace(/</g, '&lt;');
       case 'definition': {
@@ -164,8 +306,16 @@ const sanitizePass = (source: string): [string, Root] => {
       }
       case 'imageReference': {
         const definition = definitions.get(node.identifier);
-        return definition && sanitizeParsedAssetUrl(definition.url) === null
-          ? escapeLinkLabel(node.alt ?? '')
+        const alt = node.alt ?? '';
+        if (!definition) {
+          return undefined;
+        }
+        const { url, title } = definition;
+        if (sanitizeParsedAssetUrl(url) === null) {
+          return escapeLinkLabel(alt);
+        }
+        return slice(node).includes(LABEL_END)
+          ? printInline({ type: 'image', url, title, alt })
           : undefined;
       }
       case 'linkReference': {
@@ -182,7 +332,10 @@ const sanitizePass = (source: string): [string, Root] => {
           return escapeLinkLabel(node.alt ?? '');
         }
         if (safe === node.url) {
-          return undefined;
+          // One `](` is its own.
+          return slice(node).split(LABEL_END).length > 2
+            ? printInline(node)
+            : undefined;
         }
         const title = node.title ? ` ${escapeTitle(node.title)}` : '';
         return `![${escapeLinkLabel(node.alt ?? '')}](${escapeParsedDestination(
@@ -196,8 +349,13 @@ const sanitizePass = (source: string): [string, Root] => {
           return safe === null ? raw.slice(1, -1) : undefined;
         }
         // A GFM literal (`www.x.com`) is http(s) or mailto by construction.
+        // Text printed as references would join it, so it gets its own marks
+        // before a blocked `](`.
         if (!raw.startsWith('[')) {
-          return undefined;
+          const next = source.slice(node.position!.end.offset);
+          return next.startsWith(LABEL_END) && opensBlocked(next.slice(1))
+            ? printInline({ ...node, url: node.url.replace(/\|/g, '%7C') })
+            : undefined;
         }
         if (safe === null) {
           return emitLabel(node);
@@ -222,18 +380,17 @@ const sanitizePass = (source: string): [string, Root] => {
     if (!range) {
       return '';
     }
-    return 'children' in node
-      ? emitChildren(range[0], range[1], node.children)
-      : source.slice(...range);
+    if (!('children' in node)) {
+      return source.slice(...range);
+    }
+    const emitted = emitChildren(range[0], range[1], node.children);
+    return node.type === 'footnoteDefinition'
+      ? blockFootnoteDestination(emitted, source.slice(range[1]))
+      : emitted;
   };
 
   return [emitChildren(0, source.length, root.children), root];
 };
-
-// A definition's label and `:`, captured, then its destination, which may
-// start on the next line of the same container.
-const DEFINITION_DESTINATION_RE =
-  /^(\[(?:[^\\\]]|\\[\s\S])*\]:)[ \t]*(?:(?:\r\n|\r|\n)[ \t>]*)?(?:<(?:[^\\>\r\n]|\\[\s\S])*>|\S+)/;
 
 // GFM resolves a reference against any source printed beside it, so a
 // definition only images may use is inlined into its own images and blocked.
@@ -270,15 +427,9 @@ const blockAssetOnlyDefinitions = (
       const definition = first.get(node.identifier);
       const url = assetOnly(definition);
       if (url !== null) {
-        const image = toMarkdown(
-          { type: 'image', url, title: definition!.title, alt: node.alt },
-          PRINT_OPTIONS
-        )
-          .replace(/\n$/, '')
-          // A line ending or `|` would end a heading or table cell.
-          .replace(/\r\n?|\n/g, '&#10;')
-          .replace(/\|/g, '&#124;');
-        edits.push([...range, image]);
+        const { title } = definition!;
+        const { alt } = node;
+        edits.push([...range, printInline({ type: 'image', url, title, alt })]);
       }
     } else if (node.type === 'definition' && assetOnly(node) !== null) {
       // Only the destination changes, onto the label's line, where a `#`
