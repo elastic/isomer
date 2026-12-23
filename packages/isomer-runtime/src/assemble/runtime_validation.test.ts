@@ -6,13 +6,15 @@
  */
 
 import { renderToStaticMarkup } from 'react-dom/server';
-import { type Composition } from '@elastic/isomer-sdk';
+import { type Composition, definePrimitive } from '@elastic/isomer-sdk';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { createIsomerRuntime } from './index';
 import {
   boldPrimitive,
   drawingRuntime,
+  holderPrimitive,
   type NoteNode,
   notePrimitive,
   packOf,
@@ -68,6 +70,38 @@ describe('createIsomerRuntime', () => {
     expect(rejected.valid).toBe(false);
     expect(rejected.composition).toBeUndefined();
     expect(rejected.errors.length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['an enum including it', z.enum(['note', 'memo'])],
+    ['an optional literal', z.literal('note').optional()],
+    ['a literal set including it', z.literal(['note', 'memo'])],
+  ])('renders a primitive whose schema type is %s', (_name, type) => {
+    const note = definePrimitive({
+      ...notePrimitive,
+      schema: z.object({ type, text: z.string() }),
+    });
+    const runtime = createIsomerRuntime({ packs: [packOf(note)] });
+    expect(runtime.surfaces.text.render(view('Drawn'))).toBe('Drawn');
+  });
+
+  it('renders a primitive whose catalog type differs', () => {
+    const note = definePrimitive({
+      ...notePrimitive,
+      catalog: { ...notePrimitive.catalog, type: 'memo' },
+    });
+    const runtime = createIsomerRuntime({ packs: [packOf(note)] });
+    expect(runtime.surfaces.text.render(view('Drawn'))).toBe('Drawn');
+  });
+
+  it('refuses a container whose schemaFor result excludes its type', () => {
+    const holder = definePrimitive({
+      ...holderPrimitive,
+      schemaFor: (child) => z.object({ type: z.literal('box'), child }),
+    });
+    expect(() => createIsomerRuntime({ packs: [packOf(holder)] })).toThrow(
+      expect.objectContaining({ code: 'PRIMITIVE_TYPE_MISMATCH' })
+    );
   });
 
   it('derives validation from registered primitive schemas', () => {

@@ -315,6 +315,7 @@ describe('pack versions', () => {
         type: z.literal('nest'),
         inner: fromNodeChildren(z.looseObject({ type: z.string() })).optional(),
       }),
+      schemaFor: undefined,
       children: (node: { inner?: PrimitiveNode }) => {
         visited();
         return node.inner ? [{ node: node.inner, path: 'inner' }] : [];

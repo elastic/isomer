@@ -162,6 +162,50 @@ describe('definePrimitive node fields', () => {
   });
 });
 
+describe('definePrimitive type agreement', () => {
+  const mismatch = (message: string): unknown =>
+    expect.objectContaining({
+      name: 'IsomerError',
+      code: 'PRIMITIVE_TYPE_MISMATCH',
+      message,
+    });
+
+  it.each([
+    ['a literal', z.literal('metric'), '"metric"'],
+    ['a literal set', z.literal(['a', 'b']), '"a", "b"'],
+    ['an enum', z.enum(['a', 'b']), '"a", "b"'],
+    [
+      'a wrapped literal',
+      z.literal('metric').optional(),
+      '"metric", undefined',
+    ],
+  ])('rejects %s that excludes the type', (_name, type, listed) => {
+    expect(() => primitiveWith(z.object({ type }))).toThrow(
+      mismatch(
+        `definePrimitive: primitive "probe" has a schema whose \`type\` accepts only ${listed}; it must accept "probe".`
+      )
+    );
+  });
+
+  it('rejects a schemaFor result that excludes the type', () => {
+    const container = definePrimitive({
+      ...primitiveWith(z.object({ type: z.literal('probe') })),
+      schemaFor: () => z.object({ type: z.literal('metric') }),
+    });
+    expect(() => container.schemaFor?.(z.object({}))).toThrow(
+      expect.objectContaining({ code: 'PRIMITIVE_TYPE_MISMATCH' })
+    );
+  });
+
+  // Zod refuses these when a runtime builds its union, so they stay its error.
+  it.each([
+    ['a string', z.object({ type: z.string() })],
+    ['no type field', z.object({ label: z.string() })],
+  ])('leaves %s to the runtime', (_name, schema) => {
+    expect(() => primitiveWith(schema)).not.toThrow();
+  });
+});
+
 describe('definePrimitive icon', () => {
   const icon = {
     svg: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="currentColor"/></svg>',
