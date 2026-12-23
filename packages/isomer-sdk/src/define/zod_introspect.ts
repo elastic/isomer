@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-// The one module that reads Zod internals (`_zod`, its `def`, `innerType`).
+// The one module that reads Zod internals (`_zod`, its `def`, `innerType`, `parent`).
 // A Zod upgrade that moves them changes this file alone.
 
 import { z, type ZodType } from 'zod';
@@ -112,6 +112,25 @@ export const unwrapZod = (
     inner = unwrapZodOnce(current, types)
   ) {
     current = inner;
+  }
+  return current;
+};
+
+/**
+ * The nearest schema that owns one of the marker `keys`: `schema`, or one it
+ * was cloned from by a chained method such as `.min()` or `.describe()`.
+ *
+ * Follows the `parent` link `z.globalRegistry` inherits metadata through, so a
+ * marker set on an instance outlives the clone and stays out of JSON Schema. A
+ * method that builds another schema, such as `.extend()`, leaves no link.
+ */
+export const zodMarkerHolder = (
+  schema: ZodType,
+  keys: readonly symbol[]
+): ZodType | undefined => {
+  let current: ZodType | undefined = schema;
+  while (current && !keys.some((key) => Object.hasOwn(current!, key))) {
+    current = current._zod.parent as ZodType | undefined;
   }
   return current;
 };

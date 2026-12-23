@@ -134,7 +134,7 @@ Which fields become children follows one rule:
 
 A collection field you add brands a child component the same way. Grids are the exception: `slideTable`, `slideMatrix`, and `slideQuadrant` keep their grids as props, because each cell is addressed by its position, and an element per cell adds markup without adding meaning.
 
-A field filled from JSX children is branded on the schema. `fromChildren` and `fromTextChildren` are identity wrappers: `z.infer` is unchanged, and `buildJsxShim` reads the brand for the child component and for parsing. Describe the inner schema first — `.describe()` clones the schema and drops the brand.
+A field filled from JSX children is branded on the schema. `fromChildren` and `fromTextChildren` are identity wrappers: `z.infer` is unchanged, and `buildJsxShim` reads the brand for the child component and for parsing. `.describe()` may come before or after the brand.
 
 ```ts
 items: fromChildren(

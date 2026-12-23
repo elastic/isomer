@@ -18,6 +18,7 @@ import {
   zodDefType,
   type ZodInputOf,
   zodLazyGetter,
+  zodMarkerHolder,
   zodObjectHasCatchall,
   zodObjectShape,
   type ZodOutputOf,
@@ -138,5 +139,28 @@ describe('type helpers', () => {
     type Inner =
       typeof wrapped extends ZodWrapperOf<infer I> ? I : 'not a wrapper';
     expectTypeOf<Inner>().toEqualTypeOf<typeof inner>();
+  });
+});
+
+describe('zodMarkerHolder', () => {
+  const key = Symbol('marker');
+  const mark = <T extends object>(schema: T): T =>
+    Object.defineProperty(schema, key, { value: true });
+
+  it('finds the nearest marked schema a chain of methods cloned', () => {
+    const marked = mark(z.string());
+    const chained = marked.min(1).describe('Copy.');
+    expect(zodMarkerHolder(marked, [key])).toBe(marked);
+    expect(zodMarkerHolder(chained, [key])).toBe(marked);
+    const nearer = mark(marked.max(5));
+    expect(zodMarkerHolder(nearer.min(1), [key])).toBe(nearer);
+  });
+
+  it('is undefined for an unmarked schema, a wrapper or a rebuilt one', () => {
+    expect(zodMarkerHolder(z.string().min(1), [key])).toBeUndefined();
+    expect(zodMarkerHolder(mark(z.string()).optional(), [key])).toBeUndefined();
+    expect(
+      zodMarkerHolder(mark(z.object({})).extend({ a: z.string() }), [key])
+    ).toBeUndefined();
   });
 });
