@@ -249,6 +249,36 @@ describe('sanitizeMarkdownSource', () => {
         '<https://a.b/[x>]&#40;unsafe:y)',
       ],
       [
+        'a label split by formatting',
+        String.raw`[**\[x\]**\](unsafe:y)](/ok)`,
+        String.raw`[**\[x\]**&#93;(unsafe:y)](/ok)`,
+      ],
+      [
+        'a label split by a blocked image',
+        String.raw`[\[x\]![(unsafe:y)](unsafe:z)](/ok)`,
+        String.raw`[\[x&#93;(unsafe:y)](/ok)`,
+      ],
+      [
+        'an autolink inside brackets',
+        '[a <https://a.b/](unsafe:y)> c](/ok)',
+        '[a <https://a.b/%5D(unsafe:y)> c](/ok)',
+      ],
+      [
+        'an image title',
+        '[![a](/i "](unsafe:y)")](/ok)',
+        '[![a](/i "]&#40;unsafe:y)")](/ok)',
+      ],
+      [
+        'a nested link destination',
+        '[a [b](</c ](unsafe:y)>) d](/ok)',
+        '[a [b](</c ]&#40;unsafe:y)>) d](/ok)',
+      ],
+      [
+        'text after a reference',
+        '[a [b][ r](unsafe:y) c](/ok)\n\n[r]: /r',
+        '[a [b][ r]&#40;unsafe:y) c](/ok)\n\n[r]: /r',
+      ],
+      [
         'a footnote reference',
         '[^1](unsafe:y)\n\n[^1]: note',
         '[^1]&#40;unsafe:y)\n\n[^1]: note',
@@ -276,6 +306,24 @@ describe('sanitizeMarkdownSource', () => {
     });
 
     it.each([
+      ['shortcut link', '', ''],
+      ['collapsed link', '', '[]'],
+      ['shortcut image', '!', ''],
+      ['collapsed image', '!', '[]'],
+    ])('keeps the destination of a %s', (_name, mark, suffix) => {
+      const label = String.raw`[\](unsafe:y)]`;
+      const definition = `${label}: /ok "t"`;
+      const output = sanitizeMarkdownSource(
+        `${mark}${label}${suffix}\n\n${definition}`
+      );
+      expect(output).toBe(`${mark}[&#93;(unsafe:y)](/ok "t")\n\n${definition}`);
+      expect(sanitizeMarkdownSource(output)).toBe(output);
+    });
+
+    it.each([
+      '<https://a.b/](unsafe:y)>',
+      '<https://a.b/[x](unsafe:y)>',
+      '[a <https://a.b/](/c)> d](/ok)',
       String.raw`[\[RFC\] title (draft)](/ok)`,
       '[a](b c) and [d] (e)',
       '[a [b](/ok) c](/other)',

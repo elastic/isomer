@@ -176,6 +176,61 @@ describe('md', () => {
     ).not.toContain('unsafe:y');
   });
 
+  it.each<[string, MarkdownInlineInput[], string]>([
+    ['text', ['[x]', '(unsafe:y)'], String.raw`\[x\]\(unsafe:y)`],
+    ['text before both', ['[x', '](unsafe:y)'], '\\[x&#93;(unsafe:y)'],
+    [
+      'a blocked image after',
+      ['[x]', md.image('(unsafe:y)', 'unsafe:z')],
+      String.raw`\[x\]\(unsafe:y)`,
+    ],
+    [
+      'a blocked image before',
+      [md.image('[x]', 'unsafe:z'), '(unsafe:y)'],
+      String.raw`\[x\]\(unsafe:y)`,
+    ],
+    [
+      'html',
+      [
+        '[x]',
+        {
+          type: 'html',
+          value: '(unsafe:y)',
+          [markdownContent]: 'inline',
+        } as unknown as MarkdownInlineInput,
+      ],
+      String.raw`\[x\]\(unsafe:y)`,
+    ],
+    [
+      'strong before',
+      [md.strong('[x]'), '(unsafe:y)'],
+      String.raw`**\[x\]**(unsafe:y)`,
+    ],
+    [
+      'emphasis after',
+      ['[x]', md.emphasis('(unsafe:y)')],
+      String.raw`\[x\]_(unsafe:y)_`,
+    ],
+    ['code after', ['[x]', md.code('(unsafe:y)')], '\\[x\\]`(unsafe:y)`'],
+    [
+      'an image between',
+      ['[', md.image('a', '/i'), ']', '(unsafe:y)'],
+      String.raw`\[![a](/i)\]\(unsafe:y)`,
+    ],
+    [
+      'a nested label',
+      [md.link(['[x]', '(unsafe:y)'], '/in')],
+      String.raw`[\[x\]\(unsafe:y)](/in)`,
+    ],
+  ])('keeps a label split over nodes inert: %s', (_name, inputs, label) => {
+    expect(serializeMarkdown(md.paragraph(md.link(inputs, '/ok')))).toBe(
+      `[${label}](/ok)`
+    );
+    expect(
+      JSON.stringify(parse(label.replace(/\\([[\]])/g, '$1')))
+    ).not.toContain('"url":"unsafe:y"');
+  });
+
   it('reaches Slack with a hardened label or alt as authored', () => {
     const content = md.paragraph(
       md.link('[x](unsafe:y)', 'https://a.b'),
