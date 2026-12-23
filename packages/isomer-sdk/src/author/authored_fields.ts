@@ -11,11 +11,13 @@ import type { ZodType } from 'zod';
 import { ISOMER_ERROR_CODES, IsomerError } from '../composition/error';
 import type { PrimitiveNode } from '../define/primitive_module';
 import {
+  isZodSchema,
   unwrapZod,
   unwrapZodOnce,
   zodArrayElement,
   zodDefType,
   type ZodInputOf,
+  zodMarkerHolder,
   zodObjectShape,
   type ZodOutputOf,
   type ZodWrapperOf,
@@ -420,6 +422,29 @@ const readText = (
     text.dedent = true;
   }
   return text;
+};
+
+/**
+ * Unbranded fields whose schema was cloned from a branded one, for an error to
+ * name. Not read as brands: a clone of a schema two fields share looks the same.
+ */
+export const readDroppedBrands = (schema: unknown): string[] => {
+  const shape = isZodSchema(schema) ? zodObjectShape(schema) : undefined;
+  return Object.entries(shape ?? {}).flatMap(([field, fieldSchema]) => {
+    let dropped = false;
+    for (
+      let layer: ZodType | undefined = fieldSchema;
+      layer;
+      layer = unwrapZodOnce(layer)
+    ) {
+      const holder = zodMarkerHolder(layer, BRANDS);
+      if (holder === layer) {
+        return [];
+      }
+      dropped ||= holder !== undefined;
+    }
+    return dropped ? [field] : [];
+  });
 };
 
 /**

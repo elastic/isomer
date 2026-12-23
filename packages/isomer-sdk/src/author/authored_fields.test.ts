@@ -476,3 +476,116 @@ describe('fromChildren through wrappers', () => {
     expect(() => fromChildren('item', shared)).not.toThrow();
   });
 });
+
+describe('brands and cloned schemas', () => {
+  const list = () => z.array(z.looseObject({ type: z.string() }));
+  const kinds: [string, <T extends ZodType>(schema: T) => T][] = [
+    ['fromTextChildren', (schema) => fromTextChildren(schema)],
+    ['fromChildren', (schema) => fromChildren('item', schema)],
+    ['fromNodeChildren', (schema) => fromNodeChildren(schema)],
+  ];
+  const brandedFields = (shape: Record<string, ZodType>) => {
+    const { children, text, nodes = [] } = readAuthoredSpec(z.object(shape));
+    return [...children, ...text, ...nodes].map(({ field }) => field);
+  };
+
+  it.each(kinds)(
+    '%s leaves clones of a shared schema plain, made before or after it',
+    (_name, apply) => {
+      const base = list();
+      const before = { described: base.describe('Plain.'), min: base.min(1) };
+      const branded = apply(base);
+      const after = { later: base.describe('Plain.'), laterMin: base.min(1) };
+      expect(brandedFields({ ...before, branded, ...after })).toEqual([
+        'branded',
+      ]);
+      expect(() =>
+        buildJsxShim([
+          {
+            type: 'group' as const,
+            schema: z.object({
+              type: z.literal('group'),
+              ...before,
+              branded,
+              ...after,
+            }),
+          },
+        ])
+      ).not.toThrow();
+    }
+  );
+
+  it.each(kinds)(
+    '%s returns the instance it was given, with its metadata',
+    (_name, apply) => {
+      const plain = () => list().meta({ id: 'brandedList', title: 'List' });
+      const schema = plain();
+      const expected = z.toJSONSchema(z.object({ field: schema }));
+      const branded = apply(schema);
+      expect(branded).toBe(schema);
+      expect(branded.meta()).toEqual({ id: 'brandedList', title: 'List' });
+      expect(z.toJSONSchema(z.object({ field: branded }))).toEqual(expected);
+    }
+  );
+
+  it.each(kinds)(
+    '%s on a clone of a differently branded schema decides the field',
+    (name, apply) => {
+      const inner =
+        name === 'fromChildren'
+          ? fromNodeChildren(list()).min(1)
+          : fromChildren('item', list()).min(1);
+      const field = apply(inner.optional());
+      const spec = readAuthoredSpec(z.object({ field }));
+      expect({
+        fromTextChildren: spec.text.length,
+        fromChildren: spec.children.length,
+        fromNodeChildren: spec.nodes?.length,
+      }).toEqual({
+        fromTextChildren: 0,
+        fromChildren: 0,
+        fromNodeChildren: 0,
+        [name]: 1,
+      });
+    }
+  );
+
+  it.each(kinds)(
+    'names the field when a method chained after %s dropped its brand',
+    (_name, apply) => {
+      const errorFor = (body: ZodType) => {
+        const shim = buildJsxShim([
+          { type: 'leaf' as const },
+          {
+            type: 'note' as const,
+            schema: z.object({ type: z.literal('note'), body }),
+          },
+        ]);
+        try {
+          shim.toComposition(
+            createElement(
+              shim.Composition,
+              null,
+              createElement(shim.Note, null, createElement(shim.Leaf))
+            )
+          );
+        } catch (error) {
+          return error;
+        }
+        return undefined;
+      };
+      const dropped = {
+        code: 'UNEXPECTED_CHILDREN',
+        message:
+          '<Note> takes no JSX children; set its fields through props. "body" is a clone of a branded schema, and a clone has no brand: call the Zod method first and brand the result.',
+      };
+      expect(errorFor(apply(list()).min(1))).toMatchObject(dropped);
+      expect(
+        errorFor(apply(list()).describe('Body.').optional())
+      ).toMatchObject(dropped);
+      expect(errorFor(list().min(1))).toMatchObject({
+        message: '<Note> takes no JSX children; set its fields through props.',
+      });
+    }
+  );
+});
