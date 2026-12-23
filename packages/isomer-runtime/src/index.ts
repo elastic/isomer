@@ -33,6 +33,7 @@ export {
   type ViewRegistry,
   type ViewResponse,
   defineView,
+  isRegisteredViewInputError,
   RegisteredViewInputError,
 } from './registry';
 
@@ -78,5 +79,7 @@ export {
   type IsomerErrorCode,
   ISOMER_ERROR_CODES,
   CompositionValidationError,
+  isCompositionValidationError,
+  isIsomerError,
   IsomerError,
 } from '@elastic/isomer-sdk';

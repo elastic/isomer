@@ -67,8 +67,8 @@ export type IsomerErrorCode =
  * Thrown for construction and authoring failures that are not a
  * `CompositionValidationError`.
  *
- * Identify it by `name` and `code`, never `instanceof`: the SDK ships both
- * ESM and CJS builds, so a host can hold two copies of this class and an
+ * Identify it with {@link isIsomerError}, never `instanceof`: the SDK ships
+ * both ESM and CJS builds, so a host can hold two copies of this class and an
  * identity check would miss one.
  */
 export class IsomerError extends Error {
@@ -80,3 +80,40 @@ export class IsomerError extends Error {
     this.code = code;
   }
 }
+
+const ERROR_CODES: ReadonlySet<unknown> = new Set(
+  Object.values(ISOMER_ERROR_CODES)
+);
+
+/** Whether `code` is one of {@link ISOMER_ERROR_CODES}. */
+export const isIsomerErrorCode = (code: unknown): code is IsomerErrorCode =>
+  ERROR_CODES.has(code);
+
+/** `error`'s `name` and `code`, when it is an object that has them. */
+export const errorFields = (
+  error: unknown
+): { name: unknown; code: unknown } | undefined =>
+  typeof error === 'object' && error !== null
+    ? {
+        name: (error as { name?: unknown }).name,
+        code: (error as { code?: unknown }).code,
+      }
+    : undefined;
+
+/**
+ * Whether `error` is an {@link IsomerError} from any copy of the SDK: its
+ * `name` is `IsomerError` and its `code` one of {@link ISOMER_ERROR_CODES}
+ * (`code`, when given). Checks no identity, so it holds across the ESM and CJS
+ * builds.
+ */
+export const isIsomerError = (
+  error: unknown,
+  code?: IsomerErrorCode
+): error is IsomerError => {
+  const fields = errorFields(error);
+  return (
+    fields?.name === 'IsomerError' &&
+    isIsomerErrorCode(fields.code) &&
+    (code === undefined || fields.code === code)
+  );
+};

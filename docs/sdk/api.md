@@ -68,8 +68,10 @@ Types for [registered surfaces](dispatch.md#registered-surfaces): `SurfaceDefini
 | `checkInputBudget` | A plain copy of the input to parse in its place (`InputBudgetCheck`), or the refusal for input past `MAX_INPUT_DEPTH`, `MAX_INPUT_VALUES`, or `MAX_INPUT_CHARACTERS` (`INPUT_OVER_BUDGET`) or not plain data (`INPUT_NOT_PLAIN_DATA`); the validator and parser run it first |
 | `isInputRefusal` | Whether a `ValidationError` is a `checkInputBudget` refusal, which, like a schema failure, no validation mode collects |
 | `compositionToRender` | The validator's checked copy, which a validating render draws in place of its input; throws `CompositionValidationError` on `'throw'`, or in any mode on input refused by `checkInputBudget` |
-| `IsomerError` | Construction and authoring failures, identified by `name` and `code`. Codes name the condition, not the throwing module. |
-| `CompositionValidationError` | Invalid composition, identified by `name`, `code` (`COMPOSITION_INVALID`), and `errors` |
+| `IsomerError` | Construction and authoring failures, identified by `name` and `code` with `isIsomerError`. Codes name the condition, not the throwing module. |
+| `CompositionValidationError` | Invalid composition, identified by `name`, `code` (`COMPOSITION_INVALID`), and `errors` with `isCompositionValidationError` |
+| `isIsomerError` | `(error, code?)`: whether a thrown value is an `IsomerError` from any copy of the SDK, by its `name` and a `code` in `ISOMER_ERROR_CODES` (the given `code`, when one is passed); never `instanceof`, which misses the other build's copy |
+| `isCompositionValidationError` | `(error)`: whether a thrown value is a `CompositionValidationError` from any copy of the SDK, by its `name`, `code`, and an `errors` array |
 | `formatValidationError` | A `ValidationError` as one `<path> (in <nodeType>) <message>` string |
 | `formatValidationErrors` | The first `MAX_REPORTED_ERRORS` (20) findings through `formatValidationError`, then one `…and N more errors` line counting the rest |
 | `warningsForSurface` | Narrows warnings to one surface |

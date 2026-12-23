@@ -18,6 +18,7 @@ import { z } from 'zod';
 import {
   createViewRegistry,
   defineView,
+  isRegisteredViewInputError,
   RegisteredViewInputError,
   type ViewInput,
 } from './view_registry';
@@ -478,5 +479,54 @@ describe('view examples', () => {
         code: 'DUPLICATE_VIEW_EXAMPLE',
       })
     );
+  });
+});
+
+describe('isRegisteredViewInputError', () => {
+  // The other build's copy of the class: the same name and fields, another identity.
+  class OtherRegisteredViewInputError extends Error {
+    readonly code = 'VIEW_INPUT_INVALID';
+    readonly viewId: unknown = 'test.view';
+    readonly errors: unknown = [];
+
+    constructor() {
+      super('from the other build');
+      this.name = 'RegisteredViewInputError';
+    }
+  }
+
+  it('recognizes one, and one from another copy of the class', () => {
+    const other = new OtherRegisteredViewInputError();
+    expect(other).not.toBeInstanceOf(RegisteredViewInputError);
+    expect(isRegisteredViewInputError(other)).toBe(true);
+    expect(
+      isRegisteredViewInputError(new RegisteredViewInputError('test.view', []))
+    ).toBe(true);
+  });
+
+  it.each([new Error('plain'), null, undefined, 'RegisteredViewInputError'])(
+    'rejects %s',
+    (value) => {
+      expect(isRegisteredViewInputError(value)).toBe(false);
+    }
+  );
+
+  it('rejects the right name with an unknown code, no viewId, or no errors array', () => {
+    const name = 'RegisteredViewInputError';
+    const code = 'VIEW_INPUT_INVALID';
+    expect(
+      isRegisteredViewInputError({
+        name,
+        code: 'NOT_A_CODE',
+        viewId: 'v',
+        errors: [],
+      })
+    ).toBe(false);
+    expect(
+      isRegisteredViewInputError({ name, code, viewId: 1, errors: [] })
+    ).toBe(false);
+    expect(
+      isRegisteredViewInputError({ name, code, viewId: 'v', errors: {} })
+    ).toBe(false);
   });
 });

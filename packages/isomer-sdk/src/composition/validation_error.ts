@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import { ISOMER_ERROR_CODES, type IsomerErrorCode } from './error';
+import { errorFields, ISOMER_ERROR_CODES, type IsomerErrorCode } from './error';
 import { nameText } from './one_line';
 
 /**
@@ -57,9 +57,9 @@ export const formatValidationErrors = (
  * Thrown when a `Composition` fails validation, carrying every finding
  * rather than only the first.
  *
- * Identify it by `name`, `code`, and `errors`, never `instanceof`: the SDK
- * ships both ESM and CJS builds, so a host can hold two copies of this class
- * and an identity check would miss one.
+ * Identify it with {@link isCompositionValidationError}, never `instanceof`:
+ * the SDK ships both ESM and CJS builds, so a host can hold two copies of this
+ * class and an identity check would miss one.
  */
 export class CompositionValidationError extends Error {
   readonly code = ISOMER_ERROR_CODES.COMPOSITION_INVALID;
@@ -75,3 +75,19 @@ export class CompositionValidationError extends Error {
     this.errors = errors;
   }
 }
+
+/**
+ * Whether `error` is a {@link CompositionValidationError} from any copy of the
+ * SDK: its `name`, its `code` (`COMPOSITION_INVALID`), and an `errors` array.
+ * Checks no identity, so it holds across the ESM and CJS builds.
+ */
+export const isCompositionValidationError = (
+  error: unknown
+): error is CompositionValidationError => {
+  const fields = errorFields(error);
+  return (
+    fields?.name === 'CompositionValidationError' &&
+    fields.code === ISOMER_ERROR_CODES.COMPOSITION_INVALID &&
+    Array.isArray((error as { errors?: unknown }).errors)
+  );
+};
