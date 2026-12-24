@@ -382,6 +382,36 @@ export const createCoreIsomerRuntime = <
   });
 };
 
+/**
+ * {@link createCoreIsomerRuntime} with `THostContext` fixed:
+ * `createCoreIsomerRuntimeFor<Session>()` returns it with the host context
+ * bound, and `TRenderContext`, `TTheme` and the registered `surfaces` still
+ * inferred. Naming the host context on `createCoreIsomerRuntime` itself would
+ * reset the other three to their defaults.
+ */
+export const createCoreIsomerRuntimeFor =
+  <THostContext>() =>
+  <
+    TRenderContext = PrimitiveRenderContext,
+    TTheme = never,
+    const TSurfaces extends readonly RuntimeSurfaceDefinition[] = readonly [],
+  >(
+    options: CoreIsomerRuntimeOptions<
+      THostContext,
+      TRenderContext,
+      TTheme,
+      TSurfaces
+    >
+  ): CoreIsomerRuntime<
+    THostContext,
+    TRenderContext,
+    TTheme,
+    RegisteredSurfaces<TSurfaces>
+  > =>
+    createCoreIsomerRuntime<THostContext, TRenderContext, TTheme, TSurfaces>(
+      options
+    );
+
 /** Builds each definition's surface, refusing a name the runtime already has. */
 const createRegisteredSurfaces = <TRenderContext>(
   definitions: readonly RuntimeSurfaceDefinition[],

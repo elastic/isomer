@@ -38,9 +38,30 @@ A CSS-bearing pack (any primitive declaring `collectStyles`) with no adapter fro
 
 A `collectStyles` hook mutates whatever collector the serving adapter created, and the runtime erases that type, so a pack written against a different engine composes cleanly and corrupts the collector at render. `styleCollector` on the pack and on the adapter names the shape each expects; a mismatch throws `INCOMPATIBLE_STYLE_COLLECTOR`, naming the pack, the primitive, and both collectors. Every pack must agree with the adapter that styles it. Omitting the tag on either side opts out.
 
+## Typing the host context
+
+The factory has three type parameters: `THostContext` is what a view's `build` receives, `TRenderContext` is what a pack's `react` renderers receive, and `TTheme` is the palette. TypeScript has no partial inference, so naming only the first, `createIsomerRuntime<Session>(…)`, resets `TTheme` to `never` and refuses every frame. To fix the host context alone, take a factory bound to it:
+
+```ts
+import { createIsomerRuntimeFor } from '@elastic/isomer-runtime';
+
+interface Session {
+  userId: string;
+}
+
+const createRuntime = createIsomerRuntimeFor<Session>();
+const runtime = createRuntime({ packs: [chartsPack], frames: { charts: chartsFrame } });
+
+runtime.surfaces.snapshot; // SnapshotSurface: TTheme is still inferred
+runtime.viewRegistry.register(sessionView);
+await runtime.viewRegistry.request('session', { userId: 'ada' }); // checked against Session
+```
+
+A runtime built with `views` infers `THostContext` from them. One built without `views` has an `unknown` host context, so a view registered later through `viewRegistry.register` is requested with any context, unchecked; name the context with `createIsomerRuntimeFor` instead. `createCoreIsomerRuntimeFor` does the same for `createCoreIsomerRuntime`, and keeps the surfaces it registers typed.
+
 ## Typing the render context
 
-The factory has three type parameters: `THostContext` is what a view's `build` receives, `TRenderContext` is what a pack's `react` renderers receive, and `TTheme` is the palette. `TTheme` is inferred from `packs`. `TRenderContext` is inferred from `styleAdapter` alone, so a host that supplies none gets the SDK's `PrimitiveRenderContext` even when a pack narrows its context, as a `chartsPack` whose renderers read a `ChartsRenderContext` would. `react.render`'s `context` is then typed too wide to carry the pack's fields. Naming all three parameters positionally fixes the binding:
+`TTheme` is inferred from `packs`. `TRenderContext` is inferred from `styleAdapter` alone, so a host that supplies none gets the SDK's `PrimitiveRenderContext` even when a pack narrows its context, as a `chartsPack` whose renderers read a `ChartsRenderContext` would. `react.render`'s `context` is then typed too wide to carry the pack's fields. Naming all three parameters positionally fixes the binding:
 
 ```ts
 import {
@@ -58,7 +79,7 @@ const runtime = createIsomerRuntime<unknown, ChartsRenderContext, ChartsFrameThe
 runtime.surfaces.react.render(composition, { context: { scheme: 'dark' } });
 ```
 
-`unknown` in the first position keeps the host context unconstrained; pass the type views build with instead when the runtime registers views. Omitting the positional form is fine for a runtime that never passes a narrowed `context` to `react.render`.
+`unknown` in the first position keeps the host context unconstrained; pass the type views build with instead when the runtime registers views. When only the host context needs naming, use `createIsomerRuntimeFor` above. Omitting the positional form is fine for a runtime that never passes a narrowed `context` to `react.render`.
 
 ## What it returns
 

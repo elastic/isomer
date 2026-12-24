@@ -132,3 +132,35 @@ export const createIsomerRuntime: CreateIsomerRuntime = (<
     snapshot: registered.snapshot as SnapshotSurface | undefined,
   });
 }) as CreateIsomerRuntime;
+
+/**
+ * {@link CreateIsomerRuntime} with `THostContext` fixed, so `TRenderContext`
+ * and `TTheme` are still inferred from `packs` and `frames`. What
+ * {@link createIsomerRuntimeFor} returns.
+ */
+export interface CreateIsomerRuntimeFor<THostContext> {
+  <TRenderContext = PrimitiveRenderContext, TTheme = never>(
+    options: IsomerRuntimeOptions<THostContext, TRenderContext, TTheme> & {
+      frames: FrameMap<TTheme>;
+    }
+  ): IsomerRuntime<THostContext, TRenderContext, TTheme, SnapshotSurface>;
+  <TRenderContext = PrimitiveRenderContext, TTheme = never>(
+    options: IsomerRuntimeOptions<THostContext, TRenderContext, TTheme> & {
+      frames?: undefined;
+    }
+  ): IsomerRuntime<THostContext, TRenderContext, TTheme, undefined>;
+  <TRenderContext = PrimitiveRenderContext, TTheme = never>(
+    options: IsomerRuntimeOptions<THostContext, TRenderContext, TTheme>
+  ): IsomerRuntime<THostContext, TRenderContext, TTheme>;
+}
+
+/**
+ * Fixes the host context alone: `createIsomerRuntimeFor<Session>()` returns
+ * {@link createIsomerRuntime} with `THostContext` bound and the rest inferred.
+ * Naming it on `createIsomerRuntime` itself would reset `TTheme` to `never`,
+ * since TypeScript has no partial inference. A view registered later through
+ * `viewRegistry.register` is then checked against `THostContext` too.
+ */
+export const createIsomerRuntimeFor = <
+  THostContext,
+>(): CreateIsomerRuntimeFor<THostContext> => createIsomerRuntime;
