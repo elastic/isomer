@@ -21,7 +21,7 @@ npm install @elastic/isomer-runtime @elastic/isomer-sdk react react-dom zod
 
 The latest `main` is published as `@next` (`npm install @elastic/isomer-runtime@next @elastic/isomer-sdk@next`), a prerelease that `latest` and caret ranges never select; install every Isomer package at `@next` together. See [RELEASING.md](https://github.com/elastic/isomer/blob/main/RELEASING.md#snapshots-under-next).
 
-```ts
+```ts no-check
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 
 export const runtime = createIsomerRuntime({

@@ -18,7 +18,7 @@ It is not published to npm. Copy this folder into your own codebase and install 
 npm install @elastic/distillate@^0.2.0 @elastic/isomer-runtime @elastic/isomer-sdk react react-dom zod
 ```
 
-```ts
+```ts no-check
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import { slideDeckFrame, slidesPack } from '@elastic/isomer-primitives-slides';
 

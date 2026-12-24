@@ -14,7 +14,7 @@ Turns any Isomer runtime into transport-neutral agent tools, resources, and a pr
 
 It is not published to npm yet; it lives in this repository until its API settles.
 
-```ts
+```ts no-check
 import {
   createIsomerPrompts,
   createIsomerResources,

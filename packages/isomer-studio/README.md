@@ -25,7 +25,7 @@ npx @elastic/isomer-studio
 
 `init` writes `isomer-studio.config.ts` (`.js` without a `tsconfig.json`) that registers each pack the package's entry exports. The Studio uses the pack's own React 18, SDK and zod, and brings the runtime when the pack has none, so nothing needs installing first. The config takes its types from the SDK, so it type-checks without the Studio installed; a repository that bans default exports can `export const studioConfig` instead.
 
-```ts
+```ts no-check
 // isomer-studio.config.ts
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import type { StudioConfig } from '@elastic/isomer-sdk';
