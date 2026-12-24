@@ -144,13 +144,16 @@ Every renderer recurses through `scope`, never a switch over the pack's own type
 
 ```tsx
 renderers: {
-  react: (node, { context, scope }) => (
-    <>{node.items.map((item, i) => <Fragment key={i}>{scope.renderReact(item.node, context)}</Fragment>)}</>
+  react: (node, { scope }) => (
+    <>{node.items.map((item, i) => <Fragment key={i}>{scope.render(item.node)}</Fragment>)}</>
   ),
-  text: (node, { scope }) => node.items.map((item) => scope.renderText(item.node)).join('\n'),
-  markdown: (node, { scope }) => node.items.map((item) => scope.renderMarkdownContent(item.node)),
+  text: (node, { scope }) => node.items.map((item) => scope.render(item.node)).join('\n'),
+  markdown: (node, { scope }) => node.items.map((item) => scope.render(item.node)),
+  slack: (node, { scope }) => node.items.flatMap((item) => scope.render(item.node)),
 },
 ```
+
+`scope.render(child)` renders on the surface the container is rendering on, with what the container was given: its `context` and `theme` on `react` and `snapshot`, its `collector` on `slack`, and `baseUrl` and `nativeFallback` where they apply. It reads the same on every surface, so it is the default way to recurse. A second argument replaces any of those for one child, as in `scope.render(child, { context: narrowed })`. The per-surface methods (`scope.renderReact`, `scope.renderText`, …) are for a renderer that needs another surface's output, such as Slack alt text from `scope.renderText`; through them, a child gets only what is passed.
 
 A container that instead pattern-matches `item.node.type` against its own pack's types renders correctly until a host nests a node from a different pack, then throws `UNKNOWN_PRIMITIVE_TYPE`. `scope` is erased to `PrimitiveNode` precisely so that mistake cannot compile. `./testing`'s conformance harness has a case for this: implement `PrimitiveConformanceHarness.nestForeignChild` and it runs automatically.
 

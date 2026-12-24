@@ -45,10 +45,12 @@ Container primitives recurse — a `row` renders its children — but a pack can
 
 ```ts
 text: (node, { scope }) =>
-  node.items.map((item) => scope.renderText(item)).join('\n');
+  node.items.map((item) => scope.render(item)).join('\n');
 ```
 
-`PrimitiveDispatcher` extends `RenderScope`, adding `renderSnapshot` and `renderSlack`'s `options`. The dispatcher's own methods (`renderText(node)`, `renderSlack(node, collector?)`, …) stay positional. On both the dispatcher and the scope, `renderReact`'s `context` is typed by `ReactContextArg`: it may be omitted only when `{}` is a complete context for the pack. A pack whose context has a required field makes its containers pass one, `scope.renderReact(child, context)`; a child does not inherit its parent's context. A React container that defers children into a component passes that component `scope`, since React invokes it after the parent renderer has returned.
+`scope.render(node, overrides?)` renders on the surface the scope was created for, with what the parent was given: `context` and `theme` on `react` and `snapshot`, `collector` on `slack`, `baseUrl` and `nativeFallback` where they apply. `overrides` replaces any of them for that child. It returns what the matching per-surface method returns there (`ReactNode`, `string`, `MarkdownContent`, or `readonly SlackBlock[]` with the Markdown fallback and picture swap), typed by `ScopeRenderOutput`, since `RenderScope`'s third parameter names the surface each renderer's `scope` belongs to. On a registered surface, `scope.render` inside a reused renderer stays on the registered surface. It is the default for a container; the per-surface methods remain for a renderer that needs another surface's output, and through them a child gets only what is passed.
+
+`PrimitiveDispatcher` extends `RenderScope` without `render` (it has no surface of its own), adding `renderSnapshot` and `renderSlack`'s `options`. The dispatcher's own methods (`renderText(node)`, `renderSlack(node, collector?)`, …) stay positional. On both the dispatcher and the scope, `renderReact`'s `context` is typed by `ReactContextArg`: it may be omitted only when `{}` is a complete context for the pack. A pack whose context has a required field makes its containers pass one, `scope.renderReact(child, context)`; a child does not inherit its parent's context. A React container that defers children into a component passes that component `scope`, since React invokes it after the parent renderer has returned.
 
 ## Registered surfaces
 

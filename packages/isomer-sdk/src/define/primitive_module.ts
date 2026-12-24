@@ -205,7 +205,7 @@ export interface SurfaceMap<
   react: {
     env: {
       context: T['context'];
-      scope: RenderScope<T>;
+      scope: RenderScope<T, PrimitiveNode, 'react'>;
       /**
        * The frame's resolved palette, inherited by descendants on `snapshot`.
        * Bare `react`/`html` renders leave it absent; browser colors follow CSS.
@@ -223,7 +223,7 @@ export interface SurfaceMap<
   snapshot: SurfaceMap<T>['react'];
   text: {
     env: {
-      scope: RenderScope<T>;
+      scope: RenderScope<T, PrimitiveNode, 'text'>;
     };
     output: string;
   };
@@ -232,7 +232,7 @@ export interface SurfaceMap<
     env: {
       /** The host's absolute `http(s)` base for links a renderer builds itself, such as a route in the host's app; Markdown keeps a relative href as written. `scope` already carries it to children. */
       baseUrl?: string;
-      scope: RenderScope<T>;
+      scope: RenderScope<T, PrimitiveNode, 'markdown'>;
     };
     output: MarkdownContent;
   };
@@ -247,7 +247,7 @@ export interface SurfaceMap<
       baseUrl?: string;
       /** What stands in for a native block, such as a chart Slack draws, where Slack refuses it; the dispatcher applies it to what the renderer returns. `scope` already carries it to children. */
       nativeFallback?: 'table' | 'summary' | 'none';
-      scope: RenderScope<T>;
+      scope: RenderScope<T, PrimitiveNode, 'slack'>;
     };
     output: T['slackBlock'] | readonly T['slackBlock'][];
   };
@@ -263,20 +263,52 @@ export type SurfaceEntry<
 > = S extends keyof SurfaceMap<T>
   ? SurfaceMap<T>[S]
   : {
-      env: { scope: RenderScope<T> } & Readonly<Record<string, unknown>>;
+      env: { scope: RenderScope<T, PrimitiveNode, S> } & Readonly<
+        Record<string, unknown>
+      >;
       output: unknown;
     };
+
+/**
+ * What {@link RenderScope.render} returns on surface `S`: what the matching
+ * per-surface method returns there.
+ */
+export type ScopeRenderOutput<
+  T extends PackTypes,
+  S extends AnySurfaceName,
+> = S extends 'react' | 'snapshot'
+  ? ReactNode
+  : S extends 'text'
+    ? string
+    : S extends 'markdown'
+      ? MarkdownContent
+      : S extends 'slack'
+        ? readonly T['slackBlock'][]
+        : SurfaceEntry<T, S>['output'] | undefined;
 
 /**
  * The dispatcher a renderer is given so a container can recurse into a child
  * owned by another pack, passed as `scope` on every renderer's env bag.
  * Erased to {@link PrimitiveNode} by default: a heterogeneous inventory has no
- * single node type to name.
+ * single node type to name. `S` is the surface the scope was created for.
  */
 export interface RenderScope<
   T extends PackTypes = DefaultPackTypes,
   TNode extends PrimitiveNode = PrimitiveNode,
+  S extends AnySurfaceName = AnySurfaceName,
 > {
+  /**
+   * Renders `node` on the surface this scope was created for, with what the
+   * parent was given: `context` and `theme` on `react` and `snapshot`, the
+   * `collector` on `slack`, `baseUrl` and `nativeFallback` where they apply.
+   * `overrides` replaces any of them for this child. Returns what the
+   * matching per-surface method returns; those stay for a renderer that needs
+   * another surface's output.
+   */
+  render(
+    node: TNode,
+    overrides?: Partial<Omit<SurfaceEntry<T, S>['env'], 'scope'>>
+  ): ScopeRenderOutput<T, S>;
   /** Every primitive this dispatcher can reach, across all composed packs. */
   readonly definitions: readonly AnyPrimitiveDefinition[];
   /** Throws for an unknown node type; a missing primitive is a bug, not a degradation. */
