@@ -8,6 +8,7 @@
 import {
   createElement,
   Fragment,
+  memo,
   type ReactElement,
   type ReactNode,
 } from 'react';
@@ -197,7 +198,7 @@ describe('buildJsxShim', () => {
       (element: ReactElement) => createElement(Fragment, null, element),
     ],
   ])('rejects an unbranded element in a prop, given as %s', (_name, wrap) => {
-    const Custom = () => createElement(Note, { body: 'x' });
+    const Custom = memo(() => createElement(Note, { body: 'x' }));
     const elements = [createElement(Custom), createElement('div')];
     for (const element of elements) {
       for (const node of [
@@ -397,14 +398,13 @@ describe('textFromChildren', () => {
   });
 
   it('rejects an element child', () => {
-    try {
-      textFromChildren(createElement('span', null, 'nope'));
-      expect.unreachable();
-    } catch (error) {
-      expect(error).toMatchObject({
-        name: 'IsomerError',
-        code: 'EXPECTED_TEXT_CHILDREN',
-      });
+    for (const [element, code] of [
+      [createElement(Note, { body: 'nope' }), 'EXPECTED_TEXT_CHILDREN'],
+      [createElement('span', null, 'nope'), 'EXPECTED_AUTHOR_COMPONENT'],
+    ] as const) {
+      expect(() => textFromChildren(element)).toThrow(
+        expect.objectContaining({ name: 'IsomerError', code })
+      );
     }
   });
 });

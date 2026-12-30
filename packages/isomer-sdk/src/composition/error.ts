@@ -15,6 +15,7 @@
 export const ISOMER_ERROR_CODES = {
   AMBIGUOUS_FRAME: 'AMBIGUOUS_FRAME',
   AMBIGUOUS_STYLE_ADAPTER: 'AMBIGUOUS_STYLE_ADAPTER',
+  AUTHOR_COMPONENT_FAILED: 'AUTHOR_COMPONENT_FAILED',
   AUTHOR_TYPE_MISMATCH: 'AUTHOR_TYPE_MISMATCH',
   AUTHORED_SCHEMA_REUSED: 'AUTHORED_SCHEMA_REUSED',
   COMPOSITION_INVALID: 'COMPOSITION_INVALID',
@@ -74,8 +75,8 @@ export type IsomerErrorCode =
 export class IsomerError extends Error {
   readonly code: IsomerErrorCode;
 
-  constructor(code: IsomerErrorCode, message: string) {
-    super(message);
+  constructor(code: IsomerErrorCode, message: string, options?: ErrorOptions) {
+    super(message, options);
     this.name = 'IsomerError';
     this.code = code;
   }

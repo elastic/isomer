@@ -9,6 +9,7 @@ import {
   type ComponentType,
   createElement,
   Fragment,
+  memo,
   type ReactNode,
 } from 'react';
 import { describe, expect, expectTypeOf, it } from 'vitest';
@@ -134,7 +135,7 @@ describe('buildJsxShim', () => {
         { type: 'group', items: [{ label: 'A' }] },
       ]);
     }
-    const custom = createElement(() => item);
+    const custom = createElement(memo(() => item));
     for (const items of [
       custom,
       [custom],
