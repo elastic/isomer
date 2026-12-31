@@ -17,6 +17,7 @@ import { DEF_PREFIX, isJsonObject, ownDef, parseDefRef } from './json_helpers';
 import {
   type CompositionJsonSchemaOptions,
   isSurfaceNameMarked,
+  type JsonSchema,
   projectCompositionJsonSchema,
 } from './json_schema';
 import {
@@ -25,8 +26,6 @@ import {
   renderThemeSchema,
   structuredValueSchema,
 } from './value_schemas';
-
-type JsonSchema = Record<string, unknown>;
 
 const BODY_NODE_ID = 'bodyNode';
 const SAFE_INTEGER_MAX = Number.MAX_SAFE_INTEGER;

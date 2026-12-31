@@ -19,7 +19,8 @@ import type {
 } from './primitive_module';
 
 // A method signature, so a table entry may name its own node type.
-type SurfaceNodeRenderer<TName extends string, T extends PackTypes> = {
+/** Draws one node on an extension surface: an entry of a {@link SurfaceDefinition}'s `renderers`, or its `fallback`. */
+export type SurfaceNodeRenderer<TName extends string, T extends PackTypes> = {
   render(
     node: PrimitiveNode,
     env: SurfaceEntry<T, TName>['env']

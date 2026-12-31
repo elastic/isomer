@@ -5,13 +5,18 @@
  * 2.0.
  */
 
+export { type PayloadMeasurement } from '../render';
 export {
   type DistilleryCollectors,
   type EnhancementDefinition,
+  type HTMLDispatcherRenderOptions,
+  type HTMLEnhancementScope,
   type HTMLRenderDispatcher,
   type HTMLRenderOptions,
   type HTMLRenderResult,
   type HTMLStyleAdapter,
+  type HTMLStyleCollection,
+  type HTMLStyleCollectionOptions,
   collectHTMLStyles,
   createDistillateStyleAdapter,
   renderHTMLWithDispatcher,

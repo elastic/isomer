@@ -12,6 +12,7 @@
  * and reported under `css` / `js`. `total` counts each part exactly once,
  * whether or not the CSS was inlined.
  */
+/** A render's UTF-8 byte counts, by part. */
 export interface PayloadMeasurement {
   html: number;
   css: number;

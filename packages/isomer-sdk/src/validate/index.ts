@@ -26,9 +26,11 @@ export {
 } from './input_budget';
 export {
   type CompositionJsonSchemaOptions,
+  type JsonSchema,
   buildCompositionJsonSchema,
 } from './json_schema';
 export {
+  type UrlSchemaOptions,
   ASSET_URL_MESSAGE,
   ASSET_URL_RULE,
   BLOCKED_HREF,
@@ -44,6 +46,7 @@ export {
 export {
   type CheckedComposition,
   type CheckedValidationResult,
+  type CompositionValidatorOptions,
   type ParsedComposition,
   type ValidationErrorMode,
   type ValidationResult,

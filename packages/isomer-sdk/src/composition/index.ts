@@ -8,6 +8,7 @@
 export { type ActionEventRef } from './action_event';
 export {
   type AnySurfaceName,
+  type BodyNodeBase,
   type ChildNodeRef,
   type ChildNodeWalker,
   type SurfaceName,

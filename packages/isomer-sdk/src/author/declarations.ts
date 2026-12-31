@@ -15,6 +15,7 @@ import {
   ownDef,
   parseDefRef,
 } from '../validate/json_helpers';
+import type { JsonSchema } from '../validate/json_schema';
 
 import { readAuthoredSpec } from './authored_fields';
 import { prepareAuthoringInput } from './authoring_input';
@@ -30,8 +31,6 @@ import {
   jsDoc,
   pascalCase,
 } from './schema_to_typescript';
-
-type JsonSchema = Record<string, unknown>;
 
 /** Options for {@link buildAuthoringDeclarations}. */
 export interface AuthoringDeclarationsOptions {

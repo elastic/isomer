@@ -16,6 +16,8 @@ export {
   type CompositionWrapperOptions,
   type MarkdownContentElement,
   type MarkdownContentOptions,
+  type ReactContentDispatcher,
+  type ReactContentOptions,
   applyEnhancements,
   renderCompositionContent,
   renderMarkdownContent,

@@ -6,11 +6,12 @@
  */
 
 export {
+  type CapabilitySources,
   type HostCapabilities,
   type SurfaceSupport,
   describeCapabilities,
 } from './capabilities';
-export { composePacks } from './compose';
+export { type ComposedPacks, composePacks } from './compose';
 export {
   type DistilleryCollector,
   type DistilleryHandle,
@@ -21,6 +22,8 @@ export {
   type AnyPrimitivePack,
   type PackAuthoringOptions,
   type PackInputBudget,
+  type PackStyleAdapter,
+  type PackSurfaceName,
   type PrimitiveGroup,
   type PrimitivePack,
   type PrimitivePackInput,

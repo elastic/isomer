@@ -12,6 +12,7 @@ import {
   ownDef,
   parseDefRef,
 } from '../validate/json_helpers';
+import type { JsonSchema } from '../validate/json_schema';
 
 import { ANONYMOUS_DEF } from './schema_to_typescript';
 
@@ -202,7 +203,7 @@ const describeSchema = (
 
 /** A {@link PropDescriptor} list per type, read from `schema`'s `$defs`; empty for a type with no object properties. */
 export const describeProps = (
-  schema: JsonObject,
+  schema: JsonSchema,
   types: readonly string[]
 ): Record<string, PropDescriptor[]> => {
   const defs = isJsonObject(schema.$defs) ? schema.$defs : {};
