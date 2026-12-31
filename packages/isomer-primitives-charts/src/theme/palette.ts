@@ -5,9 +5,11 @@
  * 2.0.
  */
 
-// The one source of every color the resolver supplies itself: chrome tokens and
-// the default categorical palette. Values are EUI Borealis tokens, which
-// `palette.test.ts` checks against the theme package.
+// The one source of every color the resolver supplies itself: chrome tokens,
+// named colors and the default categorical palette. Values are EUI Borealis
+// tokens, which `palette.test.ts` checks against the theme package.
+
+import type { NamedColor } from '@elastic/isomer-sdk/schema';
 
 import type { ColorScheme, SceneChrome, SceneColor } from '../scene';
 import type { ColorValue } from '../schema';
@@ -61,6 +63,34 @@ export const categoricalColor = (index: number): SceneColor =>
       CATEGORICAL_PALETTE.length
   ]!;
 
+/**
+ * Named colors per scheme, EUI Borealis `backgroundFilled<Name>`: EUI's
+ * `primary`, `accent`, `success`, `warning` and `danger` brand colors, with
+ * `neutral` and `risk` at the same weight.
+ */
+export const NAMED_CHART_COLORS: Readonly<
+  Record<ColorScheme, Readonly<Record<NamedColor, SceneColor>>>
+> = {
+  light: {
+    neutral: '#1C8CB5',
+    primary: '#0B64DD',
+    accent: '#BC1E70',
+    success: '#008A5E',
+    warning: '#FACB3D',
+    risk: '#ED6723',
+    danger: '#C61E25',
+  },
+  dark: {
+    neutral: '#63C8E3',
+    primary: '#61A2FF',
+    accent: '#EE72A6',
+    success: '#24C292',
+    warning: '#FACB3D',
+    risk: '#FF995E',
+    danger: '#F6726A',
+  },
+};
+
 /** A node color, concrete for `scheme`. */
 export const resolveColor = (
   color: ColorValue,
@@ -71,6 +101,15 @@ export const resolveColor = (
   }
   if ('palette' in color) {
     return categoricalColor(color.index);
+  }
+  if ('named' in color) {
+    const hex = NAMED_CHART_COLORS[scheme][color.named];
+    return color.opacity === undefined
+      ? hex
+      : `${hex}${Math.round(color.opacity * 255)
+          .toString(16)
+          .padStart(2, '0')
+          .toUpperCase()}`;
   }
   const hex = color[scheme];
   return hex.length === 4

@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import { z } from '@elastic/isomer-sdk/schema';
+import { namedColorSchema, z } from '@elastic/isomer-sdk/schema';
 
 import { crossSuperRefine } from './cross_field';
 
@@ -27,11 +27,12 @@ const CHROME_TOKENS = [
 
 /** The shapes a color takes, as a validation message names them. */
 export const COLOR_VALUE_FORMS =
-  '`{ light, dark }` hex colors (`#rgb`, `#rrggbb` or `#rrggbbaa`), a `{ token }`, or a `{ palette: "categorical", index }`';
+  '`{ light, dark }` hex colors (`#rgb`, `#rrggbb` or `#rrggbbaa`), a `{ token }`, a `{ palette: "categorical", index }`, or a `{ named, opacity? }`';
 
 /**
  * A color, resolved by whoever built the node: concrete for both schemes,
- * a chrome token, or an index into the default categorical palette.
+ * a chrome token, an index into the default categorical palette, or a named
+ * color.
  */
 export const colorValueSchema = z
   .union(
@@ -42,14 +43,23 @@ export const colorValueSchema = z
         palette: z.literal('categorical'),
         index: z.int().min(0),
       }),
+      z.strictObject({
+        named: namedColorSchema,
+        opacity: z
+          .number()
+          .min(0, { error: 'must be from 0 to 1' })
+          .max(1, { error: 'must be from 0 to 1' })
+          .optional()
+          .describe('Opacity from 0 to 1. Absent means opaque.'),
+      }),
     ],
     { error: () => `must be ${COLOR_VALUE_FORMS}` }
   )
   .describe(
-    'A color. Data colors are concrete for both schemes (`{ light, dark }`). `{ token }` is for chrome only: text, axes, grid lines, background, borders. `{ palette: "categorical", index }` picks from the default categorical palette, for charts authored with no palette of their own.'
+    'A color. Data colors are concrete for both schemes (`{ light, dark }`). `{ token }` is for chrome only: text, axes, grid lines, background, borders. `{ palette: "categorical", index }` picks from the default categorical palette, for charts authored with no palette of their own. `{ named, opacity? }` is a semantic color, such as `accent` or `danger`, in the drawn scheme, at an optional opacity from 0 to 1.'
   );
 
-/** A color for one scheme pair, a chrome token, or a categorical palette index. */
+/** A color for one scheme pair, a chrome token, a categorical palette index, or a named color. */
 export type ColorValue = z.infer<typeof colorValueSchema>;
 
 /**
