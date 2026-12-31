@@ -158,7 +158,7 @@ A container that instead pattern-matches `item.node.type` against its own pack's
 
 Runs before every render, on every surface, and may return `null` to drop the node.
 
-The render-time half of the [URL trust policy](url-trust.md) needs no hook: the dispatcher finds every field the schema declares with `navigationHref()` or `assetUrl()`, through optional wrappers, arrays and nested objects, and sanitizes it before every render, so a renderer invoked with an unvalidated node still never emits an unsafe URL. A hook is for a policy beyond those two, such as a field the pack checks with a stricter rule of its own. It receives the node with its URL fields already sanitized, and does not run for a node they dropped.
+The render-time half of the [URL trust policy](url-trust.md) needs no hook: the dispatcher finds every field the schema declares with `navigationHref()` or `assetUrl()`, through wrappers such as `.optional()`, arrays, and nested or recursive objects, and sanitizes it before every render, so a renderer invoked with an unvalidated node still never emits an unsafe URL. A field inside a union, record or `z.lazy` schema is not found, so it still needs a hook. Otherwise a hook is for a policy beyond those two, such as a field the pack checks with a stricter rule of its own. It receives the node with its URL fields already sanitized, and does not run for a node they dropped.
 
 ## `metrics.snapshotHeight`
 

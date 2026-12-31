@@ -17,6 +17,7 @@ import {
 import { assetUrl, navigationHref, urlPolicyOf } from '../validate/url';
 
 import { createPrimitiveDispatcher } from './primitive_dispatch';
+import { urlFieldSanitizer } from './url_fields';
 
 const HOSTILE_HREF = 'data:text/html,<script>alert(1)</script>';
 const HOSTILE_SRC = 'blob:https://evil.example/x';
@@ -237,6 +238,69 @@ describe('URL field sanitizing', () => {
         d: HOSTILE_HREF,
       })
     ).toEqual({ type: 'probe', a: '#', b: '#', d: '#' });
+  });
+
+  it('finds the field through catch, prefault and nonoptional', () => {
+    const schema = z.object({
+      type: z.literal('probe'),
+      a: navigationHref().catch('#'),
+      b: assetUrl().prefault('/b.png'),
+      c: assetUrl().optional().nonoptional(),
+    });
+    expect(
+      renderedNode(schema, {
+        type: 'probe',
+        a: HOSTILE_HREF,
+        b: HOSTILE_SRC,
+        c: '/c.png',
+      })
+    ).toEqual({ type: 'probe', a: '#', c: '/c.png' });
+    expect(
+      renderedNode(schema, { type: 'probe', a: '/a', c: HOSTILE_SRC })
+    ).toBeNull();
+  });
+
+  it('sanitizes every level of a schema that refers back to itself', () => {
+    const item = z.object({
+      href: navigationHref(),
+      get items() {
+        return z.array(item).optional();
+      },
+    });
+    const schema = z.object({ type: z.literal('probe'), items: z.array(item) });
+    expect(
+      renderedNode(schema, {
+        type: 'probe',
+        items: [{ href: '/a', items: [{ href: HOSTILE_HREF }] }],
+      })
+    ).toEqual({
+      type: 'probe',
+      items: [{ href: '/a', items: [{ href: '#' }] }],
+    });
+  });
+
+  it('checks a node again after it changes', () => {
+    const sanitize = urlFieldSanitizer<Record<string, unknown>>(
+      z.object({
+        type: z.literal('probe'),
+        title: z.string(),
+        href: navigationHref(),
+      })
+    )!;
+    const node: Record<string, unknown> = {
+      type: 'probe',
+      title: 'a',
+      href: '/a',
+    };
+    expect(sanitize(node)).toBe(node);
+    node.href = HOSTILE_HREF;
+    const first = sanitize(node);
+    expect(first).toEqual({ type: 'probe', title: 'a', href: '#' });
+    expect(sanitize(node)).toBe(first);
+    node.title = 'b';
+    expect(sanitize(node)).toEqual({ type: 'probe', title: 'b', href: '#' });
+    node.href = '/c';
+    expect(sanitize(node)).toBe(node);
   });
 
   it('runs before the primitive’s own sanitize', () => {
