@@ -22,6 +22,7 @@ import type { ValidationError } from '../composition/validation_error';
 import type { MarkdownContent } from './markdown_content';
 import type { PrimitiveExample } from './primitive_example';
 import type { PrimitiveIcon } from './primitive_icon';
+import { findSchemaRewrite } from './schema_rewrites';
 import type { SlackAssetCollector } from './slack_assets';
 import type { SlackBlock } from './slack_blocks';
 import { requiredString } from './zod_helpers';
@@ -561,6 +562,39 @@ export const unresolvedBodyNodeSchema = z.looseObject({
 });
 
 /**
+ * Why `definition`'s schema breaks the rule that a renderer receives the node
+ * as written, or `undefined` when it keeps it: a layer such as `.default()`,
+ * `.transform()`, or `z.coerce` whose value only `parse` would return.
+ *
+ * The walk reads `schema` and a container's `schemaFor` result, and stops at
+ * child slots, which hold other primitives.
+ */
+export const primitiveSchemaRewrite = (
+  definition: Pick<AnyPrimitiveDefinition, 'type' | 'schema' | 'schemaFor'>
+): string | undefined => {
+  const { type, schema, schemaFor } = definition;
+  const childSlot = z.unknown();
+  const rewrite =
+    findSchemaRewrite(schema, new Set([unresolvedBodyNodeSchema])) ??
+    (schemaFor
+      ? findSchemaRewrite(
+          schemaFor(childSlot),
+          new Set([unresolvedBodyNodeSchema, childSlot])
+        )
+      : undefined);
+  if (!rewrite) {
+    return undefined;
+  }
+  const field =
+    rewrite.path === '' ? 'its schema' : `field \`${rewrite.path}\``;
+  return (
+    `\`${type}\` ${field} uses \`${rewrite.method}\`, whose value only \`parse\` returns; ` +
+    'a renderer receives the node as written. Declare the field `.optional()`, ' +
+    'say in `.describe()` what omitting it means, and supply the value in the renderer.'
+  );
+};
+
+/**
  * Declares one primitive, extending its schema with the `id` and `surfaces`
  * fields every node carries, and closing it to unknown keys so a node is held
  * to the same rule as the composition root and the JSON Schema an agent reads.
@@ -576,6 +610,13 @@ export const definePrimitive = <
 >(
   definition: PrimitiveDefinition<TNode, T, TSchema>
 ): PrimitiveDefinition<TNode, T, WithNodeFields<TSchema>> => {
+  const rewrite = primitiveSchemaRewrite(definition);
+  if (rewrite) {
+    throw new IsomerError(
+      ISOMER_ERROR_CODES.SCHEMA_REWRITES_INPUT,
+      `definePrimitive: ${rewrite}`
+    );
+  }
   const { schemaFor, schema, catalog } = definition;
   const described =
     catalog.description === undefined ? schema.description : undefined;

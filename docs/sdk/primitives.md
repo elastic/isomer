@@ -62,7 +62,7 @@ textAlign: z.enum(['left', 'center', 'right']).optional().describe('Absent means
 const textAlign = node.textAlign ?? 'left';
 ```
 
-A schema's `.default()` and `.transform()` values appear only in `parse` and `checkComposition` output, never in the copy `validate` hands a renderer, so a pack declares a default in its renderer, not its schema.
+A renderer receives the node as written: `validate` hands it the input, not what a `parse` would return. So `definePrimitive` throws an `IsomerError` with code `SCHEMA_REWRITES_INPUT`, naming the field, when any layer of the schema can parse to a value other than its input: `.default()`, `.prefault()`, `.catch()`, `.transform()`, `.pipe()`, `z.preprocess()`, `z.codec()` (`z.stringbool()` among them), `z.success()`, `z.coerce`, and `.overwrite()`, which `.trim()`, `.toLowerCase()`, `.toUpperCase()`, `.normalize()` and `.slugify()` add. The walk covers `schema` and a container's `schemaFor` result and stops at child slots, which hold other primitives. [Inventory conformance](api.md#testing) asserts the same, for a pack built against an older SDK.
 
 ## The definition
 

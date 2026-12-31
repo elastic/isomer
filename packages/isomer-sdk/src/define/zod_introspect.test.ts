@@ -50,7 +50,6 @@ describe('unwrapZodOnce', () => {
     const inner = z.string();
     expect(unwrapZodOnce(inner.optional())).toBe(inner);
     expect(unwrapZodOnce(inner.nullable())).toBe(inner);
-    expect(unwrapZodOnce(inner.default('a'))).toBe(inner);
     expect(unwrapZodOnce(inner.readonly())).toBe(inner);
     expect(unwrapZodOnce(inner)).toBeUndefined();
   });
@@ -60,6 +59,7 @@ describe('unwrapZodOnce', () => {
     const optionalOnly = new Set(['optional']);
     expect(unwrapZodOnce(inner.optional(), optionalOnly)).toBe(inner);
     expect(unwrapZodOnce(inner.nullable(), optionalOnly)).toBeUndefined();
+    expect(unwrapZodOnce(inner.default('a'))).toBeUndefined();
     expect(unwrapZodOnce(inner.catch('a'))).toBeUndefined();
     expect(unwrapZodOnce(inner.catch('a'), new Set(['catch']))).toBe(inner);
   });
@@ -72,7 +72,7 @@ describe('unwrapZodOnce', () => {
 describe('unwrapZod', () => {
   it('peels every wrapper layer', () => {
     const inner = z.array(z.string());
-    expect(unwrapZod(inner.nullable().optional().default([]))).toBe(inner);
+    expect(unwrapZod(inner.nullable().optional().readonly())).toBe(inner);
     expect(unwrapZod(inner)).toBe(inner);
   });
 });

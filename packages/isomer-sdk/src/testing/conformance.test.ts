@@ -131,6 +131,26 @@ describe('primitive conformance suite', () => {
     ).not.toThrow();
   });
 
+  it('rejects a schema an older SDK let declare a rewrite', () => {
+    const definition = noteWith([{ type: 'note', body: 'Hello' }]);
+    const withDefault = z.object({
+      type: z.literal('note'),
+      body: z.string().default('Hello'),
+    });
+    expect(() =>
+      runPrimitiveInventoryConformance([{ ...definition, schema: withDefault }])
+    ).toThrow('`note` field `body` uses `.default()`');
+    expect(() =>
+      runPrimitiveInventoryConformance([
+        {
+          ...definition,
+          schemaFor: () =>
+            z.object({ type: z.literal('note'), body: z.coerce.string() }),
+        },
+      ])
+    ).toThrow('`note` field `body` uses `z.coerce`');
+  });
+
   it('names a failing example by its name', () => {
     const definition = noteWith([
       { type: 'note', body: 'Hello' },

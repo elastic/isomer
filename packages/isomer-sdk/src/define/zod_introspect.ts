@@ -14,13 +14,12 @@ import { z, type ZodType } from 'zod';
 export type ZodDef = ZodType['_zod']['def'];
 
 /** The wrapper kinds whose `undefined`/`null` handling keeps the inner shape. */
-export type ZodWrapperType = 'optional' | 'nullable' | 'default' | 'readonly';
+export type ZodWrapperType = 'optional' | 'nullable' | 'readonly';
 
 /** Wrappers whose inner schema still describes the authored value. */
 export const ZOD_WRAPPER_TYPES: ReadonlySet<string> = new Set<ZodWrapperType>([
   'optional',
   'nullable',
-  'default',
   'readonly',
 ]);
 
@@ -50,6 +49,10 @@ export type ZodWrapperOf<TInner> = {
 
 interface LooseDef {
   type?: unknown;
+  coerce?: unknown;
+  in?: unknown;
+  out?: unknown;
+  reverseTransform?: unknown;
   innerType?: unknown;
   element?: unknown;
   shape?: unknown;
@@ -157,6 +160,52 @@ export const zodChecks = (schema: ZodType): readonly unknown[] => {
 /** Whether `check` is a custom check: `.refine`, `.superRefine`, or a `z.refine` given to `.check`. */
 export const isZodCustomCheck = (check: unknown): check is object =>
   looseDef(check)?.check === 'custom';
+
+const REWRITING_TYPES: Readonly<Record<string, string>> = {
+  catch: '.catch()',
+  default: '.default()',
+  prefault: '.prefault()',
+  success: 'z.success()',
+  transform: '.transform()',
+};
+
+const pipeMethod = (def: LooseDef): string => {
+  if (def.reverseTransform !== undefined) {
+    return 'z.codec()';
+  }
+  if (zodDefType(def.out) === 'transform') {
+    return '.transform()';
+  }
+  return zodDefType(def.in) === 'transform' ? 'z.preprocess()' : '.pipe()';
+};
+
+/**
+ * The method by which `schema` itself can parse to a value other than its
+ * input — `.default()`, `.transform()`, `z.coerce`, an `.overwrite()` such as
+ * `.trim()`, … — or `undefined`. The schemas it holds are not read.
+ */
+export const zodRewriteMethod = (schema: ZodType): string | undefined => {
+  const def = looseDef(schema);
+  if (!def) {
+    return undefined;
+  }
+  if (def.type === 'pipe') {
+    return pipeMethod(def);
+  }
+  const method =
+    typeof def.type === 'string' ? REWRITING_TYPES[def.type] : undefined;
+  if (method) {
+    return method;
+  }
+  if (def.coerce === true) {
+    return 'z.coerce';
+  }
+  return zodChecks(schema).some(
+    (check) => looseDef(check)?.check === 'overwrite'
+  )
+    ? '.overwrite()'
+    : undefined;
+};
 
 /** The schemas `schema` holds directly: its inner, element, shape, options, a lazy schema's target, …. */
 export const zodNestedSchemas = (schema: ZodType): ZodType[] => {

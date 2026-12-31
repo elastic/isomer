@@ -40,6 +40,7 @@ Pack authors, mostly. If you are writing primitives, a theme, or a frame, this i
 | [URL trust](url-trust.md) | The one policy every URL-bearing field goes through |
 | [Authoring](authoring.md) | JSX and agent prompt assembly |
 | [API reference](api.md) | Every entry point and what it exports |
+| [Migrating from 0.7](migrating-0.8.md) | The schema layers `definePrimitive` now rejects, and what replaces them |
 | [Migrating from 0.6](migrating-0.7.md) | What 0.7 changes in Slack output, and the name it removes |
 | [Migrating from 0.4](migrating.md) | What replaces each name 0.5 removed, and the move from `dist/` to `lib/` |
 

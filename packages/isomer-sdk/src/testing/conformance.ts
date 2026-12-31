@@ -18,9 +18,10 @@ import type { ChildNodeWalker } from '../composition/body_node_base';
 import type { Composition } from '../composition/composition';
 import type { ValidationError } from '../composition/validation_error';
 import { exampleNodes, primitiveExamples } from '../define/primitive_example';
-import type {
-  AnyPrimitiveDefinition,
-  PrimitiveNode,
+import {
+  type AnyPrimitiveDefinition,
+  type PrimitiveNode,
+  primitiveSchemaRewrite,
 } from '../define/primitive_module';
 import {
   anchoredNodes,
@@ -202,10 +203,11 @@ export const primitiveConformanceRows = (
 
 /**
  * Asserts the inventory itself holds up: the pack has examples, every
- * definition contributes one, `catalog.name` and example names are non-empty,
- * example names are unique within their definition, each example's `type` matches its definition, and
- * `catalog.example` is within the input budget and parses or matches a
- * published example.
+ * definition contributes one, no schema rewrites the value it parses (a
+ * `.default()`, `.transform()`, `z.coerce`, …), `catalog.name` and example
+ * names are non-empty, example names are unique within their definition, each
+ * example's `type` matches its definition, and `catalog.example` is within the
+ * input budget and parses or matches a published example.
  */
 export const runPrimitiveInventoryConformance = (
   definitions: readonly AnyPrimitiveDefinition[]
@@ -217,6 +219,8 @@ export const runPrimitiveInventoryConformance = (
       definition.examples.length > 0,
       `${definition.type} primitive must expose at least one example`
     );
+    const rewrite = primitiveSchemaRewrite(definition);
+    assert.ok(rewrite === undefined, rewrite);
     const { name: catalogName } = definition.catalog;
     assert.ok(
       catalogName === undefined || catalogName.trim().length > 0,
