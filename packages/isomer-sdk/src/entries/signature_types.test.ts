@@ -82,7 +82,7 @@ const isNamedType = (symbol: ts.Symbol): boolean =>
       ts.SymbolFlags.Enum)) !==
   0;
 
-const unexportedSignatureTypes = (): string[] => {
+const unexportedSignatureTypes = (hidden: readonly string[] = []): string[] => {
   const prog = program();
   const checker = prog.getTypeChecker();
   const resolveAlias = (symbol: ts.Symbol): ts.Symbol =>
@@ -97,6 +97,9 @@ const unexportedSignatureTypes = (): string[] => {
     const name = relative(src, entry);
     for (const symbol of checker.getExportsOfModule(module)) {
       const target = resolveAlias(symbol);
+      if (hidden.includes(target.name)) {
+        continue;
+      }
       exported.set(target, [...(exported.get(target) ?? []), name]);
     }
   }
@@ -154,6 +157,38 @@ const unexportedSignatureTypes = (): string[] => {
     }
   };
 
+  // An unannotated value: walk the functions and object literals it is built
+  // from, so `md.strong`'s parameters count as `md`'s signature.
+  const visitExpression = (node: ts.Expression, from: string): void => {
+    if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
+      visitSignature(node, from);
+      if (!node.type) {
+        const signature = checker.getSignatureFromDeclaration(node);
+        if (signature) {
+          visitInferred(checker.getReturnTypeOfSignature(signature), from);
+        }
+      }
+    } else if (ts.isObjectLiteralExpression(node)) {
+      for (const property of node.properties) {
+        if (ts.isPropertyAssignment(property)) {
+          visitExpression(property.initializer, from);
+        } else if (
+          ts.isMethodDeclaration(property) ||
+          ts.isGetAccessorDeclaration(property)
+        ) {
+          visitSignature(property, from);
+        }
+      }
+    } else if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) {
+      visitType(node.type, from);
+      visitExpression(node.expression, from);
+    } else if (ts.isParenthesizedExpression(node)) {
+      visitExpression(node.expression, from);
+    } else {
+      visitInferred(checker.getTypeAtLocation(node), from);
+    }
+  };
+
   const visitDeclaration = (node: ts.Declaration, from: string): void => {
     if (ts.isFunctionDeclaration(node)) {
       visitSignature(node, from);
@@ -166,22 +201,8 @@ const unexportedSignatureTypes = (): string[] => {
     } else if (ts.isVariableDeclaration(node)) {
       if (node.type) {
         visitType(node.type, from);
-      } else if (
-        node.initializer &&
-        (ts.isArrowFunction(node.initializer) ||
-          ts.isFunctionExpression(node.initializer))
-      ) {
-        visitSignature(node.initializer, from);
-        if (!node.initializer.type) {
-          const signature = checker.getSignatureFromDeclaration(
-            node.initializer
-          );
-          if (signature) {
-            visitInferred(checker.getReturnTypeOfSignature(signature), from);
-          }
-        }
-      } else {
-        visitInferred(checker.getTypeAtLocation(node), from);
+      } else if (node.initializer) {
+        visitExpression(node.initializer, from);
       }
     } else if (
       ts.isInterfaceDeclaration(node) ||
@@ -232,4 +253,17 @@ describe('entries', () => {
   it('export every named type an exported signature names', () => {
     expect(unexportedSignatureTypes()).toEqual([]);
   }, 60_000);
+
+  it.each([
+    ['UrlSchemaOptions', 'entries/index.ts: assetUrl'],
+    ['MarkdownInlineInput', 'entries/markdown.ts: md'],
+  ])(
+    'report %s once no entry exports it',
+    (name, from) => {
+      expect(unexportedSignatureTypes([name])).toContainEqual(
+        expect.stringMatching(new RegExp(`^${name} \\(from .*${from}\\b`))
+      );
+    },
+    60_000
+  );
 });
