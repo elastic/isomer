@@ -310,6 +310,28 @@ describe('URL field sanitizing', () => {
     expect(renderedNode(schema, { type: 'probe', items: [cyclic] })).toBeNull();
   });
 
+  it('walks a sparse array and a very wide one', () => {
+    const schema = z.object({
+      type: z.literal('probe'),
+      links: z.array(navigationHref().optional()),
+    });
+    const sparse = new Array<unknown>(2);
+    sparse[1] = HOSTILE_HREF;
+    expect(renderedNode(schema, { type: 'probe', links: sparse })).toEqual({
+      type: 'probe',
+      links: [undefined, '#'],
+    });
+    const wide = Array.from({ length: 200_000 }, () => '/a');
+    wide.push(HOSTILE_HREF);
+    const links = (
+      renderedNode(schema, { type: 'probe', links: wide }) as unknown as {
+        links: string[];
+      }
+    ).links;
+    expect(links).toHaveLength(200_001);
+    expect(links.at(-1)).toBe('#');
+  });
+
   it('checks a node again after it changes', () => {
     const sanitize = urlFieldSanitizer<Record<string, unknown>>(
       z.object({

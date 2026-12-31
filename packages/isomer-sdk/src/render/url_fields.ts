@@ -246,11 +246,16 @@ const childFrames = (frame: Frame): Frame[] => {
   });
   if (plan.kind === 'array') {
     const { element } = plan;
-    return element && Array.isArray(value)
-      ? (value as unknown[]).map((item, index) =>
-          child(element, index, item, false)
-        )
-      : [];
+    if (!element || !Array.isArray(value)) {
+      return [];
+    }
+    // An index loop, so a hole in a sparse array is walked as `undefined`.
+    const items = value as unknown[];
+    const frames: Frame[] = [];
+    for (let index = 0; index < items.length; index += 1) {
+      frames.push(child(element, index, items[index], false));
+    }
+    return frames;
   }
   if (plan.kind === 'object' && isRecord(value)) {
     return plan.fields
@@ -346,7 +351,11 @@ const apply = (plan: UrlFieldPlan, value: unknown): unknown => {
     if (typeof current === 'object') {
       open.add(current);
     }
-    stack.push(...childFrames(frame).reverse());
+    // One at a time: spreading a wide array would exceed the argument limit.
+    const children = childFrames(frame);
+    for (let index = children.length - 1; index >= 0; index -= 1) {
+      stack.push(children[index]!);
+    }
   }
   return result;
 };
@@ -369,10 +378,11 @@ const samePlanned = (plan: UrlFieldPlan, a: unknown, b: unknown): boolean => {
       Array.isArray(right) &&
       left.length === right.length
     ) {
-      const items = right as unknown[];
-      (left as unknown[]).forEach((item, index) =>
-        pending.push([current.element, item, items[index]])
-      );
+      const leftItems = left as unknown[];
+      const rightItems = right as unknown[];
+      for (let index = 0; index < leftItems.length; index += 1) {
+        pending.push([current.element, leftItems[index], rightItems[index]]);
+      }
       continue;
     }
     if (current?.kind === 'object' && isRecord(left) && isRecord(right)) {
