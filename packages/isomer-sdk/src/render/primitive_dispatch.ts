@@ -353,9 +353,14 @@ export const createPrimitiveDispatcher = <
     }
     const renderer = (surfaceRendererOf(definition, surface) ??
       surface.fallback) as ErasedRenderer | undefined;
+    const reusing =
+      renderer !== undefined &&
+      surface.renderer !== undefined &&
+      renderer ===
+        (definition.renderers as Record<string, unknown>)[surface.renderer];
     return renderer?.(safeNode, {
       ...extras,
-      scope: registeredScopeFor(surface, extras),
+      scope: registeredScopeFor(surface, extras, reusing),
     });
   };
 
@@ -374,15 +379,20 @@ export const createPrimitiveDispatcher = <
 
   // Inside a reused renderer, what it asks of its own surface comes back to
   // this one, as `snapshot`'s scope keeps a child on `snapshot`.
+  // `reusing` says the reused renderer is the one drawing, so `render` returns
+  // what its surface's method would; any other renderer gets the raw output.
   const registeredScopeFor = (
     surface: AnySurfaceDefinition,
-    extras: object
+    extras: object,
+    reusing: boolean
   ): RenderScope<T> => {
     const { name, renderer: reused } = surface;
     const here = (node: PrimitiveNode, childExtras: object = extras) =>
       renderAnyOn(name, node as TNode, childExtras);
-    const render: RenderScope<T>['render'] = (node, overrides = {}) =>
-      normalizeReused(reused, here(node, { ...extras, ...overrides }));
+    const render = (node: PrimitiveNode, overrides: object = {}): unknown => {
+      const rendered = here(node, { ...extras, ...overrides });
+      return reusing ? normalizeReused(reused, rendered) : rendered;
+    };
     if (reused === undefined) {
       return { ...self, render };
     }

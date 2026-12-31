@@ -20,7 +20,10 @@ import type { SurfaceDefinition } from '../define/surface_definition';
 import type { InkPackTypes } from '../testing/sdk.fixtures';
 
 import { md, serializeMarkdown } from './markdown/builder';
-import { createPrimitiveDispatcher } from './primitive_dispatch';
+import {
+  createPrimitiveDispatcher,
+  type PrimitiveDispatcher,
+} from './primitive_dispatch';
 import { createSlackAssetCollector } from './slack/assets';
 import type { SlackBlock } from './slack/blocks';
 
@@ -55,6 +58,18 @@ const assertOutputs = (
   // @ts-expect-error `markdown` takes no `context`
   markdown.render(node, { context: {} });
   expect([drawn, printed, content, blocks, wrong]).toBeDefined();
+};
+
+// A dispatcher, and a scope written by hand, still fit a scope typed for any surface.
+const assertUnboundFits = (
+  dispatcher: PrimitiveDispatcher<PrimitiveNode, InkPackTypes>
+): RenderScope<InkPackTypes>[] => {
+  const handWritten: RenderScope<InkPackTypes> = { ...dispatcher };
+  const bound: RenderScope<InkPackTypes, PrimitiveNode, 'react'> = {
+    ...dispatcher,
+    render: () => null,
+  };
+  return [dispatcher, handWritten, bound];
 };
 
 const catalog = (type: string) => ({
@@ -149,6 +164,7 @@ const drawn = (body: string, anchors: boolean | null, ink: string | null) =>
 describe('RenderScope.render', () => {
   it('types its overrides and output by surface', () => {
     expect(assertOutputs).toEqual(expect.any(Function));
+    expect(assertUnboundFits).toEqual(expect.any(Function));
   });
 
   it("passes the parent's context to react children", () => {
@@ -220,6 +236,25 @@ describe('RenderScope.render', () => {
         'k'
       )
     );
+  });
+
+  it("returns a registered surface's own output unnormalized", () => {
+    const blocks: SurfaceDefinition<'blocks'> = {
+      name: 'blocks',
+      renderer: 'slack',
+      renderers: {
+        box: (node, { scope }) =>
+          (node as BoxNode).items.map((item) => scope.render(item)),
+        probe: (node) => ({ single: (node as ProbeNode).body }),
+      },
+    };
+    const own = createPrimitiveDispatcher<ProbeNode | BoxNode, InkPackTypes>(
+      [probe, box],
+      { surfaces: [blocks] }
+    );
+    expect(
+      own.renderOn('blocks', { type: 'box', items: [leaf('a')] }, {})
+    ).toEqual([{ single: 'a' }]);
   });
 
   it("stays on a registered surface that reuses text, returning '' for a hidden child", () => {

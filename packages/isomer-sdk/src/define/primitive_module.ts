@@ -294,18 +294,28 @@ export type ScopeRenderOutput<
  * The dispatcher a renderer is given so a container can recurse into a child
  * owned by another pack, passed as `scope` on every renderer's env bag.
  * Erased to {@link PrimitiveNode} by default: a heterogeneous inventory has no
- * single node type to name. `S` is the surface the scope was created for,
- * which types {@link render}; a scope typed for any surface renders `unknown`.
+ * single node type to name.
+ *
+ * `S` is the surface the scope was created for. A scope typed for one, as every
+ * renderer's `scope` is, has `render`. A scope typed for any surface, the
+ * default, need not have it, so a dispatcher or a hand-written scope still
+ * fits; there `render` returns `unknown`.
  */
-export interface RenderScope<
+export type RenderScope<
   T extends PackTypes = DefaultPackTypes,
   TNode extends PrimitiveNode = PrimitiveNode,
   S extends AnySurfaceName = AnySurfaceName,
+> = RenderScopeMethods<T, TNode> &
+  (string extends S
+    ? Partial<ScopeRender<T, TNode, S>>
+    : ScopeRender<T, TNode, S>);
+
+/** {@link RenderScope.render}, for a scope created for `S`. */
+interface ScopeRender<
+  T extends PackTypes,
+  TNode extends PrimitiveNode,
+  S extends AnySurfaceName,
 > {
-  /** Every primitive this dispatcher can reach, across all composed packs. */
-  readonly definitions: readonly AnyPrimitiveDefinition[];
-  /** Throws for an unknown node type; a missing primitive is a bug, not a degradation. */
-  getDefinition(node: TNode): AnyPrimitiveDefinition;
   /**
    * Renders `node` on the surface this scope was created for, with what the
    * parent was given: its `context` and `theme` on `react` and `snapshot`, its
@@ -317,6 +327,14 @@ export interface RenderScope<
     node: TNode,
     overrides?: Partial<Omit<SurfaceEntry<T, S>['env'], 'scope'>>
   ): ScopeRenderOutput<T, S>;
+}
+
+/** Every {@link RenderScope} method but `render`, which needs the surface. */
+interface RenderScopeMethods<T extends PackTypes, TNode extends PrimitiveNode> {
+  /** Every primitive this dispatcher can reach, across all composed packs. */
+  readonly definitions: readonly AnyPrimitiveDefinition[];
+  /** Throws for an unknown node type; a missing primitive is a bug, not a degradation. */
+  getDefinition(node: TNode): AnyPrimitiveDefinition;
   /**
    * `undefined` when the node is hidden from `surface`, `sanitize` drops it, or
    * neither its primitive nor a registered surface's renderers or `fallback`
