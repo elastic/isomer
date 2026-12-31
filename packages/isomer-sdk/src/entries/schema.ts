@@ -11,7 +11,11 @@
 export { type ActionEventRef, type PrimitiveNode } from '../composition';
 export {
   type PrimitiveCatalogEntry,
+  type PrimitiveCatalogInput,
   type PrimitiveExample,
+  type PrimitiveNodeOf,
+  primitiveCatalogEntry,
+  primitiveNodeSchema,
   requiredString,
   unresolvedBodyNodeSchema,
   z,

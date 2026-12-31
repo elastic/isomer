@@ -14,7 +14,10 @@ import {
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z } from 'zod';
 
-import type { PrimitiveNode } from '../define/primitive_module';
+import {
+  definePrimitive,
+  type PrimitiveNode,
+} from '../define/primitive_module';
 
 import { fromChildren, fromTextChildren } from './authored_fields';
 import { buildJsxShim } from './jsx_shim';
@@ -567,6 +570,26 @@ describe('nested brands', () => {
     expectTypeOf<DeltaProps['children']>().toEqualTypeOf<
       ReactNode | undefined
     >();
+    expectTypeOf(shim.Stats.Stat).not.toBeNever();
+  });
+
+  it('types a primitive defined from a schema as precisely as a hand-built one', () => {
+    const { schema } = statsPrimitive();
+    const defined = definePrimitive({
+      type: 'stats',
+      schema: schema.omit({ type: true }),
+      catalog: { purpose: 'p', useWhen: [], avoidWhen: [] },
+      examples: [{ stats: [{ label: 'a', value: '1' }] }],
+      renderers: { react: () => null, text: () => '', markdown: () => [] },
+    });
+    const shim = buildJsxShim([defined]);
+    type DeltaProps = Parameters<typeof shim.Stats.Delta>[0];
+    type StatsProps = Parameters<typeof shim.Stats>[0];
+
+    expect(shim.Stats.Delta).toBeDefined();
+    expectTypeOf<{ tone: 'success' }>().toExtend<DeltaProps>();
+    expectTypeOf<{ label: string }>().not.toExtend<DeltaProps>();
+    expectTypeOf<StatsProps>().not.toHaveProperty('type');
     expectTypeOf(shim.Stats.Stat).not.toBeNever();
   });
 

@@ -265,18 +265,9 @@ export const drawingRuntime = (
 export const primitiveNamed = (type: string) =>
   definePrimitive({
     type,
-    catalog: {
-      type,
-      purpose: 'Order fixture.',
-      useWhen: [],
-      avoidWhen: [],
-      example: { type, text: type },
-    },
-    examples: [{ type, text: type }],
-    schema: z.object({
-      type: z.string(),
-      text: z.string(),
-    }),
+    catalog: { purpose: 'Order fixture.', useWhen: [], avoidWhen: [] },
+    examples: [{ text: type }],
+    schema: z.object({ text: z.string() }),
     renderers: {
       react: () => null,
       text: () => type,

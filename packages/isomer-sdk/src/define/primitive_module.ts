@@ -6,7 +6,14 @@
  */
 
 import type { ReactNode } from 'react';
-import { z, type ZodObject, type ZodType } from 'zod';
+import {
+  z,
+  type ZodLiteral,
+  type ZodObject,
+  type ZodOptional,
+  type ZodReadonly,
+  type ZodType,
+} from 'zod';
 
 import type { ActionEventRef } from '../composition/action_event';
 import {
@@ -25,7 +32,14 @@ import type { PrimitiveIcon } from './primitive_icon';
 import type { SlackAssetCollector } from './slack_assets';
 import type { SlackBlock } from './slack_blocks';
 import { requiredString } from './zod_helpers';
-import { unwrapZodOnce, zodObjectHasCatchall } from './zod_introspect';
+import {
+  prependZodObjectFields,
+  unwrapZod,
+  unwrapZodOnce,
+  zodDefType,
+  zodLiteralValues,
+  zodObjectHasCatchall,
+} from './zod_introspect';
 
 export type { PrimitiveNode };
 
@@ -560,41 +574,371 @@ export const unresolvedBodyNodeSchema = z.looseObject({
   type: requiredString('must be a non-empty string'),
 });
 
+// `PrimitiveNode`'s fields as an object type rather than an interface, so a
+// node fits a container's `unresolvedBodyNodeSchema` slot, whose index
+// signature an interface never satisfies.
+type PrimitiveNodeFields = { [K in keyof PrimitiveNode]: PrimitiveNode[K] };
+
 /**
- * Declares one primitive, extending its schema with the `id` and `surfaces`
- * fields every node carries, and closing it to unknown keys so a node is held
- * to the same rule as the composition root and the JSON Schema an agent reads.
- * A schema with its own catchall (`z.looseObject`) keeps it.
- *
- * A pack normally calls the form {@link definePrimitiveFor} binds to its own
- * {@link PackTypes}, so each primitive names only `TNode`.
+ * The node a primitive's `type` and `schema` describe: the schema's *input*,
+ * because `validate` hands renderers the composition as written, never the
+ * `parse` output.
  */
-export const definePrimitive = <
+export type PrimitiveNodeOf<
+  TType extends string,
+  TSchema extends PrimitiveSchema,
+> = PrimitiveNodeFields & { type: TType } & FieldsInput<z.input<TSchema>>;
+
+// A string index signature in a schema's input is a catchall: zod types an
+// empty closed object as `Record<string, never>` and a `.catchall(…)` as an
+// index its declared fields and `type` conflict with, so neither admits a
+// valid node. The declared fields stay; the catchall's values are left to
+// validation.
+type FieldsInput<TInput> = [string] extends [keyof TInput]
+  ? {
+      [K in keyof TInput as string extends K ? never : K]: TInput[K];
+    } & ([TInput[string & keyof TInput]] extends [never]
+      ? unknown
+      : Record<string, unknown>)
+  : TInput;
+
+/** A node as an example states it: its `type` may be left out. */
+export type PrimitiveExampleNodeInput<TNode extends PrimitiveNode> = {
+  // Key remapping keeps declared fields beside an index signature, which
+  // `Omit` would collapse into it.
+  [K in keyof TNode as K extends 'type' ? never : K]: TNode[K];
+} & { type?: TNode['type'] };
+
+/** One entry of {@link PrimitiveInput.examples}: a node, or a named one. */
+export type PrimitiveExampleInput<TNode extends PrimitiveNode> =
+  | (PrimitiveExampleNodeInput<TNode> & {
+      [K in Exclude<'name' | 'description' | 'node', keyof TNode>]?: never;
+    })
+  | (Omit<PrimitiveExample<TNode>, 'node'> & {
+      node: PrimitiveExampleNodeInput<TNode>;
+    } & {
+      [
+        K in Exclude<
+          DeclaredKeys<TNode>,
+          'type' | 'name' | 'description' | 'node'
+        >
+      ]?: never;
+    });
+
+// `T`'s declared keys, without a loose or catchall index signature.
+type DeclaredKeys<T> = keyof {
+  [
+    K in keyof T as K extends string ? (string extends K ? never : K) : never
+  ]: 0;
+};
+
+/**
+ * {@link PrimitiveCatalogEntry} as a definition states it: `type` is the
+ * primitive's, and `example` defaults to the first of `examples`.
+ */
+export type PrimitiveCatalogInput<TNode extends PrimitiveNode> = Omit<
+  PrimitiveCatalogEntry,
+  'type' | 'example'
+> & {
+  type?: TNode['type'];
+  example?: PrimitiveExampleNodeInput<TNode>;
+};
+
+/** `TSchema` with `type` first, as {@link definePrimitive} builds it. */
+export type TypedPrimitiveSchema<
+  TType extends string,
+  TSchema extends PrimitiveSchema,
+> =
+  TSchema extends ZodObject<infer Shape, infer Config>
+    ? ZodObject<{ type: ZodLiteral<TType> } & Omit<Shape, 'type'>, Config>
+    : PrimitiveSchema;
+
+/**
+ * A schema may leave `type` to the definition or declare the same literal,
+ * optionally wrapped as `.partial()` or `.readonly()` leave it.
+ */
+type SchemaInput<
+  TType extends string,
+  TSchema extends PrimitiveSchema,
+> = TSchema & {
+  shape: {
+    type?:
+      | ZodLiteral<NoInfer<TType>>
+      | ZodOptional<ZodLiteral<NoInfer<TType>>>
+      | ZodReadonly<ZodLiteral<NoInfer<TType>>>;
+  };
+};
+
+/**
+ * What {@link definePrimitive} takes: `type` once, and a schema that the node
+ * type, the examples, and the catalog entry are all derived from.
+ *
+ * Only `type` and `schema` infer the type parameters: a renderer or `sanitize`
+ * written for a wider node, such as one shared across a pack's primitives,
+ * is checked against the derived node instead of widening it.
+ */
+export type PrimitiveInput<
+  TType extends string,
+  TSchema extends PrimitiveSchema,
+  T extends PackTypes = DefaultPackTypes,
+> = {
+  /** The discriminator, written here alone. Unique across every pack in a runtime. */
+  type: TType;
+  /**
+   * The node's fields. `definePrimitive` adds `type: z.literal(type)` first;
+   * a schema that declares `type` itself declares that same literal.
+   */
+  schema: SchemaInput<TType, TSchema>;
+  /** `type` is derived; `example` defaults to the first of `examples`. */
+  catalog: NoInfer<PrimitiveCatalogInput<PrimitiveNodeOf<TType, TSchema>>>;
+  /** Typed by the schema. `type` may be left out, and must match when present. */
+  examples: NoInfer<
+    readonly PrimitiveExampleInput<PrimitiveNodeOf<TType, TSchema>>[]
+  >;
+} & NoInfer<
+  Omit<
+    PrimitiveDefinition<PrimitiveNodeOf<TType, TSchema>, T, TSchema>,
+    'type' | 'schema' | 'catalog' | 'examples'
+  >
+>;
+
+/** {@link definePrimitive}'s result for a {@link PrimitiveInput}. */
+export type DefinedPrimitive<
+  TType extends string,
+  TSchema extends PrimitiveSchema,
+  T extends PackTypes = DefaultPackTypes,
+> = PrimitiveDefinition<
+  PrimitiveNodeOf<TType, TSchema>,
+  T,
+  WithNodeFields<TypedPrimitiveSchema<TType, TSchema>>
+>;
+
+/**
+ * {@link definePrimitive} bound to one pack's {@link PackTypes}.
+ *
+ * The second signature is the pre-0.8 shape, which takes `TNode` from the
+ * examples and checks nothing against the schema. It is removed in 0.8.0.
+ */
+export interface DefinePrimitive<T extends PackTypes> {
+  <const TType extends string, TSchema extends PrimitiveSchema>(
+    definition: PrimitiveInput<TType, TSchema, T>
+  ): DefinedPrimitive<TType, TSchema, T>;
+  <
+    TNode extends PrimitiveNode,
+    TSchema extends PrimitiveSchema = PrimitiveSchema,
+  >(
+    definition: PrimitiveDefinition<TNode, T, TSchema>
+  ): PrimitiveDefinition<TNode, T, WithNodeFields<TSchema>>;
+}
+
+type Caller = 'definePrimitive' | 'primitiveCatalogEntry';
+
+const typeMismatch = (
+  type: string,
+  where: string,
+  found: unknown,
+  caller: Caller = 'definePrimitive'
+) =>
+  new IsomerError(
+    ISOMER_ERROR_CODES.PRIMITIVE_TYPE_MISMATCH,
+    `${caller}: primitive "${type}" has ${where} ${JSON.stringify(found)}; leave it out or make it "${type}".`
+  );
+
+// `type` goes first, unwrapped: a schema derived with `.partial()` still
+// requires it.
+const typedSchema = <TSchema extends PrimitiveSchema>(
+  type: string,
+  schema: TSchema
+): TSchema => {
+  const declared = schema.shape.type as ZodType | undefined;
+  if (declared === undefined) {
+    return prependZodObjectFields(schema, { type: z.literal(type) });
+  }
+  const literal = unwrapZod(declared);
+  const values = zodLiteralValues(literal);
+  if (values?.length !== 1 || values[0] !== type) {
+    throw typeMismatch(
+      type,
+      'a schema whose `type` is',
+      values ?? zodDefType(literal)
+    );
+  }
+  return prependZodObjectFields(schema, { type: literal });
+};
+
+/**
+ * The schema a primitive of `type` validates against: `schema` with
+ * `type: z.literal(type)` first, the `id` and `surfaces` every node carries,
+ * and closed to unknown keys unless it is a `z.looseObject`.
+ *
+ * {@link definePrimitive} builds `definition.schema` with it. A pack whose
+ * contracts are exported without renderers exports this instead.
+ */
+export const primitiveNodeSchema = <
+  const TType extends string,
+  TSchema extends PrimitiveSchema,
+>(
+  type: TType,
+  schema: SchemaInput<TType, TSchema>
+): WithNodeFields<TypedPrimitiveSchema<TType, TSchema>> =>
+  withNodeFields(typedSchema(type, schema)) as unknown as WithNodeFields<
+    TypedPrimitiveSchema<TType, TSchema>
+  >;
+
+const withType = (
+  type: string,
+  node: unknown,
+  where: string,
+  caller: Caller
+): unknown => {
+  const record = node as Record<string, unknown>;
+  if (!('type' in record)) {
+    return { type, ...record };
+  }
+  if (record.type !== type) {
+    throw typeMismatch(type, where, record.type, caller);
+  }
+  return node;
+};
+
+// A primitive whose schema has its own `node` field takes bare examples only.
+const isNamedExample = (
+  entry: object,
+  schema: PrimitiveSchema
+): entry is { node: unknown } =>
+  !('type' in entry) && 'node' in entry && !Object.hasOwn(schema.shape, 'node');
+
+const typedExamples = (
+  type: string,
+  schema: PrimitiveSchema,
+  examples: readonly object[],
+  caller: Caller
+): object[] =>
+  examples.map((entry) =>
+    isNamedExample(entry, schema)
+      ? {
+          ...entry,
+          node: withType(type, entry.node, 'an example of type', caller),
+        }
+      : (withType(type, entry, 'an example of type', caller) as object)
+  );
+
+const completeCatalog = (
+  type: string,
+  schema: PrimitiveSchema,
+  catalog: PrimitiveCatalogInput<PrimitiveNode>,
+  [first]: readonly object[],
+  caller: Caller
+): PrimitiveCatalogEntry => {
+  if (catalog.type !== undefined && catalog.type !== type) {
+    throw typeMismatch(type, 'a `catalog.type` of', catalog.type, caller);
+  }
+  const example =
+    catalog.example === undefined
+      ? first && (isNamedExample(first, schema) ? first.node : first)
+      : withType(type, catalog.example, 'a `catalog.example` of type', caller);
+  if (example === undefined) {
+    throw new IsomerError(
+      ISOMER_ERROR_CODES.MISSING_PRIMITIVE_EXAMPLE,
+      `${caller}: primitive "${type}" has no \`catalog.example\` and no examples to take one from.`
+    );
+  }
+  const description = catalog.description ?? schema.description;
+  if (
+    catalog.type === type &&
+    catalog.example === example &&
+    catalog.description === description
+  ) {
+    return catalog as PrimitiveCatalogEntry;
+  }
+  const { type: _type, example: _example, ...rest } = catalog;
+  return {
+    type,
+    ...rest,
+    example: example,
+    ...(catalog.description === undefined && description !== undefined
+      ? { description }
+      : {}),
+  };
+};
+
+/**
+ * The catalog entry {@link definePrimitive} completes, for a contract exported without renderers: `type` filled in, `example` defaulted to the first example, and `description` to the schema's.
+ */
+export const primitiveCatalogEntry = <
+  const TType extends string,
+  TSchema extends PrimitiveSchema,
+>({
+  type,
+  schema,
+  catalog,
+  examples,
+}: Pick<
+  PrimitiveInput<TType, TSchema>,
+  'type' | 'schema' | 'catalog' | 'examples'
+>): PrimitiveCatalogEntry & {
+  type: TType;
+  example: PrimitiveNodeOf<TType, TSchema>;
+} =>
+  completeCatalog(
+    type,
+    schema,
+    catalog as PrimitiveCatalogInput<PrimitiveNode>,
+    typedExamples(type, schema, examples, 'primitiveCatalogEntry'),
+    'primitiveCatalogEntry'
+  ) as PrimitiveCatalogEntry & {
+    type: TType;
+    example: PrimitiveNodeOf<TType, TSchema>;
+  };
+
+/**
+ * Declares one primitive. `type` is written once; the schema ({@link primitiveNodeSchema}), the examples and the catalog entry ({@link primitiveCatalogEntry}) are completed from it, and renderers receive the schema's input.
+ *
+ * A pack normally calls the form {@link definePrimitiveFor} binds to its own {@link PackTypes}.
+ */
+export function definePrimitive<
+  const TType extends string,
+  TSchema extends PrimitiveSchema,
+  T extends PackTypes = DefaultPackTypes,
+>(
+  definition: PrimitiveInput<TType, TSchema, T>
+): DefinedPrimitive<TType, TSchema, T>;
+/** The pre-0.8 shape. Removed in 0.8.0. */
+export function definePrimitive<
   TNode extends PrimitiveNode,
   T extends PackTypes = DefaultPackTypes,
   TSchema extends PrimitiveSchema = PrimitiveSchema,
 >(
   definition: PrimitiveDefinition<TNode, T, TSchema>
-): PrimitiveDefinition<TNode, T, WithNodeFields<TSchema>> => {
-  const { schemaFor, schema, catalog } = definition;
-  const described =
-    catalog.description === undefined ? schema.description : undefined;
+): PrimitiveDefinition<TNode, T, WithNodeFields<TSchema>>;
+export function definePrimitive(
+  definition:
+    | PrimitiveInput<string, PrimitiveSchema, PackTypes>
+    | PrimitiveDefinition<PrimitiveNode, PackTypes>
+): AnyPrimitiveDefinition {
+  const { type, schemaFor, schema, catalog, examples } = definition;
+  const nodes = typedExamples(type, schema, examples, 'definePrimitive');
   return {
     ...definition,
-    ...(described === undefined
-      ? {}
-      : { catalog: { ...catalog, description: described } }),
-    schema: withNodeFields(schema),
+    catalog: completeCatalog(
+      type,
+      schema,
+      catalog as PrimitiveCatalogInput<PrimitiveNode>,
+      nodes,
+      'definePrimitive'
+    ),
+    examples: nodes as AnyPrimitiveDefinition['examples'],
+    schema: primitiveNodeSchema(type, schema),
     // Both forms get the node fields, or a container would accept `id` and
     // `surfaces` standalone and reject them inside a composition.
     ...(schemaFor
       ? {
           schemaFor: (bodyNodeSchema: ZodType<unknown>) =>
-            withNodeFields(schemaFor(bodyNodeSchema)),
+            primitiveNodeSchema(type, schemaFor(bodyNodeSchema)),
         }
       : {}),
   };
-};
+}
 
 /**
  * {@link definePrimitive} bound to one pack's {@link PackTypes}.
@@ -604,15 +948,8 @@ export const definePrimitive = <
  * export const note = define({ type: 'note', … });
  * ```
  */
-export const definePrimitiveFor =
-  <T extends PackTypes>() =>
-  <
-    TNode extends PrimitiveNode,
-    TSchema extends PrimitiveSchema = PrimitiveSchema,
-  >(
-    definition: PrimitiveDefinition<TNode, T, TSchema>
-  ): PrimitiveDefinition<TNode, T, WithNodeFields<TSchema>> =>
-    definePrimitive<TNode, T, TSchema>(definition);
+export const definePrimitiveFor = <T extends PackTypes>(): DefinePrimitive<T> =>
+  definePrimitive;
 
 /**
  * `.extend()` on a generic `ZodObject` widens the shape to `any`, so the

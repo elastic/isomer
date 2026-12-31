@@ -7,32 +7,23 @@ The word names the _definition_, never the instance. An instance in a compositio
 ## A complete primitive
 
 ```tsx
-import { type PrimitiveNode, definePrimitive, requiredString, z } from '@elastic/isomer-sdk';
+import { definePrimitive, requiredString, z } from '@elastic/isomer-sdk';
 import { md } from '@elastic/isomer-sdk/markdown';
 import { type SlackBlock } from '@elastic/isomer-sdk/slack';
 
-export const kpiSchema = z.object({
-  type: z.literal('kpi'),
-  label: requiredString(),
-  value: requiredString(),
-  delta: z.string().optional(),
-});
-
-export type KpiNode = z.infer<typeof kpiSchema> & PrimitiveNode;
-
-const examples: KpiNode[] = [{ type: 'kpi', label: 'Error rate', value: '0.4%', delta: '-0.2pp' }];
-
 export const kpi = definePrimitive({
   type: 'kpi',
-  schema: kpiSchema,
+  schema: z.object({
+    label: requiredString(),
+    value: requiredString(),
+    delta: z.string().optional(),
+  }),
   catalog: {
-    type: 'kpi',
     purpose: 'State one measured value with an optional change.',
     useWhen: ['A single number answers the question.'],
     avoidWhen: ['Three or more values belong together — use a stat group.'],
-    example: { type: 'kpi', label: 'Error rate', value: '0.4%' },
   },
-  examples,
+  examples: [{ label: 'Error rate', value: '0.4%', delta: '-0.2pp' }],
   renderers: {
     react: (node) => <p>{`${node.label}: ${node.value}`}</p>,
     text: (node) => `${node.label}: ${node.value}${node.delta ? ` (${node.delta})` : ''}`,
@@ -48,13 +39,24 @@ export const kpi = definePrimitive({
     }),
   },
 });
+
+export type KpiNode = Parameters<typeof kpi.renderers.text>[0];
 ```
 
-The schema is the declaration: the node type is `z.infer` of it, the typed `examples` array fixes `TNode`, and `definePrimitive`'s type arguments stay inferred. The [quick start](quick-start.md) puts this primitive in a pack and renders it.
+`type` is written once. The schema is the declaration, and everything else is derived from it:
+
+- `definePrimitive` adds `type: z.literal('kpi')` as the schema's first field, keeping its checks and `.describe()`. A schema may declare `type` itself only as the same literal.
+- Renderers receive `PrimitiveNodeOf<'kpi', typeof schema>`: `PrimitiveNode & { type: 'kpi' } & z.input<schema>`. It is the schema's _input_, because `validate` hands renderers the composition as written.
+- `examples` are typed by the schema and may leave out `type`, which is filled in. An example that writes `type` writes the primitive's.
+- `catalog.type` is derived, and `catalog.example` defaults to the first example (the node of a named one). Either may still be written, with the same `type`.
+
+`primitiveNodeSchema(type, schema)` builds the same schema `definition.schema` holds without a definition, and `primitiveCatalogEntry({ type, schema, catalog, examples })` the same `definition.catalog`, for a pack that exports its contracts without renderers. The [quick start](quick-start.md) puts this primitive in a pack and renders it.
+
+The pre-0.8 shape, which names `type` in the schema, catalog and every example and takes `TNode` from the examples, is still accepted until 0.8.0 and checks nothing against the schema.
 
 ## Defaults
 
-A field with a default is `.optional()`, its `.describe()` says what omitting it does, and the renderer supplies the value with `??`. The renderer is then the [one source for the value it draws](../primitives/slides/primitives.md#before-you-add-a-value-one-source-per-rendered-value), and `z.infer` types the field as possibly absent.
+A field with a default is `.optional()`, its `.describe()` says what omitting it does, and the renderer supplies the value with `??`. The renderer is then the [one source for the value it draws](../primitives/slides/primitives.md#before-you-add-a-value-one-source-per-rendered-value), and the node type has the field as possibly absent.
 
 ```ts
 textAlign: z.enum(['left', 'center', 'right']).optional().describe('Absent means `left`.'),
@@ -70,9 +72,9 @@ A schema's `.default()` and `.transform()` values appear only in `parse` and `ch
 | --------------- | --------- | ---------------------------------------------------------------------------------------------------- |
 | `type`          | yes       | The discriminator. Unique across every pack in a runtime.                                            |
 | `schema`        | yes       | A Zod **object** schema for this node on its own.                                                    |
-| `catalog`       | yes       | `purpose`, `useWhen`, `avoidWhen`, `example`; optional `name`, `description`.                        |
+| `catalog`       | yes       | `purpose`, `useWhen`, `avoidWhen`; optional `example`, `name`, `description`.                        |
 | `icon`          | no        | A host-facing 16×16 SVG glyph; see [Names and icons](#names-and-icons).                              |
-| `examples`      | yes       | Conformance nodes, bare or named; prompt shows `catalog.example`.                                    |
+| `examples`      | yes       | Conformance nodes, bare or named, typed by the schema; the first is the default catalog example.     |
 | `renderers`     | yes       | `react`, `text`, `markdown` always; `slack` optionally.                                              |
 | `schemaFor`     | container | The same schema, bound to the composition's body-node union.                                         |
 | `sanitize`      | no        | Last-chance repair or rejection, run before every render.                                            |
@@ -90,9 +92,11 @@ examples: [
 ],
 ```
 
+An entry with `node` and no `type` is named. A primitive whose schema has its own `node` field takes bare nodes only.
+
 A name is non-empty and unique within its primitive, which inventory conformance checks, and a failing conformance case prints it beside the index. Read examples through `exampleNodes(definition)` for the nodes alone or `primitiveExamples(definition)` for `{ name?, description?, node }` each, rather than `definition.examples` directly; both keep every node type across a union of definitions.
 
-`definePrimitive` extends the schema with two optional fields, `id` so any node can be addressed and `surfaces` so an author can hide a node from a surface, and closes it to unknown keys, so a hallucinated field is a validation error rather than a silent strip. A schema that declares `id` or `surfaces` itself throws an `IsomerError` with code `RESERVED_NODE_FIELD`. A schema built with `z.looseObject` keeps its catchall. The extension keeps the concrete schema type, including brands. A container's `schemaFor` gets the same treatment, or a node would be legal standalone and rejected inside a composition.
+`definePrimitive` extends the schema with two optional fields, `id` so any node can be addressed and `surfaces` so an author can hide a node from a surface, and closes it to unknown keys, so a hallucinated field is a validation error rather than a silent strip. A schema that declares `id` or `surfaces` itself throws an `IsomerError` with code `RESERVED_NODE_FIELD`. A schema, example, `catalog.type` or `catalog.example` that states a `type` other than the primitive's throws `PRIMITIVE_TYPE_MISMATCH`, and a primitive with no `catalog.example` and no example to take one from throws `MISSING_PRIMITIVE_EXAMPLE`. A schema built with `z.looseObject` keeps its catchall. The extension keeps the concrete schema type, including brands. A container's `schemaFor` gets the same treatment, or a node would be legal standalone and rejected inside a composition.
 
 ## Renderers, and which ones you owe
 
@@ -118,11 +122,11 @@ The second argument is a bag so a new extra on a surface is additive: an existin
 A container holds other nodes, and it cannot know which types are legal, since that depends on the runtime it lands in. So it declares the _shape_ and lets the composition supply the union:
 
 ```ts
-schema: z.object({ type: z.literal('wrap'), items: z.array(unresolvedBodyNodeSchema) }),
-schemaFor: (bodyNode) => z.object({ type: z.literal('wrap'), items: z.array(bodyNode) }),
+schema: z.object({ items: z.array(unresolvedBodyNodeSchema) }),
+schemaFor: (bodyNode) => z.object({ items: z.array(bodyNode) }),
 ```
 
-`unresolvedBodyNodeSchema` is the standalone slot: permissive but not `z.unknown()`, so a child that is not a node at all still fails without an inventory. Everything that depends on _which_ types are legal goes through `schemaFor`. A primitive that declares `schemaFor` is the one case where the node type stays a hand-written interface, because the body-node union is injected per composition and `z.infer` cannot name that cycle.
+`unresolvedBodyNodeSchema` is the standalone slot: permissive but not `z.unknown()`, so a child that is not a node at all still fails without an inventory. Everything that depends on _which_ types are legal goes through `schemaFor`. The node type comes from the standalone schema, so a child is typed as a loose node, which is what `scope` takes: the body-node union is injected per composition, and no type can name that cycle.
 
 `children` returns each nested node **with the field path it lives under**:
 
@@ -197,7 +201,7 @@ interface SlidesPackTypes extends DefaultPackTypes {
 export const definePrimitive = definePrimitiveFor<SlidesPackTypes>();
 ```
 
-Each primitive then names only `TNode`, and `createPrimitiveDispatcher<TNode, SlidesPackTypes>` dispatches with the same types.
+Each primitive's node type is then derived from its schema, and `createPrimitiveDispatcher<TNode, SlidesPackTypes>` dispatches with the same types.
 
 `collectStyles` is the same shape: `(node, { styles, context })`. The dispatcher's `collectStyles(node, styles, context)` stays positional.
 
@@ -205,7 +209,7 @@ Each primitive then names only `TNode`, and `createPrimitiveDispatcher<TNode, Sl
 
 ## Why it is shaped this way
 
-**Type arguments stay inferred.** TypeScript has no partial inference, so naming `TNode` explicitly (`definePrimitive<KpiNode>({ … })`) resets `TSchema` to its default, and `buildJsxShim` then types that primitive's props loosely. Type the `examples` array with the schema-derived node type and let inference do the rest. Pass `TNode` explicitly only for a `schemaFor` container, whose node type is hand-written anyway.
+**Type arguments stay inferred.** `type` and `schema` are the only inferred inputs, so the node type, the examples and `buildJsxShim`'s props all follow the schema, brands included. Naming a type argument explicitly selects the pre-0.8 shape, whose node type is not checked against the schema.
 
 **The schema must be a `ZodObject`**, not a union or an intersection. The composition builds a `z.discriminatedUnion('type', …)` over every primitive, and typing the field as `ZodObject` turns "this cannot be a union" into a compile error at the definition rather than a runtime failure at the first `.extend()`.
 

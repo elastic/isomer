@@ -72,17 +72,19 @@ describe('primitive examples', () => {
   it('keeps every node type across a union of definitions', () => {
     const chart = definePrimitive({
       type: 'chart',
-      catalog: { ...note.catalog, type: 'chart' },
+      catalog: { ...note.catalog, type: 'chart', example: { series: 1 } },
       examples: [{ type: 'chart' as const, series: 1 }],
       schema: z.object({ type: z.literal('chart'), series: z.number() }),
       renderers: { react: () => null, text: () => '', markdown: () => [] },
     });
+    type ChartNode = Parameters<typeof chart.renderers.text>[0];
+    expectTypeOf<ChartNode['series']>().toEqualTypeOf<number>();
     const registry = [note, chart];
     expectTypeOf(
       registry.flatMap((definition) => exampleNodes(definition))
-    ).toEqualTypeOf<(NoteNode | { type: 'chart'; series: number })[]>();
+    ).toEqualTypeOf<(NoteNode | ChartNode)[]>();
     expectTypeOf<
       ExampleNode<(typeof registry)[number]['examples'][number]>
-    >().toEqualTypeOf<NoteNode | { type: 'chart'; series: number }>();
+    >().toEqualTypeOf<NoteNode | ChartNode>();
   });
 });
