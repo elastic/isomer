@@ -140,6 +140,12 @@ export const zodObjectShape = (
 export const zodObjectHasCatchall = (schema: ZodType): boolean =>
   looseDef(schema)?.catchall !== undefined;
 
+/** An object schema's `catchall` schema, or `undefined`. */
+export const zodObjectCatchall = (schema: ZodType): ZodType | undefined => {
+  const { catchall } = looseDef(schema) ?? {};
+  return isZodSchema(catchall) ? catchall : undefined;
+};
+
 /** The getter a `z.lazy` schema resolves through, or `undefined`. */
 export const zodLazyGetter = (schema: ZodType): (() => ZodType) | undefined => {
   const def = looseDef(schema);
@@ -183,3 +189,39 @@ export const zodNestedSchemas = (schema: ZodType): ZodType[] => {
 /** A new schema of `schema`'s class built from `def`. */
 export const cloneZodSchema = (schema: ZodType, def: ZodDef): ZodType =>
   z.clone(schema, def);
+
+/**
+ * `schema` rebuilt with `patch` merged over its def, keeping its global
+ * registry metadata (a `.describe()`, say) but not its `id`, which names one
+ * schema only.
+ */
+export const rebuildZodSchema = (
+  schema: ZodType,
+  patch: Readonly<Record<string, unknown>>
+): ZodType => {
+  const def = Object.defineProperties(
+    {},
+    {
+      ...Object.getOwnPropertyDescriptors(zodDef(schema)),
+      ...Object.getOwnPropertyDescriptors(patch),
+    }
+  ) as ZodDef;
+  const rebuilt = cloneZodSchema(schema, def);
+  const { id: _id, ...meta } = z.globalRegistry.get(schema) ?? {};
+  if (Object.keys(meta).length > 0) {
+    z.globalRegistry.add(rebuilt, meta);
+  }
+  return rebuilt;
+};
+
+/**
+ * A clone of `schema` whose def carries `mark`. The def is copied by every
+ * `.check()`, `.refine()` and `.describe()`, so the mark survives them, while a
+ * wrapper such as `.optional()` holds the marked schema as its inner one.
+ */
+export const markZodDef = (schema: ZodType, mark: symbol): ZodType =>
+  rebuildZodSchema(schema, Object.defineProperty({}, mark, { value: true }));
+
+/** Whether `schema`'s def carries `mark`, as {@link markZodDef} sets it. */
+export const zodDefHasMark = (schema: unknown, mark: symbol): boolean =>
+  (looseDef(schema) as Record<symbol, unknown> | undefined)?.[mark] === true;

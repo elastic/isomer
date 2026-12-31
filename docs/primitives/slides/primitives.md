@@ -150,7 +150,7 @@ A string field uses `fromTextChildren` the same way, with `collapseWhitespace: f
 
 Required text that is missing throws `IsomerError` with code `MISSING_AUTHORED_TEXT`. JSX children on a primitive with no field to fill from them, such as a table, whose grid is props, throw `UNEXPECTED_CHILDREN` rather than being dropped. Two fields in one primitive's children that capitalize to the same member throw `DUPLICATE_AUTHORED_CHILD` when the shim is built. Two types that capitalize to the same component name, such as `slideStat` and `SlideStat`, or a type named `composition`, throw `DUPLICATE_PRIMITIVE_TYPE`.
 
-One branch: a primitive that declares `schemaFor` also hand-writes its node type. The body-node union is injected per composition, so it cannot appear in a static schema — which is why `schemaFor` exists — and `z.infer` cannot name that cycle (`TS2456`, `TS7022`). `slideFrame`, `slideSplitLayout`, `slideStackLayout`, `titleSlide`, `slideWindowLayout`, and the three renders are that branch. Every other primitive's schema is its only declaration.
+One branch: a primitive that declares `schemaFor` also hand-writes its node type. The body-node union is injected per composition, so it cannot appear in a static schema — which is why `schemaFor` exists — and `z.infer` cannot name that cycle (`TS2456`, `TS7022`). `slideFrame`, `slideSplitLayout`, `slideStackLayout`, `titleSlide`, `slideWindowLayout`, and the three renders are that branch. `slideStackLayout` declares its slot with `childNode()` and lets `definePrimitive` derive `schemaFor`, but keeps its hand-written node type because its `items` are `SlideContentNode`, which no schema states. Every other primitive's schema is its only declaration.
 
 Nested nodes arrive as JSX children, never as an element inside a prop object. A container with one node slot fills it from its own children: `<SlideStackLayout>…nodes…</SlideStackLayout>` fills `items`, and `<SlideWindowLayout>` fills `body`. A window's `body` is `SlideWindowChild`: every content primitive except `{ type: 'slideWindowLayout' }`. A window nested through another container still fails validation. A stack's `items` are `SlideContentNode`, so a frame never nests. A container with several slots, or with props per slot, brands one field of sub-elements, and each sub-element's children are its nodes. `slideSplitLayout` is that case: `panes` is `fromChildren('pane', …, { toItem })`, and `toItem` fills each pane's `items` through `parseChildren`, left then right by index. `toItem` receives `children` among the props and strips it. Brand the standalone `schema`, not `schemaFor`, and pass both type arguments to `definePrimitive` (`definePrimitive<SlideSplitLayoutNode, typeof schema>`) so the brand reaches `slideJsx`.
 
@@ -173,13 +173,13 @@ Several branded fields share one children list, and each takes the elements of i
 
 ## Writing a container primitive
 
-Containers (frame, split, stack, title) need three more fields:
+A container marks its child slot with the SDK's `childNode()` ([Containers](../../sdk/primitives.md#containers)), wrapped in `contentNode` (`src/primitives/cross_field.ts`) so a nested `slideFrame` is refused. `slideStackLayout` is the worked example:
 
 ```ts
-schemaFor: (bodyNodeSchema) =>
-  schema.extend({ items: bodyNodes(bodyNodeSchema, schema.shape.items) }),
-children: (node) =>
-  node.items.map((child, index) => ({ node: child, path: `items[${index}]` })),
+// schema.ts
+items: z.array(contentNode(childNode())).min(1).describe('Nodes from top to bottom. …'),
+
+// index.tsx
 renderers: {
   react,
   text: (node, { scope }) => renderTextChildren(node.items, scope),
@@ -189,7 +189,8 @@ renderers: {
 },
 ```
 
-- `schemaFor` replaces `unresolvedBodyNodeSchema` in the child slot with the runtime's full discriminated union so foreign nodes validate correctly. `bodyNodes` (`src/primitives/define.ts`) builds that slot from `contentNode`, which refuses a nested `slideFrame`, and carries over the field's `.describe()`, which `.extend()` would otherwise drop.
+- `definePrimitive` derives `schemaFor`, which replaces the slot with the runtime's full discriminated union so foreign nodes validate correctly, and carries over `contentNode`'s check and the field's `.describe()`. It derives `children` as well, in schema field order.
+- `slideFrame`, `slideSplitLayout`, `titleSlide`, `slideWindowLayout`, and the three renders still write `schemaFor` and `children` by hand, with `unresolvedBodyNodeSchema` in the standalone slot. `bodyNodes` (`src/primitives/define.ts`) builds such a slot from `contentNode` and carries over the field's `.describe()`, which `.extend()` would otherwise drop.
 - `children` exposes nested nodes to the duplicate-id checker, the empty-surface checker, and node anchors. An embedded slide is not a child: the renders validate their `body` through `schemaFor`, declare no `children` for it, and draw it under `withoutAnchors`, so anchors and builds pair only the host slide's nodes.
 - `src/render/children.ts` dispatches each child through the render scope, so a foreign node inside a container renders rather than disappearing. `renderMarkdownChildren` embeds each child's builder content through `scope.renderMarkdownContent`. Without a container `slack` renderer, the dispatcher sends the container's Markdown to Block Kit and every child goes with it, including one that has a native `slack` renderer.
 

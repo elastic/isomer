@@ -5,14 +5,12 @@
  * 2.0.
  */
 
-import type { ZodType } from 'zod';
-
 import {
   renderMarkdownChildren,
   renderSlackChildren,
   renderTextChildren,
 } from '../../render';
-import { bodyNodes, definePrimitive } from '../define';
+import { definePrimitive } from '../define';
 
 import { catalog } from './catalog';
 import { examples } from './examples';
@@ -33,8 +31,6 @@ export const slideStackLayoutPrimitive = definePrimitive<
   icon,
   examples,
   schema,
-  schemaFor: (bodyNodeSchema: ZodType<unknown>) =>
-    schema.extend({ items: bodyNodes(bodyNodeSchema, schema.shape.items) }),
   renderers: {
     react,
     text: (node, { scope }) => renderTextChildren(node.items, scope),
@@ -42,9 +38,4 @@ export const slideStackLayoutPrimitive = definePrimitive<
     slack: (node, { collector, scope }) =>
       renderSlackChildren(node.items, scope, collector),
   },
-  children: (node) =>
-    node.items.map((child, index) => ({
-      node: child,
-      path: `items[${index}]`,
-    })),
 });

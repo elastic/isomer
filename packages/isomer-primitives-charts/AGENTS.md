@@ -9,7 +9,7 @@ Read the [root instructions](../../AGENTS.md) first.
 - The pack, its render context, or renderer selection: [Rendering](../../docs/primitives/charts/rendering.md).
 - The resolver: [`resolveChart`](../../docs/primitives/charts/scene.md#resolvechart). Colors it supplies itself come only from `src/theme/palette.ts`.
 - Formatting: [Format](../../docs/primitives/charts/format.md). Formats are `Intl` options and formatting is internal to the pack: the resolver, and `formatAxisValue` for the ticks an engine chooses. A host never formats at render time: host-specific formats, such as Kibana's field formats, map to a portable format or arrive as `data.display` strings.
-- A container, or anything nested in `grid`: the SDK's [Primitives](../../docs/sdk/primitives.md#containers-schemafor-and-children).
+- A container, or anything nested in `grid`: the SDK's [Primitives](../../docs/sdk/primitives.md#containers).
 
 ## When changing this area
 

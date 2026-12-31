@@ -5,9 +5,10 @@
  * 2.0.
  */
 
-import { unresolvedBodyNodeSchema, z } from '@elastic/isomer-sdk';
+import { childNode, z } from '@elastic/isomer-sdk';
 
 import { slideStackSpacings } from '../../theme/variants';
+import { contentNode } from '../cross_field';
 
 /** Zod schema for {@link SlideStackLayoutNode}. */
 export const schema = z
@@ -20,7 +21,7 @@ export const schema = z
       )
       .optional(),
     items: z
-      .array(unresolvedBodyNodeSchema)
+      .array(contentNode(childNode()))
       .min(1)
       .describe(
         'Nodes from top to bottom. At least one. Only useful in a one-node slot or for its spacing; the slide body and a slideSplitLayout pane already stack.'

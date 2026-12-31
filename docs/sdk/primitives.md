@@ -74,9 +74,9 @@ A schema's `.default()` and `.transform()` values appear only in `parse` and `ch
 | `icon`          | no        | A host-facing 16×16 SVG glyph; see [Names and icons](#names-and-icons).                              |
 | `examples`      | yes       | Conformance nodes, bare or named; prompt shows `catalog.example`.                                    |
 | `renderers`     | yes       | `react`, `text`, `markdown` always; `slack` optionally.                                              |
-| `schemaFor`     | container | The same schema, bound to the composition's body-node union.                                         |
+| `schemaFor`     | no        | The same schema, bound to the composition's body-node union; derived from `childNode()` slots.       |
 | `sanitize`      | no        | Last-chance repair or rejection, run before every render.                                            |
-| `children`      | container | Nested nodes, each with the field path it lives under.                                               |
+| `children`      | no        | Nested nodes, each with the field path it lives under; derived from `childNode()` slots.             |
 | `hasOwnContent` | hybrid    | Whether the parent still renders when every child is hidden.                                         |
 | `metrics`       | no        | `snapshotHeight`, so a measuring frame can size itself.                                              |
 | `collectStyles` | no        | Contributes CSS through the pack's style adapter.                                                    |
@@ -113,32 +113,32 @@ A `text` renderer returns plain text, and the Slack envelope's default notificat
 
 The second argument is a bag so a new extra on a surface is additive: an existing renderer destructures a subset and keeps compiling. `scope` is a `RenderScope`, the dispatcher erased to `PrimitiveNode` so a container can recurse into a child owned by another pack. Leaf renderers can omit the bag.
 
-## Containers: `schemaFor` and `children`
+## Containers
 
-A container holds other nodes, and it cannot know which types are legal, since that depends on the runtime it lands in. So it declares the _shape_ and lets the composition supply the union:
-
-```ts
-schema: z.object({ type: z.literal('wrap'), items: z.array(unresolvedBodyNodeSchema) }),
-schemaFor: (bodyNode) => z.object({ type: z.literal('wrap'), items: z.array(bodyNode) }),
-```
-
-`unresolvedBodyNodeSchema` is the standalone slot: permissive but not `z.unknown()`, so a child that is not a node at all still fails without an inventory. Everything that depends on _which_ types are legal goes through `schemaFor`. A primitive that declares `schemaFor` is the one case where the node type stays a hand-written interface, because the body-node union is injected per composition and `z.infer` cannot name that cycle.
-
-`children` returns each nested node **with the field path it lives under**:
+A container holds other nodes, and it cannot know which types are legal, since that depends on the runtime it lands in. So it marks each child slot with `childNode()`, and the composition supplies the union:
 
 ```ts
-children: (node) =>
-  node.items.map((item, index) => ({
-    node: item.node,
-    path: `items[${index}].node`,
-  }));
+import { childNode, definePrimitive, z } from '@elastic/isomer-sdk';
+
+definePrimitive({
+  type: 'wrap',
+  schema: z.object({ type: z.literal('wrap'), title: z.string().optional(), items: z.array(childNode()) }),
+  …
+});
 ```
 
-JSX children fill a field only when its paths are `field` or `field[n]`; nodes under a deeper path like this one are authored through props ([Authoring](authoring.md)).
+Standalone, `childNode()` is permissive but not `z.unknown()`, so a child that is not a node at all still fails without an inventory. Its type is `PrimitiveNode`, so the node type can be `z.infer` of the schema. From the slots, `definePrimitive` derives the two things that depend on them:
+
+- **`schemaFor`**: the schema rebuilt with each slot replaced by the composition's body-node union. Everything that depends on _which_ types are legal, the validator, the parser and the JSON Schema projection, reads this one.
+- **`children`**: each nested node **with the field path it lives under**, in schema field order.
+
+A slot can sit under `.optional()`, `.nullable()`, `.default()` and `.readonly()`, in an array, and in a nested object, so `header: childNode().optional()`, `items: z.array(childNode())` and `rows: z.array(z.object({ label: z.string(), node: childNode() }))` give the paths `header`, `items[0]` and `rows[0].node`. A check on the slot, such as `childNode().check(…)`, and its `.describe()` carry over to the union. A slot under a shape the walk cannot rebuild, such as a union, a record, a tuple, or an array directly in an array, throws an `IsomerError` with code `UNSUPPORTED_CHILD_SLOT` at definition.
+
+JSX children fill a field only when its paths are `field` or `field[n]`; nodes under a deeper path like `rows[0].node` are authored through props ([Authoring](authoring.md)).
 
 Returning bare nodes would leave every caller guessing the field name, and error paths would name a field that does not resolve. `hasOwnContent` exists for the hybrid case: a container that also owns string fields keeps rendering when every nested node is hidden from a surface, which a walker looking only at `children` would report as rendering nothing.
 
-Return them in the order the `react` renderer draws them. Node anchors pair nodes with elements by that order, so a container that draws its children in a different order pairs them with the wrong elements.
+`children` lists nodes in the order the `react` renderer draws them. Node anchors pair nodes with elements by that order, so a container that draws its children in a different order from its schema's fields pairs them with the wrong elements unless it writes `children` by hand.
 
 Every renderer recurses through `scope`, never a switch over the pack's own types. That is what lets a node from a second pack nest inside this one's container:
 
@@ -153,6 +153,18 @@ renderers: {
 ```
 
 A container that instead pattern-matches `item.node.type` against its own pack's types renders correctly until a host nests a node from a different pack, then throws `UNKNOWN_PRIMITIVE_TYPE`. `scope` is erased to `PrimitiveNode` precisely so that mistake cannot compile. `./testing`'s conformance harness has a case for this: implement `PrimitiveConformanceHarness.nestForeignChild` and it runs automatically.
+
+### Writing `schemaFor` and `children` by hand
+
+A definition that declares `schemaFor` or `children` keeps its own, and the other is still derived. Write them for a slot the walk cannot reach, or when the `react` renderer draws children in a different order from the schema's fields. The standalone slot is then `unresolvedBodyNodeSchema`:
+
+```ts
+schema: z.object({ type: z.literal('wrap'), items: z.array(unresolvedBodyNodeSchema) }),
+schemaFor: (bodyNode) => z.object({ type: z.literal('wrap'), items: z.array(bodyNode) }),
+children: (node) => node.items.map((item, index) => ({ node: item, path: `items[${index}]` })),
+```
+
+The three must agree: a field added to `schema` and forgotten in `schemaFor` validates standalone and fails inside a composition. Such a node type stays a hand-written interface, because the body-node union is injected per composition and `z.infer` cannot name that cycle.
 
 ## `sanitize`
 

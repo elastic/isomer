@@ -8,6 +8,7 @@
 import { z, type ZodType } from 'zod';
 
 import type { AnySurfaceName } from '../composition/body_node_base';
+import { childNode } from '../define/child_node';
 import {
   type DefaultPackTypes,
   definePrimitiveFor,
@@ -119,20 +120,11 @@ const stackPrimitive = definePrimitive<StackNode>({
     items: [{ type: 'note', body: 'Hello' }],
   }),
   examples: [{ type: 'stack', items: [{ type: 'note', body: 'Hello' }] }],
+  // Declares its slot with `childNode()` alone; `group` writes both by hand.
   schema: z.object({
     type: z.literal('stack'),
-    items: z.array(unresolvedBodyNodeSchema),
+    items: z.array(childNode()),
   }),
-  schemaFor: (bodyNodeSchema: ZodType<unknown>) =>
-    z.object({
-      type: z.literal('stack'),
-      items: z.array(bodyNodeSchema),
-    }),
-  children: (node) =>
-    node.items.map((item, index) => ({
-      node: item,
-      path: `items[${index}]`,
-    })),
   metrics: { snapshotHeight: () => 32 },
   renderers: {
     react: (node, { context, scope }) =>
@@ -263,15 +255,8 @@ const tileGroupPrimitive = definePrimitive<TileGroupNode>({
   examples: [{ type: 'tileGroup', items: [{ type: 'tile', body: 'Tile' }] }],
   schema: z.object({
     type: z.literal('tileGroup'),
-    items: z.array(unresolvedBodyNodeSchema),
+    items: z.array(childNode()),
   }),
-  schemaFor: (bodyNodeSchema: ZodType<unknown>) =>
-    z.object({
-      type: z.literal('tileGroup'),
-      items: z.array(bodyNodeSchema),
-    }),
-  children: (node) =>
-    node.items.map((item, index) => ({ node: item, path: `items[${index}]` })),
   metrics: { snapshotHeight: () => 48 },
   renderers: {
     react: (node, { context, scope }) =>

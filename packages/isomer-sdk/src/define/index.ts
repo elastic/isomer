@@ -5,6 +5,7 @@
  * 2.0.
  */
 
+export { type ChildNodeSchema, childNode } from './child_node';
 export {
   type BoundFrame,
   type Frame,

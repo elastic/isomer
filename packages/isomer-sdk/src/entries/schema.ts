@@ -10,8 +10,10 @@
 
 export { type ActionEventRef, type PrimitiveNode } from '../composition';
 export {
+  type ChildNodeSchema,
   type PrimitiveCatalogEntry,
   type PrimitiveExample,
+  childNode,
   requiredString,
   unresolvedBodyNodeSchema,
   z,
