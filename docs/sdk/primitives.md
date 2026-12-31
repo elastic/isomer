@@ -50,7 +50,7 @@ export const kpi = definePrimitive({
 });
 ```
 
-The schema is the declaration: the node type is `z.infer` of it, the typed `examples` array fixes `TNode`, and `definePrimitive`'s type arguments stay inferred. The [quick start](quick-start.md) puts this primitive in a pack and renders it.
+The schema is the declaration: the node type is `z.infer` of it, the typed `examples` array fixes `TNode`, and `definePrimitive`'s type arguments stay inferred. The `react` renderer returns one host element, so the dispatcher gives it the node's [anchor](rendering.md#node-anchors); a renderer that returns a component element or a fragment spreads `nodeAnchor(context, node)` itself. The [quick start](quick-start.md) puts this primitive in a pack and renders it.
 
 ## Defaults
 
@@ -145,7 +145,7 @@ Every renderer recurses through `scope`, never a switch over the pack's own type
 ```tsx
 renderers: {
   react: (node, { context, scope }) => (
-    <>{node.items.map((item, i) => <Fragment key={i}>{scope.renderReact(item.node, context)}</Fragment>)}</>
+    <div>{node.items.map((item, i) => <Fragment key={i}>{scope.renderReact(item.node, context)}</Fragment>)}</div>
   ),
   text: (node, { scope }) => node.items.map((item) => scope.renderText(item.node)).join('\n'),
   markdown: (node, { scope }) => node.items.map((item) => scope.renderMarkdownContent(item.node)),
@@ -201,7 +201,7 @@ Each primitive then names only `TNode`, and `createPrimitiveDispatcher<TNode, Sl
 
 `collectStyles` is the same shape: `(node, { styles, context })`. The dispatcher's `collectStyles(node, styles, context)` stays positional.
 
-`PrimitiveRenderContext` is `enhancements`, `anchors`, and `onEvent`. A renderer spreads `nodeAnchor(context, node)` on its root element so runtime code can find it; see [Node anchors](rendering.md#node-anchors). CSS-in-JS lives on `StyledRenderContext` (`resolveClassName`, `cssVarRef`), which the HTML style adapter produces. A pack styled by an engine with richer handles extends `StyledRenderContext<EngineHandle>`, so `resolveClassName` takes that engine's handle type. A pack that styles differently declares its own `TContext`.
+`PrimitiveRenderContext` is `enhancements`, `anchors`, and `onEvent`. Runtime code finds a node by the anchor on its root element: the dispatcher adds it when a `react` renderer returns one host element, and any other renderer spreads `nodeAnchor(context, node)` on its root; see [Node anchors](rendering.md#node-anchors). CSS-in-JS lives on `StyledRenderContext` (`resolveClassName`, `cssVarRef`), which the HTML style adapter produces. A pack styled by an engine with richer handles extends `StyledRenderContext<EngineHandle>`, so `resolveClassName` takes that engine's handle type. A pack that styles differently declares its own `TContext`.
 
 ## Why it is shaped this way
 

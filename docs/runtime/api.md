@@ -169,7 +169,7 @@ Three results carry a `composition`, each with its own rule:
 
 ## Testing
 
-The `./testing` subpath exports `createRuntimeConformanceHarness(runtime, overrides?)`, which returns the SDK's `PrimitiveConformanceHarness` for an `IsomerRuntime`, so a pack's conformance test needs no hand-written bindings. It derives every member the runtime can answer: validation, the `react`, `html`, `text`, `markdown`, and `slack` surfaces (per-node renders collect semantic findings rather than throw, and throw on a node the schema rejects), `anchorWalk` over the runtime's primitives, and `wrapComposition` titled `CONFORMANCE_FIXTURE_TITLE`. `renderSnapshotNode` and `renderSnapshotComposition` are present only when the runtime has a frame. `renderHTML` forwards `css` and `anchors`, not `names`, which no HTML option carries. `overrides` is a `Partial<PrimitiveConformanceHarness>` that replaces derived members and supplies what a runtime cannot know: `nestForeignChild`, `sizesFromNodeHeights`, `estimateSnapshotHeight`, `assertVarRefsHaveDeclarations`, or a `wrapComposition` that puts the node in the pack's frame.
+The `./testing` subpath exports `createRuntimeConformanceHarness(runtime, overrides?)`, which returns the SDK's `PrimitiveConformanceHarness` for an `IsomerRuntime`, so a pack's conformance test needs no hand-written bindings. It derives every member the runtime can answer: validation, the `react`, `html`, `text`, `markdown`, and `slack` surfaces (per-node renders collect semantic findings rather than throw, and throw on a node the schema rejects), `anchorWalk` over the runtime's primitives, and `wrapComposition` titled `CONFORMANCE_FIXTURE_TITLE`. `renderSnapshotNode` and `renderSnapshotComposition` are present only when the runtime has a frame. `renderHTML` forwards `css` and `anchors`, not `names`, which no HTML option carries. `overrides` is a `Partial<PrimitiveConformanceHarness>` that replaces derived members and supplies what a runtime cannot know: `nestForeignChild`, `sizesFromNodeHeights`, `estimateSnapshotHeight`, `assertVarRefsHaveDeclarations`, or a `wrapComposition` that puts the node in the pack's frame. `anchorWalk: undefined` in `overrides` removes the derived walker, which skips the anchor case.
 
 ```ts
 const harness = createRuntimeConformanceHarness(
@@ -184,7 +184,7 @@ it.each(primitiveConformanceRows(primitives))(
 );
 ```
 
-The anchor case asserts every node renders an anchor, so a pack's `react` renderers spread `nodeAnchor` before it passes.
+The anchor case asserts every node renders one anchor, in walker order. The dispatcher anchors a `react` renderer that returns one host element; a renderer that returns a component element, a fragment, an array, or a string spreads `nodeAnchor(context, node)` on its root, and the case's failure says so. To skip the case, pass `{ anchorWalk: undefined }` as `overrides`.
 
 ## Where the code is
 

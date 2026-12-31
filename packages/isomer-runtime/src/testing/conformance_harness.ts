@@ -28,11 +28,13 @@ const utf8Bytes = (text: string): number =>
  * `assertVarRefsHaveDeclarations`, or a `wrapComposition` that frames its node.
  *
  * `renderHTML` forwards `css` and `anchors` but not `names`, which no runtime
- * option carries.
+ * option carries. `anchorWalk: undefined` skips the anchor case.
  */
 export const createRuntimeConformanceHarness = (
   runtime: IsomerRuntime,
-  overrides: Partial<PrimitiveConformanceHarness> = {}
+  overrides: Partial<Omit<PrimitiveConformanceHarness, 'anchorWalk'>> & {
+    anchorWalk?: PrimitiveConformanceHarness['anchorWalk'] | undefined;
+  } = {}
 ): PrimitiveConformanceHarness => {
   const { surfaces, primitives } = runtime;
   const { html, markdown, react, slack, snapshot, text } = surfaces;
@@ -83,5 +85,6 @@ export const createRuntimeConformanceHarness = (
           },
         }),
   };
-  return { ...harness, ...overrides };
+  const { anchorWalk, ...rest } = { ...harness, ...overrides };
+  return anchorWalk === undefined ? rest : { ...rest, anchorWalk };
 };

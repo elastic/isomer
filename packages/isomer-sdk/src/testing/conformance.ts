@@ -144,9 +144,10 @@ export interface PrimitiveConformanceHarness {
     options?: PrimitiveConformanceHtmlOptions
   ): HTMLRenderResult;
   /**
-   * The child walker over every definition the harness renders with. Set it
-   * once every `react` renderer spreads `nodeAnchor` on its root; the anchor
-   * case then asserts each node renders one.
+   * The child walker over every definition the harness renders with. When set,
+   * the anchor case asserts each node renders one anchor: the dispatcher puts
+   * it on a `react` renderer's host-element root, and a renderer that returns
+   * anything else spreads `nodeAnchor` itself. Omit to skip the case.
    */
   anchorWalk?: ChildNodeWalker;
   /** Must throw when `css` references a `var(--name)` it never declares. Omit to skip the CSS variable case. */
@@ -468,7 +469,11 @@ export const primitiveConformanceCases: readonly PrimitiveConformanceCase[] = [
       assert.deepEqual(
         renderedAnchors(body),
         expected,
-        `Expected one anchor per node, in walker order. ${previewHint(example)}`
+        'Expected one anchor per node, in walker order. A `react` renderer ' +
+          'that returns a fragment, array, or component element spreads ' +
+          '`nodeAnchor(context, node)` on the element that is its root, and a ' +
+          'container draws its children in the order its `children` returns ' +
+          `them; or omit \`anchorWalk\` from the harness. ${previewHint(example)}`
       );
     },
   },
