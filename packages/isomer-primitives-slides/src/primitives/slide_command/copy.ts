@@ -8,8 +8,8 @@
 import {
   type EnhancementDefinition,
   NODE_ANCHOR_ATTRIBUTE,
+  someBodyNode,
 } from '@elastic/isomer-sdk';
-import { someBodyNode } from '@elastic/isomer-sdk/assembly';
 
 import { slideDistillery } from '../../theme/distillery';
 

@@ -10,11 +10,11 @@ import {
   type Composition,
   type EnhancementDefinition,
   isVisibleOnSurface,
+  someBodyNode,
 } from '@elastic/isomer-sdk';
 import {
   type ChildNodeWalker,
   createChildNodeWalker,
-  someBodyNode,
 } from '@elastic/isomer-sdk/assembly';
 import { findNodeElementPairs } from '@elastic/isomer-sdk/react';
 

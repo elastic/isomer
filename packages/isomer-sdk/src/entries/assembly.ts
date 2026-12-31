@@ -23,7 +23,6 @@ export {
   formatValidationErrors,
   IsomerError,
   mapCompositionNodes,
-  someBodyNode,
 } from '../composition';
 export {
   type AnySurfaceDefinition,

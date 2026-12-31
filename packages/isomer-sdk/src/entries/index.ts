@@ -28,6 +28,7 @@ export {
   IsomerError,
   isVisibleOnSurface,
   oneLine,
+  someBodyNode,
 } from '../composition';
 export {
   type AnyPrimitiveDefinition,

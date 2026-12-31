@@ -43,6 +43,7 @@ For a [registered surface](dispatch.md#registered-surfaces)'s renderers: `Surfac
 
 | Export | What it is |
 | --- | --- |
+| `someBodyNode` | `(body, surface, predicate, walk)`: whether any node visible on a surface, or any child `walk` yields, matches; what an `EnhancementDefinition`'s `appliesTo` gates with, passing the `walk` it is handed |
 | `isVisibleOnSurface` | Surface-visibility check from a node's own `surfaces` hint; a `SurfaceVisibility` (`{ name, visibleAs? }`) is admitted by either name |
 | `nodeAnchor`, `NODE_ANCHOR_ATTRIBUTE` | Props a `react` renderer spreads on its root so its element can be found; empty unless the HTML surface, or outside it `context.anchors`, turns anchors on |
 | `layoutRoom`, `LAYOUT_ROOM_ATTRIBUTE` | Props a renderer spreads on an element inside its node, such as a frame's body, so `checkLayout` measures the nodes nested in it against that element; rendered when `nodeAnchor` would be |
@@ -97,7 +98,6 @@ Types: `BoundFrame`, `HostCapabilities`, `SurfaceSupport`.
 | `createPrimitiveDispatcher` | Builds a `PrimitiveDispatcher` from a definition list; its options carry a `label` and the `surfaces` it registers beyond the built-in ones |
 | `createChildNodeWalker` | Builds a `ChildNodeWalker`, which yields a `ChildNodeRef` (`{ node, path }`) per nested node across a heterogeneous inventory |
 | `mapCompositionNodes` | `(composition, walk, fn)`: rebuilds a composition's body with `fn` applied to every node and every child `walk` yields, without recursion; a node nested in itself throws `CYCLIC_COMPOSITION` |
-| `someBodyNode` | Predicate over a body, following children |
 | `checkLayout` | Where a measured render's nodes run past their room or onto a sibling, as `LayoutFinding`s over a `LayoutBox` tree |
 | `SURFACE_NAMES` | `['react','snapshot','text','markdown','slack']`, as const; `SurfaceName` is derived from it |
 | `SURFACE_NAME_PATTERN` | The shape every name in a node's `surfaces`, and every registered surface's name, must have: a letter, then letters, digits, `_`, or `-` |

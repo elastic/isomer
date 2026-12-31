@@ -59,7 +59,6 @@ A host that builds its runtime with `@elastic/isomer-runtime` rarely imported th
 | `ParsedComposition` | `@elastic/isomer-sdk/assembly` |
 | `PrimitiveDispatcher` | `@elastic/isomer-sdk/assembly` |
 | `scopeScript` | `@elastic/isomer-sdk/assembly` |
-| `someBodyNode` | `@elastic/isomer-sdk/assembly` |
 | `SURFACE_NAME_PATTERN` | `@elastic/isomer-sdk/assembly` |
 | `SURFACE_NAMES` | `@elastic/isomer-sdk/assembly` |
 | `SurfaceDefinition` | `@elastic/isomer-sdk/assembly` |

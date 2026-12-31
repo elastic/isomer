@@ -5,9 +5,8 @@
  * 2.0.
  */
 
-import type { Composition } from '@elastic/isomer-sdk';
+import { type Composition, someBodyNode } from '@elastic/isomer-sdk';
 import type { ChildNodeWalker } from '@elastic/isomer-sdk/assembly';
-import { someBodyNode } from '@elastic/isomer-sdk/assembly';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import type { StudioRuntime } from '../config';
