@@ -138,6 +138,10 @@ export {
   type SceneReferenceLine,
   type XyCategory,
   type XyChartNode,
+  type XyFromSeriesAnnotation,
+  type XyFromSeriesOptions,
+  type XyFromSeriesSeries,
+  type XyFromSeriesX,
   type XyMark,
   type XyScene,
   type XySceneLayer,
@@ -146,6 +150,7 @@ export {
   chartEventExamples,
   xyChartCatalog,
   xyChartExamples,
+  xyChartFromSeries,
   xyChartSchema,
 } from '../primitives/xy_chart';
 export {

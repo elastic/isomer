@@ -93,6 +93,13 @@ export { catalog as xyChartCatalog } from '../primitives/xy_chart/catalog';
 export { chartEventExamples } from '../primitives/xy_chart/events';
 export { examples as xyChartExamples } from '../primitives/xy_chart/examples';
 export {
+  type XyFromSeriesAnnotation,
+  type XyFromSeriesOptions,
+  type XyFromSeriesSeries,
+  type XyFromSeriesX,
+  xyChartFromSeries,
+} from '../primitives/xy_chart/from_series';
+export {
   type XyChartNode,
   XY_RULES,
   schema as xyChartSchema,
