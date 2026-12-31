@@ -47,6 +47,7 @@ import {
   withNativeFallback,
 } from './slack/fallback';
 import { markdownContentToEnvelopeBlocks } from './slack/markdown_content';
+import { urlFieldSanitizer } from './url_fields';
 
 /**
  * Renders a node on any surface by looking its `type` up in one flattened
@@ -175,13 +176,30 @@ export const createPrimitiveDispatcher = <
     return definition;
   };
 
+  const urlSanitizers = new Map<
+    AnyPrimitiveDefinition,
+    ((node: TNode) => TNode | null) | undefined
+  >();
+
+  // The URL fields the schema declares first, then the definition's own hook.
   const sanitizeNode = (
     definition: AnyPrimitiveDefinition,
     node: TNode
   ): TNode | null => {
+    if (!urlSanitizers.has(definition)) {
+      urlSanitizers.set(
+        definition,
+        urlFieldSanitizer<TNode>(definition.schema)
+      );
+    }
+    const urls = urlSanitizers.get(definition);
+    const urlSafe = urls ? urls(node) : node;
+    if (urlSafe === null) {
+      return null;
+    }
     const sanitize = definition.sanitize as
       ((node: TNode) => TNode | null) | undefined;
-    return sanitize ? sanitize(node) : node;
+    return sanitize ? sanitize(urlSafe) : urlSafe;
   };
 
   // Assigned after helpers that close over this binding.

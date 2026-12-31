@@ -14,6 +14,7 @@ import {
   type PrimitiveDefinition,
 } from '../define/primitive_module';
 import { createPrimitiveDispatcher } from '../render/primitive_dispatch';
+import { assetUrl, navigationHref } from '../validate/url';
 
 import {
   examplesFromDefinitions,
@@ -65,6 +66,48 @@ describe('primitive conformance suite', () => {
         }),
       ])
     ).toThrow(/catalog.example/);
+  });
+
+  it('warns about a plain string field named like a URL', () => {
+    const warnings: string[] = [];
+    runPrimitiveInventoryConformance(
+      [
+        definePrimitive({
+          type: 'card',
+          catalog: {
+            type: 'card',
+            purpose: '',
+            useWhen: [],
+            avoidWhen: [],
+            example: { type: 'card', href: '/a' },
+          },
+          examples: [{ type: 'card', href: '/a' }],
+          schema: z.object({
+            type: z.literal('card'),
+            href: z.string().optional(),
+            items: z.array(
+              z.object({ imageUrl: z.string(), unfurl: z.string() })
+            ),
+            link: z.object({ href: navigationHref() }).optional(),
+            src: assetUrl().optional(),
+            url: z
+              .string()
+              .refine(() => true)
+              .optional(),
+          }),
+          renderers: {
+            react: () => null,
+            text: () => '',
+            markdown: () => [],
+          },
+        }),
+      ],
+      { onWarning: (message) => warnings.push(message) }
+    );
+    expect(warnings).toEqual([
+      expect.stringMatching(/^card\.href is named like a URL/),
+      expect.stringMatching(/^card\.items\[\]\.imageUrl is named like a URL/),
+    ]);
   });
 
   const noteWith = (examples: PrimitiveDefinition<NoteNode>['examples']) =>

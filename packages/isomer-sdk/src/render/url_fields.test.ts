@@ -1,0 +1,296 @@
+/*
+ * Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V. under one
+ * or more contributor license agreements. Licensed under the Elastic License
+ * 2.0; you may not use this file except in compliance with the Elastic License
+ * 2.0.
+ */
+
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+
+import {
+  definePrimitive,
+  type PrimitiveNode,
+} from '../define/primitive_module';
+import { assetUrl, navigationHref, urlPolicyOf } from '../validate/url';
+
+import { createPrimitiveDispatcher } from './primitive_dispatch';
+
+const HOSTILE_HREF = 'data:text/html,<script>alert(1)</script>';
+const HOSTILE_SRC = 'blob:https://evil.example/x';
+
+// What the `react` renderer receives for `node`, or `null` when it is not
+// called because sanitizing dropped the node.
+const renderedNode = (
+  schema: z.ZodObject,
+  node: object,
+  sanitize?: (node: PrimitiveNode) => PrimitiveNode | null
+) => {
+  let seen: PrimitiveNode | null = null;
+  const dispatcher = createPrimitiveDispatcher([
+    definePrimitive({
+      type: 'probe',
+      catalog: {
+        type: 'probe',
+        purpose: '',
+        useWhen: [],
+        avoidWhen: [],
+        example: { type: 'probe' },
+      },
+      examples: [],
+      schema,
+      renderers: {
+        react: (rendered) => {
+          seen = rendered;
+          return null;
+        },
+        text: () => '',
+        markdown: () => [],
+      },
+      ...(sanitize ? { sanitize } : {}),
+    }),
+  ]);
+  dispatcher.renderReact(node as PrimitiveNode);
+  const first = seen;
+  seen = null;
+  dispatcher.renderReact(node as PrimitiveNode);
+  if (!sanitize) {
+    // Every pass of a render reads one copy of the node.
+    expect(seen).toBe(first);
+  }
+  return first;
+};
+
+describe('URL fields without a sanitize hook', () => {
+  interface Linked extends PrimitiveNode {
+    type: 'probe';
+    href: string;
+    src: string;
+  }
+
+  const linked = definePrimitive<Linked>({
+    type: 'probe',
+    catalog: {
+      type: 'probe',
+      purpose: '',
+      useWhen: [],
+      avoidWhen: [],
+      example: { type: 'probe' },
+    },
+    examples: [],
+    schema: z.object({
+      type: z.literal('probe'),
+      href: navigationHref(),
+      src: assetUrl(),
+    }),
+    renderers: {
+      react: (node) =>
+        createElement(
+          'a',
+          { href: node.href },
+          createElement('img', { src: node.src, alt: 'x' })
+        ),
+      text: () => '',
+      markdown: () => [],
+    },
+  });
+  const dispatcher = createPrimitiveDispatcher([linked]);
+  const render = (node: Linked) =>
+    renderToStaticMarkup(
+      createElement('div', null, dispatcher.renderReact(node))
+    );
+
+  it('drops a node whose required asset fails on react', () => {
+    expect(
+      render({ type: 'probe', href: HOSTILE_HREF, src: HOSTILE_SRC })
+    ).toBe('<div></div>');
+  });
+
+  it('blocks a failing href and keeps the node', () => {
+    expect(render({ type: 'probe', href: HOSTILE_HREF, src: '/a.png' })).toBe(
+      '<div><a href="#"><img src="/a.png" alt="x"/></a></div>'
+    );
+  });
+
+  it('renders passing URLs, trimmed of control characters', () => {
+    expect(
+      render({ type: 'probe', href: ' https://a.example/\t', src: '/a.png' })
+    ).toBe(
+      '<div><a href="https://a.example/"><img src="/a.png" alt="x"/></a></div>'
+    );
+  });
+});
+
+describe('URL field sanitizing', () => {
+  it('removes a failing optional asset and blocks a failing optional href', () => {
+    const schema = z.object({
+      type: z.literal('probe'),
+      href: navigationHref().optional(),
+      src: assetUrl().optional(),
+    });
+    expect(
+      renderedNode(schema, {
+        type: 'probe',
+        href: 'javascript:alert(1)',
+        src: HOSTILE_SRC,
+      })
+    ).toEqual({ type: 'probe', href: '#' });
+    expect(renderedNode(schema, { type: 'probe' })).toEqual({ type: 'probe' });
+  });
+
+  it('sanitizes each item of an array', () => {
+    const schema = z.object({
+      type: z.literal('probe'),
+      links: z.array(z.object({ label: z.string(), href: navigationHref() })),
+    });
+    expect(
+      renderedNode(schema, {
+        type: 'probe',
+        links: [
+          { label: 'a', href: 'https://a.example/' },
+          { label: 'b', href: HOSTILE_HREF },
+        ],
+      })
+    ).toEqual({
+      type: 'probe',
+      links: [
+        { label: 'a', href: 'https://a.example/' },
+        { label: 'b', href: '#' },
+      ],
+    });
+  });
+
+  it('drops the node when an array item’s required asset fails', () => {
+    const schema = z.object({
+      type: z.literal('probe'),
+      images: z.array(z.object({ src: assetUrl() })),
+    });
+    expect(
+      renderedNode(schema, {
+        type: 'probe',
+        images: [{ src: '/a.png' }, { src: HOSTILE_SRC }],
+      })
+    ).toBeNull();
+  });
+
+  it('sanitizes a nested object, removing an optional asset inside it', () => {
+    const schema = z.object({
+      type: z.literal('probe'),
+      card: z
+        .object({
+          media: z.object({ src: assetUrl().optional(), alt: z.string() }),
+          link: z.object({ href: navigationHref() }).optional(),
+        })
+        .optional(),
+    });
+    expect(
+      renderedNode(schema, {
+        type: 'probe',
+        card: {
+          media: { src: 'data:text/html,x', alt: 'x' },
+          link: { href: '//evil.example' },
+        },
+      })
+    ).toEqual({
+      type: 'probe',
+      card: { media: { alt: 'x' }, link: { href: '#' } },
+    });
+  });
+
+  it('blocks a non-string value in a URL field of an unvalidated node', () => {
+    const schema = z.object({
+      type: z.literal('probe'),
+      href: navigationHref(),
+    });
+    expect(
+      renderedNode(schema, { type: 'probe', href: { toString: () => 'x' } })
+    ).toEqual({ type: 'probe', href: '#' });
+  });
+
+  it('returns a node with nothing to change as the same reference', () => {
+    const schema = z.object({
+      type: z.literal('probe'),
+      links: z.array(z.object({ href: navigationHref() })),
+    });
+    const node = { type: 'probe', links: [{ href: '/a' }] };
+    expect(renderedNode(schema, node)).toBe(node);
+  });
+
+  it('finds the field through methods chained after the helper', () => {
+    const schema = z.object({
+      type: z.literal('probe'),
+      a: navigationHref().max(10).describe('A.'),
+      b: navigationHref({ max: 50 }).nullable().optional(),
+      c: assetUrl().meta({ title: 'C' }).default('/c.png'),
+      d: navigationHref()
+        .refine(() => true)
+        .readonly(),
+    });
+    expect(
+      renderedNode(schema, {
+        type: 'probe',
+        a: HOSTILE_HREF,
+        b: HOSTILE_HREF,
+        c: HOSTILE_SRC,
+        d: HOSTILE_HREF,
+      })
+    ).toEqual({ type: 'probe', a: '#', b: '#', d: '#' });
+  });
+
+  it('runs before the primitive’s own sanitize', () => {
+    const seen: unknown[] = [];
+    expect(
+      renderedNode(
+        z.object({ type: z.literal('probe'), href: navigationHref() }),
+        { type: 'probe', href: HOSTILE_HREF },
+        (node) => {
+          const { href } = node as PrimitiveNode & { href: string };
+          seen.push(href);
+          return { ...node, href: `${href}!` } as PrimitiveNode;
+        }
+      )
+    ).toEqual({ type: 'probe', href: '#!' });
+    expect(seen).toEqual(['#', '#']);
+  });
+
+  it('skips the primitive’s own sanitize for a dropped node', () => {
+    let called = false;
+    expect(
+      renderedNode(
+        z.object({ type: z.literal('probe'), src: assetUrl() }),
+        { type: 'probe', src: HOSTILE_SRC },
+        (node) => {
+          called = true;
+          return node;
+        }
+      )
+    ).toBeNull();
+    expect(called).toBe(false);
+  });
+
+  it('leaves a plain string field alone', () => {
+    const node = { type: 'probe', href: HOSTILE_HREF };
+    expect(
+      renderedNode(
+        z.object({ type: z.literal('probe'), href: z.string() }),
+        node
+      )
+    ).toBe(node);
+  });
+});
+
+describe('urlPolicyOf', () => {
+  it('reads the policy a URL helper declares', () => {
+    expect(urlPolicyOf(navigationHref())).toBe('navigation');
+    expect(urlPolicyOf(assetUrl({ max: 10 }).describe('x'))).toBe('asset');
+    expect(urlPolicyOf(z.string())).toBeUndefined();
+  });
+
+  it('keeps the policy out of the JSON Schema', () => {
+    expect(z.toJSONSchema(navigationHref())).toEqual(
+      z.toJSONSchema(z.string().min(1).describe(navigationHref().description!))
+    );
+  });
+});

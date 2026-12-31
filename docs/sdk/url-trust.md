@@ -17,7 +17,7 @@ Everything else is rejected: non-image `data:` URIs, `blob:`, protocol-relative 
 
 **A Zod refinement**, so an agent-composed composition fails validation with a message it can act on. `assetUrl()` and `navigationHref()` build the schemas; `ASSET_URL_MESSAGE` and `NAVIGATION_HREF_MESSAGE` are the copy.
 
-**Render-time sanitization**, so a renderer invoked with a node that never passed the validator still cannot emit an unsafe URL. `sanitizeAssetUrl` and `sanitizeNavigationHref` return the URL or `null`, and a primitive's [`sanitize` hook](primitives.md) runs before every render on every surface. A navigation href that fails is replaced with `BLOCKED_HREF` (`'#'`), an inert same-document link, so the label stays visible without a destination.
+**Render-time sanitization**, so a renderer invoked with a node that never passed the validator still cannot emit an unsafe URL. Declaring the field with one of the two schemas is enough: the [dispatcher](dispatch.md#what-every-render-goes-through) finds each one in a primitive's schema, through `.optional()` and other wrappers, arrays and nested objects, and puts it through `sanitizeNavigationHref` or `sanitizeAssetUrl` before every render on every surface, ahead of the primitive's own `sanitize` hook. A navigation href that fails is replaced with `BLOCKED_HREF` (`'#'`), an inert same-document link, so the label stays visible without a destination. An asset URL that fails is removed when its field is optional, and drops the node when it is required, including one required in an array item.
 
 Neither layer alone is enough: validation can be skipped by a host that renders a node directly, and sanitization gives an agent nothing to learn from.
 
@@ -89,11 +89,8 @@ Slack links an absolute URL only when `URL` prints it as written, so nothing `UR
 ```ts
 import {
   assetUrl,
-  BLOCKED_HREF,
   NAVIGATION_HREF_RULE,
   navigationHref,
-  sanitizeAssetUrl,
-  sanitizeNavigationHref,
 } from '@elastic/isomer-sdk';
 
 schema: z.object({
@@ -103,18 +100,13 @@ schema: z.object({
     .describe(`Where the thumbnail links: ${NAVIGATION_HREF_RULE}.`)
     .optional(),
 }),
-sanitize: (node) => {
-  const src = sanitizeAssetUrl(node.src);
-  if (!src) return null;
-  return node.href === undefined
-    ? { ...node, src }
-    : { ...node, src, href: sanitizeNavigationHref(node.href) ?? BLOCKED_HREF };
-},
 ```
+
+That is both layers. A node whose `src` fails renders nothing, since the image was the whole point of it, and one whose `href` fails renders with `BLOCKED_HREF`, so the thumbnail still shows without a destination. Methods chained after the helper, such as `.describe()`, `.max()` or `.optional()`, keep it recognized.
 
 A refinement's message never reaches the authoring JSON Schema, so each schema describes itself with its rule: `navigationHref()` as `An https, http, or mailto URL, or a relative path.` and `assetUrl()` as `An https, http, or data:image URL, or a relative path.` A field that sets its own description replaces that one, so end it with `NAVIGATION_HREF_RULE` or `ASSET_URL_RULE`, as above. `max` bounds the length.
 
-Returning `null` from `sanitize` drops the node entirely, which is the right answer when the unsafe field was the whole point of it. A blocked `href` becomes `BLOCKED_HREF` instead, so the thumbnail still renders without a destination.
+A [`sanitize` hook](primitives.md#sanitize) is needed only for policy beyond these two, such as a URL field with a stricter rule of the pack's own, which then calls `sanitizeNavigationHref` or `sanitizeAssetUrl` itself. A hook runs after the built-in sanitizing, so it sees URL fields that already pass, and it does not run for a node that sanitizing dropped. A string field named like a URL (`href`, `url`, `src`, `link`) declared with neither schema nor a refinement of its own gets a warning from `runPrimitiveInventoryConformance`.
 
 ## Next
 

@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import { sanitizeNavigationHref } from '@elastic/isomer-sdk';
+import { BLOCKED_HREF, sanitizeNavigationHref } from '@elastic/isomer-sdk';
 import { md } from '@elastic/isomer-sdk/markdown';
 
 import { CHARTS_THEME } from '../../theme';
@@ -42,13 +42,15 @@ export const unsupportedPrimitive = definePrimitive({
   examples,
   schema,
   metrics: { snapshotHeight: () => height },
-  // An unsafe link is dropped; the note still draws.
+  // An unsafe link, which the dispatcher has already replaced with
+  // `BLOCKED_HREF`, is dropped; the note still draws.
   sanitize: (node) => {
     if (!node.link) {
       return node;
     }
     const { link, ...rest } = node;
-    const href = sanitizeNavigationHref(link.href);
+    const href =
+      link.href === BLOCKED_HREF ? null : sanitizeNavigationHref(link.href);
     return href === null ? rest : { ...rest, link: { ...link, href } };
   },
   renderers: {

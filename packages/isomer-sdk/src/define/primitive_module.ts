@@ -473,10 +473,12 @@ export interface PrimitiveDefinition<
   /** Sizing a frame can ask for before drawing. Absent means it cannot be measured. */
   metrics?: PrimitiveMetrics<TNode>;
   /**
-   * Render-time URL trust, the second of the two layers in `validate/url.ts`.
+   * Repair or rejection beyond the built-in URL policies, run before every
+   * render. Returning `null` drops the node.
    *
-   * Returning `null` drops the node. Applied even to an unvalidated node, so a
-   * renderer invoked directly still cannot emit an unsafe URL.
+   * The dispatcher sanitizes every field the schema declares with
+   * `navigationHref()` or `assetUrl()` before this runs, so it sees a node
+   * whose URL fields pass, and is needed only for a policy of the pack's own.
    */
   sanitize?: (node: TNode) => TNode | null;
   /**

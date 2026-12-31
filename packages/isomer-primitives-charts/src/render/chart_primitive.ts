@@ -6,6 +6,7 @@
  */
 
 import {
+  BLOCKED_HREF,
   sanitizeNavigationHref,
   type SnapshotHeightOptions,
 } from '@elastic/isomer-sdk';
@@ -95,7 +96,8 @@ const chartSlackRenderer =
         )
     );
 
-// An unsafe link is dropped; the chart still draws. A safe link keeps the
+// An unsafe link, which the dispatcher has already replaced with
+// `BLOCKED_HREF`, is dropped; the chart still draws. A safe link keeps the
 // node, and the dispatcher's repeated calls share one copy, so each pass of a
 // render reads the same node and its cached Scene.
 const sanitizeLink =
@@ -106,7 +108,8 @@ const sanitizeLink =
       return node;
     }
     const { link, ...rest } = interactions;
-    const href = sanitizeNavigationHref(link.href);
+    const href =
+      link.href === BLOCKED_HREF ? null : sanitizeNavigationHref(link.href);
     if (href === link.href) {
       return node;
     }
