@@ -149,15 +149,9 @@ describe('scene cache', () => {
           primitives: [
             definePrimitive({
               type: 'styledNote',
-              schema: z.object({ type: z.literal('styledNote') }),
-              catalog: {
-                type: 'styledNote',
-                purpose: 'A note.',
-                useWhen: [],
-                avoidWhen: [],
-                example: { type: 'styledNote' },
-              },
-              examples: [{ type: 'styledNote' }],
+              schema: z.object({}),
+              catalog: { purpose: 'A note.', useWhen: [], avoidWhen: [] },
+              examples: [{}],
               renderers: {
                 react: () => null,
                 text: () => '',

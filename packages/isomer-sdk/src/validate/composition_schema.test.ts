@@ -8,10 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { z, type ZodType } from 'zod';
 
-import type {
-  AnyPrimitiveDefinition,
-  PrimitiveNode,
-} from '../define/primitive_module';
+import type { AnyPrimitiveDefinition } from '../define/primitive_module';
 import {
   definePrimitive,
   unresolvedBodyNodeSchema,
@@ -33,37 +30,24 @@ const renderers = {
   markdown: () => [],
 };
 
-// `TNode` explicitly, because `examples: []` gives inference nothing to work
-// from and `TNode['type']` collapses to `never`.
-const define = definePrimitive<PrimitiveNode>;
-
 /** A leaf whose only job is to exist in one inventory and not the other. */
 const leaf = (type: string): AnyPrimitiveDefinition =>
-  define({
+  definePrimitive({
     type,
-    catalog: { type, purpose: '', useWhen: [], avoidWhen: [], example: {} },
-    examples: [],
-    schema: z.object({ type: z.literal(type) }),
+    catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+    examples: [{}],
+    schema: z.object({}),
     renderers,
   });
 
 /** A container that nests the composition's own body-node union. */
-const container: AnyPrimitiveDefinition = define({
+const container: AnyPrimitiveDefinition = definePrimitive({
   type: 'holder',
-  catalog: {
-    type: 'holder',
-    purpose: '',
-    useWhen: [],
-    avoidWhen: [],
-    example: {},
-  },
-  examples: [],
-  schema: z.object({
-    type: z.literal('holder'),
-    child: unresolvedBodyNodeSchema,
-  }),
+  catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+  examples: [{ child: { type: 'alpha' } }],
+  schema: z.object({ child: unresolvedBodyNodeSchema }),
   schemaFor: (bodyNodeSchema: ZodType<unknown>) =>
-    z.object({ type: z.literal('holder'), child: bodyNodeSchema }),
+    z.object({ child: bodyNodeSchema }),
   renderers,
 });
 

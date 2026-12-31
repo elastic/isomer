@@ -97,7 +97,6 @@ import {
 } from '@elastic/isomer-sdk';
 
 schema: z.object({
-  type: z.literal('thumbnail'),
   src: assetUrl(),
   href: navigationHref({ max: 2048 })
     .describe(`Where the thumbnail links: ${NAVIGATION_HREF_RULE}.`)

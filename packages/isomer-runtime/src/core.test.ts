@@ -18,17 +18,15 @@ describe('@elastic/isomer-runtime/core', () => {
     const { md } = await import('@elastic/isomer-sdk/markdown');
     const { z } = await import('zod');
     const { createCoreIsomerRuntime } = await import('./core');
-    const note = definePrimitive<{ type: 'note'; text: string }>({
+    const note = definePrimitive({
       type: 'note',
       catalog: {
-        type: 'note',
         purpose: 'Render a note.',
         useWhen: ['A host needs a text node.'],
         avoidWhen: ['Never.'],
-        example: { type: 'note', text: 'Hi' },
       },
-      examples: [{ type: 'note', text: 'Hi' }],
-      schema: z.object({ type: z.literal('note'), text: z.string() }),
+      examples: [{ text: 'Hi' }],
+      schema: z.object({ text: z.string() }),
       renderers: {
         react: (node) => node.text,
         text: (node) => node.text,

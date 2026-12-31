@@ -92,15 +92,9 @@ describe('assertPackIconsValid', () => {
   it('reads icons from definitions when the pack has no icons map', () => {
     const primitive = definePrimitive({
       type: 'probe',
-      catalog: {
-        type: 'probe',
-        purpose: '',
-        useWhen: [],
-        avoidWhen: [],
-        example: { type: 'probe' },
-      },
-      examples: [{ type: 'probe' }],
-      schema: z.object({ type: z.literal('probe') }),
+      catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+      examples: [{}],
+      schema: z.object({}),
       renderers: { react: () => null, text: () => '', markdown: () => [] },
       icon: { svg: wrap('<text/>') },
     });

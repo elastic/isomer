@@ -13,7 +13,6 @@ import { z, type ZodType } from 'zod';
 import {
   type AnyPrimitiveDefinition,
   definePrimitive,
-  type PrimitiveNode,
   unresolvedBodyNodeSchema,
 } from '../define/primitive_module';
 import {
@@ -29,31 +28,27 @@ import { buildJsxShim } from './jsx_shim';
 const renderers = { react: () => null, text: () => '', markdown: () => [] };
 
 const entry = (
-  type: string,
   overrides: Partial<{
     purpose: string;
     useWhen: string[];
     avoidWhen: string[];
   }> = {}
 ) => ({
-  type,
   purpose: '',
   useWhen: [],
   avoidWhen: [],
-  example: {},
   ...overrides,
 });
 
-const note: AnyPrimitiveDefinition = definePrimitive<PrimitiveNode>({
+const note: AnyPrimitiveDefinition = definePrimitive({
   type: 'note',
-  catalog: entry('note', {
+  catalog: entry({
     purpose: 'A line of text.',
     useWhen: ['A caption is enough.'],
     avoidWhen: ['The text needs a heading; use `section`.'],
   }),
-  examples: [],
+  examples: [{ text: 'Hi' }],
   schema: z.object({
-    type: z.literal('note'),
     text: z.string().min(1).describe('What to say.'),
     tone: z.enum(['info', 'warn']).optional(),
   }),
@@ -65,47 +60,37 @@ const badgeItem = z.object({
   tone: z.enum(['info', 'warn']).optional(),
 });
 
-const badges: AnyPrimitiveDefinition = definePrimitive<PrimitiveNode>({
+const badges: AnyPrimitiveDefinition = definePrimitive({
   type: 'badges',
-  catalog: entry('badges', { purpose: 'A row of badges.' }),
-  examples: [],
+  catalog: entry({ purpose: 'A row of badges.' }),
+  examples: [{ items: [{ label: 'New' }] }],
   schema: z.object({
-    type: z.literal('badges'),
     items: fromChildren('badge', z.array(badgeItem).min(1), { text: 'label' }),
   }),
   renderers,
 });
 
-const callout: AnyPrimitiveDefinition = definePrimitive<PrimitiveNode>({
+const callout: AnyPrimitiveDefinition = definePrimitive({
   type: 'callout',
-  catalog: entry('callout', { purpose: 'A boxed message.' }),
-  examples: [],
+  catalog: entry({ purpose: 'A boxed message.' }),
+  examples: [{ body: 'Heads up' }],
   schema: z.object({
-    type: z.literal('callout'),
     body: fromTextChildren(z.string().min(1)),
     icon: z.string().optional(),
   }),
   renderers,
 });
 
-interface StackNode extends PrimitiveNode {
-  type: 'stack';
-  items: PrimitiveNode[];
-  gap?: number;
-}
-
-const stack: AnyPrimitiveDefinition = definePrimitive<StackNode>({
+const stack: AnyPrimitiveDefinition = definePrimitive({
   type: 'stack',
-  catalog: entry('stack', { purpose: 'Nodes in a column.' }),
-  examples: [],
+  catalog: entry({ purpose: 'Nodes in a column.' }),
+  examples: [{ items: [{ type: 'note', text: 'Hi' }] }],
   schema: z.object({
-    type: z.literal('stack'),
     items: z.array(unresolvedBodyNodeSchema).min(1),
     gap: z.number().optional(),
   }),
   schemaFor: (bodyNodeSchema: ZodType<unknown>) =>
     z.object({
-      type: z.literal('stack'),
       items: z.array(bodyNodeSchema).min(1),
       gap: z.number().optional(),
     }),
@@ -248,20 +233,15 @@ describe('buildAuthoringDeclarations', () => {
   });
 
   it('declares the one unbranded slot optional beside a branded node field', () => {
-    const frame = definePrimitive<PrimitiveNode>({
+    const frame = definePrimitive({
       type: 'frame',
-      catalog: entry('frame'),
-      examples: [],
+      catalog: entry(),
+      examples: [{ body: [{ type: 'note', text: 'Hi' }] }],
       schema: z.object({
-        type: z.literal('frame'),
         lead: fromChildren('lead', unresolvedBodyNodeSchema).optional(),
         body: z.array(unresolvedBodyNodeSchema).min(1),
       }),
-      children: (node) => {
-        const { lead, body } = node as PrimitiveNode & {
-          lead?: PrimitiveNode;
-          body: PrimitiveNode[];
-        };
+      children: ({ lead, body }) => {
         return [
           ...(lead ? [{ node: lead, path: 'lead' }] : []),
           ...body.map((item, index) => ({
@@ -333,11 +313,11 @@ describe('buildAuthoringDeclarations', () => {
   });
 
   it('suffixes a name another type has claimed', () => {
-    const clash = definePrimitive<PrimitiveNode>({
+    const clash = definePrimitive({
       type: 'Note',
-      catalog: entry('Note'),
-      examples: [],
-      schema: z.object({ type: z.literal('Note') }),
+      catalog: entry(),
+      examples: [{}],
+      schema: z.object({}),
       renderers,
     });
     const both = [note, clash];
@@ -354,11 +334,11 @@ describe('buildAuthoringDeclarations', () => {
 
   it('does not redeclare a global with a type or a component', () => {
     const record = z.object({ a: z.string() });
-    const image = definePrimitive<PrimitiveNode>({
+    const image = definePrimitive({
       type: 'image',
-      catalog: entry('image'),
-      examples: [],
-      schema: z.object({ type: z.literal('image'), meta: record }),
+      catalog: entry(),
+      examples: [{ meta: { a: 'x' } }],
+      schema: z.object({ meta: record }),
       renderers,
     });
     const defs = [image];
@@ -383,11 +363,11 @@ describe('buildAuthoringDeclarations', () => {
   });
 
   it('exposes non-identifier components through the components object', () => {
-    const codeBlock = definePrimitive<PrimitiveNode>({
+    const codeBlock = definePrimitive({
       type: 'code-block',
-      catalog: entry('code-block'),
-      examples: [],
-      schema: z.object({ type: z.literal('code-block') }),
+      catalog: entry(),
+      examples: [{}],
+      schema: z.object({}),
       renderers,
     });
     const defs = [codeBlock];
@@ -404,11 +384,11 @@ describe('buildAuthoringDeclarations', () => {
   });
 
   it('accepts the extra props a loose schema accepts', () => {
-    const loose = definePrimitive<PrimitiveNode>({
+    const loose = definePrimitive({
       type: 'loose',
-      catalog: entry('loose'),
-      examples: [],
-      schema: z.looseObject({ type: z.literal('loose'), a: z.string() }),
+      catalog: entry(),
+      examples: [{ a: 'x' }],
+      schema: z.looseObject({ a: z.string() }),
       renderers,
     });
     const defs = [loose];
@@ -427,12 +407,11 @@ describe('buildAuthoringDeclarations', () => {
   });
 
   it('keeps a data field named type on a child item', () => {
-    const rows = definePrimitive<PrimitiveNode>({
+    const rows = definePrimitive({
       type: 'rows',
-      catalog: entry('rows'),
-      examples: [],
+      catalog: entry(),
+      examples: [{ items: [{ type: 'a' }] }],
       schema: z.object({
-        type: z.literal('rows'),
         items: fromChildren(
           'row',
           z.array(z.object({ type: z.enum(['a', 'b']) }))
@@ -464,12 +443,11 @@ describe('buildAuthoringDeclarations', () => {
       title: z.string(),
       tags: fromChildren('tag', z.array(tag)),
     });
-    const cards = definePrimitive<PrimitiveNode>({
+    const cards = definePrimitive({
       type: 'cards',
-      catalog: entry('cards'),
-      examples: [],
+      catalog: entry(),
+      examples: [{ items: [{ title: 'A', tags: [{ name: 't' }] }] }],
       schema: z.object({
-        type: z.literal('cards'),
         items: fromChildren('card', z.array(card), {
           toItem(props: { title: string }) {
             return props;
@@ -498,11 +476,11 @@ describe('buildAuthoringDeclarations', () => {
       'inputEvent',
       'eventTarget',
     ].map((type) =>
-      definePrimitive<PrimitiveNode>({
+      definePrimitive({
         type,
-        catalog: entry(type),
-        examples: [],
-        schema: z.strictObject({ type: z.literal(type) }),
+        catalog: entry(),
+        examples: [{}],
+        schema: z.strictObject({}),
         renderers,
       })
     );
@@ -560,12 +538,11 @@ describe('buildAuthoringDeclarations', () => {
   });
 
   it('lets authors bind non-identifier shim keys to local JSX names', () => {
-    const definition = definePrimitive<PrimitiveNode>({
+    const definition = definePrimitive({
       type: 'code-block',
-      catalog: entry('code-block'),
-      examples: [],
+      catalog: entry(),
+      examples: [{ text: 'x' }],
       schema: z.strictObject({
-        type: z.literal('code-block'),
         text: z.string(),
       }),
       renderers,
@@ -586,13 +563,11 @@ describe('buildAuthoringDeclarations', () => {
   });
 
   it('checks catchall values without constraining differently typed named props', () => {
-    const definition = definePrimitive<PrimitiveNode>({
+    const definition = definePrimitive({
       type: 'metrics',
-      catalog: entry('metrics'),
-      examples: [],
-      schema: z
-        .object({ type: z.literal('metrics'), label: z.string() })
-        .catchall(z.number()),
+      catalog: entry(),
+      examples: [{ label: 'load', cpu: 1 }],
+      schema: z.object({ label: z.string() }).catchall(z.number()),
       renderers,
     });
     const defs = [definition];
@@ -623,12 +598,11 @@ describe('buildAuthoringDeclarations', () => {
   });
 
   it('accepts optional trailing tuple entries and rejects their wrong value type', () => {
-    const definition = definePrimitive<PrimitiveNode>({
+    const definition = definePrimitive({
       type: 'point',
-      catalog: entry('point'),
-      examples: [],
+      catalog: entry(),
+      examples: [{ coordinates: ['x'] }],
       schema: z.strictObject({
-        type: z.literal('point'),
         coordinates: z.tuple([z.string(), z.number().optional()]),
       }),
       renderers,
@@ -661,11 +635,11 @@ describe('buildAuthoringDeclarations', () => {
     const tree: z.ZodType<string | { [key: string]: unknown }> = z.lazy(() =>
       z.union([z.string(), z.record(z.string(), tree)])
     );
-    const definition = definePrimitive<PrimitiveNode>({
+    const definition = definePrimitive({
       type: 'tree',
-      catalog: entry('tree'),
-      examples: [],
-      schema: z.strictObject({ type: z.literal('tree'), value: tree }),
+      catalog: entry(),
+      examples: [{ value: 'leaf' }],
+      schema: z.strictObject({ value: tree }),
       renderers,
     });
     const defs = [definition];
@@ -719,12 +693,11 @@ describe('buildAuthoringDeclarations', () => {
   });
 
   it('replaces an authored field named children with one JSX children prop', () => {
-    const definition = definePrimitive<PrimitiveNode>({
+    const definition = definePrimitive({
       type: 'nest',
-      catalog: entry('nest'),
-      examples: [],
+      catalog: entry(),
+      examples: [{ children: [{ label: 'one' }] }],
       schema: z.strictObject({
-        type: z.literal('nest'),
         children: fromChildren(
           'nestedItem',
           z.array(z.strictObject({ label: z.string() }))
@@ -772,12 +745,11 @@ describe('buildAuthoringDeclarations', () => {
       meta: metadata,
       backup: metadata.optional(),
     });
-    const definition = definePrimitive<PrimitiveNode>({
+    const definition = definePrimitive({
       type: 'cardsInput',
-      catalog: entry('cardsInput'),
-      examples: [],
+      catalog: entry(),
+      examples: [{ items: [{ label: 'A' }] }],
       schema: z.strictObject({
-        type: z.literal('cardsInput'),
         items: fromChildren(
           'cardInput',
           z.array(z.strictObject({ label: z.string() })),
@@ -819,12 +791,11 @@ describe('buildAuthoringDeclarations', () => {
       z.strictObject({ kind: z.literal('second') }),
     ].map((propsSchema, index) => {
       const type = `parent${index}`;
-      return definePrimitive<PrimitiveNode>({
+      return definePrimitive({
         type,
-        catalog: entry(type),
-        examples: [],
+        catalog: entry(),
+        examples: [{ items: [{ label: 'ok' }] }],
         schema: z.object({
-          type: z.literal(type),
           items: fromChildren(
             'sharedItem',
             z.array(z.object({ label: z.string() })),
@@ -871,12 +842,11 @@ describe('buildAuthoringDeclarations', () => {
           .describe('Item count.'),
       });
       const defs = ['firstParent', 'secondParent'].map((type) =>
-        definePrimitive<PrimitiveNode>({
+        definePrimitive({
           type,
-          catalog: entry(type),
-          examples: [],
+          catalog: entry(),
+          examples: [{ items: [{ label: 'ok' }] }],
           schema: z.strictObject({
-            type: z.literal(type),
             items: fromChildren(
               'sharedItem',
               z.array(z.object({ label: z.string() })),
@@ -925,12 +895,11 @@ describe('buildAuthoringDeclarations', () => {
       z.strictObject({ kind: z.literal('text'), text: z.string() }),
       z.strictObject({ kind: z.literal('count'), count: z.number() }),
     ]);
-    const definition = definePrimitive<PrimitiveNode>({
+    const definition = definePrimitive({
       type: 'choices',
-      catalog: entry('choices'),
-      examples: [],
+      catalog: entry(),
+      examples: [{ items: [{ label: 'A' }] }],
       schema: z.strictObject({
-        type: z.literal('choices'),
         items: fromChildren(
           'choice',
           z.array(z.strictObject({ label: z.string() })),

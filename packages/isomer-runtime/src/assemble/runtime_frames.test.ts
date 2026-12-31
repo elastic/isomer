@@ -11,7 +11,6 @@ import {
   type Composition,
   definePrimitive,
   type Frame,
-  type PrimitiveNode,
 } from '@elastic/isomer-sdk';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -51,20 +50,15 @@ describe('createIsomerRuntime', () => {
   });
 
   it("hands a primitive the frame's resolved theme as env.theme", () => {
-    interface SwatchNode extends PrimitiveNode {
-      type: 'swatch';
-    }
-    const swatchPrimitive = definePrimitive<SwatchNode>({
+    const swatchPrimitive = definePrimitive({
       type: 'swatch',
       catalog: {
-        type: 'swatch',
         purpose: 'Show the resolved theme.',
         useWhen: [],
         avoidWhen: [],
-        example: { type: 'swatch' },
       },
-      examples: [{ type: 'swatch' }],
-      schema: z.object({ type: z.literal('swatch') }),
+      examples: [{}],
+      schema: z.object({}),
       renderers: {
         react: (_node, { theme }) => createElement('span', null, String(theme)),
         text: () => '',

@@ -4,45 +4,38 @@ A primitive and a pack from scratch, rendering on four of the six surfaces.
 
 ## 1. Describe the node
 
-A primitive is a node type plus everything needed to validate and draw it. Start with the schema; the TypeScript shape is derived from it, so the two cannot drift.
+A primitive is a node type plus everything needed to validate and draw it. Start with the schema, without `type`; the TypeScript shape is derived from it, so the two cannot drift.
 
 ```ts
-import { type PrimitiveNode, requiredString, z } from '@elastic/isomer-sdk';
+import { type PrimitiveNodeOf, requiredString, z } from '@elastic/isomer-sdk';
 
 export const kpiSchema = z.object({
-  type: z.literal('kpi'),
   label: requiredString(),
   value: requiredString(),
   delta: z.string().optional(),
 });
 
-export type KpiNode = z.infer<typeof kpiSchema> & PrimitiveNode;
+export type KpiNode = PrimitiveNodeOf<'kpi', typeof kpiSchema>;
 ```
 
 ## 2. Define the primitive
 
-`definePrimitive` takes the schema, the agent-facing catalog entry, examples, and one renderer per surface. It returns the definition with `id` and `surfaces` added to the schema, so authors can address any node and hide it from a surface.
+`definePrimitive` takes `type`, the schema, the agent-facing catalog entry, examples, and one renderer per surface. It returns the definition with `type` put first in the schema and `id` and `surfaces` added, so authors can address any node and hide it from a surface.
 
 ```tsx
 import { definePrimitive } from '@elastic/isomer-sdk';
 import { md } from '@elastic/isomer-sdk/markdown';
 import { type SlackBlock } from '@elastic/isomer-sdk/slack';
 
-const examples: KpiNode[] = [
-  { type: 'kpi', label: 'Error rate', value: '0.4%', delta: '-0.2pp' },
-];
-
 export const kpi = definePrimitive({
   type: 'kpi',
   schema: kpiSchema,
   catalog: {
-    type: 'kpi',
     purpose: 'State one measured value with an optional change.',
     useWhen: ['A single number answers the question.'],
     avoidWhen: ['Three or more values belong together — use a stat group.'],
-    example: { type: 'kpi', label: 'Error rate', value: '0.4%' },
   },
-  examples,
+  examples: [{ label: 'Error rate', value: '0.4%', delta: '-0.2pp' }],
   renderers: {
     react: (node) => <p>{`${node.label}: ${node.value}`}</p>,
     text: (node) =>
@@ -61,7 +54,7 @@ export const kpi = definePrimitive({
 });
 ```
 
-`definePrimitive`'s type arguments stay inferred: the typed `examples` fix the node type, and the schema type flows through to the JSX shim. Naming `TNode` explicitly turns that off; see [Primitives](primitives.md#why-it-is-shaped-this-way).
+`type` is written once: the catalog entry and the examples leave it out, and the catalog's `example` defaults to the first example. Renderers and examples are typed as `KpiNode`, and the schema type flows through to the JSX shim. Pass no type arguments; see [Primitives](primitives.md#why-it-is-shaped-this-way).
 
 `react`, `text`, and `markdown` are mandatory — those three are what make "every composition degrades" true. `slack` is optional per primitive even when the pack declares the surface, because the dispatcher falls back through markdown. There is no `snapshot` renderer to write: the `snapshot` surface dispatches to `react`; see [Packs](packs.md).
 

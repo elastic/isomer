@@ -18,6 +18,7 @@ import type { Composition } from '../../composition/composition';
 import {
   definePrimitive,
   type PrimitiveNode,
+  type PrimitiveNodeOf,
   type PrimitiveRenderContext,
   type PrimitiveStyleCollector,
 } from '../../define/primitive_module';
@@ -34,22 +35,15 @@ import {
   renderHTMLWithDispatcher,
 } from './envelope';
 
-interface RawNode extends PrimitiveNode {
-  type: 'raw';
-  html: string;
-}
+const rawSchema = z.object({ html: z.string() });
 
-const raw = definePrimitive<RawNode>({
+type RawNode = PrimitiveNodeOf<'raw', typeof rawSchema>;
+
+const raw = definePrimitive({
   type: 'raw',
-  catalog: {
-    type: 'raw',
-    purpose: 'raw',
-    useWhen: [],
-    avoidWhen: [],
-    example: { type: 'raw', html: '<p>x</p>' },
-  },
-  examples: [{ type: 'raw', html: '<p>x</p>' }],
-  schema: z.object({ type: z.literal('raw'), html: z.string() }),
+  catalog: { purpose: 'raw', useWhen: [], avoidWhen: [] },
+  examples: [{ html: '<p>x</p>' }],
+  schema: rawSchema,
   renderers: {
     react: (node) =>
       createElement('div', { dangerouslySetInnerHTML: { __html: node.html } }),
@@ -138,20 +132,13 @@ const render = (
   });
 
 describe('renderHTMLWithDispatcher enhancements', () => {
-  interface ProbeNode extends PrimitiveNode {
-    type: 'probe';
-  }
-  const probe = definePrimitive<ProbeNode>({
+  const probeSchema = z.object({});
+  type ProbeNode = PrimitiveNodeOf<'probe', typeof probeSchema>;
+  const probe = definePrimitive({
     type: 'probe',
-    catalog: {
-      type: 'probe',
-      purpose: 'probe',
-      useWhen: [],
-      avoidWhen: [],
-      example: { type: 'probe' },
-    },
-    examples: [{ type: 'probe' }],
-    schema: z.object({ type: z.literal('probe') }),
+    catalog: { purpose: 'probe', useWhen: [], avoidWhen: [] },
+    examples: [{}],
+    schema: probeSchema,
     renderers: {
       react: (_node, { context }) =>
         createElement(
@@ -195,20 +182,13 @@ describe('renderHTMLWithDispatcher enhancements', () => {
 });
 
 describe('renderHTMLWithDispatcher scheme', () => {
-  interface SchemeNode extends PrimitiveNode {
-    type: 'scheme-probe';
-  }
-  const schemeProbe = definePrimitive<SchemeNode>({
+  const schemeSchema = z.object({});
+  type SchemeNode = PrimitiveNodeOf<'scheme-probe', typeof schemeSchema>;
+  const schemeProbe = definePrimitive({
     type: 'scheme-probe',
-    catalog: {
-      type: 'scheme-probe',
-      purpose: 'probe',
-      useWhen: [],
-      avoidWhen: [],
-      example: { type: 'scheme-probe' },
-    },
-    examples: [{ type: 'scheme-probe' }],
-    schema: z.object({ type: z.literal('scheme-probe') }),
+    catalog: { purpose: 'probe', useWhen: [], avoidWhen: [] },
+    examples: [{}],
+    schema: schemeSchema,
     renderers: {
       react: (_node, { context }) =>
         createElement(

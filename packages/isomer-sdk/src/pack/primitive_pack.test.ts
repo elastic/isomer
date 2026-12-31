@@ -11,7 +11,6 @@ import { z } from 'zod';
 import {
   type AnyPrimitiveDefinition,
   definePrimitive,
-  type PrimitiveNode,
 } from '../define/primitive_module';
 
 import type { EnhancementDefinition } from './enhancements';
@@ -28,11 +27,11 @@ const renderers = {
 };
 
 const leaf = (type: string) =>
-  definePrimitive<PrimitiveNode>({
+  definePrimitive({
     type,
-    catalog: { type, purpose: '', useWhen: [], avoidWhen: [], example: {} },
-    examples: [],
-    schema: z.object({ type: z.literal(type) }),
+    catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+    examples: [{}],
+    schema: z.object({}),
     renderers,
   });
 

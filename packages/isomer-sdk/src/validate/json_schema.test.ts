@@ -14,10 +14,7 @@ import {
 } from '../composition/body_node_base';
 import type { Composition } from '../composition/composition';
 import { STRUCTURED_VALUE_FORMATS } from '../composition/structured_value';
-import type {
-  AnyPrimitiveDefinition,
-  PrimitiveNode,
-} from '../define/primitive_module';
+import type { AnyPrimitiveDefinition } from '../define/primitive_module';
 import {
   bodyNodeSurfacesSchema,
   definePrimitive,
@@ -46,33 +43,24 @@ const renderers = {
   markdown: () => [],
 };
 
-const define = definePrimitive<PrimitiveNode>;
-
 const leaf = (type: string): AnyPrimitiveDefinition =>
-  define({
+  definePrimitive({
     type,
-    catalog: { type, purpose: '', useWhen: [], avoidWhen: [], example: {} },
-    examples: [],
-    schema: z.object({ type: z.literal(type) }),
+    catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+    examples: [{}],
+    schema: z.object({}),
     renderers,
   });
 
-const container: AnyPrimitiveDefinition = define({
+const container: AnyPrimitiveDefinition = definePrimitive({
   type: 'holder',
-  catalog: {
-    type: 'holder',
-    purpose: '',
-    useWhen: [],
-    avoidWhen: [],
-    example: {},
-  },
-  examples: [],
+  catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+  examples: [{ child: { type: 'alpha' } }],
   schema: z.object({
-    type: z.literal('holder'),
     child: unresolvedBodyNodeSchema,
   }),
   schemaFor: (bodyNodeSchema: ZodType<unknown>) =>
-    z.object({ type: z.literal('holder'), child: bodyNodeSchema }),
+    z.object({ child: bodyNodeSchema }),
   renderers,
 });
 
@@ -103,17 +91,11 @@ describe('buildCompositionJsonSchema', () => {
   });
 
   it('leaves a loose primitive open', () => {
-    const loose = define({
+    const loose = definePrimitive({
       type: 'loose',
-      catalog: {
-        type: 'loose',
-        purpose: '',
-        useWhen: [],
-        avoidWhen: [],
-        example: {},
-      },
-      examples: [],
-      schema: z.looseObject({ type: z.literal('loose') }),
+      catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+      examples: [{}],
+      schema: z.looseObject({}),
       renderers,
     });
     const projected = defsOf(buildCompositionJsonSchema([loose])).loose as {
@@ -163,23 +145,15 @@ describe('buildCompositionJsonSchema', () => {
   });
 
   it('keeps a property description on a schema also registered for its id', () => {
-    const describedContainer: AnyPrimitiveDefinition = define({
+    const describedContainer: AnyPrimitiveDefinition = definePrimitive({
       type: 'labeledHolder',
-      catalog: {
-        type: 'labeledHolder',
-        purpose: '',
-        useWhen: [],
-        avoidWhen: [],
-        example: {},
-      },
-      examples: [],
+      catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+      examples: [{ children: [{ type: 'alpha' }] }],
       schema: z.object({
-        type: z.literal('labeledHolder'),
         children: z.array(unresolvedBodyNodeSchema).min(1),
       }),
       schemaFor: (bodyNodeSchema: ZodType<unknown>) =>
         z.object({
-          type: z.literal('labeledHolder'),
           children: z.array(bodyNodeSchema).min(1).describe('The held nodes.'),
         }),
       renderers,
@@ -231,18 +205,11 @@ const collectDefs = (
   schema: Record<string, unknown>
 ): Record<string, unknown> => (schema.$defs ?? {}) as Record<string, unknown>;
 
-const metricPrimitive = define({
+const metricPrimitive = definePrimitive({
   type: 'metric',
-  catalog: {
-    type: 'metric',
-    purpose: '',
-    useWhen: [],
-    avoidWhen: [],
-    example: { type: 'metric', value: 1 },
-  },
-  examples: [],
+  catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+  examples: [{ value: 1, count: 1, tone: 'primary', accent: 'accent' }],
   schema: z.object({
-    type: z.literal('metric'),
     value: z.number().int(),
     count: z.number().int(),
     tone: namedColorSchema,
@@ -278,18 +245,11 @@ describe('buildAuthoringJsonSchema', () => {
   });
 
   it("names a pack's own union with the root entry's structuredValueSchema as structuredValue", () => {
-    const field = define({
+    const field = definePrimitive({
       type: 'field',
-      catalog: {
-        type: 'field',
-        purpose: '',
-        useWhen: [],
-        avoidWhen: [],
-        example: {},
-      },
-      examples: [],
+      catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+      examples: [{ value: 'a' }],
       schema: z.object({
-        type: z.literal('field'),
         value: z.union([z.string().max(1000), rootStructuredValueSchema]),
       }),
       renderers,
@@ -344,18 +304,11 @@ describe('buildAuthoringJsonSchema', () => {
   });
 
   it('lists the surface names a nested allowlist may use, which validation leaves open', () => {
-    const filter = define({
+    const filter = definePrimitive({
       type: 'filter',
-      catalog: {
-        type: 'filter',
-        purpose: '',
-        useWhen: [],
-        avoidWhen: [],
-        example: {},
-      },
-      examples: [],
+      catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+      examples: [{ shown: ['react'], key: 'a' }],
       schema: z.object({
-        type: z.literal('filter'),
         shown: bodyNodeSurfacesSchema,
         key: z.string().regex(SURFACE_NAME_PATTERN),
       }),
@@ -398,18 +351,11 @@ describe('buildAuthoringJsonSchema', () => {
   });
 
   it('keeps a field named like the surface-name mark in both projections', () => {
-    const marked = define({
+    const marked = definePrimitive({
       type: 'marked',
-      catalog: {
-        type: 'marked',
-        purpose: '',
-        useWhen: [],
-        avoidWhen: [],
-        example: {},
-      },
-      examples: [],
+      catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+      examples: [{ 'x-isomer-surface-name': true }],
       schema: z.object({
-        type: z.literal('marked'),
         'x-isomer-surface-name': z.boolean(),
       }),
       renderers,
@@ -430,37 +376,32 @@ describe('buildAuthoringJsonSchema', () => {
   });
 
   it('copies a primitive description onto its def, including a schemaFor clone', () => {
-    const note = define({
+    const note = definePrimitive({
       type: 'note',
       catalog: {
-        type: 'note',
         description: 'A single measured value.',
         purpose: '',
         useWhen: [],
         avoidWhen: [],
-        example: {},
       },
-      examples: [],
-      schema: z.object({ type: z.literal('note') }),
+      examples: [{}],
+      schema: z.object({}),
       renderers,
     });
-    const holder = define({
+    const holder = definePrimitive({
       type: 'holder',
       catalog: {
-        type: 'holder',
         description: 'Holds one child.',
         purpose: '',
         useWhen: [],
         avoidWhen: [],
-        example: {},
       },
-      examples: [],
+      examples: [{ child: { type: 'alpha' } }],
       schema: z.object({
-        type: z.literal('holder'),
         child: unresolvedBodyNodeSchema,
       }),
       schemaFor: (bodyNodeSchema: ZodType<unknown>) =>
-        z.object({ type: z.literal('holder'), child: bodyNodeSchema }),
+        z.object({ child: bodyNodeSchema }),
       renderers,
     });
     const projected = buildAuthoringJsonSchema([note, holder, leaf('alpha')]);
@@ -475,18 +416,16 @@ describe('buildAuthoringJsonSchema', () => {
   });
 
   it('lets describe override a primitive description', () => {
-    const note = define({
+    const note = definePrimitive({
       type: 'note',
       catalog: {
-        type: 'note',
         description: 'From the catalog.',
         purpose: '',
         useWhen: [],
         avoidWhen: [],
-        example: {},
       },
-      examples: [],
-      schema: z.object({ type: z.literal('note') }),
+      examples: [{}],
+      schema: z.object({}),
       renderers,
     });
     const projected = buildAuthoringJsonSchema([note], {
@@ -534,11 +473,11 @@ describe('buildAuthoringJsonSchema own keys', () => {
     type: string,
     shape: Record<string, ZodType>
   ): AnyPrimitiveDefinition =>
-    define({
+    definePrimitive({
       type,
-      catalog: { type, purpose: '', useWhen: [], avoidWhen: [], example: {} },
-      examples: [],
-      schema: z.object({ type: z.literal(type), ...shape }),
+      catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+      examples: [{}],
+      schema: z.object(shape),
       renderers,
     });
 
@@ -605,17 +544,11 @@ describe('buildAuthoringJsonSchema own keys', () => {
 });
 
 describe('authoringSchemaSubset', () => {
-  const badge = define({
+  const badge = definePrimitive({
     type: 'badge',
-    catalog: {
-      type: 'badge',
-      purpose: '',
-      useWhen: [],
-      avoidWhen: [],
-      example: {},
-    },
-    examples: [],
-    schema: z.object({ type: z.literal('badge'), tone: namedColorSchema }),
+    catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+    examples: [{ tone: 'primary' }],
+    schema: z.object({ tone: namedColorSchema }),
     renderers,
   });
   const schema = buildAuthoringJsonSchema([container, badge, leaf('alpha')]);

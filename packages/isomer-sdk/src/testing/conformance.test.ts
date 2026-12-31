@@ -11,7 +11,8 @@ import { z } from 'zod';
 import type { ValidationError } from '../composition/validation_error';
 import {
   definePrimitive,
-  type PrimitiveDefinition,
+  type PrimitiveExampleInput,
+  type PrimitiveNodeOf,
 } from '../define/primitive_module';
 import { createPrimitiveDispatcher } from '../render/primitive_dispatch';
 
@@ -23,10 +24,9 @@ import {
 } from './conformance';
 import { fixtureDefinitions, type FixtureNode } from './sdk.fixtures';
 
-interface NoteNode {
-  type: 'note';
-  body: string;
-}
+const noteSchema = z.object({ body: z.string() });
+
+type NoteNode = PrimitiveNodeOf<'note', typeof noteSchema>;
 
 describe('primitive conformance suite', () => {
   // This package owns the primitive contract but ships no vocabulary, so the
@@ -46,17 +46,13 @@ describe('primitive conformance suite', () => {
         definePrimitive({
           type: 'note',
           catalog: {
-            type: 'note',
             purpose: '',
             useWhen: [],
             avoidWhen: [],
-            example: { type: 'note' },
+            example: {} as never,
           },
-          examples: [{ type: 'note', body: 'Hello' }],
-          schema: z.object({
-            type: z.literal('note'),
-            body: z.string().min(1),
-          }),
+          examples: [{ body: 'Hello' }],
+          schema: z.object({ body: z.string().min(1) }),
           renderers: {
             react: () => null,
             text: () => '',
@@ -67,18 +63,17 @@ describe('primitive conformance suite', () => {
     ).toThrow(/catalog.example/);
   });
 
-  const noteWith = (examples: PrimitiveDefinition<NoteNode>['examples']) =>
+  const noteWith = (examples: readonly PrimitiveExampleInput<NoteNode>[]) =>
     definePrimitive({
       type: 'note',
       catalog: {
-        type: 'note',
         purpose: '',
         useWhen: [],
         avoidWhen: [],
-        example: { type: 'note', body: 'Hello' },
+        example: { body: 'Hello' },
       },
       examples,
-      schema: z.object({ type: z.literal('note'), body: z.string() }),
+      schema: noteSchema,
       renderers: {
         react: () => null,
         text: () => '',
@@ -89,7 +84,7 @@ describe('primitive conformance suite', () => {
   it('matches catalog.example against a named example', () => {
     expect(() =>
       runPrimitiveInventoryConformance([
-        noteWith([{ name: 'Greeting', node: { type: 'note', body: 'Hello' } }]),
+        noteWith([{ name: 'Greeting', node: { body: 'Hello' } }]),
       ])
     ).not.toThrow();
   });
@@ -98,8 +93,8 @@ describe('primitive conformance suite', () => {
     expect(() =>
       runPrimitiveInventoryConformance([
         noteWith([
-          { name: 'Greeting', node: { type: 'note', body: 'Hello' } },
-          { name: 'Greeting', node: { type: 'note', body: 'Hi' } },
+          { name: 'Greeting', node: { body: 'Hello' } },
+          { name: 'Greeting', node: { body: 'Hi' } },
         ]),
       ])
     ).toThrow('note has two examples named "Greeting"');
@@ -108,13 +103,13 @@ describe('primitive conformance suite', () => {
   it('rejects a blank example name', () => {
     expect(() =>
       runPrimitiveInventoryConformance([
-        noteWith([{ name: ' ', node: { type: 'note', body: 'Hello' } }]),
+        noteWith([{ name: ' ', node: { body: 'Hello' } }]),
       ])
     ).toThrow('note example names must be non-empty');
   });
 
   it('rejects a blank catalog.name', () => {
-    const definition = noteWith([{ type: 'note', body: 'Hello' }]);
+    const definition = noteWith([{ body: 'Hello' }]);
     expect(() =>
       runPrimitiveInventoryConformance([
         { ...definition, catalog: { ...definition.catalog, name: ' ' } },
@@ -123,7 +118,7 @@ describe('primitive conformance suite', () => {
   });
 
   it('accepts a catalog.name', () => {
-    const definition = noteWith([{ type: 'note', body: 'Hello' }]);
+    const definition = noteWith([{ body: 'Hello' }]);
     expect(() =>
       runPrimitiveInventoryConformance([
         { ...definition, catalog: { ...definition.catalog, name: 'Note' } },
@@ -133,8 +128,8 @@ describe('primitive conformance suite', () => {
 
   it('names a failing example by its name', () => {
     const definition = noteWith([
-      { type: 'note', body: 'Hello' },
-      { name: 'Greeting', node: { type: 'note', body: 'Hi' } },
+      { body: 'Hello' },
+      { name: 'Greeting', node: { body: 'Hi' } },
     ]);
     const rows = examplesFromDefinitions([definition]);
     expect(rows.map(({ exampleName }) => exampleName)).toEqual([
@@ -152,7 +147,7 @@ describe('primitive conformance suite', () => {
 
   it('compares a published example through its checked copy', () => {
     const published = new Proxy(
-      { type: 'note', body: 'Hello' },
+      { type: 'note' as const, body: 'Hello' },
       {
         get: (target, key): unknown => {
           if (key === 'body') {
@@ -167,14 +162,15 @@ describe('primitive conformance suite', () => {
         definePrimitive({
           type: 'note',
           catalog: {
-            type: 'note',
             purpose: '',
             useWhen: [],
             avoidWhen: [],
-            example: { type: 'note', body: 'Hello' },
+            example: { body: 'Hello' },
           },
+          // `type` stays on the proxy: without it `definePrimitive` copies the
+          // example, reading every field.
           examples: [published],
-          schema: z.object({ type: z.literal('note'), body: z.string() }),
+          schema: noteSchema,
           renderers: {
             react: () => null,
             text: () => '',

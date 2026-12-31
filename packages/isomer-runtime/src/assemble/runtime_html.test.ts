@@ -21,11 +21,15 @@ import { describe, expect, it } from 'vitest';
 
 import { createIsomerRuntime } from './index';
 import {
+  boldCatalog,
   type BoldNode,
   boldPrimitive,
+  noteCatalog,
   type NoteNode,
   notePrimitive,
+  noteSchema,
   packOf,
+  plainCatalog,
   type PlainNode,
   plainPrimitive,
   testFrame,
@@ -148,11 +152,11 @@ describe('createIsomerRuntime', () => {
   });
 
   it('throws when a CSS-bearing pack has no styleAdapter', () => {
-    const styledNote = definePrimitive<NoteNode>({
+    const styledNote = definePrimitive({
       type: 'note',
-      catalog: notePrimitive.catalog,
+      catalog: noteCatalog,
       examples: notePrimitive.examples,
-      schema: notePrimitive.schema,
+      schema: noteSchema,
       renderers: notePrimitive.renderers,
       collectStyles: () => undefined,
     });
@@ -172,11 +176,11 @@ describe('createIsomerRuntime', () => {
   });
 
   it('throws when a pack collects into a different collector than the adapter creates', () => {
-    const styledNote = definePrimitive<NoteNode>({
+    const styledNote = definePrimitive({
       type: 'note',
-      catalog: notePrimitive.catalog,
+      catalog: noteCatalog,
       examples: notePrimitive.examples,
-      schema: notePrimitive.schema,
+      schema: noteSchema,
       renderers: notePrimitive.renderers,
       collectStyles: () => undefined,
     });
@@ -210,11 +214,11 @@ describe('createIsomerRuntime', () => {
   });
 
   it('accepts a CSS-bearing pack whose collector matches the adapter', () => {
-    const styledNote = definePrimitive<NoteNode>({
+    const styledNote = definePrimitive({
       type: 'note',
-      catalog: notePrimitive.catalog,
+      catalog: noteCatalog,
       examples: notePrimitive.examples,
-      schema: notePrimitive.schema,
+      schema: noteSchema,
       renderers: notePrimitive.renderers,
       collectStyles: () => undefined,
     });
@@ -239,11 +243,11 @@ describe('createIsomerRuntime', () => {
   });
 
   it('leaves an undeclared collector unchecked, so an untagged pack still composes', () => {
-    const styledNote = definePrimitive<NoteNode>({
+    const styledNote = definePrimitive({
       type: 'note',
-      catalog: notePrimitive.catalog,
+      catalog: noteCatalog,
       examples: notePrimitive.examples,
-      schema: notePrimitive.schema,
+      schema: noteSchema,
       renderers: notePrimitive.renderers,
       collectStyles: () => undefined,
     });
@@ -262,11 +266,11 @@ describe('createIsomerRuntime', () => {
   });
 
   it('accepts a CSS-bearing pack when a no-op style adapter is supplied', () => {
-    const styledNote = definePrimitive<NoteNode>({
+    const styledNote = definePrimitive({
       type: 'note',
-      catalog: notePrimitive.catalog,
+      catalog: noteCatalog,
       examples: notePrimitive.examples,
-      schema: notePrimitive.schema,
+      schema: noteSchema,
       renderers: notePrimitive.renderers,
       collectStyles: () => undefined,
     });
@@ -380,8 +384,9 @@ describe('createIsomerRuntime', () => {
             id: 'test.two',
             surfaces: [],
             primitives: [
-              definePrimitive<BoldNode>({
+              definePrimitive({
                 ...boldPrimitive,
+                catalog: boldCatalog,
                 renderers: {
                   ...boldPrimitive.renderers,
                   react: (node, { context }) => {
@@ -416,8 +421,9 @@ describe('createIsomerRuntime', () => {
     });
 
     it('throws when an adapterless pack disagrees with the pack adapter', () => {
-      const styledBold = definePrimitive<BoldNode>({
+      const styledBold = definePrimitive({
         ...boldPrimitive,
+        catalog: boldCatalog,
         collectStyles: () => undefined,
       });
 
@@ -639,8 +645,9 @@ describe('createIsomerRuntime', () => {
             id: 'test.three',
             surfaces: [],
             primitives: [
-              definePrimitive<PlainNode>({
+              definePrimitive({
                 ...plainPrimitive,
+                catalog: plainCatalog,
                 collectStyles: () => undefined,
               }),
             ],

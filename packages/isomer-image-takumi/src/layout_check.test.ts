@@ -15,7 +15,7 @@ import {
   type Frame,
   type LayoutBox as SdkLayoutBox,
   nodeAnchor,
-  type PrimitiveNode,
+  type PrimitiveNodeOf,
 } from '@elastic/isomer-sdk';
 import { md } from '@elastic/isomer-sdk/markdown';
 import { describe, expect, expectTypeOf, it } from 'vitest';
@@ -23,22 +23,15 @@ import { z } from 'zod';
 
 import { createTakumiImageBackend, type LayoutBox } from './backend';
 
-interface BlockNode extends PrimitiveNode {
-  type: 'block';
-  width: number;
-}
+const blockSchema = z.object({ width: z.number() });
 
-const block = definePrimitive<BlockNode>({
+type BlockNode = PrimitiveNodeOf<'block', typeof blockSchema>;
+
+const block = definePrimitive({
   type: 'block',
-  catalog: {
-    type: 'block',
-    purpose: 'A fixed-width box.',
-    useWhen: [],
-    avoidWhen: [],
-    example: { type: 'block', width: 50 },
-  },
-  examples: [{ type: 'block', width: 50 }],
-  schema: z.object({ type: z.literal('block'), width: z.number() }),
+  catalog: { purpose: 'A fixed-width box.', useWhen: [], avoidWhen: [] },
+  examples: [{ width: 50 }],
+  schema: blockSchema,
   renderers: {
     react: (node, { context }) =>
       createElement('div', {

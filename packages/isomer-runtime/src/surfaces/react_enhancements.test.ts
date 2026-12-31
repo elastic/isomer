@@ -19,7 +19,7 @@ import {
   type EnhancementDefinition,
   NODE_ANCHOR_ATTRIBUTE,
   nodeAnchor,
-  type PrimitiveNode,
+  type PrimitiveNodeOf,
 } from '@elastic/isomer-sdk';
 import { md } from '@elastic/isomer-sdk/markdown';
 import { findNodeElementPairs } from '@elastic/isomer-sdk/react';
@@ -31,22 +31,19 @@ import { createIsomerRuntime } from '../assemble';
 /** `react` exports `act` from 18.3; `react-dom/test-utils` covers earlier 18.x. */
 const { act = testUtilsAct } = React as { act?: typeof testUtilsAct };
 
-interface StepNode extends PrimitiveNode {
-  type: 'step';
-  text: string;
-}
+const stepSchema = z.object({ text: z.string() });
 
-const stepPrimitive = definePrimitive<StepNode>({
+type StepNode = PrimitiveNodeOf<'step', typeof stepSchema>;
+
+const stepPrimitive = definePrimitive({
   type: 'step',
   catalog: {
-    type: 'step',
     purpose: 'One step.',
     useWhen: ['A test needs an anchored node.'],
     avoidWhen: ['Always, outside tests.'],
-    example: { type: 'step', text: 'One' },
   },
-  examples: [{ type: 'step', text: 'One' }],
-  schema: z.object({ type: z.literal('step'), text: z.string() }),
+  examples: [{ text: 'One' }],
+  schema: stepSchema,
   renderers: {
     react: (node, { context }) => {
       const { enhancements } = context as { enhancements?: Set<string> };

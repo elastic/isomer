@@ -14,10 +14,10 @@ import {
   type PrimitiveExample,
   primitiveExamples,
 } from './primitive_example';
-import { definePrimitive } from './primitive_module';
+import { definePrimitive, type PrimitiveNodeOf } from './primitive_module';
 
-const noteSchema = z.object({ type: z.literal('note'), body: z.string() });
-type NoteNode = z.infer<typeof noteSchema>;
+const noteSchema = z.object({ body: z.string() });
+type NoteNode = PrimitiveNodeOf<'note', typeof noteSchema>;
 
 const bare: NoteNode = { type: 'note', body: 'Plain' };
 const named: PrimitiveExample<NoteNode> = {
@@ -28,18 +28,8 @@ const named: PrimitiveExample<NoteNode> = {
 
 const note = definePrimitive({
   type: 'note',
-  catalog: {
-    type: 'note',
-    purpose: '',
-    useWhen: [],
-    avoidWhen: [],
-    example: bare,
-  },
-  examples: [
-    bare,
-    named,
-    { name: 'Short', node: { type: 'note' as const, body: 'Hi' } },
-  ],
+  catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+  examples: [bare, named, { name: 'Short', node: { body: 'Hi' } }],
   schema: noteSchema,
   renderers: { react: () => null, text: () => '', markdown: () => [] },
 });
@@ -72,9 +62,9 @@ describe('primitive examples', () => {
   it('keeps every node type across a union of definitions', () => {
     const chart = definePrimitive({
       type: 'chart',
-      catalog: { ...note.catalog, type: 'chart', example: { series: 1 } },
-      examples: [{ type: 'chart' as const, series: 1 }],
-      schema: z.object({ type: z.literal('chart'), series: z.number() }),
+      catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+      examples: [{ series: 1 }],
+      schema: z.object({ series: z.number() }),
       renderers: { react: () => null, text: () => '', markdown: () => [] },
     });
     type ChartNode = Parameters<typeof chart.renderers.text>[0];

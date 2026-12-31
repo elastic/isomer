@@ -66,7 +66,12 @@ const isolatedEnv = (extra = {}) => {
 };
 
 const PACK = `import React from 'react';
-import type { DefaultPackTypes, PrimitiveIcon, StyledRenderContext } from '@elastic/isomer-sdk';
+import type {
+  DefaultPackTypes,
+  PrimitiveIcon,
+  PrimitiveNodeOf,
+  StyledRenderContext,
+} from '@elastic/isomer-sdk';
 import { definePrimitiveFor, definePrimitivePack, requiredString } from '@elastic/isomer-sdk';
 import { md } from '@elastic/isomer-sdk/markdown';
 import { z } from 'zod';
@@ -87,19 +92,17 @@ const icon = (shape: string): PrimitiveIcon => ({
   svg: \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">\${shape}</svg>\`,
 });
 
-const bannerSchema = z.object({ type: z.literal('banner'), text: requiredString() });
-type BannerNode = z.infer<typeof bannerSchema>;
+const bannerSchema = z.object({ text: requiredString() });
+type BannerNode = PrimitiveNodeOf<'banner', typeof bannerSchema>;
 export const bannerExample: BannerNode = { type: 'banner', text: 'Consumer Studio' };
 
-const banner = definePrimitive<BannerNode, typeof bannerSchema>({
+const banner = definePrimitive({
   type: 'banner',
   catalog: {
-    type: 'banner',
     name: 'Banner',
     purpose: 'Names the view.',
     useWhen: ['A view needs a heading.'],
     avoidWhen: ['The view already has one.'],
-    example: bannerExample,
   },
   icon: icon('<rect x="2" y="5" width="12" height="6" fill="var(--isomer-icon-accent)"/>'),
   examples: [bannerExample],
@@ -113,26 +116,21 @@ const banner = definePrimitive<BannerNode, typeof bannerSchema>({
 });
 
 const noticeSchema = z.object({
-  type: z.literal('notice'),
   title: requiredString(),
   body: requiredString(),
 });
-type NoticeNode = z.infer<typeof noticeSchema>;
 
-const noticeOf = (title: string) => {
-  const noticeExample: NoticeNode = { type: 'notice', title, body: 'Every service is healthy.' };
-  return definePrimitive<NoticeNode, typeof noticeSchema>({
+const noticeOf = (title: string) =>
+  definePrimitive({
     type: 'notice',
     catalog: {
-      type: 'notice',
       name: 'Notice',
       purpose: 'States one finding.',
       useWhen: ['There is one thing to say.'],
       avoidWhen: ['There is nothing to say.'],
-      example: noticeExample,
     },
     icon: icon('<circle cx="8" cy="8" r="5" fill="var(--isomer-icon-accent)"/>'),
-    examples: [noticeExample],
+    examples: [{ title, body: 'Every service is healthy.' }],
     schema: noticeSchema,
     renderers: {
       react: ({ title, body }) => (
@@ -149,7 +147,6 @@ const noticeOf = (title: string) => {
       }),
     },
   });
-};
 
 /** \`noticeTitle\` is the notice example's title; an empty one is invalid. */
 export const createPack = (noticeTitle: string) =>
@@ -480,14 +477,13 @@ import { definePrimitiveFor, definePrimitivePack, requiredString } from '@elasti
 import { md } from '@elastic/isomer-sdk/markdown';
 import { z } from 'zod';
 
-const schema = z.object({ type: z.literal('banner'), text: requiredString() });
-const example = { type: 'banner', text: 'Consumer Studio' };
+const schema = z.object({ text: requiredString() });
 
 const banner = definePrimitiveFor()({
   type: 'banner',
-  catalog: { type: 'banner', name: 'Banner', purpose: 'Names the view.', useWhen: ['A view needs a heading.'], avoidWhen: ['The view already has one.'], example },
+  catalog: { name: 'Banner', purpose: 'Names the view.', useWhen: ['A view needs a heading.'], avoidWhen: ['The view already has one.'] },
   icon: { svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="2" y="5" width="12" height="6" fill="var(--isomer-icon-accent)"/></svg>' },
-  examples: [example],
+  examples: [{ text: 'Consumer Studio' }],
   schema,
   renderers: {
     react: ({ text }) => createElement('h1', null, text),

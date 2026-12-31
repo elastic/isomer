@@ -83,7 +83,6 @@ A pack's own contribution to the runtime's authoring JSON Schema. A primitive's 
 definePrimitive({
   type: 'kpi',
   catalog: {
-    type: 'kpi',
     description: 'A single measured value.',
     // …
   },

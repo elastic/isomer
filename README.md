@@ -77,15 +77,13 @@ import { createIsomerRuntime } from '@elastic/isomer-runtime';
 
 const metric = definePrimitive({
   type: 'metric',
-  schema: z.object({ type: z.literal('metric'), label: z.string(), value: z.string() }),
+  schema: z.object({ label: z.string(), value: z.string() }),
   catalog: {
-    type: 'metric',
     purpose: 'State one measured value.',
     useWhen: ['A single number answers the question.'],
     avoidWhen: ['Several values belong together.'],
-    example: { type: 'metric', label: 'Error rate', value: '0.4%' },
   },
-  examples: [{ type: 'metric', label: 'Error rate', value: '0.4%' }],
+  examples: [{ label: 'Error rate', value: '0.4%' }],
   renderers: {
     react: (node) => `${node.label}: ${node.value}`,
     text: (node) => `${node.label}: ${node.value}`,

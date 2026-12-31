@@ -6,10 +6,7 @@
  */
 
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
-import type {
-  DefaultPackTypes,
-  StyledRenderContext,
-} from '@elastic/isomer-sdk';
+import type { StyledRenderContext } from '@elastic/isomer-sdk';
 import { definePrimitive, definePrimitivePack } from '@elastic/isomer-sdk';
 import {
   fireEvent,
@@ -231,25 +228,11 @@ describe('IsomerStudio', () => {
   });
 
   it('opens a primitive whose type JSX cannot name as JSON', async () => {
-    const schema = z.object({
-      type: z.literal('metric-card'),
-      label: z.string(),
-    });
-    const example = { type: 'metric-card' as const, label: 'Hosts' };
-    const metricCard = definePrimitive<
-      z.infer<typeof schema>,
-      DefaultPackTypes
-    >({
+    const metricCard = definePrimitive({
       type: 'metric-card',
-      catalog: {
-        type: 'metric-card',
-        purpose: 'A metric.',
-        useWhen: [],
-        avoidWhen: [],
-        example,
-      },
-      examples: [example],
-      schema,
+      catalog: { purpose: 'A metric.', useWhen: [], avoidWhen: [] },
+      examples: [{ label: 'Hosts' }],
+      schema: z.object({ label: z.string() }),
       renderers: {
         react: () => null,
         text: () => '',
@@ -265,7 +248,10 @@ describe('IsomerStudio', () => {
     const editor = await screen.findByRole<HTMLTextAreaElement>('textbox', {
       name: 'Metric card source',
     });
-    expect(JSON.parse(editor.value)).toEqual(example);
+    expect(JSON.parse(editor.value)).toEqual({
+      type: 'metric-card',
+      label: 'Hosts',
+    });
   });
 
   it('disables the handoff when the composed payload is too large for a link', async () => {

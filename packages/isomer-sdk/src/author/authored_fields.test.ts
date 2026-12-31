@@ -34,7 +34,6 @@ interface CellProps {
 
 const rowSchemaFor = (bodyNodeSchema: ZodType) =>
   z.object({
-    type: z.literal('row'),
     items: fromChildren(
       'cell',
       z
@@ -52,15 +51,9 @@ const rowSchemaFor = (bodyNodeSchema: ZodType) =>
   });
 
 const defined = definePrimitive({
-  type: 'row' as const,
-  catalog: {
-    type: 'row',
-    purpose: 'Lay out cells.',
-    useWhen: [],
-    avoidWhen: [],
-    example: { type: 'row', items: [] },
-  },
-  examples: [{ type: 'row' as const, items: [{ node: { type: 'note' } }] }],
+  type: 'row',
+  catalog: { purpose: 'Lay out cells.', useWhen: [], avoidWhen: [] },
+  examples: [{ items: [{ node: { type: 'note' } }] }],
   schema: rowSchemaFor(z.object({ type: z.string() })),
   renderers: {
     react: () => null,

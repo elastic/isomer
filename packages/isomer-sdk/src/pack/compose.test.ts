@@ -8,10 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import {
-  definePrimitive,
-  type PrimitiveNode,
-} from '../define/primitive_module';
+import { definePrimitive } from '../define/primitive_module';
 
 import { composePacks } from './compose';
 import type { EnhancementDefinition } from './enhancements';
@@ -24,11 +21,11 @@ const renderers = {
 };
 
 const leaf = (type: string) =>
-  definePrimitive<PrimitiveNode>({
+  definePrimitive({
     type,
-    catalog: { type, purpose: '', useWhen: [], avoidWhen: [], example: {} },
-    examples: [],
-    schema: z.object({ type: z.literal(type) }),
+    catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+    examples: [{}],
+    schema: z.object({}),
     renderers,
   });
 

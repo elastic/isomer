@@ -19,8 +19,11 @@ import { runInNewContext } from 'vm';
 import { z } from 'zod';
 
 import type {
-  DefaultPackTypes,
+  PrimitiveExampleInput,
+  PrimitiveInput,
   PrimitiveNode,
+  PrimitiveNodeOf,
+  PrimitiveSchema,
 } from '../define/primitive_module';
 import { definePrimitive } from '../define/primitive_module';
 
@@ -55,32 +58,32 @@ const compileComposition = (source: string, shim: JsxShim) => {
 const compileJsx = (source: string, shim: JsxShim): PrimitiveNode[] =>
   compileComposition(source, shim).body;
 
-const definition = <TNode extends PrimitiveNode, TSchema extends z.ZodObject>(
-  type: string,
+const definition = <
+  const TType extends string,
+  TSchema extends PrimitiveSchema,
+>(
+  type: TType,
   schema: TSchema,
-  extra: {
-    children?: (node: TNode) => { node: PrimitiveNode; path: string }[];
-  } = {}
+  example: PrimitiveExampleInput<PrimitiveNodeOf<TType, TSchema>>,
+  extra: Pick<PrimitiveInput<TType, TSchema>, 'children'> = {}
 ) =>
-  definePrimitive<TNode, DefaultPackTypes, TSchema>({
+  definePrimitive({
     type,
-    catalog: { type, purpose: '', useWhen: [], avoidWhen: [], example: {} },
-    examples: [],
+    catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+    examples: [example],
     schema,
     renderers: { react: () => null, text: () => '', markdown: () => [] },
     ...extra,
   });
 
 const calloutSchema = z.object({
-  type: z.literal('callout'),
   title: z.string().optional(),
   body: fromTextChildren(z.string()),
   tone: z.enum(['primary', 'warning']).optional(),
 });
-type CalloutNode = z.infer<typeof calloutSchema>;
+type CalloutNode = PrimitiveNodeOf<'callout', typeof calloutSchema>;
 
 const statGroupSchema = z.object({
-  type: z.literal('statGroup'),
   label: z.string().optional(),
   stats: fromChildren(
     'stat',
@@ -95,14 +98,13 @@ const statGroupSchema = z.object({
     { text: 'label' }
   ),
 });
-type StatGroupNode = z.infer<typeof statGroupSchema>;
+type StatGroupNode = PrimitiveNodeOf<'statGroup', typeof statGroupSchema>;
 
 const fixtures = [
-  definition<CalloutNode, typeof calloutSchema>('callout', calloutSchema),
-  definition<StatGroupNode, typeof statGroupSchema>(
-    'statGroup',
-    statGroupSchema
-  ),
+  definition('callout', calloutSchema, { body: 'Disk full.' }),
+  definition('statGroup', statGroupSchema, {
+    stats: [{ label: 'Hosts', value: '5' }],
+  }),
 ];
 const shim = buildJsxShim(fixtures);
 const schemaFor = (type: string) =>
@@ -226,13 +228,9 @@ describe('printCompositionJsx', () => {
 
   it('prints a Unicode identifier type as a tag that reads back', () => {
     const cafeSchema = z.object({
-      type: z.literal('café'),
       label: z.string(),
     });
-    const cafe = definition<z.infer<typeof cafeSchema>, typeof cafeSchema>(
-      'café',
-      cafeSchema
-    );
+    const cafe = definition('café', cafeSchema, { label: 'Ouvert' });
     const cafeEnv = {
       schemaFor: () => cafe.schema,
       shim: buildJsxShim([cafe]),
@@ -382,25 +380,14 @@ describe.each([
 
 describe('JSX round trip, whitespace-preserving text', () => {
   const snippetSchema = z.object({
-    type: z.literal('snippet'),
     code: fromTextChildren(z.string(), { collapseWhitespace: false }),
   });
-  type SnippetNode = z.infer<typeof snippetSchema>;
+  type SnippetNode = PrimitiveNodeOf<'snippet', typeof snippetSchema>;
 
-  const snippet = definePrimitive<
-    SnippetNode,
-    DefaultPackTypes,
-    typeof snippetSchema
-  >({
+  const snippet = definePrimitive({
     type: 'snippet',
-    catalog: {
-      type: 'snippet',
-      purpose: '',
-      useWhen: [],
-      avoidWhen: [],
-      example: {},
-    },
-    examples: [],
+    catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+    examples: [{ code: 'a' }],
     schema: snippetSchema,
     renderers: { react: () => null, text: () => '', markdown: () => [] },
   });
@@ -428,25 +415,14 @@ describe('JSX round trip, whitespace-preserving text', () => {
 
 describe('JSX round trip, dedented source', () => {
   const sourceSchema = z.object({
-    type: z.literal('source'),
     code: fromTextChildren(z.string(), { dedent: true }),
   });
-  type SourceNode = z.infer<typeof sourceSchema>;
+  type SourceNode = PrimitiveNodeOf<'source', typeof sourceSchema>;
 
-  const source = definePrimitive<
-    SourceNode,
-    DefaultPackTypes,
-    typeof sourceSchema
-  >({
+  const source = definePrimitive({
     type: 'source',
-    catalog: {
-      type: 'source',
-      purpose: '',
-      useWhen: [],
-      avoidWhen: [],
-      example: {},
-    },
-    examples: [],
+    catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+    examples: [{ code: 'a' }],
     schema: sourceSchema,
     renderers: { react: () => null, text: () => '', markdown: () => [] },
   });
@@ -468,27 +444,16 @@ describe('JSX round trip, dedented source', () => {
 describe('JSX round trip, several child fields', () => {
   const entrySchema = z.object({ label: z.string() });
   const boardSchema = z.object({
-    type: z.literal('board'),
     title: fromTextChildren(z.string().optional()),
     rows: fromChildren('row', z.array(entrySchema).optional()),
     notes: fromChildren('note', z.array(entrySchema).optional()),
   });
-  type BoardNode = z.infer<typeof boardSchema>;
+  type BoardNode = PrimitiveNodeOf<'board', typeof boardSchema>;
 
-  const board = definePrimitive<
-    BoardNode,
-    DefaultPackTypes,
-    typeof boardSchema
-  >({
+  const board = definePrimitive({
     type: 'board',
-    catalog: {
-      type: 'board',
-      purpose: '',
-      useWhen: [],
-      avoidWhen: [],
-      example: {},
-    },
-    examples: [],
+    catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+    examples: [{}],
     schema: boardSchema,
     renderers: { react: () => null, text: () => '', markdown: () => [] },
   });
@@ -542,7 +507,6 @@ describe('JSX round trip, many child fields', () => {
   const fieldNames = Array.from({ length: 24 }, (_, index) => `slot${index}`);
   const entrySchema = z.object({ label: z.string() });
   const wideSchema = z.object({
-    type: z.literal('wide'),
     ...Object.fromEntries(
       fieldNames.map((field) => [
         field,
@@ -550,10 +514,7 @@ describe('JSX round trip, many child fields', () => {
       ])
     ),
   });
-  const wide = definition<z.infer<typeof wideSchema>, typeof wideSchema>(
-    'wide',
-    wideSchema
-  );
+  const wide = definition('wide', wideSchema, {});
   const wideEnv = {
     schemaFor: () => wide.schema,
     shim: buildJsxShim([wide]),
@@ -574,33 +535,25 @@ describe('JSX round trip, many child fields', () => {
 });
 
 describe('JSX round trip, a member name two primitives share', () => {
-  const catalog = (type: string) => ({
-    type,
-    purpose: '',
-    useWhen: [],
-    avoidWhen: [],
-    example: {},
-  });
+  const catalog = { purpose: '', useWhen: [], avoidWhen: [] };
   const renderers = { react: () => null, text: () => '', markdown: () => [] };
   const primitives = [
-    definePrimitive<PrimitiveNode>({
+    definePrimitive({
       type: 'menu',
-      catalog: catalog('menu'),
-      examples: [],
+      catalog,
+      examples: [{ items: [{ label: 'Open' }] }],
       schema: z.object({
-        type: z.literal('menu'),
         items: fromChildren('item', z.array(z.object({ label: z.string() })), {
           text: 'label',
         }),
       }),
       renderers,
     }),
-    definePrimitive<PrimitiveNode>({
+    definePrimitive({
       type: 'roster',
-      catalog: catalog('roster'),
-      examples: [],
+      catalog,
+      examples: [{ items: [{ name: 'Ada', role: 'Lead' }] }],
       schema: z.object({
-        type: z.literal('roster'),
         items: fromChildren(
           'item',
           z.array(z.object({ name: z.string(), role: z.string() })),
@@ -640,7 +593,6 @@ describe('JSX round trip, a member name two primitives share', () => {
 
 describe('JSX round trip, custom items and node slots', () => {
   const linesSchema = z.object({
-    type: z.literal('lines'),
     items: fromChildren('item', z.array(z.string()).optional(), {
       toItem: ({ children }: { children?: ReactNode }) =>
         textFromChildren(children),
@@ -679,21 +631,25 @@ describe('JSX round trip, custom items and node slots', () => {
       }
     ),
   });
-  type LinesNode = z.infer<typeof linesSchema>;
+  type LinesNode = PrimitiveNodeOf<'lines', typeof linesSchema>;
 
   const boxSchema = z.object({
-    type: z.literal('box'),
     cover: z.custom<PrimitiveNode>().optional(),
     body: z.array(z.custom<PrimitiveNode>()).optional(),
   });
-  type BoxNode = z.infer<typeof boxSchema>;
+  type BoxNode = PrimitiveNodeOf<'box', typeof boxSchema>;
 
   const primitives = [
-    definition<LinesNode, typeof linesSchema>('lines', linesSchema),
-    definition<BoxNode, typeof boxSchema>('box', boxSchema, {
-      children: ({ body = [] }) =>
-        body.map((node, index) => ({ node, path: `body[${index}]` })),
-    }),
+    definition('lines', linesSchema, {}),
+    definition(
+      'box',
+      boxSchema,
+      {},
+      {
+        children: ({ body = [] }) =>
+          body.map((node, index) => ({ node, path: `body[${index}]` })),
+      }
+    ),
   ];
   const customEnv = {
     schemaFor: (type: string) =>

@@ -16,7 +16,7 @@ import {
 import { md } from '@elastic/isomer-sdk/markdown';
 import { z, type ZodType } from 'zod';
 
-/** A synthetic node: a label, optional string fields, and optional children. */
+/** A generated node: a label, optional string fields, and optional children. */
 export interface SyntheticNode {
   type: string;
   label: string;
@@ -34,30 +34,27 @@ export interface SyntheticPackOptions {
 export const syntheticType = (index: number) => `box${index}`;
 
 const boxPrimitive = (type: string, fields: number) => {
+  // Erased to a fixed shape: the generated fields only add validation cost.
   const fieldShape = Object.fromEntries(
     Array.from({ length: fields }, (_, index) => [
       `field${index}`,
       z.string().optional(),
     ])
-  );
-  const shapeWith = (item: ZodType<unknown>) =>
+  ) as Record<never, never>;
+  const shapeWith = <TItem extends ZodType>(item: TItem) =>
     z.object({
-      type: z.literal(type),
       label: z.string(),
       items: z.array(item).optional(),
       ...fieldShape,
     });
-  const example = { type, label: 'Box' };
-  return definePrimitive<SyntheticNode>({
+  return definePrimitive({
     type,
     catalog: {
-      type,
       purpose: `Synthetic primitive ${type}.`,
       useWhen: [],
       avoidWhen: [],
-      example,
     },
-    examples: [example],
+    examples: [{ label: 'Box' }],
     schema: shapeWith(unresolvedBodyNodeSchema),
     schemaFor: shapeWith,
     children: ({ items = [] }) =>

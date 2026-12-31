@@ -10,6 +10,7 @@ import {
   definePrimitivePack,
   type PackTypes,
   type PrimitiveNode,
+  type PrimitiveNodeOf,
   type RenderScope,
   unresolvedBodyNodeSchema,
   warningsForSurface,
@@ -37,37 +38,25 @@ declare module '@elastic/isomer-sdk' {
   }
 }
 
-interface LineNode extends PrimitiveNode {
-  type: 'line';
-  text: string;
-  surfaces?: string[];
-}
+const lineSchema = z.object({ text: z.string() });
 
-interface BoxNode extends PrimitiveNode {
-  type: 'box';
-  items: PrimitiveNode[];
-  surfaces?: string[];
-}
+type LineNode = PrimitiveNodeOf<'line', typeof lineSchema>;
 
-interface QuoteNode extends PrimitiveNode {
-  type: 'quote';
-  text: string;
-  surfaces?: string[];
-}
+const quoteSchema = z.object({ text: z.string() });
 
-const catalog = (type: string, example: object) => ({
-  type,
+type QuoteNode = PrimitiveNodeOf<'quote', typeof quoteSchema>;
+
+const catalog = (type: string) => ({
   purpose: type,
   useWhen: [],
   avoidWhen: [],
-  example,
 });
 
-const line = definePrimitive<LineNode>({
+const line = definePrimitive({
   type: 'line',
-  catalog: catalog('line', { type: 'line', text: 'Hi' }),
-  examples: [{ type: 'line', text: 'Hi' }],
-  schema: z.object({ type: z.literal('line'), text: z.string() }),
+  catalog: catalog('line'),
+  examples: [{ text: 'Hi' }],
+  schema: lineSchema,
   sanitize: (node) =>
     node.text === 'drop'
       ? null
@@ -82,16 +71,12 @@ const line = definePrimitive<LineNode>({
   },
 });
 
-const box = definePrimitive<BoxNode>({
+const box = definePrimitive({
   type: 'box',
-  catalog: catalog('box', { type: 'box', items: [] }),
-  examples: [{ type: 'box', items: [] }],
-  schema: z.object({
-    type: z.literal('box'),
-    items: z.array(unresolvedBodyNodeSchema),
-  }),
-  schemaFor: (bodyNodeSchema) =>
-    z.object({ type: z.literal('box'), items: z.array(bodyNodeSchema) }),
+  catalog: catalog('box'),
+  examples: [{ items: [] }],
+  schema: z.object({ items: z.array(unresolvedBodyNodeSchema) }),
+  schemaFor: (bodyNodeSchema) => z.object({ items: z.array(bodyNodeSchema) }),
   children: (node) =>
     node.items.map((item, index) => ({ node: item, path: `items[${index}]` })),
   renderers: {
@@ -109,11 +94,11 @@ const box = definePrimitive<BoxNode>({
 });
 
 // No `terminal` renderer: the surface's fallback draws it.
-const quote = definePrimitive<QuoteNode>({
+const quote = definePrimitive({
   type: 'quote',
-  catalog: catalog('quote', { type: 'quote', text: 'Hi' }),
-  examples: [{ type: 'quote', text: 'Hi' }],
-  schema: z.object({ type: z.literal('quote'), text: z.string() }),
+  catalog: catalog('quote'),
+  examples: [{ text: 'Hi' }],
+  schema: quoteSchema,
   renderers: {
     react: (node) => node.text,
     text: (node) => node.text,
@@ -272,12 +257,11 @@ describe('a surface registered from outside the SDK and runtime', () => {
   });
 
   it('lists its name where the authoring schema lists surface names', () => {
-    const filter = definePrimitive<PrimitiveNode & { shown: string[] }>({
+    const filter = definePrimitive({
       type: 'filter',
-      catalog: catalog('filter', { type: 'filter', shown: ['react'] }),
+      catalog: { ...catalog('filter'), example: { shown: ['react'] } },
       examples: [],
       schema: z.object({
-        type: z.literal('filter'),
         // The allowlist `definePrimitive` adds to every node.
         shown: line.schema.shape.surfaces,
       }),

@@ -43,17 +43,16 @@ describe('createIsomerRuntime', () => {
   });
 
   it('hands the markdown baseUrl to renderers on render and renderNode', () => {
-    const baseLink = definePrimitive<{ type: 'baseLink' }>({
+    const baseLink = definePrimitive({
       type: 'baseLink',
       catalog: {
-        type: 'baseLink',
         purpose: 'Echo the base.',
         useWhen: [],
         avoidWhen: [],
-        example: { type: 'baseLink' },
+        example: {},
       },
       examples: [],
-      schema: z.object({ type: z.literal('baseLink') }),
+      schema: z.object({}),
       renderers: {
         react: () => null,
         text: () => '',
