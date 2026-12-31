@@ -36,7 +36,16 @@ runtime.surfaces.html.render(composition, { theme: 'auto', fluid: true });
 runtime.surfaces.slack.render(composition, { collectAssets: true });
 ```
 
-`packs` is required. `@elastic/isomer-sdk` is a dependency pinned to the same version, so the two install together. `zod`, `react`, and `react-dom` (`>=18 <20`) are peers — required, because the root entry always constructs the `react` and `html` surfaces, and `html` loads `react-dom/server`. Two entry points, the root and `./testing`, each ESM for bundlers and CommonJS for Node, no Node built-ins; on Node it needs 22.13.0 or later.
+`packs` is required. `@elastic/isomer-sdk` is a dependency pinned to the same version, so the two install together. `zod`, `react`, and `react-dom` (`>=18 <20`) are peers.
+
+Five entry points, each ESM for bundlers and CommonJS for Node:
+
+- `.` — the full runtime, with every surface.
+- `./core` — the same runtime without `html` and `snapshot`, which never loads `react-dom/server`: for React Native, an edge worker, or a browser bundle.
+- `./html` and `./snapshot` — those surfaces, for a `./core` runtime to register.
+- `./testing` — the conformance harness a pack's tests use.
+
+`react-dom` is needed by `.`, `./html`, `./snapshot`, and `./testing`, and not by `./core`, so it is an optional peer. A host that imports the root entry without `react-dom` installed gets no install warning and fails at load. Every entry but `./testing`, which is Node-only, uses no Node built-ins; on Node it needs 22.13.0 or later.
 
 ## Docs
 
