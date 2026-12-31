@@ -272,17 +272,17 @@ const node = xyChartFromSeries({
 });
 ```
 
-| Option                 | What it is                                                                                                                      |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `series`               | At least one `{ name, points, color? }`. Each is a `number` y column, `series0`, `series1` and so on, labelled `name`, in order |
-| `axis`                 | `time` reads each x as a time; `category` reads it as text                                                                      |
-| `mark`                 | `line`, `area` or `bar`. Absent means `line`                                                                                    |
-| `stack`                | `stacked` or `percentage`, for `bar` and `area`. A `line` stays unstacked, with a loss                                          |
-| `format`               | The [`PortableFormat`](core.md#portableformat) every y column prints in                                                         |
-| `xFormat`              | The x column's format                                                                                                           |
-| `xLabel`               | The label of the x column, whose id is `x`. Absent means `Time` or `Category`                                                   |
-| `annotations`          | `{ at, to?, label?, color?, icon? }`: a `point` at `at`, or a `range` from `at` to `to`, in either order                        |
-| `title`, `description` | As the [chart core](core.md) states them                                                                                        |
+| Option                 | What it is                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `series`               | At least one `{ name, points, color? }`. Each is a `number` y column, `series0`, `series1` and so on, labelled `name`, in order                        |
+| `axis`                 | `time` reads each x as a time; `category` reads it as text                                                                                             |
+| `mark`                 | `line`, `area` or `bar`. Absent means `line`                                                                                                           |
+| `stack`                | `stacked` or `percentage`, for `bar` and `area`. A `line` stays unstacked, with a loss                                                                 |
+| `format`               | The [`PortableFormat`](core.md#portableformat) every y column prints in                                                                                |
+| `xFormat`              | The x column's format                                                                                                                                  |
+| `xLabel`               | The label of the x column, whose id is `x`. Absent means `Time` on a time axis, else `Category`, including when a `time` axis falls back to categories |
+| `annotations`          | `{ at, to?, label?, color?, icon? }`: a `point` at `at`, or a `range` from `at` to `to`, in either order                                               |
+| `title`, `description` | As the [chart core](core.md) states them                                                                                                               |
 
 On a `time` axis, an x is epoch milliseconds or an ISO 8601 date or date-time, read as UTC when it states no offset, and the rows are sorted by time. A point at no time is left out. When no x is a time, the axis draws categories instead, and annotations, which mark times, are left out. On a `category` axis, the rows keep the order their x values first appear in. A series with no point at an x has `null` there; a point that repeats an x in its series replaces the earlier one, and a y that is not a finite number is `null`. A range that does not end at a time is marked as a point at its start.
 

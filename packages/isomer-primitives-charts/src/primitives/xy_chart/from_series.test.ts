@@ -152,7 +152,7 @@ describe('xyChartFromSeries', () => {
 
     expect(node.data.columns[0]).toEqual({
       id: 'x',
-      label: 'Time',
+      label: 'Category',
       type: 'string',
       role: 'dimension',
     });

@@ -53,7 +53,7 @@ export interface XyFromSeriesOptions {
   format?: PortableFormat;
   /** How the x column prints. Absent means the default for its type. */
   xFormat?: PortableFormat;
-  /** The x column's label. Absent means `Time` or `Category`. */
+  /** The x column's label. Absent means `Time` on a time axis, else `Category`. */
   xLabel?: string;
   /** Marks on a time axis. */
   annotations?: readonly XyFromSeriesAnnotation[];
@@ -282,7 +282,7 @@ export const xyChartFromSeries = ({
 
   const xColumn: ChartColumn = {
     id: X_ID,
-    label: xLabel ?? (axis === 'time' ? 'Time' : 'Category'),
+    label: xLabel ?? (time ? 'Time' : 'Category'),
     type: time ? 'date' : 'string',
     role: 'dimension',
     ...(xFormat === undefined ? {} : { format: xFormat }),
