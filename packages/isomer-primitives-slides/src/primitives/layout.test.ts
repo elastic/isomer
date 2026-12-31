@@ -10,15 +10,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import {
   createPrimitiveDispatcher,
   type PrimitiveNode,
+  type RenderScope,
 } from '@elastic/isomer-sdk';
 import { describe, expect, it } from 'vitest';
 
 import { slideDeckPrimitives } from '../registry';
-import type {
-  SlideLayout,
-  SlidePackTypes,
-  SlideRenderScope,
-} from '../render/context';
+import type { SlideLayout, SlidePackTypes } from '../render/context';
 import { definitionsFit } from '../theme/components/definitions';
 import { frameBodyHeight, frameContentWidth } from '../theme/components/frame';
 import { quoteFit } from '../theme/components/quote';
@@ -61,8 +58,9 @@ const dispatcher = createPrimitiveDispatcher<PrimitiveNode, SlidePackTypes>(
 /** The layout each leaf under `root` is rendered with, by its `text`. */
 const layouts = (root: PrimitiveNode): Map<string, SlideLayout | undefined> => {
   const seen = new Map<string, SlideLayout | undefined>();
-  const scope: SlideRenderScope = {
+  const scope: RenderScope<SlidePackTypes, PrimitiveNode, 'react'> = {
     ...dispatcher,
+    render: (node, overrides) => scope.renderReact(node, overrides?.context),
     renderReact: (node, context): ReactNode => {
       const env = { context: context ?? {}, scope };
       switch (node.type) {

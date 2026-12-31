@@ -41,14 +41,20 @@ Duplicate types throw at construction, with the label in front of the message so
 
 ## RenderScope
 
-Container primitives recurse — a `row` renders its children — but a pack cannot import another pack's renderers. Every renderer receives a render scope as `scope` on its env bag, erased to `PrimitiveNode` so a child owned by another pack still type-checks:
+Container primitives recurse — a `row` renders its children — but a pack cannot import another pack's renderers. Every renderer receives a render scope as `scope` on its env bag, erased to `PrimitiveNode` so a child owned by another pack still type-checks. A container renders its children with `scope.render`, which reads the same on every surface:
 
 ```ts
-text: (node, { scope }) =>
-  node.items.map((item) => scope.renderText(item)).join('\n');
+react: (node, { scope }) => node.items.map((item) => scope.render(item)),
+text: (node, { scope }) => node.items.map((item) => scope.render(item)).join('\n'),
+markdown: (node, { scope }) => node.items.map((item) => scope.render(item)),
+slack: (node, { scope }) => node.items.flatMap((item) => scope.render(item)),
 ```
 
-`PrimitiveDispatcher` extends `RenderScope`, adding `renderSnapshot` and `renderSlack`'s `options`. The dispatcher's own methods (`renderText(node)`, `renderSlack(node, collector?)`, …) stay positional. On both the dispatcher and the scope, `renderReact`'s `context` is typed by `ReactContextArg`: it may be omitted only when `{}` is a complete context for the pack. A pack whose context has a required field makes its containers pass one, `scope.renderReact(child, context)`; a child does not inherit its parent's context. A React container that defers children into a component passes that component `scope`, since React invokes it after the parent renderer has returned.
+`scope.render(node, overrides?)` renders on the surface the scope was created for, with what the parent was given: `context` and `theme` on `react` and `snapshot`, `collector`, `baseUrl`, and `nativeFallback` on `slack`, `baseUrl` on `markdown`, and the extras of a [registered surface](#registered-surfaces). `overrides` replaces the values it names, as `scope.render(child, { context: childContext })` does. It returns what the matching per-surface method returns: a `ReactNode`, a `string`, `MarkdownContent`, or `readonly SlackBlock[]` with the Markdown fallback and the picture swap. Its types follow the surface: `env.scope` is a `RenderScope<T, PrimitiveNode, S>`, and a scope typed for any surface, `RenderScope<T>`, renders `unknown`.
+
+The per-surface methods are the cross-surface tool, for a renderer that needs another surface's output, such as Slack alt text from `renderText`. They take what they forward by hand: `scope.renderReact(child, context)` and `scope.renderSlack(child, collector)` pass on only what they are given, so a child rendered through `scope.renderReact(child)` gets `{}`, losing `enhancements`, `anchors`, and `onEvent`, and one rendered through `scope.renderSlack(child)` loses the picture swap. `baseUrl`, `nativeFallback`, and the `snapshot` palette reach children through either.
+
+`PrimitiveDispatcher` extends `RenderScope`, adding `renderSnapshot` and `renderSlack`'s `options`, and leaving out `render`, which needs the surface a render is on. The dispatcher's own methods (`renderText(node)`, `renderSlack(node, collector?)`, …) stay positional. On both the dispatcher and the scope, `renderReact`'s `context` is typed by `ReactContextArg`: it may be omitted only when `{}` is a complete context for the pack. A React container that defers children into a component passes that component `scope`, since React invokes it after the parent renderer has returned.
 
 ## Registered surfaces
 
@@ -77,14 +83,17 @@ Both places for a renderer are supported. A `renderers` table supplied with the 
 ```ts
 declare module '@elastic/isomer-sdk' {
   interface SurfaceExtensions<T extends PackTypes> {
-    terminal: { env: { scope: RenderScope<T>; columns: number }; output: string };
+    terminal: {
+      env: { scope: RenderScope<T, PrimitiveNode, 'terminal'>; columns: number };
+      output: string;
+    };
   }
 }
 ```
 
 Each key becomes an optional entry of every primitive's `Renderers`, and `scope.renderOn('terminal', …)` takes and returns that entry's types. Code that does not import the augmentation does not see the entry. A surface with no entry still renders: its env is an open bag, and its output is `unknown`.
 
-Inside a reused renderer, `scope` keeps children on the registered surface: its `renderOn` for the reused name, and the matching method (`renderReact`, `renderText`, `renderMarkdown` and `renderMarkdownContent`, or `renderSlack`), render on the registered surface instead. So `{ name, renderer: 'react', visibleAs: 'snapshot' }` draws what `snapshot` draws, and `{ name, renderer: 'slack', visibleAs: 'slack', fallback }` with a Markdown `fallback` draws what `renderSlack` draws without a collector. A test holds both equivalences.
+Typing `scope` with the surface's name types `scope.render`, which renders on the registered surface with the render's extras, `overrides` aside. Inside a reused renderer, `scope` keeps children on the registered surface: `scope.render`, its `renderOn` for the reused name, and the matching method (`renderReact`, `renderText`, `renderMarkdown` and `renderMarkdownContent`, or `renderSlack`), render on the registered surface instead. So `{ name, renderer: 'react', visibleAs: 'snapshot' }` draws what `snapshot` draws, and `{ name, renderer: 'slack', visibleAs: 'slack', fallback }` with a Markdown `fallback` draws what `renderSlack` draws without a collector. A test holds both equivalences.
 
 A name must be a letter followed by letters, digits, `_`, or `-` (`SURFACE_NAME_PATTERN`), and not `native`, which a capability report uses for how a surface supports a primitive; otherwise construction throws `INVALID_SURFACE_NAME`. A built-in name, or one registered twice, throws `DUPLICATE_SURFACE`.
 
