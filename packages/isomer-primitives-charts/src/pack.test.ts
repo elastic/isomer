@@ -106,6 +106,32 @@ const draw = (
     )
   );
 
+describe('what the definitions declare', () => {
+  const chartTypes = [
+    'metric',
+    'legacyMetric',
+    'xyChart',
+    'partitionChart',
+    'heatmap',
+    'gauge',
+    'tagCloud',
+  ];
+
+  it.each([
+    ['chartsPack', chartsPack],
+    ['createChartsPack()', createChartsPack()],
+  ])(
+    '%s uploads each chart to Slack, and lists the pack under two headings',
+    (_, pack) => {
+      expect([...pack.slackAssetTypes]).toEqual(chartTypes);
+      expect(runtimeFor(pack).getAuthoringContext().groups).toEqual([
+        { title: 'Charts', types: [...chartTypes, 'dataTable'] },
+        { title: 'Dashboards', types: ['grid', 'unsupported'] },
+      ]);
+    }
+  );
+});
+
 describe('selectSceneRenderer', () => {
   const metricOnly = tagging('metric-only', ['metric']);
   const everything = tagging('everything', ['metric', 'xy']);

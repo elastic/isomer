@@ -30,6 +30,7 @@ export const defineLegacyMetricPrimitive = (config: ChartPrimitiveConfig) =>
     type: 'legacyMetric',
     catalog,
     icon,
+    slackAsset: true,
     examples,
     schema,
     ...chartPrimitiveParts<LegacyMetricNode>(config),

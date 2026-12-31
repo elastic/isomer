@@ -14,6 +14,7 @@ import { xyTimeSeries } from '../xy_chart/examples';
 export const catalog: PrimitiveCatalogEntry = {
   type: 'grid',
   name: 'Grid',
+  group: 'Dashboards',
   purpose:
     'Place titled panels on a 48-column grid, in optional sections, as a dashboard does.',
   useWhen: [

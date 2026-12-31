@@ -14,7 +14,6 @@ import { assertPackRegistrationComplete } from '@elastic/isomer-sdk/testing';
 import { describe, expect, it } from 'vitest';
 
 import type { BodyNode } from './body_node';
-import { slidePrimitiveGroups } from './pack_authoring';
 import { slideDeckPrimitives, slidePrimitiveTypes } from './registry';
 
 /** Every node type reachable from the registry, via each definition's `examples`. */
@@ -41,9 +40,12 @@ describe('registry', () => {
     });
   });
 
-  it('indexes every registered type in exactly one group', () => {
-    const grouped = slidePrimitiveGroups.flatMap(({ types }) => types);
-    expect([...grouped].sort()).toEqual([...slidePrimitiveTypes].sort());
+  it('indexes every registered type under a group', () => {
+    expect(
+      slideDeckPrimitives
+        .filter(({ catalog }) => catalog.group === undefined)
+        .map(({ type }) => type)
+    ).toEqual([]);
   });
 
   it('gives every primitive a slack renderer', () => {

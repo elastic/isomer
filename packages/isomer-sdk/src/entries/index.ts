@@ -92,6 +92,7 @@ export {
   type DistilleryHandle,
   type EnhancementDefinition,
   type HostCapabilities,
+  type PackAuthoringInput,
   type PackAuthoringOptions,
   type PackDistillery,
   type PackInputBudget,

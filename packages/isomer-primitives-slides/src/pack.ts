@@ -18,7 +18,6 @@ import {
 } from '@elastic/isomer-sdk';
 
 import { slideBuildsEnhancement } from './builds';
-import { slidesPackAuthoring } from './pack_authoring';
 import { slideCopyEnhancement } from './primitives/slide_command';
 import { slideDeckPrimitives } from './registry';
 import { slideDistillery } from './theme/distillery';
@@ -69,7 +68,19 @@ const packInput = {
   version: 1,
   primitives: slideDeckPrimitives,
   distillery: slideDistillery,
-  authoring: slidesPackAuthoring,
+  // Whole slides, then the frame, then layouts, then what a content slide draws.
+  authoring: {
+    groups: [
+      'Slides',
+      'Frame',
+      'Layouts',
+      'Text',
+      'Diagrams',
+      'Data',
+      'Code',
+      'Renders',
+    ],
+  },
   enhancements: [slideBuildsEnhancement, slideCopyEnhancement],
 } satisfies PrimitivePackInput;
 

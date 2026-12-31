@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideHeading',
   name: 'Heading',
+  group: 'Frame',
   purpose:
     'State what a content slide proves, as a one-line claim with an optional supporting sentence.',
   useWhen: [

@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideQuadrant',
   name: 'Quadrant',
+  group: 'Data',
   purpose:
     'Sort a handful of things by two qualities at once, so the audience sees which group each one falls in.',
   useWhen: [

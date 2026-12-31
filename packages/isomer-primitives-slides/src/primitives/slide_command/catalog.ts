@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideCommand',
   name: 'Command',
+  group: 'Code',
   description:
     'One shell command on a single line, without the prompt. highlightPrefix, when given, starts command.',
   purpose:

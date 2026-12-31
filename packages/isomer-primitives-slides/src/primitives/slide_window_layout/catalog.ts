@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideWindowLayout',
   name: 'Window layout',
+  group: 'Layouts',
   description:
     'One app window. Its body holds slide nodes, never a slideFrame or another slideWindowLayout.',
   purpose:

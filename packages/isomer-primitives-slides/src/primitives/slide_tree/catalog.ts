@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideTree',
   name: 'Tree',
+  group: 'Diagrams',
   purpose:
     'Show what is inside a folder and what each file is for, so the audience can find their way around it.',
   useWhen: [

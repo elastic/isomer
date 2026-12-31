@@ -87,6 +87,7 @@ export const callout = definePrimitive<CalloutNode, typeof calloutSchema>({
   type: 'callout',
   catalog: {
     type: 'callout',
+    group: 'Narrative and content',
     purpose: 'Highlights the most important finding or recommended next step.',
     useWhen: ['There is one thing the reader should notice first.'],
     avoidWhen: [
@@ -174,6 +175,7 @@ export const divider = definePrimitive<DividerNode, typeof dividerSchema>({
   type: 'divider',
   catalog: {
     type: 'divider',
+    group: 'Narrative and content',
     purpose: 'Creates a deliberate break between sections of a view.',
     useWhen: ['A long view splits into genuinely separate sections.'],
     avoidWhen: [
@@ -237,6 +239,7 @@ export const health = definePrimitive<HealthNode, typeof healthSchema>({
   type: 'health',
   catalog: {
     type: 'health',
+    group: 'Data display',
     purpose: 'States the status of one thing with a colored dot.',
     useWhen: [
       'A service, host, or check has a status worth stating on its own line.',
@@ -361,6 +364,7 @@ export const statGroup = definePrimitive<StatGroupNode, typeof statGroupSchema>(
     type: 'statGroup',
     catalog: {
       type: 'statGroup',
+      group: 'Data display',
       purpose:
         'Shows a small set of key metrics, each with an optional tone, delta, and secondary value.',
       useWhen: [
@@ -466,15 +470,7 @@ export const componentsPrimitives = [
   statGroup,
 ] as const;
 
-export const componentsAuthoring = {
-  groups: [
-    { title: 'Narrative and content', types: ['callout', 'divider'] },
-    { title: 'Data display', types: ['health', 'statGroup'] },
-  ],
-};
-
 export const componentsPack = definePrimitivePack({
   id: 'components',
   primitives: componentsPrimitives,
-  authoring: componentsAuthoring,
 });

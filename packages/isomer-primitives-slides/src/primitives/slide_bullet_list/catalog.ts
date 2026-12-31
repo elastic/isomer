@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideBulletList',
   name: 'Bullet list',
+  group: 'Text',
   purpose:
     'Give the audience a few short, unordered points, marked as neutral, done, or left out.',
   useWhen: [

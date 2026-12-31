@@ -5,7 +5,12 @@
  * 2.0.
  */
 
-import { definePrimitivePack, SURFACE_NAMES } from '@elastic/isomer-sdk';
+import {
+  type AnyPrimitiveDefinition,
+  definePrimitivePack,
+  namedColorSchema,
+  SURFACE_NAMES,
+} from '@elastic/isomer-sdk';
 import type { SlackBlock } from '@elastic/isomer-sdk/slack';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -91,21 +96,27 @@ describe('createIsomerRuntime', () => {
     });
   });
 
+  // A note with a `tone`, so the schema has a shared `$def` for a pack to describe.
+  const tonedNote = {
+    ...notePrimitive,
+    schema: notePrimitive.schema.extend({ tone: namedColorSchema }),
+  };
+
   it("merges each pack's authoring options into the runtime schema", () => {
     const runtime = createIsomerRuntime({
       packs: [
         definePrimitivePack({
           id: 'test.a',
           surfaces: [],
-          primitives: [notePrimitive],
-          authoring: { describe: { note: 'A compact note.' } },
+          primitives: [tonedNote],
+          authoring: { describe: { tone: 'from the pack' } },
         }),
       ],
     });
     const schema = runtime.getAuthoringContext().schema as {
       $defs?: Record<string, { description?: string }>;
     };
-    expect(schema.$defs?.note?.description).toBe('A compact note.');
+    expect(schema.$defs?.tone?.description).toBe('from the pack');
   });
 
   it("lets the runtime-level authoring option override a pack's own", () => {
@@ -114,16 +125,16 @@ describe('createIsomerRuntime', () => {
         definePrimitivePack({
           id: 'test.a',
           surfaces: [],
-          primitives: [notePrimitive],
-          authoring: { describe: { note: 'from the pack' } },
+          primitives: [tonedNote],
+          authoring: { describe: { tone: 'from the pack' } },
         }),
       ],
-      authoring: { describe: { note: 'from the runtime' } },
+      authoring: { describe: { tone: 'from the runtime' } },
     });
     const schema = runtime.getAuthoringContext().schema as {
       $defs?: Record<string, { description?: string }>;
     };
-    expect(schema.$defs?.note?.description).toBe('from the runtime');
+    expect(schema.$defs?.tone?.description).toBe('from the runtime');
   });
 
   it('builds a narrower schema for a subset of primitive types', () => {
@@ -145,17 +156,19 @@ describe('createIsomerRuntime', () => {
   });
 
   it("collects every pack's groups in pack order", () => {
+    const grouped = <T extends AnyPrimitiveDefinition>(
+      definition: T,
+      group: string
+    ): T => ({ ...definition, catalog: { ...definition.catalog, group } });
     const runtime = createIsomerRuntime({
       packs: [
         definePrimitivePack({
           id: 'test.a',
-          primitives: [notePrimitive],
-          authoring: { groups: [{ title: 'Text', types: ['note'] }] },
+          primitives: [grouped(notePrimitive, 'Text')],
         }),
         definePrimitivePack({
           id: 'test.b',
-          primitives: [holderPrimitive],
-          authoring: { groups: [{ title: 'Layout', types: ['holder'] }] },
+          primitives: [grouped(holderPrimitive, 'Layout')],
         }),
       ],
     });

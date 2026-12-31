@@ -25,15 +25,31 @@ import type { PackDistillery } from './distillery';
 import type { EnhancementDefinition } from './enhancements';
 
 /**
- * The authoring-schema material a pack contributes for its own primitives.
+ * The authoring-schema material a pack author passes to {@link definePrimitivePack}.
  *
  * A subset of `AuthoringJsonSchemaOptions`: `$id`, `title`, `description`, and
  * `composition` describe the whole authoring schema a runtime builds, which is
  * a host decision, not a pack one. `pack/` does not import `validate/` for
  * this, so the shape is declared here rather than reused by reference.
  */
+export interface PackAuthoringInput {
+  /**
+   * `$def` id to `description`, for the extra `$defs` this pack's primitives
+   * share, such as `tone`. A primitive's own description is its
+   * `catalog.description`; naming a primitive here throws `INVALID_PACK_AUTHORING`.
+   */
+  describe?: Readonly<Record<string, string>>;
+  /**
+   * The order of this pack's group titles. Each primitive names its own group
+   * in `catalog.group`; a title listed here comes first, in this order, and the
+   * rest follow in order of first appearance.
+   */
+  groups?: readonly string[];
+}
+
+/** The authoring material a built {@link PrimitivePack} carries, with its groups derived from each primitive's `catalog.group`. */
 export interface PackAuthoringOptions {
-  /** `$def` id to `description`, for this pack's own primitives. */
+  /** See {@link PackAuthoringInput.describe}. */
   describe?: Readonly<Record<string, string>>;
   /** Headings an index catalog sorts this pack's primitives under, in order. A type in none is listed under {@link UNCATEGORIZED_GROUP_TITLE}. */
   groups?: readonly PrimitiveGroup[];
@@ -108,17 +124,6 @@ export interface PrimitivePackInput {
    */
   enhancements?: readonly EnhancementDefinition[];
   /**
-   * Types that render as a self-contained picture rather than as text.
-   *
-   * A channel that cannot draw them inline uploads an image instead: the Slack
-   * dispatcher swaps such a node for an `image` block and an upload request, so
-   * a chart arrives as a PNG rather than as a markdown approximation of one.
-   *
-   * Declared by the pack because it is a fact about the vocabulary, and a host
-   * composing packs it did not write cannot be expected to know it.
-   */
-  slackAssetTypes?: readonly string[];
-  /**
    * The Distillate distillery this pack's styles are authored in. A runtime
    * that omits `styleAdapter` styles every pack through one adapter over all
    * of its packs' distilleries.
@@ -144,7 +149,7 @@ export interface PrimitivePackInput {
    * pack's `describe` into one options object itself. The
    * runtime-level `authoring` option is merged in last and wins on conflict.
    */
-  authoring?: PackAuthoringOptions;
+  authoring?: PackAuthoringInput;
   /**
    * The input budget this pack's compositions need, where it is larger than
    * the SDK's default: a chart pack whose nodes carry their data inline needs
@@ -193,7 +198,11 @@ export interface PrimitivePack<TTheme = unknown> {
   readonly icons?: Readonly<Record<string, PrimitiveIcon>>;
   /** See {@link PrimitivePackInput.enhancements}. */
   readonly enhancements: readonly EnhancementDefinition[];
-  /** See {@link PrimitivePackInput.slackAssetTypes}. */
+  /**
+   * The types whose definitions set `slackAsset`: self-contained pictures a
+   * channel that cannot draw them inline uploads as an image. Collected here so
+   * a host composing packs it did not write need not walk `primitives`.
+   */
   readonly slackAssetTypes: ReadonlySet<string>;
   /** See {@link PrimitivePackInput.distillery}. */
   readonly distillery?: PackDistillery;
@@ -201,7 +210,7 @@ export interface PrimitivePack<TTheme = unknown> {
   readonly styleAdapter?: PackStyleAdapter;
   /** See {@link PrimitivePackInput.styleCollector}. */
   readonly styleCollector?: string;
-  /** See {@link PrimitivePackInput.authoring}. */
+  /** See {@link PrimitivePackInput.authoring}; `groups` is built from each primitive's `catalog.group`, in the order `authoring.groups` fixes. */
   readonly authoring?: PackAuthoringOptions;
   /** The input budget the pack declares; see {@link PrimitivePackInput.inputBudget}. */
   readonly inputBudget?: Readonly<PackInputBudget>;
@@ -241,15 +250,12 @@ export const definePrimitivePack = <TTheme = unknown>(
   assertUniquePrimitiveTypes(input.id, input.primitives);
   assertUniqueEnhancementIds(input.id, input.enhancements ?? []);
   const types = new Set(input.primitives.map((definition) => definition.type));
-  assertValidGroups(input.id, input.authoring?.groups ?? [], types);
-  for (const type of input.slackAssetTypes ?? []) {
-    if (!types.has(type)) {
-      throw new IsomerError(
-        'UNKNOWN_PRIMITIVE_TYPE',
-        `primitive pack "${input.id}": slackAssetTypes names primitive type "${type}", which the pack does not register`
-      );
-    }
-  }
+  const groups = packGroups(
+    input.id,
+    input.primitives,
+    input.authoring?.groups ?? []
+  );
+  assertDescribesNoPrimitive(input.id, input.authoring?.describe ?? {}, types);
   assertValidInputBudget(input.id, input.inputBudget);
   const version = input.version ?? 1;
   if (!Number.isSafeInteger(version) || version < 1) {
@@ -269,13 +275,17 @@ export const definePrimitivePack = <TTheme = unknown>(
     types,
     icons: iconsByType(input.primitives),
     enhancements: input.enhancements ?? [],
-    slackAssetTypes: new Set(input.slackAssetTypes ?? []),
+    slackAssetTypes: new Set(
+      input.primitives
+        .filter(({ slackAsset }) => slackAsset === true)
+        .map(({ type }) => type)
+    ),
     ...(input.distillery !== undefined ? { distillery: input.distillery } : {}),
     ...(input.styleAdapter !== undefined
       ? { styleAdapter: input.styleAdapter }
       : {}),
     ...(styleCollector !== undefined ? { styleCollector } : {}),
-    ...(input.authoring !== undefined ? { authoring: input.authoring } : {}),
+    ...packAuthoring(input.authoring?.describe, groups),
     ...(input.inputBudget !== undefined
       ? { inputBudget: Object.freeze({ ...input.inputBudget }) }
       : {}),
@@ -347,42 +357,86 @@ const assertUniquePrimitiveTypes = (
   }
 };
 
-/** Throws if a group repeats or reserves a title, names a type outside `types`, or shares a type with another. */
-const assertValidGroups = (
+/** The built pack's `authoring`, absent when the pack describes nothing and groups nothing. */
+const packAuthoring = (
+  describe: Readonly<Record<string, string>> | undefined,
+  groups: readonly PrimitiveGroup[]
+): { authoring?: PackAuthoringOptions } => {
+  if (describe === undefined && groups.length === 0) {
+    return {};
+  }
+  return {
+    authoring: {
+      ...(describe !== undefined ? { describe } : {}),
+      ...(groups.length > 0 ? { groups } : {}),
+    },
+  };
+};
+
+/**
+ * Each `catalog.group` as a {@link PrimitiveGroup}, its types in `primitives`
+ * order. Titles `order` lists come first, in that order; the rest follow in
+ * order of first appearance. Throws on a reserved title, or an `order` that
+ * repeats a title or names one no primitive declares.
+ */
+const packGroups = (
   id: string,
-  groups: readonly PrimitiveGroup[],
+  primitives: readonly AnyPrimitiveDefinition[],
+  order: readonly string[]
+): PrimitiveGroup[] => {
+  const members = new Map<string, string[]>();
+  for (const title of order) {
+    assertGroupTitle(id, title);
+    if (members.has(title)) {
+      throw new IsomerError(
+        'INVALID_PACK_GROUPS',
+        `primitive pack "${id}": authoring.groups lists "${title}" twice`
+      );
+    }
+    members.set(title, []);
+  }
+  for (const { type, catalog } of primitives) {
+    if (catalog.group === undefined) {
+      continue;
+    }
+    assertGroupTitle(id, catalog.group);
+    const types = members.get(catalog.group) ?? [];
+    types.push(type);
+    members.set(catalog.group, types);
+  }
+  for (const [title, types] of members) {
+    if (types.length === 0) {
+      throw new IsomerError(
+        'INVALID_PACK_GROUPS',
+        `primitive pack "${id}": authoring.groups lists "${title}", which no primitive's catalog.group names`
+      );
+    }
+  }
+  return [...members].map(([title, types]) => ({ title, types }));
+};
+
+/** Throws on a group title reserved for primitives in no group. */
+const assertGroupTitle = (id: string, title: string): void => {
+  if (title === UNCATEGORIZED_GROUP_TITLE) {
+    throw new IsomerError(
+      'INVALID_PACK_GROUPS',
+      `primitive pack "${id}": group title "${title}" is reserved for primitives in no group`
+    );
+  }
+};
+
+/** Throws if `describe` names one of the pack's primitives, whose description is its `catalog.description`. */
+const assertDescribesNoPrimitive = (
+  id: string,
+  describe: Readonly<Record<string, string>>,
   types: ReadonlySet<string>
 ): void => {
-  const titles = new Set<string>();
-  const grouped = new Set<string>();
-  for (const { title, types: members } of groups) {
-    if (title === UNCATEGORIZED_GROUP_TITLE) {
+  for (const key of Object.keys(describe)) {
+    if (types.has(key)) {
       throw new IsomerError(
-        'INVALID_PACK_GROUPS',
-        `primitive pack "${id}": group title "${title}" is reserved for primitives in no group`
+        'INVALID_PACK_AUTHORING',
+        `primitive pack "${id}": authoring.describe names primitive type "${key}"; set its catalog.description instead`
       );
-    }
-    if (titles.has(title)) {
-      throw new IsomerError(
-        'INVALID_PACK_GROUPS',
-        `primitive pack "${id}": group title "${title}" is used twice`
-      );
-    }
-    titles.add(title);
-    for (const type of members) {
-      if (!types.has(type)) {
-        throw new IsomerError(
-          'UNKNOWN_PRIMITIVE_TYPE',
-          `primitive pack "${id}": group "${title}" names primitive type "${type}", which the pack does not register`
-        );
-      }
-      if (grouped.has(type)) {
-        throw new IsomerError(
-          'DUPLICATE_PRIMITIVE_TYPE',
-          `primitive pack "${id}": primitive type "${type}" is in two groups`
-        );
-      }
-      grouped.add(type);
     }
   }
 };

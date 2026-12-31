@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideColumns',
   name: 'Columns',
+  group: 'Text',
   description:
     'Two to four columns. `highlight`, when set, is an index into `items`.',
   purpose:

@@ -13,6 +13,7 @@ import { gaugeSemiCircle } from './examples';
 export const catalog: PrimitiveCatalogEntry = {
   type: 'gauge',
   name: 'Gauge',
+  group: 'Charts',
   purpose:
     'Show one value against a scale from a minimum to a maximum, as a bullet or a dial, with colored ranges and an optional goal.',
   useWhen: [

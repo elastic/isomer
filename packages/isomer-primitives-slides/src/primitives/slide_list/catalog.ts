@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideList',
   name: 'List',
+  group: 'Text',
   purpose:
     'Give the audience a handful of short facts to scan, each optionally keyed by a short term.',
   useWhen: [

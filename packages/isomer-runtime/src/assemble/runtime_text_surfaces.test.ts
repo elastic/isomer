@@ -74,7 +74,7 @@ describe('createIsomerRuntime', () => {
   it("uploads a pack's picture types as Slack images rather than markdown", () => {
     // A chart cannot be drawn in Block Kit, so with a collector present the
     // dispatcher swaps it for an image block and an upload request. Only the
-    // pack knows which of its types are pictures, so a runtime that failed to
+    // definition says it is a picture, so a runtime that failed to
     // carry the declaration through would silently degrade every chart posted
     // to Slack into a markdown approximation.
     const runtime = createIsomerRuntime({
@@ -82,8 +82,7 @@ describe('createIsomerRuntime', () => {
         definePrimitivePack({
           id: 'test.pictures',
           surfaces: [],
-          primitives: [notePrimitive],
-          slackAssetTypes: ['note'],
+          primitives: [{ ...notePrimitive, slackAsset: true }],
         }),
       ],
     });
@@ -104,8 +103,7 @@ describe('createIsomerRuntime', () => {
         definePrimitivePack({
           id: 'test.pictures',
           surfaces: [],
-          primitives: [notePrimitive],
-          slackAssetTypes: ['note'],
+          primitives: [{ ...notePrimitive, slackAsset: true }],
         }),
       ],
     });

@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideDefinitions',
   name: 'Definitions',
+  group: 'Text',
   purpose:
     'Teach the audience a few terms they need before the rest of the talk makes sense.',
   useWhen: [

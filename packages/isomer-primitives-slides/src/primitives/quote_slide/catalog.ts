@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'quoteSlide',
   name: 'Quote slide',
+  group: 'Slides',
   purpose:
     'Let a customer, a colleague, or a document make the point in their own words, with the source named.',
   useWhen: [

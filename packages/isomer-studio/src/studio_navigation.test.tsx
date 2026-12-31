@@ -361,21 +361,10 @@ describe('IsomerStudio', () => {
         definePrimitivePack({
           id: 'narrative',
           primitives: [callout, divider],
-          authoring: {
-            groups: [
-              {
-                title: 'Narrative and content',
-                types: ['callout', 'divider'],
-              },
-            ],
-          },
         }),
         definePrimitivePack({
           id: 'metrics',
           primitives: [health, statGroup],
-          authoring: {
-            groups: [{ title: 'Data display', types: ['health', 'statGroup'] }],
-          },
         }),
       ],
     });

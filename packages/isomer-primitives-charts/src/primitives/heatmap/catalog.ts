@@ -13,6 +13,7 @@ import { heatmapHourly } from './examples';
 export const catalog: PrimitiveCatalogEntry = {
   type: 'heatmap',
   name: 'Heat map',
+  group: 'Charts',
   purpose:
     'Show how a value varies across two dimensions, such as time and host, as a grid of cells colored by value bands.',
   useWhen: [

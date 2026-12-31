@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideStat',
   name: 'Stat',
+  group: 'Data',
   description:
     'One headline number and the sentence that explains it. A unit needs a value; leave value out to show a placeholder.',
   purpose:

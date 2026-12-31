@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideSplitLayout',
   name: 'Split layout',
+  group: 'Layouts',
   description:
     'Two columns. Each pane holds one to six slide nodes, never a slideFrame. A pane tone needs a pane label.',
   purpose:

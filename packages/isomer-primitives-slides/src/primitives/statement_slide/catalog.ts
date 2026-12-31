@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'statementSlide',
   name: 'Statement slide',
+  group: 'Slides',
   purpose:
     'Land one claim the audience should remember, set large on a slide of its own.',
   useWhen: [

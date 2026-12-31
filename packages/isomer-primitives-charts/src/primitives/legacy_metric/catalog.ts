@@ -13,6 +13,7 @@ import { legacyMetricSingleValue } from './examples';
 export const catalog: PrimitiveCatalogEntry = {
   type: 'legacyMetric',
   name: 'Legacy metric',
+  group: 'Charts',
   purpose:
     'Show one or more large values with a label above or below each, optionally colored by value range, as Lens’s legacy metric draws them.',
   useWhen: [

@@ -6,11 +6,13 @@
  */
 
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
-import type { StyledRenderContext } from '@elastic/isomer-sdk';
+import type {
+  AnyPrimitiveDefinition,
+  StyledRenderContext,
+} from '@elastic/isomer-sdk';
 import { definePrimitivePack } from '@elastic/isomer-sdk';
 
 import {
-  componentsAuthoring,
   componentsPack,
   componentsPrimitives,
 } from '../fixtures/components_pack';
@@ -52,14 +54,20 @@ describe('describeRuntime', () => {
   });
 
   it('sorts within a group by label and puts ungrouped primitives under Uncategorized', () => {
+    const [callout, divider, health, statGroup] = componentsPrimitives;
+    const mixed = <T extends AnyPrimitiveDefinition>(definition: T): T => ({
+      ...definition,
+      catalog: { ...definition.catalog, group: 'Mixed' },
+    });
+    const { group: _, ...ungrouped } = health.catalog;
     const unsorted = definePrimitivePack({
       id: 'unsorted-pack',
-      primitives: componentsPrimitives,
-      authoring: {
-        groups: [
-          { title: 'Mixed', types: ['statGroup', 'divider', 'callout'] },
-        ],
-      },
+      primitives: [
+        mixed(statGroup),
+        mixed(divider),
+        mixed(callout),
+        { ...health, catalog: ungrouped },
+      ],
     });
     const sorted = describeRuntime(
       createIsomerRuntime<unknown, StyledRenderContext>({ packs: [unsorted] })
@@ -151,7 +159,6 @@ describe('describeRuntime', () => {
       id: 'slack-pack',
       surfaces: ['slack'],
       primitives: componentsPrimitives,
-      authoring: componentsAuthoring,
     });
     const slackRuntime = createIsomerRuntime<unknown, StyledRenderContext>({
       packs: [slackPack],

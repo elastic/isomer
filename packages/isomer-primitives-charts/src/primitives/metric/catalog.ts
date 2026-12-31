@@ -13,6 +13,7 @@ import { metricSingleValue } from './examples';
 export const catalog: PrimitiveCatalogEntry = {
   type: 'metric',
   name: 'Metric',
+  group: 'Charts',
   purpose:
     'Show one headline number, or one tile per category, with an optional comparison, progress bar or trend.',
   useWhen: [

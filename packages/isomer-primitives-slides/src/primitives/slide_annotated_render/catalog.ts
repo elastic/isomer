@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideAnnotatedRender',
   name: 'Annotated render',
+  group: 'Renders',
   description:
     'One slideRender with one to six pins. The render needs a `slide` reference or a `body`, and its body never holds another render.',
   purpose:

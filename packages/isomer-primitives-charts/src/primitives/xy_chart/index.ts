@@ -43,6 +43,7 @@ export const defineXyChartPrimitive = (config: ChartPrimitiveConfig) =>
     type: 'xyChart',
     catalog,
     icon,
+    slackAsset: true,
     examples,
     schema,
     ...slackChartPrimitiveParts<XyChartNode>(config),

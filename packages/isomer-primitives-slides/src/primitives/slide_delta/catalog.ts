@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideDelta',
   name: 'Delta',
+  group: 'Data',
   description:
     'One number before and after a change. change needs both values; leave a value out to show a placeholder.',
   purpose:

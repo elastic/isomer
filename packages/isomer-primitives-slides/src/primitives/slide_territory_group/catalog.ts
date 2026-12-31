@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideTerritoryGroup',
   name: 'Territory group',
+  group: 'Diagrams',
   purpose:
     'Show who owns what, so the audience knows which side is responsible for each part.',
   useWhen: [

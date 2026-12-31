@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideCode',
   name: 'Code',
+  group: 'Code',
   description:
     'One code panel. Every highlighted line number exists in the panel.',
   purpose: 'Show the reader real source, with the lines that matter marked.',
