@@ -39,7 +39,6 @@ describe('createIsomerRuntime', () => {
     expect(() =>
       definePrimitivePack({
         id: 'test.empty',
-        surfaces: [],
         primitives: [],
       })
     ).toThrow(/at least one primitive is required/);
@@ -52,7 +51,6 @@ describe('createIsomerRuntime', () => {
           packOf(notePrimitive),
           definePrimitivePack({
             id: 'test.other',
-            surfaces: [],
             primitives: [notePrimitive],
           }),
         ],
@@ -85,13 +83,11 @@ describe('createIsomerRuntime', () => {
         packs: [
           definePrimitivePack({
             id: 'a',
-            surfaces: [],
             primitives: [notePrimitive],
             enhancements: [enhancement],
           }),
           definePrimitivePack({
             id: 'b',
-            surfaces: [],
             primitives: [boldPrimitive],
             enhancements: [enhancement],
           }),

@@ -73,14 +73,14 @@ describe('definePrimitivePack', () => {
   );
 
   it('rejects an empty inventory', () => {
-    expect(() =>
-      definePrimitivePack({ id: 'empty', surfaces: [], primitives: [] })
-    ).toThrow('at least one primitive is required');
+    expect(() => definePrimitivePack({ id: 'empty', primitives: [] })).toThrow(
+      'at least one primitive is required'
+    );
   });
 
   it('identifies pack construction failures by name and code', () => {
     try {
-      definePrimitivePack({ id: 'empty', surfaces: [], primitives: [] });
+      definePrimitivePack({ id: 'empty', primitives: [] });
       expect.unreachable();
     } catch (error) {
       expect(error).toMatchObject({
@@ -90,56 +90,10 @@ describe('definePrimitivePack', () => {
     }
   });
 
-  it('defaults surfaces to empty when the pack declares none', () => {
-    const pack = definePrimitivePack({
-      id: 'notes',
-      primitives: [leaf('note')],
-    });
-    expect(pack.surfaces).toEqual([]);
-  });
-
-  it('keeps slack and a registered surface', () => {
-    expect(
-      definePrimitivePack({
-        id: 'p',
-        surfaces: ['slack', 'terminal'],
-        primitives: [leaf('a')],
-      }).surfaces
-    ).toEqual(['slack', 'terminal']);
-  });
-
-  it('ignores a built-in surface every primitive renders', () => {
-    expect(
-      definePrimitivePack({
-        id: 'p',
-        surfaces: ['react', 'html', 'text', 'markdown', 'snapshot', 'slack'],
-        primitives: [leaf('a')],
-      }).surfaces
-    ).toEqual(['slack']);
-  });
-
-  it.each([
-    ['native', 'surface name "native" must be'],
-    ['1st', 'surface name "1st" must be'],
-  ])('refuses surface %s', (name, message) => {
-    const define = () =>
-      definePrimitivePack({
-        id: 'p',
-        surfaces: [name],
-        primitives: [leaf('a')],
-      });
-    expect(define).toThrow(`primitive pack "p": ${message}`);
-    expect(caught(define)).toMatchObject({
-      name: 'IsomerError',
-      code: 'INVALID_SURFACE_NAME',
-    });
-  });
-
   it('rejects duplicate enhancement ids', () => {
     expect(() =>
       definePrimitivePack({
         id: 'dup',
-        surfaces: [],
         primitives: [leaf('note')],
         enhancements: [enhancement('tableSort'), enhancement('tableSort')],
       })
@@ -167,16 +121,6 @@ describe('definePrimitivePack', () => {
     }
   });
 
-  it('does not require a slack renderer when the pack declares slack', () => {
-    expect(() =>
-      definePrimitivePack({
-        id: 'chat',
-        surfaces: ['slack'],
-        primitives: [leaf('note')],
-      })
-    ).not.toThrow();
-  });
-
   it('copies styleAdapter onto the pack', () => {
     const styleAdapter = {
       createCollector: () => ({}),
@@ -185,7 +129,6 @@ describe('definePrimitivePack', () => {
     };
     const pack = definePrimitivePack({
       id: 'styled',
-      surfaces: [],
       primitives: [leaf('note')],
       styleAdapter,
     });
@@ -223,7 +166,6 @@ describe('definePrimitivePack', () => {
     const authoring = { describe: { note: 'A note.' } };
     const pack = definePrimitivePack({
       id: 'documented',
-      surfaces: [],
       primitives: [leaf('note')],
       authoring,
     });
@@ -291,7 +233,6 @@ describe('definePrimitivePack theme', () => {
   it('returns PrimitivePack<TTheme> for an explicit palette', () => {
     const pack = definePrimitivePack<{ ink: string }>({
       id: 'charts',
-      surfaces: [],
       primitives: [leaf('note')],
     });
     expectTypeOf(pack).toEqualTypeOf<PrimitivePack<{ ink: string }>>();
@@ -300,7 +241,6 @@ describe('definePrimitivePack theme', () => {
   it('stays PrimitivePack<unknown> when theme is omitted', () => {
     const pack = definePrimitivePack({
       id: 'notes',
-      surfaces: [],
       primitives: [leaf('note')],
     });
     expectTypeOf(pack).toEqualTypeOf<PrimitivePack<unknown>>();

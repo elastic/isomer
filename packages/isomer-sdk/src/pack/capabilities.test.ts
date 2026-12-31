@@ -30,7 +30,6 @@ const leaf = (type: string, withSlack: boolean) =>
 describe('describeCapabilities', () => {
   const pack = definePrimitivePack({
     id: 'mixed',
-    surfaces: ['slack'],
     primitives: [leaf('card', true), leaf('memo', false)],
   });
 

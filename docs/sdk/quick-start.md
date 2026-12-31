@@ -56,23 +56,22 @@ export const kpi = definePrimitive({
 
 `type` is written once: the catalog entry and the examples leave it out, and the catalog's `example` defaults to the first example. Renderers and examples are typed as `KpiNode`, and the schema type flows through to the JSX shim. Pass no type arguments; see [Primitives](primitives.md#why-it-is-shaped-this-way).
 
-`react`, `text`, and `markdown` are mandatory — those three are what make "every composition degrades" true. `slack` is optional per primitive even when the pack declares the surface, because the dispatcher falls back through markdown. There is no `snapshot` renderer to write: the `snapshot` surface dispatches to `react`; see [Packs](packs.md).
+`react`, `text`, and `markdown` are mandatory — those three are what make "every composition degrades" true. `slack` is optional per primitive, because the dispatcher falls back through markdown. There is no `snapshot` renderer to write: the `snapshot` surface dispatches to `react`; see [Packs](packs.md).
 
 ## 3. Declare the pack
 
-A pack is a vocabulary as a value: an id, the optional surfaces every primitive in it implements, and the primitives themselves.
+A pack is a vocabulary as a value: an id and the primitives themselves.
 
 ```ts
 import { definePrimitivePack } from '@elastic/isomer-sdk';
 
 export const metricsPack = definePrimitivePack({
   id: 'metrics',
-  surfaces: ['slack'],
   primitives: [kpi],
 });
 ```
 
-`surfaces` is optional, and `slack` is its only built-in member, so omitting it is fine for a pack that degrades through markdown.
+A pack declares no surfaces: `kpi` renders Slack natively because it has a `slack` renderer, and a primitive without one in the same pack renders Slack through its markdown.
 
 `definePrimitivePack` returns `PrimitivePack<unknown>` — "asks nothing of a frame" — which is correct for this pack. A pack that needs a frame to carry tokens annotates its export with the palette it needs; see [the theme a pack requires](packs.md#the-theme-a-pack-requires).
 

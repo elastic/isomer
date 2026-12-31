@@ -144,7 +144,6 @@ const groupPrimitive = definePrimitive({
 
 export const fixturePack = definePrimitivePack({
   id: 'sdk.fixture',
-  surfaces: ['slack'],
   slackAssetTypes: ['chart'],
   primitives: [
     notePrimitive,
@@ -228,7 +227,6 @@ const tileGroupPrimitive = definePrimitive({
  */
 export const conformancePack = definePrimitivePack({
   id: 'sdk.conformance',
-  surfaces: ['slack'],
   primitives: [tilePrimitive, tileGroupPrimitive],
 });
 

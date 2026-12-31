@@ -1,13 +1,12 @@
 # Packs
 
-A pack is a vocabulary as a value: an id, a set of primitives, the optional surfaces every one of them implements, the palette its `snapshot` renderers require, and two facts about the vocabulary that only its author can state. `definePrimitivePack` builds one and checks it.
+A pack is a vocabulary as a value: an id, a set of primitives, the palette its `snapshot` renderers require, and two facts about the vocabulary that only its author can state. `definePrimitivePack` builds one and checks it.
 
 ```ts
 import { definePrimitivePack } from '@elastic/isomer-sdk';
 
 export const metricsPack = definePrimitivePack({
   id: 'metrics',
-  surfaces: ['slack'],
   primitives: [kpi, sparkline],
 });
 ```
@@ -20,7 +19,6 @@ This page is the pack **contract**. Composing packs into a runtime is the [runti
 | ----------------- | ------------------------------------------------------------------------------ |
 | `id`              | Names the pack in capability reports and errors. Unique across composed packs. |
 | `version`         | Optional. The pack's schema version, a positive integer; see below.            |
-| `surfaces`        | The optional surfaces (`slack`, or a registered one) the primitives implement. |
 | `primitives`      | The definitions. At least one, with unique types, or construction throws.      |
 | `enhancements`    | Progressive enhancements this vocabulary supports, by id.                      |
 | `slackAssetTypes` | Which of the pack's node types are pictures rather than text.                  |
@@ -30,13 +28,11 @@ This page is the pack **contract**. Composing packs into a runtime is the [runti
 | `authoring`       | Optional. `describe` and index `groups` for agents.                            |
 | `inputBudget`     | Optional. The input budget the pack's compositions need; see below.            |
 
-`surfaces` is advisory: dispatch and `describeCapabilities` follow each primitive's own `renderers.slack`, so a primitive without one renders, and reports, Slack as a markdown fallback.
+What comes back adds `types`, a set for duplicate detection across packs, and `icons`, each primitive's [icon](primitives.md#names-and-icons) by type for the primitives that declare one, so a host listing them need not walk `primitives`. `composePacks` builds one such map from every pack's definitions, so a pack built by an SDK without `icons` composes too. Both are frozen null-prototype dictionaries, so an absent type, even `constructor`, reads `undefined`. It also normalizes `styleCollector`, which is read from `styleAdapter.styleCollector` when the pack does not set it; set it only for a pack whose hooks collect into a shape its adapter does not create.
 
-What comes back adds `types`, a set for duplicate detection across packs, and `icons`, each primitive's [icon](primitives.md#names-and-icons) by type for the primitives that declare one, so a host listing them need not walk `primitives`. `composePacks` builds one such map from every pack's definitions, so a pack built by an SDK without `icons` composes too. Both are frozen null-prototype dictionaries, so an absent type, even `constructor`, reads `undefined`. It also normalizes the two optional fields. `styleCollector` is read from `styleAdapter.styleCollector` when the pack does not set it; set it only for a pack whose hooks collect into a shape its adapter does not create.
+## Optional surfaces are per primitive
 
-## `surfaces` reports an intent
-
-Its members are `slack` and the names of [registered surfaces](dispatch.md#registered-surfaces) the pack's primitives carry renderers for. `definePrimitivePack` drops any other built-in name, since every primitive renders it, and throws `INVALID_SURFACE_NAME` on `native` or a name that is not a letter followed by letters, digits, `_`, or `-`. Each stays optional per primitive: the dispatcher converts the mandatory markdown to Block Kit, and a registered surface has its own `fallback`, so declaring one says what the pack aims at rather than imposing a requirement. Omit the field entirely for a pack that renders Slack through that fallback.
+A pack declares no surfaces. Whether a primitive draws `slack`, or a [registered surface](dispatch.md#registered-surfaces), natively is its own `renderers` entry, so one pack can mix primitives with and without one. A primitive without a `slack` renderer renders Slack through the dispatcher's conversion of its mandatory markdown, and one without a registered surface's renderer through that surface's `fallback`. `describeCapabilities`, and a runtime's `getCapabilities()`, report each primitive's `support` on each surface as `native` or `fallback`.
 
 There is nothing to declare for `snapshot`. Every pack reaches the `snapshot` surface through its `react` renderers, and whether a runtime _has_ that surface depends on a frame, which is a host input rather than a pack's to promise.
 

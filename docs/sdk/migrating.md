@@ -21,7 +21,7 @@
 | `renderThemeSchema` | Dropped as internal; the `RenderTheme` type stays |
 | `BodyNodeBase` | `Pick<PrimitiveNode, 'id' \| 'surfaces'>` |
 | `NormalizedPrimitiveExample<MyNode>` | `ReturnType<typeof primitiveExamples<typeof myPrimitive>>[number]`, whose `node` is that primitive's node type; or write `{ name?: string; description?: string; node: MyNode }` |
-| `OPTIONAL_SURFACES`, `OptionalSurface` | Dropped as internal. Slack is the only optional surface; a pack declares it in `surfaces` |
+| `OPTIONAL_SURFACES`, `OptionalSurface` | Dropped as internal. Slack is the only optional surface; a primitive implements it with `renderers.slack` |
 | `ThemeTokenPath` | Dropped; it was `string` |
 | `CapabilitySources` | `Parameters<typeof describeCapabilities>[1]` |
 | `ComposedPacks` | `ReturnType<typeof composePacks>` |

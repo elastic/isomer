@@ -45,7 +45,6 @@ const pack = (
 ) =>
   definePrimitivePack({
     id,
-    surfaces: [],
     primitives: types.map(leaf),
     ...extra,
   });
