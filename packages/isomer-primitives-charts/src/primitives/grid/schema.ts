@@ -6,7 +6,8 @@
  */
 
 import {
-  type PrimitiveNode,
+  type PrimitiveNodeOf,
+  primitiveNodeSchema,
   requiredString,
   unresolvedBodyNodeSchema,
   z,
@@ -144,7 +145,6 @@ export const gridObjectWith = <
 ) =>
   z
     .object({
-      type: z.literal('grid'),
       title: z.string().optional(),
       description: z.string().optional(),
       panels,
@@ -175,63 +175,47 @@ const gridObject = <TNode extends ZodType>(node: TNode) => {
   ).check(gridCheck);
 };
 
-/** The `grid` schema with its panel nodes unresolved, for standalone validation. */
-export const schema = gridObject<ZodType<PrimitiveNode>>(
-  unresolvedBodyNodeSchema
-);
+/** The `grid` fields with its panel nodes unresolved, for standalone validation. */
+export const schema = gridObject(unresolvedBodyNodeSchema);
 
-/** The `grid` schema bound to a composition's body-node union. */
-export const gridSchemaFor = (bodyNode: ZodType<unknown>) =>
+/**
+ * The `grid` node schema as a composition validates it on its own: `type`
+ * first, `id` and `surfaces`, and closed to unknown keys. Panel nodes are
+ * checked as any node, not against a pack.
+ */
+export const nodeSchema = primitiveNodeSchema('grid', schema);
+
+/** The `grid` fields bound to a composition's body-node union. */
+export const gridFieldsFor = (bodyNode: ZodType<unknown>) =>
   gridObject(bodyNode);
 
+/** {@link nodeSchema} bound to a composition's body-node union. */
+export const gridSchemaFor = (bodyNode: ZodType<unknown>) =>
+  primitiveNodeSchema('grid', gridFieldsFor(bodyNode));
+
+/** Panels on the grid, in optional sections. A panel's `node` is any node. */
+export type GridNode = PrimitiveNodeOf<'grid', typeof schema>;
+
 /** A node placed on the grid, at `x`, `y` with size `w` by `h` in grid units. */
-export interface GridPanel<TNode = PrimitiveNode> {
-  id?: string;
-  title?: string;
-  description?: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  node: TNode;
-}
+export type GridPanel = GridNode['panels'][number];
 
 /** A titled group of panels, positioned by `y` and optionally collapsed. */
-export interface GridSection<TNode = PrimitiveNode> {
-  id?: string;
-  title: string;
-  collapsed?: boolean;
-  y: number;
-  panels: GridPanel<TNode>[];
-}
-
-/** A container's node type is hand-written: the body-node union is supplied per composition. */
-export interface GridNode<TNode = PrimitiveNode> extends PrimitiveNode {
-  type: 'grid';
-  title?: string;
-  description?: string;
-  panels: GridPanel<TNode>[];
-  sections?: GridSection<TNode>[];
-  slack?: {
-    /** Absent means `stacked`. */
-    layout?: 'stacked' | 'sideBySide';
-  };
-}
+export type GridSection = NonNullable<GridNode['sections']>[number];
 
 /** A panel in reading order, with where it sits in the grid. */
-export interface GridReadingEntry<TNode = PrimitiveNode> {
-  panel: GridPanel<TNode>;
+export interface GridReadingEntry {
+  panel: GridPanel;
   /** The panel's row once its section or block settles, in place of its `y`. */
   row: number;
   /** The field path of the panel's node, such as `sections[0].panels[2].node`. */
   path: string;
   /** Absent for a top-level panel. */
-  section?: GridSection<TNode>;
+  section?: GridSection;
 }
 
-const byPosition = <TNode>(
-  panels: readonly { panel: GridPanel<TNode>; index: number }[]
-): { panel: GridPanel<TNode>; index: number; row: number }[] => {
+const byPosition = (
+  panels: readonly { panel: GridPanel; index: number }[]
+): { panel: GridPanel; index: number; row: number }[] => {
   const rows = settledRows(
     panels.map(({ panel }) => panel),
     GRID_COLUMNS
@@ -244,31 +228,29 @@ const byPosition = <TNode>(
 };
 
 /** A section, or a run of top-level panels between sections, with its panels in reading order. */
-export interface GridBlock<TNode = PrimitiveNode> {
+export interface GridBlock {
   /** Absent for a run of top-level panels. */
-  section?: GridSection<TNode>;
-  entries: GridReadingEntry<TNode>[];
+  section?: GridSection;
+  entries: GridReadingEntry[];
 }
 
 /** The grid's blocks in reading order ({@link GRID_READING_ORDER}); runs of top-level panels are never empty. */
-export const gridBlocks = <TNode>(
-  node: Pick<GridNode<TNode>, 'panels' | 'sections'>
-): GridBlock<TNode>[] => {
+export const gridBlocks = (
+  node: Pick<GridNode, 'panels' | 'sections'>
+): GridBlock[] => {
   const sections = (node.sections ?? [])
     .map((section, index) => ({ section, index }))
     .sort((a, b) => a.section.y - b.section.y || a.index - b.index);
   // A panel at a section's `y` follows it: Kibana's sort ties them, and lists sections first.
-  const runs = sections.map(
-    () => [] as { panel: GridPanel<TNode>; index: number }[]
-  );
-  const before: { panel: GridPanel<TNode>; index: number }[] = [];
+  const runs = sections.map(() => [] as { panel: GridPanel; index: number }[]);
+  const before: { panel: GridPanel; index: number }[] = [];
   node.panels.forEach((panel, index) => {
     const after = sections.filter(({ section }) => section.y <= panel.y).length;
     (after === 0 ? before : runs[after - 1]!).push({ panel, index });
   });
   const topLevel = (
-    panels: readonly { panel: GridPanel<TNode>; index: number }[]
-  ): GridBlock<TNode>[] =>
+    panels: readonly { panel: GridPanel; index: number }[]
+  ): GridBlock[] =>
     panels.length === 0
       ? []
       : [
@@ -304,7 +286,6 @@ export const gridBlocks = <TNode>(
  * its node. Panels in a collapsed section are included; a renderer decides
  * whether to draw them.
  */
-export const gridReadingOrder = <TNode>(
-  node: Pick<GridNode<TNode>, 'panels' | 'sections'>
-): GridReadingEntry<TNode>[] =>
-  gridBlocks(node).flatMap(({ entries }) => entries);
+export const gridReadingOrder = (
+  node: Pick<GridNode, 'panels' | 'sections'>
+): GridReadingEntry[] => gridBlocks(node).flatMap(({ entries }) => entries);

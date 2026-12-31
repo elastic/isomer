@@ -5,6 +5,7 @@
  * 2.0.
  */
 
+export { catalogEntry } from './catalog_entry';
 export {
   type ChartColors,
   type ColorBand,

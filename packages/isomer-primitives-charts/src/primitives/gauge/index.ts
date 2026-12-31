@@ -22,7 +22,7 @@ export {
   type GaugeShape,
   GAUGE_RULES,
   GAUGE_SHAPES,
-  schema as gaugeSchema,
+  nodeSchema as gaugeSchema,
 } from './schema';
 
 /** The `gauge` primitive, drawing through `config`. */

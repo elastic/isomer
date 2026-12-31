@@ -5,24 +5,27 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk/schema';
+import { catalogEntry } from '../../schema';
 
-import { xyTimeSeries } from './examples';
+import { examples } from './examples';
+import { nodeSchema } from './schema';
 
 /** What an agent reads to choose `xyChart`: purpose, when to use it, and an example. */
-export const catalog: PrimitiveCatalogEntry = {
-  type: 'xyChart',
-  name: 'XY chart',
-  purpose:
-    'Plot values against a shared x axis as lines, areas or bars, with reference lines and annotations.',
-  useWhen: [
-    'The reader needs a trend over time.',
-    'Categories are compared by size, or broken down into parts.',
-    'Two measures on different scales share an x axis.',
-  ],
-  avoidWhen: [
-    'There is one number to report: use `metric`.',
-    'The values are a list to read rather than a shape to see.',
-  ],
-  example: xyTimeSeries,
-};
+export const catalog = catalogEntry(
+  nodeSchema,
+  {
+    name: 'XY chart',
+    purpose:
+      'Plot values against a shared x axis as lines, areas or bars, with reference lines and annotations.',
+    useWhen: [
+      'The reader needs a trend over time.',
+      'Categories are compared by size, or broken down into parts.',
+      'Two measures on different scales share an x axis.',
+    ],
+    avoidWhen: [
+      'There is one number to report: use `metric`.',
+      'The values are a list to read rather than a shape to see.',
+    ],
+  },
+  examples
+);

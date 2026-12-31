@@ -6,7 +6,8 @@
  */
 
 import {
-  type PrimitiveNode,
+  type PrimitiveNodeOf,
+  primitiveNodeSchema,
   requiredString,
   z,
 } from '@elastic/isomer-sdk/schema';
@@ -16,7 +17,6 @@ import { navigationHrefSchema, provenanceSchema } from '../../schema';
 /** A visible placeholder for content that could not be materialized or rendered. */
 export const schema = z
   .object({
-    type: z.literal('unsupported'),
     title: requiredString().describe('The title of what could not be shown.'),
     reason: requiredString().describe(
       'Why it could not be shown, in words a reader understands.'
@@ -34,5 +34,11 @@ export const schema = z
     'A visible placeholder for something that could not be materialized or rendered, so nothing is dropped or approximated silently.'
   );
 
+/**
+ * The `unsupported` node schema as a composition validates it: `type` first, `id`
+ * and `surfaces`, and closed to unknown keys.
+ */
+export const nodeSchema = primitiveNodeSchema('unsupported', schema);
+
 /** A validated `unsupported` node. */
-export type UnsupportedNode = z.infer<typeof schema> & PrimitiveNode;
+export type UnsupportedNode = PrimitiveNodeOf<'unsupported', typeof schema>;

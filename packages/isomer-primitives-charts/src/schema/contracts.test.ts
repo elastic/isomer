@@ -9,10 +9,13 @@ import {
   buildAuthoringJsonSchema,
   type Composition,
   createCompositionValidator,
+  type PrimitiveCatalogEntry,
   primitiveExamples,
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
 import { describe, expect, it } from 'vitest';
+
+import * as schemaEntry from '../entries/schema';
 
 import { contractDefinitions } from './schema.fixtures';
 
@@ -57,6 +60,21 @@ describe('contract examples', () => {
   it.each(contractDefinitions.map((definition) => definition))(
     '$type: the catalog example validates',
     ({ catalog }) => {
+      expect(validate(view(catalog.example as PrimitiveNode)).errors).toEqual(
+        []
+      );
+    }
+  );
+
+  // `./schema` exports each entry without its definition, which would complete it.
+  it.each(contractDefinitions.map(({ type }) => type))(
+    '%s: ./schema exports a complete catalog entry',
+    (type) => {
+      const catalog = (schemaEntry as Record<string, unknown>)[
+        `${type}Catalog`
+      ] as PrimitiveCatalogEntry;
+      expect(catalog.type).toBe(type);
+      expect(catalog.example).toMatchObject({ type });
       expect(validate(view(catalog.example as PrimitiveNode)).errors).toEqual(
         []
       );

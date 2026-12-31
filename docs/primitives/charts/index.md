@@ -41,7 +41,7 @@ import {
 } from '@elastic/isomer-primitives-charts/schema';
 ```
 
-The schemas are object schemas for `definePrimitive`, which adds `id` and `surfaces` and closes each node to unknown keys; `grid` is a container and is bound to a composition's body-node union through `gridSchemaFor`. Validate a node inside a composition with a runtime that registers the pack, so nested nodes are checked against every pack the composition holds.
+Each schema is the one the pack's primitive checks a node against, built with the SDK's `primitiveNodeSchema`: `type` first, then the node's fields, `id` and `surfaces`, closed to unknown keys. `grid` is a container: `gridSchema` checks each panel's `node` only as a node with a `type`, and `gridSchemaFor` binds it to a composition's body-node union. Validate a node inside a composition with a runtime that registers the pack, so nested nodes are checked against every pack the composition holds.
 
 ## Author in TSX
 
@@ -100,7 +100,7 @@ if (!valid) {
 
 `valid` is true when `errors` is empty. Each error has the `path` of the field at fault, from the composition's root, and a `message` that says what is wrong: a `value.column` of `nope` reports ``body[0].value.column: Every column reference names a column in `data.columns`. No column is "nope".``
 
-Parsing a node with its schema alone, such as `metricSchema.safeParse(node)`, is not validation: `definePrimitive` closes the top level, so a stand-alone parse strips unknown top-level keys and `id` instead of rejecting them.
+Parsing a node with its schema alone, such as `metricSchema.safeParse(node)`, checks that node as a runtime does, rejecting an unknown key and keeping `id`, but it is not validation: it checks no nested node against its pack, and neither duplicate ids nor the input budget.
 
 ## Adding a field
 

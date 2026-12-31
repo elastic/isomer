@@ -35,7 +35,11 @@ export {
   type XySceneLayer,
   type XySeries,
 } from './scene';
-export { type XyChartNode, XY_RULES, schema as xyChartSchema } from './schema';
+export {
+  type XyChartNode,
+  XY_RULES,
+  nodeSchema as xyChartSchema,
+} from './schema';
 
 /** The `xyChart` primitive, drawing through `config`. */
 export const defineXyChartPrimitive = (config: ChartPrimitiveConfig) =>

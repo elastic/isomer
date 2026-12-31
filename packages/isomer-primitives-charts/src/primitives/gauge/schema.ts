@@ -5,7 +5,11 @@
  * 2.0.
  */
 
-import { type PrimitiveNode, z } from '@elastic/isomer-sdk/schema';
+import {
+  type PrimitiveNodeOf,
+  primitiveNodeSchema,
+  z,
+} from '@elastic/isomer-sdk/schema';
 
 import {
   BANDS_RANGE_RULE,
@@ -51,7 +55,6 @@ const boundSchema = (what: string) =>
     .optional();
 
 const gaugeObjectSchema = z.object({
-  type: z.literal('gauge'),
   ...chartCoreShape,
   interactions: z
     .strictObject({ link: linkSchema.optional() })
@@ -134,5 +137,11 @@ export const schema = gaugeObjectSchema.describe(GAUGE_DESCRIPTION).check(
   )
 );
 
+/**
+ * The `gauge` node schema as a composition validates it: `type` first, `id`
+ * and `surfaces`, and closed to unknown keys.
+ */
+export const nodeSchema = primitiveNodeSchema('gauge', schema);
+
 /** A validated `gauge` node. */
-export type GaugeNode = z.infer<typeof schema> & PrimitiveNode;
+export type GaugeNode = PrimitiveNodeOf<'gauge', typeof schema>;

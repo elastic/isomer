@@ -34,7 +34,7 @@ export {
   PARTITION_MAX_GROUPS,
   PARTITION_RULES,
   PARTITION_SHAPES,
-  schema as partitionChartSchema,
+  nodeSchema as partitionChartSchema,
 } from './schema';
 
 /** The `partitionChart` primitive, drawing through `config`. */

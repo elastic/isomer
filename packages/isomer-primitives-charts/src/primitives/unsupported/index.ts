@@ -19,7 +19,10 @@ import { schema, type UnsupportedNode } from './schema';
 
 export { catalog as unsupportedCatalog } from './catalog';
 export { examples as unsupportedExamples } from './examples';
-export { type UnsupportedNode, schema as unsupportedSchema } from './schema';
+export {
+  type UnsupportedNode,
+  nodeSchema as unsupportedSchema,
+} from './schema';
 
 const { height } = CHARTS_THEME.unsupported;
 

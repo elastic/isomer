@@ -175,20 +175,18 @@ describe('docs examples', () => {
     ).toEqual([[]]);
   });
 
-  it('index.md is right that a stand-alone parse strips what a runtime rejects', () => {
+  it('index.md is right that a stand-alone parse checks the node as a runtime does', () => {
     const [minimal] = examplesIn('metric.md', 'node-example');
-    const node = {
-      ...(minimal?.value as object),
-      id: 'requests',
-      titel: 'Requests',
-    };
+    const node = { ...(minimal?.value as object), id: 'requests' };
 
-    const parsed = metricSchema.safeParse(node);
-    expect(parsed.success).toBe(true);
-    expect(parsed.data).not.toHaveProperty('id');
-    expect(parsed.data).not.toHaveProperty('titel');
+    expect(metricSchema.parse(node)).toEqual(node);
+    expect(errorsOf(node)).toEqual([]);
 
-    expect(errorsOf(node)).toEqual([
+    const misspelt = { ...node, titel: 'Requests' };
+    expect(metricSchema.safeParse(misspelt).error?.issues).toEqual([
+      expect.objectContaining({ code: 'unrecognized_keys', keys: ['titel'] }),
+    ]);
+    expect(errorsOf(misspelt)).toEqual([
       expect.stringContaining('unrecognized key(s): titel'),
     ]);
   });

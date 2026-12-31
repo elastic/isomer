@@ -5,9 +5,25 @@
  * 2.0.
  */
 
-import { definePrimitiveFor } from '@elastic/isomer-sdk';
+import {
+  type DefinedPrimitive,
+  definePrimitiveFor,
+  type PrimitiveInput,
+  type PrimitiveSchema,
+} from '@elastic/isomer-sdk';
 
 import type { ChartsPackTypes } from '../render';
 
-/** `definePrimitive` bound to this pack's types. */
-export const definePrimitive = definePrimitiveFor<ChartsPackTypes>();
+const defineChartsPrimitive = definePrimitiveFor<ChartsPackTypes>();
+
+/**
+ * `definePrimitive` bound to this pack's types. The node type renderers
+ * receive is derived from `type` and `schema`, `grid` included.
+ */
+export const definePrimitive = <
+  const TType extends string,
+  TSchema extends PrimitiveSchema,
+>(
+  definition: PrimitiveInput<TType, TSchema, ChartsPackTypes>
+): DefinedPrimitive<TType, TSchema, ChartsPackTypes> =>
+  defineChartsPrimitive<TType, TSchema>(definition);

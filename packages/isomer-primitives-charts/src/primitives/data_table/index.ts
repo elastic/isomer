@@ -43,7 +43,7 @@ export {
   DATA_TABLE_KEY_RULE,
   DATA_TABLE_RULES,
   DATA_TABLE_SUMMARIES,
-  schema as dataTableSchema,
+  nodeSchema as dataTableSchema,
 } from './schema';
 
 /** The `dataTable` primitive, drawing through `config`. */
