@@ -23,10 +23,8 @@ import {
   definePrimitive,
   unresolvedBodyNodeSchema,
 } from '../define/primitive_module';
-import {
-  buildCompositionJsonSchema as rootBuildCompositionJsonSchema,
-  structuredValueSchema as rootStructuredValueSchema,
-} from '../entries';
+import { structuredValueSchema as rootStructuredValueSchema } from '../entries';
+import { buildCompositionJsonSchema as assemblyBuildCompositionJsonSchema } from '../entries/assembly';
 
 import {
   authoringSchemaSubset,
@@ -146,8 +144,8 @@ describe('buildCompositionJsonSchema', () => {
     ).toMatchObject({ additionalProperties: false });
   });
 
-  it('is exported from the root entry', () => {
-    expect(rootBuildCompositionJsonSchema).toBe(buildCompositionJsonSchema);
+  it('is exported from the assembly entry', () => {
+    expect(assemblyBuildCompositionJsonSchema).toBe(buildCompositionJsonSchema);
   });
 
   it('names a schemaFor container and its recursive body-node reference', () => {

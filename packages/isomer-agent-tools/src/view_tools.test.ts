@@ -11,11 +11,8 @@ import {
   defineView,
   type IsomerRuntime,
 } from '@elastic/isomer-runtime';
-import {
-  type Composition,
-  ISOMER_ERROR_CODES,
-  MAX_INPUT_DEPTH,
-} from '@elastic/isomer-sdk';
+import { type Composition, ISOMER_ERROR_CODES } from '@elastic/isomer-sdk';
+import { MAX_INPUT_DEPTH } from '@elastic/isomer-sdk/assembly';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 

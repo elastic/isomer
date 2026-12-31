@@ -16,7 +16,8 @@ import {
   EuiText,
   useEuiTheme,
 } from '@elastic/eui';
-import type { Composition, ValidationResult } from '@elastic/isomer-sdk';
+import type { Composition } from '@elastic/isomer-sdk';
+import type { ValidationResult } from '@elastic/isomer-sdk/assembly';
 import { slackBlockKitBuilderUrl } from '@elastic/isomer-sdk/slack';
 import type { SerializedStyles } from '@emotion/react';
 import { css } from '@emotion/react';

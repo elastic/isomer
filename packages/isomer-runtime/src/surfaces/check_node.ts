@@ -6,14 +6,16 @@
  */
 
 import {
-  type CheckedComposition,
-  type CheckedValidationResult,
   type Composition,
-  compositionToRender,
   CompositionValidationError,
   type PrimitiveNode,
-  type ValidationErrorMode,
 } from '@elastic/isomer-sdk';
+import {
+  type CheckedComposition,
+  type CheckedValidationResult,
+  compositionToRender,
+  type ValidationErrorMode,
+} from '@elastic/isomer-sdk/assembly';
 
 /** Validates `node` as the sole node of a view, for a validating surface's `renderNode`. */
 export const checkNode = (

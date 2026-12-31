@@ -13,7 +13,6 @@ import { createRoot, type Root } from 'react-dom/client';
 import { act as testUtilsAct } from 'react-dom/test-utils';
 import {
   type Composition,
-  createChildNodeWalker,
   definePrimitive,
   definePrimitivePack,
   type EnhancementDefinition,
@@ -21,6 +20,7 @@ import {
   nodeAnchor,
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
+import { createChildNodeWalker } from '@elastic/isomer-sdk/assembly';
 import { md } from '@elastic/isomer-sdk/markdown';
 import { findNodeElementPairs } from '@elastic/isomer-sdk/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';

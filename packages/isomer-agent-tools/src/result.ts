@@ -5,11 +5,8 @@
  * 2.0.
  */
 
-import {
-  formatValidationError,
-  ISOMER_ERROR_CODES,
-  type ValidationError,
-} from '@elastic/isomer-sdk';
+import { ISOMER_ERROR_CODES, type ValidationError } from '@elastic/isomer-sdk';
+import { formatValidationError } from '@elastic/isomer-sdk/assembly';
 
 import type { IsomerToolResult, IsomerToolsFormat } from './types';
 

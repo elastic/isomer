@@ -5,13 +5,12 @@
  * 2.0.
  */
 
+import { exampleNodes, type PrimitiveNode } from '@elastic/isomer-sdk';
 import {
   bindFrame,
   composePacks,
   createPrimitiveDispatcher,
-  exampleNodes,
-  type PrimitiveNode,
-} from '@elastic/isomer-sdk';
+} from '@elastic/isomer-sdk/assembly';
 import { assertPackIconsValid } from '@elastic/isomer-sdk/testing';
 import { describe, expect, it } from 'vitest';
 

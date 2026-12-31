@@ -5,7 +5,8 @@
  * 2.0.
  */
 
-import { definePrimitivePack, SURFACE_NAMES } from '@elastic/isomer-sdk';
+import { definePrimitivePack } from '@elastic/isomer-sdk';
+import { SURFACE_NAMES } from '@elastic/isomer-sdk/assembly';
 import type { SlackBlock } from '@elastic/isomer-sdk/slack';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';

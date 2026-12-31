@@ -7,14 +7,16 @@
 
 import {
   type AnyPrimitiveDefinition,
-  checkInputBudget,
   type Composition,
+  type PrimitiveNode,
+} from '@elastic/isomer-sdk';
+import {
+  checkInputBudget,
   createChildNodeWalker,
   type InputBudget,
   type InputBudgetCheck,
   mapCompositionNodes,
-  type PrimitiveNode,
-} from '@elastic/isomer-sdk';
+} from '@elastic/isomer-sdk/assembly';
 
 import { findNestedRender } from './primitives/slide_render/embedded';
 import type { SlideRenderNode } from './primitives/slide_render/types';

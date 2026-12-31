@@ -5,12 +5,8 @@
  * 2.0.
  */
 
-import {
-  bindFrame,
-  type BoundFrame,
-  type Frame,
-  IsomerError,
-} from '@elastic/isomer-sdk';
+import { type Frame, IsomerError } from '@elastic/isomer-sdk';
+import { bindFrame, type BoundFrame } from '@elastic/isomer-sdk/assembly';
 
 /** The frames a runtime can draw with, keyed by the name a render asks for. */
 export type FrameMap<TTheme> = Readonly<Record<string, Frame<TTheme>>>;

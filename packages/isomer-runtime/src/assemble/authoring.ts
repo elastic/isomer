@@ -8,15 +8,17 @@
 import {
   type AnyPrimitiveDefinition,
   type AnyPrimitivePack,
+  IsomerError,
+  type PrimitiveCatalogEntry,
+  type PrimitiveGroup,
+} from '@elastic/isomer-sdk';
+import {
   type AuthoringJsonSchemaOptions,
   authoringSchemaSubset,
   buildAuthoringJsonSchema,
   type HostCapabilities,
-  IsomerError,
-  type PrimitiveCatalogEntry,
-  type PrimitiveGroup,
   type SurfaceSupport,
-} from '@elastic/isomer-sdk';
+} from '@elastic/isomer-sdk/assembly';
 import {
   authoringBodySchema,
   type AuthoringDeclarationsOptions,

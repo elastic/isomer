@@ -11,7 +11,8 @@ import {
   slidesPack,
 } from '@elastic/isomer-primitives-slides';
 import { createIsomerRuntime, defineView } from '@elastic/isomer-runtime';
-import { type Composition, MAX_INPUT_DEPTH } from '@elastic/isomer-sdk';
+import { type Composition } from '@elastic/isomer-sdk';
+import { MAX_INPUT_DEPTH } from '@elastic/isomer-sdk/assembly';
 import { z } from 'zod';
 
 import { createIsomerTools } from './tools';

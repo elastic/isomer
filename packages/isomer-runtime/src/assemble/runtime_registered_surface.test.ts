@@ -12,8 +12,8 @@ import {
   type PrimitiveNode,
   type RenderScope,
   unresolvedBodyNodeSchema,
-  warningsForSurface,
 } from '@elastic/isomer-sdk';
+import { warningsForSurface } from '@elastic/isomer-sdk/assembly';
 import { md } from '@elastic/isomer-sdk/markdown';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z } from 'zod';

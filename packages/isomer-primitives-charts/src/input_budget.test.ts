@@ -6,7 +6,8 @@
  */
 
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
-import { type Composition, MAX_INPUT_VALUES } from '@elastic/isomer-sdk';
+import { type Composition } from '@elastic/isomer-sdk';
+import { MAX_INPUT_VALUES } from '@elastic/isomer-sdk/assembly';
 import { describe, expect, it } from 'vitest';
 
 import { CHARTS_INPUT_BUDGET, chartsPack } from './pack';

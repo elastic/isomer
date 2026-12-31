@@ -11,7 +11,7 @@ import type {
   Composition,
   PrimitivePack,
 } from '@elastic/isomer-sdk';
-import { formatValidationError } from '@elastic/isomer-sdk';
+import { formatValidationError } from '@elastic/isomer-sdk/assembly';
 import { slackLimitProblems } from '@elastic/isomer-sdk/slack';
 import { assertPackIconsValid } from '@elastic/isomer-sdk/testing';
 

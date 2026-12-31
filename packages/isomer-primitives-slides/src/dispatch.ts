@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import { createPrimitiveDispatcher } from '@elastic/isomer-sdk';
+import { createPrimitiveDispatcher } from '@elastic/isomer-sdk/assembly';
 
 import { slideDeckPrimitives } from './registry';
 

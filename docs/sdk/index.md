@@ -40,16 +40,19 @@ Pack authors, mostly. If you are writing primitives, a theme, or a frame, this i
 | [URL trust](url-trust.md) | The one policy every URL-bearing field goes through |
 | [Authoring](authoring.md) | JSX and agent prompt assembly |
 | [API reference](api.md) | Every entry point and what it exports |
+| [Migrating from 0.7](migrating-0.8.md) | What 0.8 moves from the root entry to `./assembly` and `./studio` |
 | [Migrating from 0.6](migrating-0.7.md) | What 0.7 changes in Slack output, and the name it removes |
 | [Migrating from 0.4](migrating.md) | What replaces each name 0.5 removed, and the move from `dist/` to `lib/` |
 
 ## Entry points
 
-Nine entry points, split by what a consumer is willing to load:
+Eleven entry points, split by what a consumer is willing to load:
 
 | Entry | Pulls in | Typical consumer |
 | --- | --- | --- |
-| `.` | zod, React, and the GFM parser and serializer | everyone — contracts, schema, validation, dispatch |
+| `.` | zod, React, and the GFM parser and serializer | pack authors — primitive and pack contracts, renderer helpers |
+| `./assembly` | the same as `.` | whoever builds a runtime from packs — dispatcher, validator, parser, schema builders |
+| `./studio` | nothing; types alone | a pack's `isomer-studio.config.ts` |
 | `./schema` | zod | pack schemas without React or a DOM |
 | `./html` | React, `react-dom/server`, and a JavaScript parser | the HTML surface, a pack's HTML entry |
 | `./text` | nothing | text envelopes |
@@ -59,7 +62,7 @@ Nine entry points, split by what a consumer is willing to load:
 | `./author` | React | JSX front end, agent prompts |
 | `./testing` | Node built-ins | pack conformance harness |
 
-A Slack bot or an MCP server can use the surface-specific subpaths without loading a DOM renderer. Root consumers load React because the dispatcher owns the mandatory React renderer and the `snapshot` path that reuses it.
+A Slack bot or an MCP server can use the surface-specific subpaths without loading a DOM renderer. The root and `./assembly` load React because the dispatcher owns the mandatory React renderer and the `snapshot` path that reuses it.
 
 ## Package facts
 

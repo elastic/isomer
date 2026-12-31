@@ -5,13 +5,12 @@
  * 2.0.
  */
 
+import type { Composition, PrimitiveNode } from '@elastic/isomer-sdk';
 import type {
   CheckedValidationResult,
-  Composition,
-  PrimitiveNode,
   ValidationErrorMode,
-} from '@elastic/isomer-sdk';
-import { compositionToRender } from '@elastic/isomer-sdk';
+} from '@elastic/isomer-sdk/assembly';
+import { compositionToRender } from '@elastic/isomer-sdk/assembly';
 import {
   renderTextEnvelope,
   type TextEnvelopeDispatcher,

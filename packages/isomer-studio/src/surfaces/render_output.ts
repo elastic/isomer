@@ -5,13 +5,12 @@
  * 2.0.
  */
 
+import type { Composition, SurfaceName } from '@elastic/isomer-sdk';
 import type {
-  Composition,
-  SurfaceName,
   ValidationResult,
   ValidationWarning,
-} from '@elastic/isomer-sdk';
-import { warningsForSurface } from '@elastic/isomer-sdk';
+} from '@elastic/isomer-sdk/assembly';
+import { warningsForSurface } from '@elastic/isomer-sdk/assembly';
 import type { SlackBlock } from '@elastic/isomer-sdk/slack';
 import { unmodeledSlackBlockTypes } from '@elastic/isomer-sdk/slack';
 

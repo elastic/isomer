@@ -7,13 +7,15 @@
 
 import type {
   Composition,
-  ParsedComposition,
   PrimitiveCatalogEntry,
   PrimitiveGroup,
   PrimitiveNode,
   RenderTheme,
-  ValidationResult,
 } from '@elastic/isomer-sdk';
+import type {
+  ParsedComposition,
+  ValidationResult,
+} from '@elastic/isomer-sdk/assembly';
 import type {
   AuthoringProfileId,
   AuthoringViewSummary,

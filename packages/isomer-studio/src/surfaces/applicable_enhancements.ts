@@ -5,11 +5,8 @@
  * 2.0.
  */
 
-import type {
-  ChildNodeWalker,
-  Composition,
-  EnhancementDefinition,
-} from '@elastic/isomer-sdk';
+import type { Composition, EnhancementDefinition } from '@elastic/isomer-sdk';
+import type { ChildNodeWalker } from '@elastic/isomer-sdk/assembly';
 
 /** Registered enhancements whose `appliesTo` gate passes for `body`; a gate that throws on an invalid draft does not. */
 export const applicableEnhancements = (

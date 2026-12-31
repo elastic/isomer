@@ -6,11 +6,8 @@
  */
 
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
-import {
-  createPrimitiveDispatcher,
-  primitiveExamples,
-  type PrimitiveNode,
-} from '@elastic/isomer-sdk';
+import { primitiveExamples, type PrimitiveNode } from '@elastic/isomer-sdk';
+import { createPrimitiveDispatcher } from '@elastic/isomer-sdk/assembly';
 import {
   renderSlackEnvelope,
   type SlackEnvelopeOptions,

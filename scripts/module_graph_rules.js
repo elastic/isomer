@@ -33,12 +33,15 @@ const CHARTS_CONTRACT_FORBIDDEN = [
 export const RULES = {
   '@elastic/isomer-sdk': {
     '.': ['react-dom', 'react-dom/server'],
+    './assembly': ['react-dom', 'react-dom/server'],
     './text': ['react-dom', 'react-dom/server'],
     './markdown': ['react-dom', 'react-dom/server'],
     './slack': ['react-dom', 'react-dom/server'],
     './author': ['react-dom', 'react-dom/server'],
     './react': ['react-dom/server'],
     './schema': ['react', 'react-dom', ...MARKDOWN_PARSERS],
+    // Types alone, so it loads nothing at all.
+    './studio': ['react', 'react-dom', 'zod', ...MARKDOWN_PARSERS],
   },
   '@elastic/isomer-runtime': {
     // The SDK is external to the check, so its one entry that loads `react-dom/server` is named too.

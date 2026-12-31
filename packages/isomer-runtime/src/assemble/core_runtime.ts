@@ -8,28 +8,30 @@
 import {
   type AnyPrimitiveDefinition,
   type AnyPrimitivePack,
+  type Composition,
+  type EnhancementDefinition,
+  IsomerError,
+  type PrimitiveNode,
+  type PrimitivePack,
+  type PrimitiveRenderContext,
+  type PrimitiveStyleCollector,
+} from '@elastic/isomer-sdk';
+import {
   type CheckedValidationResult,
   composePacks,
-  type Composition,
   createChildNodeWalker,
   createCompositionParser,
   createCompositionValidator,
   createPrimitiveDispatcher,
   describeCapabilities,
-  type EnhancementDefinition,
   getCompositionSchemaForDefinitions,
   type InputBudget,
-  IsomerError,
   MAX_INPUT_CHARACTERS,
   MAX_INPUT_DEPTH,
   MAX_INPUT_VALUES,
   type ParsedComposition,
-  type PrimitiveNode,
-  type PrimitivePack,
-  type PrimitiveRenderContext,
-  type PrimitiveStyleCollector,
   SURFACE_NAMES,
-} from '@elastic/isomer-sdk';
+} from '@elastic/isomer-sdk/assembly';
 import { readAuthoredSpec } from '@elastic/isomer-sdk/author';
 import type { HTMLStyleAdapter } from '@elastic/isomer-sdk/html';
 import type { ZodObject } from 'zod';

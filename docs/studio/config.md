@@ -61,14 +61,14 @@ export default defineStudioConfig({
 Run through `npx`, the Studio resolves its own `@elastic/isomer-studio` import when it loads the config, but the pack's type checker cannot, because the package is not installed. The SDK, which every pack has, exports the config's types, so a config can type itself with nothing more:
 
 ```ts
-import type { StudioConfig } from '@elastic/isomer-sdk';
+import type { StudioConfig } from '@elastic/isomer-sdk/studio';
 
 export default {
   runtime: createIsomerRuntime({ packs: [myPack] }),
 } satisfies StudioConfig;
 ```
 
-In JavaScript, annotate the export with `/** @type {import('@elastic/isomer-sdk').StudioConfig} */`. A repository that bans default exports, as Kibana's `import/no-default-export` does, exports the config by name instead, and needs no lint exception:
+In JavaScript, annotate the export with `/** @type {import('@elastic/isomer-sdk/studio').StudioConfig} */`. A repository that bans default exports, as Kibana's `import/no-default-export` does, exports the config by name instead, and needs no lint exception:
 
 ```ts
 export const studioConfig = {
@@ -102,7 +102,7 @@ These packages ship presets:
 | `elasticChartsStudio`                      | `@elastic/isomer-charts-elastic/studio`     | `chartsStudio` with every preview drawn by Elastic Charts ([In Isomer Studio](../charts-elastic/index.md#in-isomer-studio))                                                           |
 | `slidesStudio`                             | The slides pack's `studio/slides_studio.ts` | The slides pack, its deck frame as `slide`, its stylesheet, slide previews, six featured primitives and the Decks app                                                                 |
 
-List one of `chartsStudio` and `elasticChartsStudio`: both bring the charts pack. A pack ships its own preset as an object typed `StudioPreset` from the SDK, so it needs no Studio installed; one whose apps import the Studio's types types the preset with `@elastic/isomer-studio`'s `StudioPreset`.
+List one of `chartsStudio` and `elasticChartsStudio`: both bring the charts pack. A pack ships its own preset as an object typed `StudioPreset` from `@elastic/isomer-sdk/studio`, so it needs no Studio installed; one whose apps import the Studio's types types the preset with `@elastic/isomer-studio`'s `StudioPreset`.
 
 ### A runtime of your own
 
@@ -111,7 +111,7 @@ A config that needs its own runtime, such as one with more packs, its own frames
 ```ts
 import { elasticChartsStudio } from '@elastic/isomer-charts-elastic/studio';
 import type { ChartsFrameTheme } from '@elastic/isomer-primitives-charts';
-import type { StudioConfig } from '@elastic/isomer-sdk';
+import type { StudioConfig } from '@elastic/isomer-sdk/studio';
 
 export default {
   presets: [elasticChartsStudio],

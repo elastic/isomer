@@ -6,12 +6,12 @@
  */
 
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
+import type { StyledRenderContext } from '@elastic/isomer-sdk';
+import { definePrimitivePack } from '@elastic/isomer-sdk';
 import type {
   StudioAppProps as SdkStudioAppProps,
   StudioConfig as SdkStudioConfig,
-  StyledRenderContext,
-} from '@elastic/isomer-sdk';
-import { definePrimitivePack } from '@elastic/isomer-sdk';
+} from '@elastic/isomer-sdk/studio';
 import { expectTypeOf } from 'vitest';
 
 import type { StudioConfig, StudioRuntime } from './config';

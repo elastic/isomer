@@ -7,14 +7,16 @@
 
 import {
   type Composition,
-  formatValidationError,
-  isInputRefusal,
   ISOMER_ERROR_CODES,
   IsomerError,
   type RenderTheme,
   type ValidationError,
-  type ValidationWarning,
 } from '@elastic/isomer-sdk';
+import {
+  formatValidationError,
+  isInputRefusal,
+  type ValidationWarning,
+} from '@elastic/isomer-sdk/assembly';
 import { checkComposition } from '@elastic/isomer-sdk/author';
 import { z, type ZodObject } from 'zod';
 

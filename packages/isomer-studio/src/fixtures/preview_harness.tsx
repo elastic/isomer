@@ -6,7 +6,8 @@
  */
 
 import type { ReactNode } from 'react';
-import type { Composition, ValidationResult } from '@elastic/isomer-sdk';
+import type { Composition } from '@elastic/isomer-sdk';
+import type { ValidationResult } from '@elastic/isomer-sdk/assembly';
 import { act } from '@testing-library/react';
 
 import type { StudioRuntime } from '../config';

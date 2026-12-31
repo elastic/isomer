@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import { formatValidationError } from '@elastic/isomer-sdk';
+import { formatValidationError } from '@elastic/isomer-sdk/assembly';
 import { buildAuthoringPrompt } from '@elastic/isomer-sdk/author';
 
 import { mapWithConcurrency, mean } from './concurrency';

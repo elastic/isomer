@@ -59,7 +59,9 @@ export const metricsPack = definePrimitivePack({
 
 `react`, `text`, and `markdown` are mandatory, which is what makes every composition degrade. `slack` is optional and falls back through Markdown. There is no `snapshot` renderer: the `snapshot` surface reuses `react`. Hand the pack to `createIsomerRuntime` from `@elastic/isomer-runtime` and every surface renders it.
 
-## Upgrading from 0.4
+## Upgrading
+
+0.8 splits the root entry by who imports it: building a runtime moved to `./assembly` and the Studio config types to `./studio`. [Migrating from 0.7 to 0.8](https://elastic.github.io/isomer/sdk/migrating-0.8) lists each moved name.
 
 0.5 removes internal names from every entry, adds `./schema`, and moves the build from `dist/` to `lib/`. [Migrating from 0.4 to 0.5](https://elastic.github.io/isomer/sdk/migrating) says what replaces each removed name.
 
@@ -69,17 +71,19 @@ The [SDK docs](https://elastic.github.io/isomer/sdk/) have the [quick start](htt
 
 ## Entry points
 
-| Entry        | Reach for it when                              |
-| ------------ | ---------------------------------------------- |
-| `.`          | Defining primitives, packs, frames; validating |
-| `./schema`   | Defining pack schemas without React or a DOM   |
-| `./html`     | Rendering HTML, writing a style adapter        |
-| `./text`     | Text envelopes                                 |
-| `./markdown` | Markdown envelopes and formatting              |
-| `./slack`    | Block Kit types, limits, asset collection      |
-| `./react`    | React content helpers and dispatcher context   |
-| `./author`   | JSX front end, agent prompts                   |
-| `./testing`  | Pack conformance harness                       |
+| Entry        | Reach for it when                                     |
+| ------------ | ----------------------------------------------------- |
+| `.`          | Defining primitives, packs, frames                    |
+| `./assembly` | Building a runtime from packs: dispatch, validation   |
+| `./studio`   | Typing an `isomer-studio.config.ts`                   |
+| `./schema`   | Defining pack schemas without React or a DOM          |
+| `./html`     | Rendering HTML, writing a style adapter               |
+| `./text`     | Text envelopes                                        |
+| `./markdown` | Markdown envelopes and formatting                     |
+| `./slack`    | Block Kit types, limits, asset collection             |
+| `./react`    | React content helpers and dispatcher context          |
+| `./author`   | JSX front end, agent prompts                          |
+| `./testing`  | Pack conformance harness                              |
 
 `zod` and `react` are required peers. `react-dom` is optional and needed only by `./html`. Full reference: [API reference](https://elastic.github.io/isomer/sdk/api#entry-points).
 

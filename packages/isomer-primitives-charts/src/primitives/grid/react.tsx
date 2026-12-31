@@ -8,13 +8,13 @@
 import type { ReactNode } from 'react';
 import {
   contextWith,
-  createChildNodeWalker,
   isVisibleOnSurface,
   layoutWidthOf,
   nodeAnchor,
   type PrimitiveNode,
   withLayoutWidth,
 } from '@elastic/isomer-sdk';
+import { createChildNodeWalker } from '@elastic/isomer-sdk/assembly';
 
 import type { ChartsReactEnv, ChartsRenderContext } from '../../render';
 import { cls, isNominalSize, markNominalSize } from '../../render';

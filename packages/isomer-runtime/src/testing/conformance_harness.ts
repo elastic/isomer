@@ -6,7 +6,8 @@
  */
 
 import { renderToStaticMarkup } from 'react-dom/server';
-import { type Composition, createChildNodeWalker } from '@elastic/isomer-sdk';
+import { type Composition } from '@elastic/isomer-sdk';
+import { createChildNodeWalker } from '@elastic/isomer-sdk/assembly';
 import {
   CONFORMANCE_FIXTURE_TITLE,
   type PrimitiveConformanceHarness,

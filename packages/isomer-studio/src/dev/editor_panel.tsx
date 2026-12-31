@@ -19,7 +19,7 @@ import {
   EuiToolTip,
   useEuiTheme,
 } from '@elastic/eui';
-import { formatValidationError } from '@elastic/isomer-sdk';
+import { formatValidationError } from '@elastic/isomer-sdk/assembly';
 import { css } from '@emotion/react';
 
 import { useStudio } from '../studio_context';

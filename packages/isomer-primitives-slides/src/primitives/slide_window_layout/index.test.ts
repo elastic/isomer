@@ -9,10 +9,10 @@ import { createElement } from 'react';
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import {
   type Composition,
-  createPrimitiveDispatcher,
   type PrimitiveNode,
   type ValidationError,
 } from '@elastic/isomer-sdk';
+import { createPrimitiveDispatcher } from '@elastic/isomer-sdk/assembly';
 import { runPrimitiveInventoryConformance } from '@elastic/isomer-sdk/testing';
 import { describe, expect, it } from 'vitest';
 

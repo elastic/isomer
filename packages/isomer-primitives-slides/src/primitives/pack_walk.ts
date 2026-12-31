@@ -10,7 +10,7 @@
 import {
   type ChildNodeWalker,
   createChildNodeWalker,
-} from '@elastic/isomer-sdk';
+} from '@elastic/isomer-sdk/assembly';
 
 type WalkedDefinition = Parameters<typeof createChildNodeWalker>[0][number];
 

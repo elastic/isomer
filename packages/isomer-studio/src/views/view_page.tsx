@@ -23,7 +23,8 @@ import {
   useEuiTheme,
 } from '@elastic/eui';
 import type { ViewExample } from '@elastic/isomer-runtime';
-import type { Composition, ValidationResult } from '@elastic/isomer-sdk';
+import type { Composition } from '@elastic/isomer-sdk';
+import type { ValidationResult } from '@elastic/isomer-sdk/assembly';
 import { css } from '@emotion/react';
 
 import { errorMessage } from '../model/error_message';

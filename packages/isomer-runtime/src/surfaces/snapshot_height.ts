@@ -7,9 +7,9 @@
 
 import {
   type AnyPrimitiveDefinition,
-  type ChildNodeWalker,
   isVisibleOnSurface,
 } from '@elastic/isomer-sdk';
+import { type ChildNodeWalker } from '@elastic/isomer-sdk/assembly';
 
 /** A node this `snapshot` render measured as 0 because its primitive declares no `metrics.snapshotHeight`. */
 export interface SnapshotHeightWarning {

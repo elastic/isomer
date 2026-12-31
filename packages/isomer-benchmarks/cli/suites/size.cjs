@@ -18,6 +18,8 @@ const PACKAGE = resolve(__dirname, '../..');
 const CORE = [
   '@elastic/isomer-sdk',
   '@elastic/isomer-sdk/schema',
+  '@elastic/isomer-sdk/assembly',
+  '@elastic/isomer-sdk/studio',
   '@elastic/isomer-sdk/html',
   '@elastic/isomer-sdk/slack',
   '@elastic/isomer-sdk/text',

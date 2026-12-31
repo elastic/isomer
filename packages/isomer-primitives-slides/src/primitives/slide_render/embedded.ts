@@ -5,11 +5,11 @@
  * 2.0.
  */
 
+import { z } from '@elastic/isomer-sdk';
 import {
   type ChildNodeRef,
   type ChildNodeWalker,
-  z,
-} from '@elastic/isomer-sdk';
+} from '@elastic/isomer-sdk/assembly';
 import type { ZodType } from 'zod';
 
 import { crossSuperRefine } from '../cross_field';

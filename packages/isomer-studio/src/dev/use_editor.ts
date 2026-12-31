@@ -6,11 +6,8 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type {
-  CheckedValidationResult,
-  Composition,
-  PrimitiveNode,
-} from '@elastic/isomer-sdk';
+import type { Composition, PrimitiveNode } from '@elastic/isomer-sdk';
+import type { CheckedValidationResult } from '@elastic/isomer-sdk/assembly';
 import type {
   PrintCompositionRoot,
   PrintJsxEnv,

@@ -106,7 +106,7 @@ A runtime composing several packs merges every pack's `authoring` into one optio
 JSON Schema cannot express a Zod refinement, so the authoring schema drops every `.refine`, `.superRefine`, `.check(z.refine(…))`, and `z.custom`, and an agent learns the rule only from a description it reads. `customChecksOf` from `@elastic/isomer-sdk/testing` returns each custom check reachable from a schema, as the object Zod holds, so a test can hold every one to a stated rule. Record the rule when you make the check:
 
 ```ts
-import { authoringSchemaSubset, buildAuthoringJsonSchema } from '@elastic/isomer-sdk';
+import { authoringSchemaSubset, buildAuthoringJsonSchema } from '@elastic/isomer-sdk/assembly';
 import { customChecksOf } from '@elastic/isomer-sdk/testing';
 
 // Filled by the helpers the pack makes its checks with.

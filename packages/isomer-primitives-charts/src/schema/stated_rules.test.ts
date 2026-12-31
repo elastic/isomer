@@ -8,12 +8,14 @@
 // Every custom check states its rule in a description the agent-facing JSON Schema keeps.
 
 import {
-  authoringSchemaSubset,
-  buildAuthoringJsonSchema,
   NAVIGATION_HREF_RULE,
   unresolvedBodyNodeSchema,
   type z,
 } from '@elastic/isomer-sdk';
+import {
+  authoringSchemaSubset,
+  buildAuthoringJsonSchema,
+} from '@elastic/isomer-sdk/assembly';
 import { customChecksOf } from '@elastic/isomer-sdk/testing';
 import { describe, expect, it } from 'vitest';
 

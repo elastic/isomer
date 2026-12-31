@@ -5,7 +5,8 @@
  * 2.0.
  */
 
-import type { Composition, RenderPdf } from '@elastic/isomer-sdk';
+import type { Composition } from '@elastic/isomer-sdk';
+import type { RenderPdf } from '@elastic/isomer-sdk/studio';
 
 import type { LoadedStudioConfig } from './config';
 
