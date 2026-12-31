@@ -66,7 +66,7 @@ Here metric nodes draw as `MetricTiles` in the browser, and every other kind, or
 | `locale`, `timeZone` | Passed to the resolver. Absent: `resolveChart`'s defaults, `en` and `UTC`, for dates whose format names no time zone |
 | `size`               | The box the chart draws in. Absent: the chart's [size spec](#chart-size)                                             |
 
-A host that loads the charts pack without a style adapter names the runtime's type parameters to pass these fields, as [Runtime](../../runtime/runtime.md#typing-the-render-context) shows.
+A host that loads the charts pack without a style adapter names the runtime's type parameters to pass these fields, as [Runtime](../../runtime/runtime.md#typing-the-host-and-render-contexts) shows.
 
 When the context carries `onEvent`, the shim passes the renderer an `onEvent` that wraps each `ChartEvent` with `toActionEvent`. Without it the renderer gets none and the chart is not interactive.
 

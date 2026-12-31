@@ -7,6 +7,7 @@
 
 export {
   type CreateIsomerRuntime,
+  type CreateIsomerRuntimeFor,
   type FrameMap,
   type FrameResolver,
   type HostCapabilities,
@@ -21,6 +22,7 @@ export {
   type RuntimeSurfaces,
   type SurfaceSupport,
   createIsomerRuntime,
+  createIsomerRuntimeFor,
 } from './assemble';
 export {
   type DefineViewOptions,

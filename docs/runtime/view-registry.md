@@ -34,6 +34,13 @@ runtime.viewRegistry.register(serviceHealthView);
 
 Registering the same id twice throws. Registering after construction is expected, not a workaround: a host may build views per request or load them from a store, and [the authoring context](authoring-context.md) reads the list live for exactly that reason.
 
+The runtime's host context comes from `views` or from the factory, never from a later `register`. A runtime built without either has an `unknown` context, and `register` refuses a view that builds with a narrower one, since `request` would hand it whatever it was given. A host that registers its views later names the context on the factory, as [Runtime](runtime.md#typing-the-host-and-render-contexts) shows:
+
+```ts
+const runtime = createIsomerRuntimeFor<Session>()({ packs });
+runtime.viewRegistry.register(serviceHealthView); // builds with a Session
+```
+
 `defineView` takes `build({ context, input })` and defaults `description` to `title`. Declaring a Zod `input` lets TypeScript derive `build`'s `input` type from the schema, so the two cannot disagree.
 
 ## Requesting
