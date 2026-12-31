@@ -188,6 +188,8 @@ describe('definePrimitive schema rewrites', () => {
     ['z.coerce', z.coerce.number()],
     ['.overwrite()', z.string().trim()],
     ['.overwrite()', z.string().overwrite((value) => value)],
+    ['{ normalize: true }', z.url({ normalize: true })],
+    ['{ normalize: true }', z.string().url({ normalize: true })],
   ])('rejects %s on a field', (method, field) => {
     expect(() => primitiveWith(probe({ tone: field }))).toThrow(
       rewriteError('tone', method)
@@ -300,16 +302,32 @@ describe('definePrimitive schema rewrites', () => {
     ).toBe(true);
   });
 
-  it('rejects a rewrite in a container schemaFor result', () => {
-    expect(() =>
-      container((bodyNode) =>
-        z.object({
-          type: z.literal('probe'),
-          children: z.array(bodyNode),
-          gap: z.number().default(8),
-        })
-      )
-    ).toThrow(rewriteError('gap', '.default()'));
+  it('rejects a rewrite in a container schemaFor result when it is called', () => {
+    const defined = container((bodyNode) =>
+      z.object({
+        type: z.literal('probe'),
+        children: z.array(bodyNode),
+        gap: z.number().default(8),
+      })
+    );
+    expect(() => defined.schemaFor?.(z.object({}))).toThrow(
+      rewriteError('gap', '.default()')
+    );
+  });
+
+  it('lets schemaFor refer to the primitive it defines', () => {
+    const defined: ReturnType<typeof container> = container((bodyNode) =>
+      defined.schema.extend({ children: z.array(bodyNode) })
+    );
+    expect(() => defined.schemaFor?.(z.object({}))).not.toThrow();
+  });
+
+  it('accepts a z.lazy whose target is declared after the primitive', () => {
+    const define = () =>
+      primitiveWith(probe({ details: z.lazy(() => details) }));
+    expect(define).not.toThrow();
+    const details = z.object({ note: z.string() });
+    expect(define).not.toThrow();
   });
 });
 

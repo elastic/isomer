@@ -9,6 +9,7 @@ import type { ZodType } from 'zod';
 
 import {
   zodArrayElement,
+  zodLazyGetter,
   zodNestedSchemas,
   zodObjectShape,
   zodRewriteMethod,
@@ -28,7 +29,9 @@ const fieldPath = (path: string, key: string): string =>
 /**
  * The first layer of `schema` whose parse output can differ from its input,
  * or `undefined`. The walk does not enter a schema in `stops`, which is how a
- * container's child slots are left to the primitives that fill them.
+ * container's child slots are left to the primitives that fill them, nor a
+ * `z.lazy` whose getter throws, as one does while its target is still being
+ * declared.
  */
 export const findSchemaRewrite = (
   schema: ZodType,
@@ -43,6 +46,16 @@ export const findSchemaRewrite = (
     const method = zodRewriteMethod(current);
     if (method) {
       return { path, method };
+    }
+    const getter = zodLazyGetter(current);
+    if (getter) {
+      let target: ZodType;
+      try {
+        target = getter();
+      } catch {
+        return undefined;
+      }
+      return visit(target, path);
     }
     const shape = zodObjectShape(current);
     const element = zodArrayElement(current);

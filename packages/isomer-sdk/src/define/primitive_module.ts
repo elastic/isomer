@@ -561,6 +561,41 @@ export const unresolvedBodyNodeSchema = z.looseObject({
   type: requiredString('must be a non-empty string'),
 });
 
+const rewriteMessage = (
+  type: string,
+  schema: ZodType,
+  childSlots: readonly unknown[]
+): string | undefined => {
+  const rewrite = findSchemaRewrite(
+    schema,
+    new Set([unresolvedBodyNodeSchema, ...childSlots])
+  );
+  if (!rewrite) {
+    return undefined;
+  }
+  const field =
+    rewrite.path === '' ? 'its schema' : `field \`${rewrite.path}\``;
+  return (
+    `\`${type}\` ${field} uses \`${rewrite.method}\`, whose value only \`parse\` returns; ` +
+    'a renderer receives the node as written. Declare the field `.optional()`, ' +
+    'say in `.describe()` what omitting it means, and supply the value in the renderer.'
+  );
+};
+
+const assertNoRewrite = (
+  type: string,
+  schema: ZodType,
+  childSlots: readonly unknown[] = []
+): void => {
+  const message = rewriteMessage(type, schema, childSlots);
+  if (message) {
+    throw new IsomerError(
+      ISOMER_ERROR_CODES.SCHEMA_REWRITES_INPUT,
+      `definePrimitive: ${message}`
+    );
+  }
+};
+
 /**
  * Why `definition`'s schema breaks the rule that a renderer receives the node
  * as written, or `undefined` when it keeps it: a layer such as `.default()`,
@@ -574,23 +609,11 @@ export const primitiveSchemaRewrite = (
 ): string | undefined => {
   const { type, schema, schemaFor } = definition;
   const childSlot = z.unknown();
-  const rewrite =
-    findSchemaRewrite(schema, new Set([unresolvedBodyNodeSchema])) ??
-    (schemaFor
-      ? findSchemaRewrite(
-          schemaFor(childSlot),
-          new Set([unresolvedBodyNodeSchema, childSlot])
-        )
-      : undefined);
-  if (!rewrite) {
-    return undefined;
-  }
-  const field =
-    rewrite.path === '' ? 'its schema' : `field \`${rewrite.path}\``;
   return (
-    `\`${type}\` ${field} uses \`${rewrite.method}\`, whose value only \`parse\` returns; ` +
-    'a renderer receives the node as written. Declare the field `.optional()`, ' +
-    'say in `.describe()` what omitting it means, and supply the value in the renderer.'
+    rewriteMessage(type, schema, []) ??
+    (schemaFor
+      ? rewriteMessage(type, schemaFor(childSlot), [childSlot])
+      : undefined)
   );
 };
 
@@ -610,14 +633,10 @@ export const definePrimitive = <
 >(
   definition: PrimitiveDefinition<TNode, T, TSchema>
 ): PrimitiveDefinition<TNode, T, WithNodeFields<TSchema>> => {
-  const rewrite = primitiveSchemaRewrite(definition);
-  if (rewrite) {
-    throw new IsomerError(
-      ISOMER_ERROR_CODES.SCHEMA_REWRITES_INPUT,
-      `definePrimitive: ${rewrite}`
-    );
-  }
-  const { schemaFor, schema, catalog } = definition;
+  const { type, schemaFor, schema, catalog } = definition;
+  // `schemaFor` is checked when called, so it may refer to the primitive it
+  // defines; a `z.lazy` that cannot resolve yet is left to conformance.
+  assertNoRewrite(type, schema);
   const described =
     catalog.description === undefined ? schema.description : undefined;
   return {
@@ -630,8 +649,11 @@ export const definePrimitive = <
     // `surfaces` standalone and reject them inside a composition.
     ...(schemaFor
       ? {
-          schemaFor: (bodyNodeSchema: ZodType<unknown>) =>
-            withNodeFields(schemaFor(bodyNodeSchema)),
+          schemaFor: (bodyNodeSchema: ZodType<unknown>) => {
+            const resolved = schemaFor(bodyNodeSchema);
+            assertNoRewrite(type, resolved, [bodyNodeSchema]);
+            return withNodeFields(resolved);
+          },
         }
       : {}),
   };

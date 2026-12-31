@@ -50,6 +50,7 @@ export type ZodWrapperOf<TInner> = {
 interface LooseDef {
   type?: unknown;
   coerce?: unknown;
+  normalize?: unknown;
   in?: unknown;
   out?: unknown;
   reverseTransform?: unknown;
@@ -182,7 +183,7 @@ const pipeMethod = (def: LooseDef): string => {
 /**
  * The method by which `schema` itself can parse to a value other than its
  * input — `.default()`, `.transform()`, `z.coerce`, an `.overwrite()` such as
- * `.trim()`, … — or `undefined`. The schemas it holds are not read.
+ * `.trim()`, `z.url({ normalize: true })`, … — or `undefined`. The schemas it holds are not read.
  */
 export const zodRewriteMethod = (schema: ZodType): string | undefined => {
   const def = looseDef(schema);
@@ -200,9 +201,14 @@ export const zodRewriteMethod = (schema: ZodType): string | undefined => {
   if (def.coerce === true) {
     return 'z.coerce';
   }
-  return zodChecks(schema).some(
-    (check) => looseDef(check)?.check === 'overwrite'
-  )
+  const checks = zodChecks(schema).map(looseDef);
+  if (
+    def.normalize === true ||
+    checks.some((check) => check?.normalize === true)
+  ) {
+    return '{ normalize: true }';
+  }
+  return checks.some((check) => check?.check === 'overwrite')
     ? '.overwrite()'
     : undefined;
 };

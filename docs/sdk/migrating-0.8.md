@@ -6,7 +6,7 @@
 
 A renderer receives the node as written, so a value only `parse` returns never reaches it. In 0.7 a field declared with `.default()` was required in the authoring JSON Schema and declarations, optional to `validate`, and `undefined` in every renderer, which threw on the first omitted value.
 
-`definePrimitive` now throws an `IsomerError` with code `SCHEMA_REWRITES_INPUT` when any layer of a primitive's `schema` or a container's `schemaFor` result can parse to a value other than its input, and names the field:
+`definePrimitive` now throws an `IsomerError` with code `SCHEMA_REWRITES_INPUT` when any layer of a primitive's `schema`, or of a container's `schemaFor` result when it is called, can parse to a value other than its input, and names the field:
 
 | 0.7 layer | Replace with |
 | --- | --- |
@@ -14,7 +14,7 @@ A renderer receives the node as written, so a value only `parse` returns never r
 | `.catch(value)` | The field's own schema, so an invalid value is a validation error |
 | `.transform()`, `.pipe()`, `z.preprocess()`, `z.codec()`, `z.stringbool()`, `z.success()` | The input schema alone, with the conversion in the renderer |
 | `z.coerce.*` | The plain schema of the type an author writes |
-| `.trim()`, `.toLowerCase()`, `.toUpperCase()`, `.normalize()`, `.slugify()`, `.overwrite()` | A refinement that rejects the unnormalized value, or the normalization in the renderer |
+| `.trim()`, `.toLowerCase()`, `.toUpperCase()`, `.normalize()`, `.slugify()`, `.overwrite()`, `z.url({ normalize: true })` | A refinement that rejects the unnormalized value, or the normalization in the renderer |
 
 ```ts
 // 0.7
