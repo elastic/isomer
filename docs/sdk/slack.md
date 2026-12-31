@@ -102,6 +102,8 @@ slack: (node, { collector, scope }) =>
   ),
 ```
 
+A container may recurse through `scope.renderOn('slack', child, { collector })` instead and gets the same blocks, a child with no `slack` renderer degraded through its Markdown and a picture type swapped for its picture, with `undefined` where `scope.renderSlack` returns `[]` ([Slack in dispatch](dispatch.md#slack-three-behaviours-the-other-surfaces-do-not-have)).
+
 The options are the container's own optional fields, `subtitle`, `icon`, `width`, `is_collapsible`, `default_collapsed`, `has_header_divider`, and `block_id`, plus `fallbackLevel`. The title is collapsed to one line and cut to `containerTitleChars`; a title that is empty or only whitespace builds no container, and the blocks are returned as they are. When the body renders to no blocks, or to more than `containerChildBlocks`, the section falls back to a `header` at `fallbackLevel` followed by the blocks. A container among the children, such as a nested section's, is unwrapped into this one, since Slack does not accept a container inside another.
 
 ## Side by side on Slack

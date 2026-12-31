@@ -224,23 +224,14 @@ export const createPrimitiveDispatcher = <
         ? parent
         : {
             ...parent,
-            renderOn: (target, node, targetExtras) => {
-              if (target !== 'slack') {
-                return parent.renderOn(target, node, targetExtras);
-              }
-              const env = { ...options, ...targetExtras };
-              const rendered = parent.renderOn(target, node, env);
-              return rendered === undefined
-                ? undefined
-                : asSlackPayload(
-                    withNativeFallback(
-                      asSlackBlocks(
-                        isReadonlyArray(rendered) ? rendered : [rendered]
-                      ),
-                      env.nativeFallback
-                    )
-                  );
-            },
+            renderOn: (target, node, targetExtras) =>
+              parent.renderOn(
+                target,
+                node,
+                target === 'slack'
+                  ? { ...options, ...targetExtras }
+                  : targetExtras
+              ),
             renderSlack: (node, collector) =>
               self.renderSlack(node as TNode, collector, options),
           };
@@ -260,17 +251,15 @@ export const createPrimitiveDispatcher = <
     };
   };
 
-  // `definition` skips the lookup when the caller already holds it.
   const renderOn = <S extends SurfaceName>(
     surface: S,
     node: TNode,
-    extras: Omit<SurfaceMap<T>[S]['env'], 'scope'>,
-    definition?: AnyPrimitiveDefinition
+    extras: Omit<SurfaceMap<T>[S]['env'], 'scope'>
   ): SurfaceMap<T>[S]['output'] | undefined => {
     if (!isVisibleOnSurface(node, surface)) {
       return undefined;
     }
-    const resolved = definition ?? getDefinition(node);
+    const resolved = getDefinition(node);
     const safeNode = sanitizeNode(resolved, node);
     return safeNode === null
       ? undefined
@@ -320,13 +309,15 @@ export const createPrimitiveDispatcher = <
     node: TNode,
     extras: object
   ): unknown =>
-    isBuiltInSurface(surface)
-      ? renderOn(surface, node, extras as never)
-      : renderRegistered(
-          registered.get(surface) ?? { name: surface },
-          node,
-          extras
-        );
+    surface === 'slack'
+      ? renderSlackOn(node, extras)
+      : isBuiltInSurface(surface)
+        ? renderOn(surface, node, extras as never)
+        : renderRegistered(
+            registered.get(surface) ?? { name: surface },
+            node,
+            extras
+          );
 
   // Inside a reused renderer, what it asks of its own surface comes back to
   // this one, as `snapshot`'s scope keeps a child on `snapshot`.
@@ -395,21 +386,18 @@ export const createPrimitiveDispatcher = <
     return renderOn('markdown', node, markdownNodeOptions(options)) ?? [];
   };
 
+  // The picture swap for a node its sanitizer has already run on.
   const renderSlackAsset = (
     definition: AnyPrimitiveDefinition,
-    node: TNode,
+    safeNode: TNode,
     assets: SlackAssetCollector,
     extras: Omit<SurfaceMap<T>['slack']['env'], 'scope'>
   ): readonly T['slackBlock'][] => {
-    const safeNode = sanitizeNode(definition, node);
-    if (safeNode === null) {
-      return [];
-    }
     const rendered = renderSanitized('slack', definition, safeNode, extras);
     const altText =
       (isVisibleOnSurface(safeNode, 'text') &&
         renderSanitized('text', definition, safeNode, {})) ||
-      node.type;
+      safeNode.type;
     const ref = assets.allocate(safeNode, altText);
     const block = {
       type: 'image',
@@ -431,6 +419,69 @@ export const createPrimitiveDispatcher = <
 
   const renderMarkdown = (node: TNode, options?: MarkdownNodeOptions): string =>
     serializeMarkdown(renderMarkdownContent(node, options));
+
+  // The built-in `slack` surface, for `renderSlack` and `renderOn('slack', …)`
+  // alike: `undefined` only when the node is hidden or `sanitize` drops it.
+  const renderSlackOn = (
+    node: TNode,
+    extras: Omit<SurfaceMap<T>['slack']['env'], 'scope'>
+  ): readonly T['slackBlock'][] | undefined => {
+    if (!isVisibleOnSurface(node, 'slack')) {
+      return undefined;
+    }
+    const definition = getDefinition(node);
+    const safeNode = sanitizeNode(definition, node);
+    if (safeNode === null) {
+      return undefined;
+    }
+    const { collector } = extras;
+    const options = slackNodeOptions(extras);
+    const env = {
+      ...(collector === undefined ? {} : { collector }),
+      ...options,
+    };
+    const withFallback = (
+      blocks: readonly T['slackBlock'][]
+    ): readonly T['slackBlock'][] =>
+      asSlackPayload(
+        withNativeFallback(asSlackBlocks(blocks), options.nativeFallback)
+      );
+    if (
+      isSlackAssetCollector(collector) &&
+      isSlackAssetType?.(node.type) &&
+      isVisibleOnSurface(node, 'snapshot')
+    ) {
+      return withFallback(
+        renderSlackAsset(definition, safeNode, collector, env)
+      );
+    }
+    if (!definition.renderers.slack) {
+      // Degrading here rather than in the envelope is what reaches nested
+      // children: a container's `slack` renderer recurses through this path,
+      // and the envelope only ever sees the container's own output.
+      return asSlackPayload<T['slackBlock']>(
+        markdownContentToEnvelopeBlocks(
+          (isVisibleOnSurface(node, 'markdown') &&
+            renderSanitized(
+              'markdown',
+              definition,
+              safeNode,
+              markdownNodeOptions(options)
+            )) ||
+            [],
+          options
+        )
+      );
+    }
+    const rendered = renderSanitized('slack', definition, safeNode, env);
+    return withFallback(
+      rendered === undefined
+        ? []
+        : isReadonlyArray(rendered)
+          ? rendered
+          : [rendered]
+    );
+  };
 
   self = {
     definitions,
@@ -467,52 +518,11 @@ export const createPrimitiveDispatcher = <
     renderText: (node) => renderOn('text', node, {}) ?? '',
     renderMarkdown,
     renderMarkdownContent,
-    renderSlack: (node, collector, options = {}) => {
-      if (!isVisibleOnSurface(node, 'slack')) {
-        return [];
-      }
-      const definition = getDefinition(node);
-      const assets =
-        isSlackAssetCollector(collector) &&
-        isSlackAssetType?.(node.type) &&
-        isVisibleOnSurface(node, 'snapshot')
-          ? collector
-          : undefined;
-      const extras = {
+    renderSlack: (node, collector, options = {}) =>
+      renderSlackOn(node, {
         ...(collector === undefined ? {} : { collector }),
         ...slackNodeOptions(options),
-      };
-      const withFallback = (
-        blocks: readonly T['slackBlock'][]
-      ): readonly T['slackBlock'][] =>
-        asSlackPayload(
-          withNativeFallback(asSlackBlocks(blocks), options.nativeFallback)
-        );
-      if (assets) {
-        return withFallback(renderSlackAsset(definition, node, assets, extras));
-      }
-      if (!definition.renderers.slack) {
-        // Degrading here rather than in the envelope is what reaches nested
-        // children: a container's `slack` renderer recurses through this
-        // method, and the envelope only ever sees the container's own output.
-        return asSlackPayload<T['slackBlock']>(
-          markdownContentToEnvelopeBlocks(
-            renderOn(
-              'markdown',
-              node,
-              markdownNodeOptions(options),
-              definition
-            ) ?? [],
-            options
-          )
-        );
-      }
-      const rendered = renderOn('slack', node, extras, definition);
-      if (rendered === undefined) {
-        return [];
-      }
-      return withFallback(isReadonlyArray(rendered) ? rendered : [rendered]);
-    },
+      }) ?? [],
     estimateSnapshotHeight: (node, options = {}) => {
       if (!isVisibleOnSurface(node, 'snapshot')) {
         return 0;

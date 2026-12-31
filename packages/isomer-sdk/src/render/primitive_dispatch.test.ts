@@ -367,6 +367,83 @@ describe('slack baseUrl', () => {
   });
 });
 
+describe("scope.renderOn('slack', …)", () => {
+  interface Via {
+    type: 'via';
+    items: FixtureNode[];
+  }
+  const via = definePrimitive<Via>({
+    type: 'via',
+    catalog: linkCatalog('via'),
+    examples: [],
+    schema: z.object({ type: z.literal('via') }),
+    renderers: {
+      react: () => null,
+      text: () => '',
+      markdown: () => [],
+      slack: ({ items }, { collector, scope }) =>
+        items.flatMap((item) => {
+          const rendered = scope.renderOn(
+            'slack',
+            item,
+            collector === undefined ? {} : { collector }
+          );
+          return rendered === undefined
+            ? []
+            : ((Array.isArray(rendered)
+                ? rendered
+                : [rendered]) as SlackBlock[]);
+        }),
+    },
+  });
+  const composed = () =>
+    createPrimitiveDispatcher<FixtureNode | Via>([...fixtureDefinitions, via], {
+      isSlackAssetType: (type) => type === 'chart',
+    });
+  const items: FixtureNode[] = [
+    { type: 'caption', body: 'hello' },
+    { type: 'chart', label: 'Series' },
+  ];
+  const viaRenderOn = { type: 'via', items } satisfies Via;
+  const viaRenderSlack = { type: 'group', items } as unknown as FixtureNode;
+
+  it('degrades a child with no slack renderer through its Markdown, as scope.renderSlack does', () => {
+    const blocks = composed().renderSlack(viaRenderOn);
+    expect(blocks).toEqual(composed().renderSlack(viaRenderSlack));
+    expect(JSON.stringify(blocks)).toContain('hello');
+    expect(JSON.stringify(blocks)).toContain('Series');
+  });
+
+  it('swaps a Slack asset type for its picture with a collector, as scope.renderSlack does', () => {
+    const onCollector = createSlackAssetCollector();
+    const slackCollector = createSlackAssetCollector();
+    const blocks = composed().renderSlack(viaRenderOn, onCollector);
+    expect(blocks).toEqual(
+      composed().renderSlack(viaRenderSlack, slackCollector)
+    );
+    expect(blocks.at(-1)).toEqual({
+      type: 'image',
+      alt_text: 'Series',
+      slack_file: { ref: 'asset-0' },
+    });
+    expect(onCollector.requests).toHaveLength(1);
+  });
+
+  it('draws a node with no slack renderer from the dispatcher too, and leaves out a hidden one', () => {
+    const dispatch = composed();
+    expect(
+      dispatch.renderOn('slack', { type: 'chart', label: 'S' }, {})
+    ).toEqual(dispatch.renderSlack({ type: 'chart', label: 'S' }));
+    expect(
+      dispatch.renderOn(
+        'slack',
+        { type: 'caption', body: 'x', surfaces: ['text'] },
+        {}
+      )
+    ).toBeUndefined();
+  });
+});
+
 describe('markdown baseUrl', () => {
   interface AppLink {
     type: 'appLink';
