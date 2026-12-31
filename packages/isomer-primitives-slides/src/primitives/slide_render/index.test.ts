@@ -383,7 +383,8 @@ describe('slideRender JSX', () => {
         null,
         createElement(SlideRender, {
           surface: 'snapshot',
-          body: [createElement(SlideHeading, { title: 'Embedded' })],
+          // shortcut: node-slot props refuse elements until https://github.com/elastic/isomer/issues/755.
+          body: [createElement(SlideHeading, { title: 'Embedded' })] as never,
         })
       )
     );

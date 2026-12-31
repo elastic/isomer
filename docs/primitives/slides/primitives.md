@@ -4,18 +4,18 @@ Each primitive lives in its own directory under `src/primitives/<type>/`. A whol
 
 ## File layout
 
-| File            | What it holds                                                                                                                                                                  |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `schema.ts`     | The declaration. The Zod schema, and `export type Node = z.infer<typeof schema> & PrimitiveNode`. Field notes live on `.describe()`, which also reaches the agent JSON Schema. |
-| `types.ts`      | Only when the primitive declares `schemaFor`. Those nodes hold the body-node union, so the type stays a hand-written interface.                                                |
-| `catalog.ts`    | Agent-facing copy: `purpose`, `useWhen`, `avoidWhen`, one `example`; and the host-facing `name`, which the prompt does not print.                                              |
-| `icon.ts`       | The host-facing glyph, exported as `icon` and built with `slideIcon` ([Icons](#icons)).                                                                                        |
-| `examples.ts`   | `example` plus `examples`, used by the conformance harness and the authoring prompt.                                                                                           |
-| `styles.ts`     | The primitive's Distillate module, reading only `slideDistillery.tokens`. `slideStyleModules` in `src/stylesheet.ts` lists it for `slideStylesheet()`.                         |
-| `react.tsx`     | The React renderer, exported as `react`. It serves the `snapshot` surface too.                                                                                                 |
-| `index.tsx`     | `definePrimitive`, renderer wiring, and the `text`, `markdown`, and `slack` renderers.                                                                                         |
-| `index.test.ts` | Schema rejections and every surface's output for the primitive.                                                                                                                |
-| `fit.ts`        | Only for a primitive that picks a size step: its one step function, `<name>Step(node, layout)`, and the estimates it reads ([Size steps](theme.md#size-steps)).                |
+| File            | What it holds                                                                                                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema.ts`     | The declaration. The Zod schema, without `type`, and `export type Node = PrimitiveNodeOf<'type', typeof schema>`. Field notes live on `.describe()`, which also reaches the agent JSON Schema. |
+| `types.ts`      | Only when the primitive declares `schemaFor`: the node type, derived from `schema.ts` as any other, and the types of its parts.                                                                |
+| `catalog.ts`    | Agent-facing copy: `purpose`, `useWhen`, `avoidWhen`; and the host-facing `name`, which the prompt does not print. Its `type` is the primitive's, and its `example` the first of `examples`.   |
+| `icon.ts`       | The host-facing glyph, exported as `icon` and built with `slideIcon` ([Icons](#icons)).                                                                                                        |
+| `examples.ts`   | `example` plus `examples`, used by the conformance harness and the authoring prompt.                                                                                                           |
+| `styles.ts`     | The primitive's Distillate module, reading only `slideDistillery.tokens`. `slideStyleModules` in `src/stylesheet.ts` lists it for `slideStylesheet()`.                                         |
+| `react.tsx`     | The React renderer, exported as `react`. It serves the `snapshot` surface too.                                                                                                                 |
+| `index.tsx`     | `definePrimitive`, renderer wiring, and the `text`, `markdown`, and `slack` renderers.                                                                                                         |
+| `index.test.ts` | Schema rejections and every surface's output for the primitive.                                                                                                                                |
+| `fit.ts`        | Only for a primitive that picks a size step: its one step function, `<name>Step(node, layout)`, and the estimates it reads ([Size steps](theme.md#size-steps)).                                |
 
 A primitive holds no values of its own. Everything it renders lives in its group under `SLIDE_THEME` (`src/theme/components/<group>.ts`, assembled by `src/theme/theme.ts`), which its `styles.ts` reads.
 
@@ -97,7 +97,7 @@ export const slideHeadingPrimitive = definePrimitive({
 });
 ```
 
-Leave both type arguments inferred. Passing `TNode` alone widens the schema and drops field brands. The node type is `z.infer<typeof schema> & PrimitiveNode`, exported from `schema.ts`.
+`type` is written once, here: `definePrimitive` puts `type: z.literal(type)` first in the schema, and fills it in on the catalog entry and the examples. Pass no type arguments. The node type renderers receive is `PrimitiveNodeOf<'slideHeading', typeof schema>`, the schema's input, exported from `schema.ts`.
 
 An authored string is `lineText()` or `wrappedText()` from `src/primitives/authored_text.ts`, never a bare `z.string()`. Both cap its length at `authoredTextMaxLength` (10,000 characters), an input-size guard against far too much text rather than a layout limit, so validation refuses it before any renderer parses marks or estimates a size. Whether text fits is the layout check's job, not the schema's.
 
@@ -150,9 +150,9 @@ A string field uses `fromTextChildren` the same way, with `collapseWhitespace: f
 
 Required text that is missing throws `IsomerError` with code `MISSING_AUTHORED_TEXT`. JSX children on a primitive with no field to fill from them, such as a table, whose grid is props, throw `UNEXPECTED_CHILDREN` rather than being dropped. Two fields in one primitive's children that capitalize to the same member throw `DUPLICATE_AUTHORED_CHILD` when the shim is built. Two types that capitalize to the same component name, such as `slideStat` and `SlideStat`, or a type named `composition`, throw `DUPLICATE_PRIMITIVE_TYPE`.
 
-One branch: a primitive that declares `schemaFor` also hand-writes its node type. The body-node union is injected per composition, so it cannot appear in a static schema — which is why `schemaFor` exists — and `z.infer` cannot name that cycle (`TS2456`, `TS7022`). `slideFrame`, `slideSplitLayout`, `slideStackLayout`, `titleSlide`, `slideWindowLayout`, and the three renders are that branch. Every other primitive's schema is its only declaration.
+A container's node type is derived from its schema too. The body-node union is injected per composition through `schemaFor`, so it cannot appear in a static schema, and the standalone `schema` holds `unresolvedBodyNodeSchema` in its child slots: a child is typed as any node, `{ type: string }`, and `validate` checks which types are legal. `slideFrame`, `slideSplitLayout`, `slideStackLayout`, `titleSlide`, `slideWindowLayout`, and the three renders keep the node type in `types.ts`, beside the types of their parts, such as `SplitPane`. Every primitive's schema is its only declaration.
 
-Nested nodes arrive as JSX children, never as an element inside a prop object. A container with one node slot fills it from its own children: `<SlideStackLayout>…nodes…</SlideStackLayout>` fills `items`, and `<SlideWindowLayout>` fills `body`. A window's `body` is `SlideWindowChild`: every content primitive except `{ type: 'slideWindowLayout' }`. A window nested through another container still fails validation. A stack's `items` are `SlideContentNode`, so a frame never nests. A container with several slots, or with props per slot, brands one field of sub-elements, and each sub-element's children are its nodes. `slideSplitLayout` is that case: `panes` is `fromChildren('pane', …, { toItem })`, and `toItem` fills each pane's `items` through `parseChildren`, left then right by index. `toItem` receives `children` among the props and strips it. Brand the standalone `schema`, not `schemaFor`, and pass both type arguments to `definePrimitive` (`definePrimitive<SlideSplitLayoutNode, typeof schema>`) so the brand reaches `slideJsx`.
+Nested nodes arrive as JSX children, never as an element inside a prop object. A container with one node slot fills it from its own children: `<SlideStackLayout>…nodes…</SlideStackLayout>` fills `items`, and `<SlideWindowLayout>` fills `body`. A window's `body` never holds another window, at any depth, and no container holds a `slideFrame`; validation enforces both. A container with several slots, or with props per slot, brands one field of sub-elements, and each sub-element's children are its nodes. `slideSplitLayout` is that case: `panes` is `fromChildren('pane', …, { toItem })`, and `toItem` fills each pane's `items` through `parseChildren`, left then right by index. `toItem` receives `children` among the props and strips it. Brand the standalone `schema`, not `schemaFor`, so the brand reaches `slideJsx`.
 
 ```tsx
 <SlideSplitLayout divider="arrow">
@@ -242,7 +242,7 @@ export const slideDeckPrimitives = [
 ] as const;
 ```
 
-The registry and the union cannot be collapsed into one — the container `types.ts` files import `SlideContentNode`, so deriving the union from the registry closes that cycle at the value level (`TS7022`). `src/registry.test.ts` guards the first four stops: a type-level assertion that the two lists agree in both directions, `assertPackRegistrationComplete`, which reads `src/primitives/` and fails when a directory is in neither list, a check that every registered type is in exactly one group, and a check that every primitive has a `slack` renderer. Forgetting one fails the build with the lines to add. `src/stylesheet.test.ts` guards the sixth: with the registry loaded, CSS from `slideStyleModules` alone must match `slideStylesheet()`, and a rolldown bundle of the stylesheet alone must keep every style file. After a build, `pnpm check:module-graph` bundles `slideStylesheet` alone from the built ESM entry and requires the same CSS the CommonJS build emits.
+The registry and the union are kept as two lists. `src/registry.test.ts` guards the first four stops: a type-level assertion that the two lists agree in both directions, `assertPackRegistrationComplete`, which reads `src/primitives/` and fails when a directory is in neither list, a check that every registered type is in exactly one group, and a check that every primitive has a `slack` renderer. Forgetting one fails the build with the lines to add. `src/stylesheet.test.ts` guards the sixth: with the registry loaded, CSS from `slideStyleModules` alone must match `slideStylesheet()`, and a rolldown bundle of the stylesheet alone must keep every style file. After a build, `pnpm check:module-graph` bundles `slideStylesheet` alone from the built ESM entry and requires the same CSS the CommonJS build emits.
 
 ## Authoring with JSX
 

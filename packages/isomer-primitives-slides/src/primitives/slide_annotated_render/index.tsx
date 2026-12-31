@@ -32,7 +32,6 @@ import { examples } from './examples';
 import { icon } from './icon';
 import { react } from './react';
 import { buildSchema, schema, type SlideAnnotatedRenderPin } from './schema';
-import type { SlideAnnotatedRenderNode } from './types';
 
 export type { SlideAnnotatedRenderPin } from './schema';
 export type { SlideAnnotatedRenderNode } from './types';
@@ -53,10 +52,7 @@ const richLegend = (pins: readonly SlideAnnotatedRenderPin[]): SlackBlock =>
   });
 
 /** Catalog, schema, and renderers for {@link SlideAnnotatedRenderNode}. */
-export const slideAnnotatedRenderPrimitive = definePrimitive<
-  SlideAnnotatedRenderNode,
-  typeof schema
->({
+export const slideAnnotatedRenderPrimitive = definePrimitive({
   type: 'slideAnnotatedRender',
   catalog,
   icon,

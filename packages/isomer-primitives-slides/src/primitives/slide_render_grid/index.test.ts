@@ -14,7 +14,9 @@ import { openBody, referenceRoom } from '../layout';
 
 import { example, pairExample } from './examples';
 import { fillsCell, shapeFor, tileScale } from './fit';
-import { schema } from './schema';
+import { slideRenderGridPrimitive } from './index';
+
+const { schema } = slideRenderGridPrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

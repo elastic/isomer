@@ -29,7 +29,6 @@ export const asideDescription =
 /** Zod schema for {@link TitleSlideNode}. */
 export const schema = z
   .object({
-    type: z.literal('titleSlide'),
     eyebrow: lineText()
       .describe(
         'What the subject is, in a few words above the title, e.g. `A delivery platform`. Rendered uppercase.'

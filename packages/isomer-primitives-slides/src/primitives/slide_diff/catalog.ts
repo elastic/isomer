@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideDiffNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideDiffNode}. */
 export const catalog = {
-  type: 'slideDiff',
   name: 'Diff',
   description:
     'One snippet whose `add` and `remove` ranges mark the lines a change introduced and deleted.',
@@ -25,5 +24,4 @@ export const catalog = {
     'Nothing changed and you are showing code as it is; use slideCode.',
     'You are comparing two ideas or approaches rather than two versions of one file; use slideSplitLayout.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideDiffNode>;

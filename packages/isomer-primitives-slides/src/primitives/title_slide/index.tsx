@@ -71,10 +71,7 @@ const ownMarkdown = ({
 ];
 
 /** Catalog, schema, and renderers for {@link TitleSlideNode}. */
-export const titleSlidePrimitive = definePrimitive<
-  TitleSlideNode,
-  typeof schema
->({
+export const titleSlidePrimitive = definePrimitive({
   type: 'titleSlide',
   catalog,
   icon,

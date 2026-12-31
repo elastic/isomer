@@ -19,8 +19,15 @@ import { slideDistillery } from '../../theme/distillery';
 import type { SlideFrameNode } from '../slide_frame';
 
 import { example, examples, plainExample } from './examples';
-import { markdown as markdownContent, slack, text } from './index';
-import { schema, type SlideTranscriptNode } from './schema';
+import {
+  markdown as markdownContent,
+  slack,
+  slideTranscriptPrimitive,
+  text,
+} from './index';
+import { type SlideTranscriptNode } from './schema';
+
+const { schema } = slideTranscriptPrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

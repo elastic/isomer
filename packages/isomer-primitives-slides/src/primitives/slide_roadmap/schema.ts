@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren } from '@elastic/isomer-sdk/author';
 
@@ -59,7 +59,6 @@ export type SlideRoadmapColumn = z.infer<typeof columnSchema>;
 /** Zod schema for {@link SlideRoadmapNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideRoadmap'),
     columns: fromChildren(
       'column',
       z
@@ -87,4 +86,4 @@ export const schema = z
   );
 
 /** Planned work in ruled columns by horizon, at most one current. */
-export type SlideRoadmapNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideRoadmapNode = PrimitiveNodeOf<'slideRoadmap', typeof schema>;

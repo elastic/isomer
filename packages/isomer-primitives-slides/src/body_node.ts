@@ -7,10 +7,6 @@
 
 // Hand-maintained body-node union. Update when a primitive is added or removed;
 // `registry.test.ts` fails if this and `registry.ts` drift.
-//
-// The cycle with the container `types.ts` files (they import {@link SlideContentNode},
-// this imports their node types) is type-only and intentional. Do not break it by
-// deriving the union from the registry: that closes it at the value level (TS7022).
 
 import type { AgendaSlideNode } from './primitives/agenda_slide';
 import type { ClosingSlideNode } from './primitives/closing_slide';

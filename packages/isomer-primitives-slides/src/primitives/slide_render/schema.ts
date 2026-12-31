@@ -16,10 +16,9 @@ import { crossRefine } from '../cross_field';
 import { embeddedBody } from './embedded';
 
 /** Shared by `schema`, `schemaFor`, and `slideAnnotatedRender`. */
-export const buildSchema = (bodyNodeSchema: ZodType<unknown>) =>
+export const buildSchema = <TNode extends ZodType>(bodyNodeSchema: TNode) =>
   z
     .object({
-      type: z.literal('slideRender'),
       slide: lineText()
         .describe(
           'The host’s reference to the slide to embed, e.g. its slug. Until the host fills in `body`, a striped placeholder labeled with this reference stands in. A render needs `slide`, `body`, or both.'

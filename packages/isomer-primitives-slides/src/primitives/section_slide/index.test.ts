@@ -22,8 +22,15 @@ import { expectCountBounds } from '../bounds.fixtures';
 import { sizeForLines, trackWidth } from '../size';
 
 import { example, linkedExample, longExample } from './examples';
-import { markdown as markdownContent, slack, text } from './index';
-import { schema, type SectionSlideNode } from './schema';
+import {
+  markdown as markdownContent,
+  sectionSlidePrimitive,
+  slack,
+  text,
+} from './index';
+import { type SectionSlideNode } from './schema';
+
+const { schema } = sectionSlidePrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

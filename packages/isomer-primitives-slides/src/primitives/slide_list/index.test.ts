@@ -14,9 +14,10 @@ import { slideDeckFrame, slidesPack } from '../../pack';
 import { expectCountBounds } from '../bounds.fixtures';
 
 import { example, fullExample, mixedExample } from './examples';
-import { markdown as markdownContent, text } from './index';
+import { markdown as markdownContent, slideListPrimitive, text } from './index';
 import type { SlideListNode } from './schema';
-import { schema } from './schema';
+
+const { schema } = slideListPrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

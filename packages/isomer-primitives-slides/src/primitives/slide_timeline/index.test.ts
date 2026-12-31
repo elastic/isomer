@@ -28,8 +28,15 @@ import {
   timelineStep,
   timelineWordStep,
 } from './fit';
-import { markdown as markdownContent, slack, text } from './index';
-import { schema, type SlideTimelineNode } from './schema';
+import {
+  markdown as markdownContent,
+  slack,
+  slideTimelinePrimitive,
+  text,
+} from './index';
+import { type SlideTimelineNode } from './schema';
+
+const { schema } = slideTimelinePrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

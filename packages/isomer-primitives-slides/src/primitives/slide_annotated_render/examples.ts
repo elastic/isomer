@@ -10,7 +10,7 @@ import type { BodyNode } from '../../body_node';
 import type { SlideAnnotatedRenderNode } from './types';
 
 /** A results slide, as the body the example annotates. */
-export const checkoutSlide: readonly BodyNode[] = [
+export const checkoutSlide: BodyNode[] = [
   {
     type: 'slideFrame',
     footer: {

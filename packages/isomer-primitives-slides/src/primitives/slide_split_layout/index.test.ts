@@ -16,8 +16,9 @@ import { example as codeExample } from '../slide_code/examples';
 
 import { arrowExample, example, examples, stackedExample } from './examples';
 import { slideSplitLayoutPrimitive } from './index';
-import { schema } from './schema';
 import type { SlideSplitLayoutNode } from './types';
+
+const { schema } = slideSplitLayoutPrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

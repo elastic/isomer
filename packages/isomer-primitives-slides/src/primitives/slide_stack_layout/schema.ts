@@ -12,7 +12,6 @@ import { slideStackSpacings } from '../../theme/variants';
 /** Zod schema for {@link SlideStackLayoutNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideStackLayout'),
     spacing: z
       .enum(slideStackSpacings)
       .describe(

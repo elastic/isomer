@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideTerritoryGroupNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideTerritoryGroupNode}. */
 export const catalog = {
-  type: 'slideTerritoryGroup',
   name: 'Territory group',
   purpose:
     'Show who owns what, so the audience knows which side is responsible for each part.',
@@ -25,5 +24,4 @@ export const catalog = {
     'The columns are options to choose between, not owners; use slideColumns.',
     'The owned parts stack in order, each resting on the one below; use slideLayers.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideTerritoryGroupNode>;

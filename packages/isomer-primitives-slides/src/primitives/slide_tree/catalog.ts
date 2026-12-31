@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideTreeNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideTreeNode}. */
 export const catalog = {
-  type: 'slideTree',
   name: 'Tree',
   purpose:
     'Show what is inside a folder and what each file is for, so the audience can find their way around it.',
@@ -24,5 +23,4 @@ export const catalog = {
     'The entries are terms to learn rather than paths; use slideDefinitions.',
     'The point is the code inside a file; use slideCode.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideTreeNode>;

@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideCommandNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideCommandNode}. */
 export const catalog = {
-  type: 'slideCommand',
   name: 'Command',
   description:
     'One shell command on a single line, without the prompt. highlightPrefix, when given, starts command.',
@@ -25,5 +24,4 @@ export const catalog = {
     'The command spans several lines, or you are showing source rather than something to run; use slideCode.',
     'You are showing what the terminal printed, not what to type; put the output in a slideWindowLayout with terminal chrome.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideCommandNode>;

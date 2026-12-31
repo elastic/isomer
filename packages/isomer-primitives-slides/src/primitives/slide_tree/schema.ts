@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren } from '@elastic/isomer-sdk/author';
 
@@ -27,7 +27,6 @@ export type SlideTreeEntry = z.infer<typeof entrySchema>;
 /** Zod schema for {@link SlideTreeNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideTree'),
     root: lineText().describe('The folder being shown, e.g. `checkout/`.'),
     entries: fromChildren(
       'item',
@@ -44,4 +43,4 @@ export const schema = z
   .strict();
 
 /** A folder and its entries, each with a one-line note. */
-export type SlideTreeNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideTreeNode = PrimitiveNodeOf<'slideTree', typeof schema>;

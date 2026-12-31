@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideTimelineNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideTimelineNode}. */
 export const catalog = {
-  type: 'slideTimeline',
   name: 'Timeline',
   description: 'Three to five dated points. At most one item is current.',
   purpose:
@@ -24,5 +23,4 @@ export const catalog = {
     'The points are plans ahead, grouped by horizon rather than dated events; use slideRoadmap.',
     'The items have no order and no dates; use slideBulletList.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideTimelineNode>;

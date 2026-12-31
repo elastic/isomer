@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren } from '@elastic/isomer-sdk/author';
 
@@ -32,7 +32,6 @@ export type SectionItem = z.infer<typeof slideSchema>;
 /** Zod schema for {@link SectionSlideNode}. */
 export const schema = z
   .object({
-    type: z.literal('sectionSlide'),
     number: lineText().describe('Section number as it should read, e.g. `01`.'),
     title: lineText().describe(
       'Section name in two or three words, e.g. `The problem`.'
@@ -53,4 +52,4 @@ export const schema = z
   .strict();
 
 /** An inverse section opener: number, title, and the slides it holds. */
-export type SectionSlideNode = z.infer<typeof schema> & PrimitiveNode;
+export type SectionSlideNode = PrimitiveNodeOf<'sectionSlide', typeof schema>;

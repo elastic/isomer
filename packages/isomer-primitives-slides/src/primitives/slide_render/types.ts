@@ -5,18 +5,9 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 
-import type { BodyNode } from '../../body_node';
-import type { SlideRenderSurface } from '../../theme/variants';
+import type { schema } from './schema';
 
 /** Another slide, or loose slide nodes, as one surface draws them. */
-export interface SlideRenderNode extends PrimitiveNode {
-  type: 'slideRender';
-  /** Host reference, e.g. a slug; {@link resolveSlideRenders} fills `body` from it. */
-  slide?: string;
-  /** Usually one `slideFrame`. Not a walked child: its ids are its own. */
-  body?: readonly BodyNode[];
-  surface: SlideRenderSurface;
-  caption?: string;
-}
+export type SlideRenderNode = PrimitiveNodeOf<'slideRender', typeof schema>;

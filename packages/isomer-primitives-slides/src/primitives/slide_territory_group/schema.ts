@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren } from '@elastic/isomer-sdk/author';
 
@@ -34,7 +34,6 @@ export type SlideTerritory = z.infer<typeof territorySchema>;
 /** Zod schema for {@link SlideTerritoryGroupNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideTerritoryGroup'),
     items: fromChildren(
       'territory',
       z
@@ -48,4 +47,7 @@ export const schema = z
   .strict();
 
 /** Who owns what, one color-keyed column per owner. */
-export type SlideTerritoryGroupNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideTerritoryGroupNode = PrimitiveNodeOf<
+  'slideTerritoryGroup',
+  typeof schema
+>;

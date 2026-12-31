@@ -5,22 +5,15 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 
-import type { BodyNode } from '../../body_node';
-import type { SlideRenderSurface } from '../../theme/variants';
-
-export interface SlideRenderGridTile {
-  surface: SlideRenderSurface;
-  /** What this surface is for, beside its name. */
-  caption: string;
-}
+import type { schema } from './schema';
 
 /** One body as several surfaces render it, in a grid. */
-export interface SlideRenderGridNode extends PrimitiveNode {
-  type: 'slideRenderGrid';
-  /** What every tile renders. Not a walked child: its ids are its own. */
-  body: readonly BodyNode[];
-  /** Reading order; each surface once. */
-  tiles: readonly SlideRenderGridTile[];
-}
+export type SlideRenderGridNode = PrimitiveNodeOf<
+  'slideRenderGrid',
+  typeof schema
+>;
+
+/** One surface in a {@link SlideRenderGridNode}. */
+export type SlideRenderGridTile = SlideRenderGridNode['tiles'][number];

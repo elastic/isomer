@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideListNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideListNode}. */
 export const catalog = {
-  type: 'slideList',
   name: 'List',
   purpose:
     'Give the audience a handful of short facts to scan, each optionally keyed by a short term.',
@@ -27,5 +26,4 @@ export const catalog = {
     'The points are the slide’s main content and want a marker each; use slideBulletList.',
     'The items are parallel options to weigh; use slideColumns.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideListNode>;

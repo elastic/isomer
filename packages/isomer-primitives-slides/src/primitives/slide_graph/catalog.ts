@@ -5,14 +5,13 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideGraphNode } from './schema';
 import { slideGraphShape } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideGraphNode}. */
 export const catalog = {
-  type: 'slideGraph',
   name: 'Graph',
   description: `Terms joined by arrows. ${slideGraphShape}. Node ids are unique. At most one node is emphasized.`,
   purpose:
@@ -26,5 +25,4 @@ export const catalog = {
     'The terms have no arrows between them; use slideDefinitions.',
     'The points are dated events in order; use slideTimeline.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideGraphNode>;

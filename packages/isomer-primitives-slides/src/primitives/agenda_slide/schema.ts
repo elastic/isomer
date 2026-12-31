@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren } from '@elastic/isomer-sdk/author';
 
@@ -41,7 +41,6 @@ const sectionSchema = z
 /** Zod schema for {@link AgendaSlideNode}. */
 export const schema = z
   .object({
-    type: z.literal('agendaSlide'),
     sections: fromChildren(
       'section',
       z
@@ -69,4 +68,4 @@ export const schema = z
 export type AgendaSection = z.infer<typeof sectionSchema>;
 
 /** Every section of a talk in a ruled list, at most one current. */
-export type AgendaSlideNode = z.infer<typeof schema> & PrimitiveNode;
+export type AgendaSlideNode = PrimitiveNodeOf<'agendaSlide', typeof schema>;

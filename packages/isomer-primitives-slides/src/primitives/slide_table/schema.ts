@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 
 import { lineText } from '../authored_text';
@@ -34,7 +34,6 @@ export type SlideTableGroup = z.infer<typeof groupSchema>;
 /** Zod schema for {@link SlideTableNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideTable'),
     label: lineText()
       .describe('Short uppercase label above the table.')
       .optional(),
@@ -128,7 +127,7 @@ export const schema = z
   );
 
 /** Headed grid of short text cells, optionally in labeled groups. */
-export type SlideTableNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideTableNode = PrimitiveNodeOf<'slideTable', typeof schema>;
 
 /** `rows` reads as one unlabeled group. */
 export const tableGroups = ({

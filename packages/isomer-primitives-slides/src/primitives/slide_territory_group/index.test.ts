@@ -15,8 +15,13 @@ import { slideDistillery } from '../../theme/distillery';
 import { type SlideTone, slideTones } from '../../theme/variants';
 
 import { example, fullExample } from './examples';
-import { markdown as markdownContent, text } from './index';
-import { schema } from './schema';
+import {
+  markdown as markdownContent,
+  slideTerritoryGroupPrimitive,
+  text,
+} from './index';
+
+const { schema } = slideTerritoryGroupPrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

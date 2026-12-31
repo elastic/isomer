@@ -33,13 +33,15 @@ import { paneWidths } from '../slide_split_layout/pane_layout';
 import type { SlideSplitLayoutNode } from '../slide_split_layout/types';
 
 import { configExample, denseExample, example, examples } from './examples';
-import { markdown as markdownContent, slack, text } from './index';
 import {
-  diffLines,
-  schema,
-  type SlideDiffLine,
-  type SlideDiffNode,
-} from './schema';
+  markdown as markdownContent,
+  slack,
+  slideDiffPrimitive,
+  text,
+} from './index';
+import { diffLines, type SlideDiffLine, type SlideDiffNode } from './schema';
+
+const { schema } = slideDiffPrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

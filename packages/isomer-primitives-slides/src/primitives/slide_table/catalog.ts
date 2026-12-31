@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideTableNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideTableNode}. */
 export const catalog = {
-  type: 'slideTable',
   name: 'Table',
   description:
     'A grid of short cells. Give either rows or groups, not both; every row has exactly one cell per column; twelve rows at most across all groups.',
@@ -27,5 +26,4 @@ export const catalog = {
     'Every cell answers yes, partly, or no, and marks would read faster than words; use slideMatrix.',
     'There are more than twelve rows; split them across two slides, each with its own slideTable.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideTableNode>;

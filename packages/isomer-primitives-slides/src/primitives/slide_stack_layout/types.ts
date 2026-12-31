@@ -5,16 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 
-import type { SlideContentNode } from '../../body_node';
-import type { SlideStackSpacing } from '../../theme/variants';
+import type { schema } from './schema';
 
 /** Vertical stack of slide primitives with controlled spacing. */
-export interface SlideStackLayoutNode extends PrimitiveNode {
-  type: 'slideStackLayout';
-  /** Defaults to `normal`. */
-  spacing?: SlideStackSpacing;
-  /** Content primitives, top to bottom. A frame never nests. */
-  items: readonly SlideContentNode[];
-}
+export type SlideStackLayoutNode = PrimitiveNodeOf<
+  'slideStackLayout',
+  typeof schema
+>;

@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideCodeTraceNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideCodeTraceNode}. */
 export const catalog = {
-  type: 'slideCodeTrace',
   name: 'Code trace',
   description:
     'Two code panels joined by an arrow. Every highlighted line number exists in its panel.',
@@ -26,5 +25,4 @@ export const catalog = {
     'The point is what a change did to the code, lines added and removed; use slideDiff.',
     'The panels would sit in a slideSplitLayout column; a trace needs the full slide width.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideCodeTraceNode>;

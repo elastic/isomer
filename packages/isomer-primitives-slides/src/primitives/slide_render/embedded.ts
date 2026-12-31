@@ -132,7 +132,10 @@ const nestedRule =
 /**
  * An embedded body, described as `lead` then its rules. It is not a walked child, so its ids are its own and nothing in it renders an anchor.
  */
-export const embeddedBody = (bodyNodeSchema: ZodType<unknown>, lead: string) =>
+export const embeddedBody = <TNode extends ZodType>(
+  bodyNodeSchema: TNode,
+  lead: string
+) =>
   z
     .array(bodyNodeSchema)
     .min(1)

@@ -2,7 +2,7 @@
 
 ## `definePrimitive` — the local binding
 
-`src/render/context.ts` declares the pack's `PackTypes` once, and `src/primitives/define.ts` binds the SDK's `definePrimitive` to it so each primitive names only `TNode`:
+`src/render/context.ts` declares the pack's `PackTypes` once, and `src/primitives/define.ts` binds the SDK's `definePrimitive` to it so each primitive names only its `type` and schema:
 
 ```ts
 // src/render/context.ts
@@ -12,8 +12,21 @@ export interface SlidePackTypes extends DefaultPackTypes {
 }
 
 // src/primitives/define.ts
-export const definePrimitive = definePrimitiveFor<SlidePackTypes>();
+const defineSlidePrimitive = definePrimitiveFor<SlidePackTypes>();
+
+export const definePrimitive = <
+  const TType extends string,
+  TSchema extends PrimitiveSchema,
+>(
+  definition: PrimitiveInput<TType, TSchema, SlidePackTypes>
+): DefinedPrimitive<TType, TSchema, SlidePackTypes> => {
+  const primitive = defineSlidePrimitive<TType, TSchema>(definition);
+  recordDefinition(primitive);
+  return primitive;
+};
 ```
+
+A schema cannot import the registry, which imports every schema, so `recordDefinition` keeps each definition for `packWalk`, the child walk the schemas' checks use.
 
 - `theme` — the palette lower bound this pack places on a frame.
 - `context` — the Distillate class-name context the React renderers receive, a `StyledRenderContext<StyleHandle>` over Distillate's own `StyleHandle`, so `resolveClassName` takes Distillate handles. `SlideReactEnv` is `SurfaceMap<SlidePackTypes>['react']['env']`, the one `env` type every `react` renderer in the pack is written against.

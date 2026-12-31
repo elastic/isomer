@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { AgendaSlideNode } from './schema';
 
 /** Agent-facing catalog entry for {@link AgendaSlideNode}. */
 export const catalog = {
-  type: 'agendaSlide',
   name: 'Agenda slide',
   description:
     'Two to eight sections of the talk, in order. At most one section is current.',
@@ -25,5 +24,4 @@ export const catalog = {
     'The slide opens one section and lists what that section covers; use sectionSlide.',
     'The rows are dated events or stages of work; use slideTimeline or slideRoadmap.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<AgendaSlideNode>;

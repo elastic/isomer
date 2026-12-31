@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideFanoutNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideFanoutNode}. */
 export const catalog = {
-  type: 'slideFanout',
   name: 'Fan-out',
   purpose:
     'Show one thing going to several destinations at once, and what each one does with it.',
@@ -26,5 +25,4 @@ export const catalog = {
     'The points share no source; use slideBulletList.',
     'The targets need more than a line each; use slideColumns.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideFanoutNode>;

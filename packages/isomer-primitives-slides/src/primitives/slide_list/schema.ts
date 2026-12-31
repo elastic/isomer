@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren } from '@elastic/isomer-sdk/author';
 
@@ -29,7 +29,6 @@ export type SlideListItem = z.infer<typeof itemSchema>;
 /** Zod schema for {@link SlideListNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideList'),
     label: lineText()
       .describe('Uppercase caption above the list, in a few words.')
       .optional(),
@@ -51,4 +50,4 @@ export const schema = z
   .strict();
 
 /** Short facts with optional terms, a caption, and a footnote. */
-export type SlideListNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideListNode = PrimitiveNodeOf<'slideList', typeof schema>;

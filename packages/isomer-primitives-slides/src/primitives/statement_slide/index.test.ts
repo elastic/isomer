@@ -19,8 +19,14 @@ import {
 } from '../size.fixtures';
 
 import { example, longExample } from './examples';
-import { markdown as markdownContent, slack, text } from './index';
-import { schema } from './schema';
+import {
+  markdown as markdownContent,
+  slack,
+  statementSlidePrimitive,
+  text,
+} from './index';
+
+const { schema } = statementSlidePrimitive;
 
 const markdown = (node: Parameters<typeof markdownContent>[0]): string =>
   serializeMarkdown(markdownContent(node));

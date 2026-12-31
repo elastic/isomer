@@ -18,8 +18,15 @@ import { expectCountBounds } from '../bounds.fixtures';
 import { sizeForLines, trackWidth } from '../size';
 
 import { example, fullExample, linkOnlyExample } from './examples';
-import { markdown as markdownContent, slack, text } from './index';
-import { type ClosingSlideNode, schema } from './schema';
+import {
+  closingSlidePrimitive,
+  markdown as markdownContent,
+  slack,
+  text,
+} from './index';
+import { type ClosingSlideNode } from './schema';
+
+const { schema } = closingSlidePrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

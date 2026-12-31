@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromTextChildren } from '@elastic/isomer-sdk/author';
 
@@ -15,7 +15,6 @@ import { crossRefine } from '../cross_field';
 /** Zod schema for {@link SlideStatNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideStat'),
     value: figureText()
       .describe(
         `The number as it should read, e.g. \`3.4\` or \`40%\`. Omit it when the number is not known yet: the slide shows a placeholder, never an invented value. ${figureRule}.`
@@ -45,4 +44,4 @@ export const schema = z
   );
 
 /** One headline number beside the sentence that explains it, as a band under the body. */
-export type SlideStatNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideStatNode = PrimitiveNodeOf<'slideStat', typeof schema>;

@@ -22,9 +22,16 @@ import { layoutContext, renderedStep, shortWords } from '../size.fixtures';
 
 import { example, outwardEdgesExample, pairExample } from './examples';
 import { graphCaptionWidth, graphLoad, graphStep, graphWordStep } from './fit';
-import { markdown as markdownContent, slack, text } from './index';
+import {
+  markdown as markdownContent,
+  slack,
+  slideGraphPrimitive,
+  text,
+} from './index';
 import { graphLayout } from './layout';
-import { graphEdges, schema, type SlideGraphNode } from './schema';
+import { graphEdges, type SlideGraphNode } from './schema';
+
+const { schema } = slideGraphPrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

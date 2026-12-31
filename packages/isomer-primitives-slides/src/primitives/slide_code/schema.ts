@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromTextChildren } from '@elastic/isomer-sdk/author';
 
@@ -231,7 +231,6 @@ export const panelWidthCheck = <T>(
 /** Zod schema for {@link SlideCodeNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideCode'),
     file: fileField(),
     language: languageField(),
     text: fromTextChildren(sourceText(lineRoom(1)), { dedent: true }),
@@ -248,4 +247,4 @@ export const schema = z
   );
 
 /** Source code in one panel. */
-export type SlideCodeNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideCodeNode = PrimitiveNodeOf<'slideCode', typeof schema>;

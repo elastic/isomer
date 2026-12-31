@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideSourceNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideSourceNode}. */
 export const catalog = {
-  type: 'slideSource',
   name: 'Source',
   description: 'One citation line.',
   purpose:
@@ -24,5 +23,4 @@ export const catalog = {
     'The line explains or qualifies the slide’s point; put it in the slideHeading `lede`.',
     'The line draws a conclusion under two columns; put it in the slideSplitLayout `footnote`.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideSourceNode>;

@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren } from '@elastic/isomer-sdk/author';
 
@@ -29,7 +29,6 @@ export type SlideDefinition = z.infer<typeof definitionSchema>;
 /** Zod schema for {@link SlideDefinitionsNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideDefinitions'),
     items: fromChildren(
       'definition',
       z
@@ -46,4 +45,7 @@ export const schema = z
   .strict();
 
 /** Terms and their meanings as a ruled glossary. */
-export type SlideDefinitionsNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideDefinitionsNode = PrimitiveNodeOf<
+  'slideDefinitions',
+  typeof schema
+>;

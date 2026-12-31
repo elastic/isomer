@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideBarsNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideBarsNode}. */
 export const catalog = {
-  type: 'slideBars',
   name: 'Bars',
   description:
     'Two to six bars in one unit. At most one item is highlighted; max, when given, is at least every value.',
@@ -26,5 +25,4 @@ export const catalog = {
     'One number changed from before to after; use slideDelta.',
     'Each item has several attributes, not one amount; use slideTable.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideBarsNode>;

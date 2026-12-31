@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideStatNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideStatNode}. */
 export const catalog = {
-  type: 'slideStat',
   name: 'Stat',
   description:
     'One headline number and the sentence that explains it. A unit needs a value; leave value out to show a placeholder.',
@@ -27,5 +26,4 @@ export const catalog = {
     'The point is how far the number moved from a before to an after; use slideDelta.',
     'There are many comparable values to rank by size; use slideBars.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideStatNode>;

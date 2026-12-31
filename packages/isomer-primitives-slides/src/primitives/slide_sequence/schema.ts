@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren } from '@elastic/isomer-sdk/author';
 
@@ -59,7 +59,6 @@ export type SlideSequenceMessage = z.infer<typeof messageSchema>;
 /** Zod schema for {@link SlideSequenceNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideSequence'),
     actors: fromChildren(
       'actor',
       z
@@ -151,4 +150,4 @@ export const schema = z
   );
 
 /** Messages between actors, top to bottom in time order. */
-export type SlideSequenceNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideSequenceNode = PrimitiveNodeOf<'slideSequence', typeof schema>;

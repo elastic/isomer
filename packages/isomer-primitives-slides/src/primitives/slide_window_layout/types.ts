@@ -5,24 +5,15 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 
-import type { SlideContentNode } from '../../body_node';
-import type { SlideWindowChrome } from '../../theme/variants';
-
-/** A content primitive other than a window. A window nested further down still fails validation. */
-export type SlideWindowChild = Exclude<
-  SlideContentNode,
-  { type: 'slideWindowLayout' }
->;
+import type { schema } from './schema';
 
 /** Slide content in one app's title bar. */
-export interface SlideWindowLayoutNode extends PrimitiveNode {
-  type: 'slideWindowLayout';
-  /** Only the title bar changes. */
-  chrome: SlideWindowChrome;
-  /** For `slack`, the channel name without `#`. */
-  title: string;
-  /** Never another window, and never a frame. */
-  body: readonly SlideWindowChild[];
-}
+export type SlideWindowLayoutNode = PrimitiveNodeOf<
+  'slideWindowLayout',
+  typeof schema
+>;
+
+/** A node in a window's body. Validation rejects a nested window or a frame. */
+export type SlideWindowChild = SlideWindowLayoutNode['body'][number];

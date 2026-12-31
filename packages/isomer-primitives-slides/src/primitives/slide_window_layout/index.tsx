@@ -22,15 +22,11 @@ import { icon } from './icon';
 import { react } from './react';
 import { buildSchema, schema } from './schema';
 import { windowTitle } from './title';
-import type { SlideWindowLayoutNode } from './types';
 
 export type { SlideWindowChild, SlideWindowLayoutNode } from './types';
 
 /** Catalog, schema, and renderers for {@link SlideWindowLayoutNode}. */
-export const slideWindowLayoutPrimitive = definePrimitive<
-  SlideWindowLayoutNode,
-  typeof schema
->({
+export const slideWindowLayoutPrimitive = definePrimitive({
   type: 'slideWindowLayout',
   catalog,
   icon,

@@ -5,26 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 
-import type { SlideContentNode } from '../../body_node';
-import type { SlideSize } from '../../theme/variants';
-
-/** A dictionary-style line explaining the title's name. */
-export interface TitleDefinition {
-  /** e.g. `ledger n.` */
-  term: string;
-  text: string;
-}
+import type { schema } from './schema';
 
 /** The deck's opening slide, with an optional node beside it. Sits in an inverse frame. */
-export interface TitleSlideNode extends PrimitiveNode {
-  type: 'titleSlide';
-  eyebrow?: string;
-  title: string;
-  tagline?: string;
-  definition?: TitleDefinition;
-  aside?: SlideContentNode;
-  /** Absent picks the largest step at which the longest word fits. */
-  size?: SlideSize;
-}
+export type TitleSlideNode = PrimitiveNodeOf<'titleSlide', typeof schema>;
+
+/** A dictionary-style line explaining the title's name. */
+export type TitleDefinition = NonNullable<TitleSlideNode['definition']>;

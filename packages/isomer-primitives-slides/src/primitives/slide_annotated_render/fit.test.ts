@@ -62,9 +62,7 @@ const belowHeading = under(headingExample);
 const belowTallest = under(tallestExample);
 
 describe('legendHeight', () => {
-  it.each<
-    [SlideSize, string, readonly SlideAnnotatedRenderPin[], typeof alone]
-  >([
+  it.each<[SlideSize, string, SlideAnnotatedRenderPin[], typeof alone]>([
     ['l', 'two-line bodies', twoLine, alone],
     ['l', 'a wrapped title', wrappedTitle, alone],
     ['m', 'six pins', dense, belowHeading],
@@ -95,10 +93,7 @@ describe('legendHeight', () => {
 });
 
 describe('legendOffset', () => {
-  const offset = (
-    pins: readonly SlideAnnotatedRenderPin[],
-    { layout }: typeof alone
-  ) =>
+  const offset = (pins: SlideAnnotatedRenderPin[], { layout }: typeof alone) =>
     legendOffset(
       example.render,
       pins,

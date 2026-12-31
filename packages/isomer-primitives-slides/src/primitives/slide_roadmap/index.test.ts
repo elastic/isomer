@@ -22,8 +22,15 @@ import { layoutContext, renderedStep, shortWords } from '../size.fixtures';
 
 import { example, fullExample, twoColumnsExample } from './examples';
 import { roadmapLoad, roadmapStep, roadmapWordStep } from './fit';
-import { markdown as markdownContent, slack, text } from './index';
-import { schema, type SlideRoadmapNode } from './schema';
+import {
+  markdown as markdownContent,
+  slack,
+  slideRoadmapPrimitive,
+  text,
+} from './index';
+import { type SlideRoadmapNode } from './schema';
+
+const { schema } = slideRoadmapPrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

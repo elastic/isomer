@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren } from '@elastic/isomer-sdk/author';
 
@@ -33,7 +33,6 @@ export type SlideFanoutTarget = z.infer<typeof targetSchema>;
 /** Zod schema for {@link SlideFanoutNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideFanout'),
     source: lineText().describe(
       'The one thing every target receives, set in mono, e.g. `OrderPlaced`. One or two words.'
     ),
@@ -52,4 +51,4 @@ export const schema = z
   .strict();
 
 /** One source branching to several unordered targets. */
-export type SlideFanoutNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideFanoutNode = PrimitiveNodeOf<'slideFanout', typeof schema>;

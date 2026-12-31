@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromTextChildren } from '@elastic/isomer-sdk/author';
 
@@ -88,7 +88,6 @@ const rangeField = (change: string) =>
 /** Zod schema for {@link SlideDiffNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideDiff'),
     file: lineText()
       .describe(
         'Caption above the panel: the file, or what changed (e.g. `checkout.ts · before and after`).'
@@ -190,7 +189,7 @@ export const schema = z
   );
 
 /** Lines of source with the ones a change added and removed marked. */
-export type SlideDiffNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideDiffNode = PrimitiveNodeOf<'slideDiff', typeof schema>;
 
 /** Each body line with the change `add` and `remove` mark on it. */
 export const diffLines = ({

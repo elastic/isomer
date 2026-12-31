@@ -22,8 +22,14 @@ import {
 } from '../size.fixtures';
 
 import { example, longExample, shortExample } from './examples';
-import { markdown as markdownContent, slack, text } from './index';
-import { schema } from './schema';
+import {
+  markdown as markdownContent,
+  quoteSlidePrimitive,
+  slack,
+  text,
+} from './index';
+
+const { schema } = quoteSlidePrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

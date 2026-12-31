@@ -26,8 +26,14 @@ import {
 
 import { example, longExample, outlineExample } from './examples';
 import { agendaLines } from './fit';
-import { markdown as markdownContent, slack, text } from './index';
-import { schema } from './schema';
+import {
+  agendaSlidePrimitive,
+  markdown as markdownContent,
+  slack,
+  text,
+} from './index';
+
+const { schema } = agendaSlidePrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

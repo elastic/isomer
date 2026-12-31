@@ -26,17 +26,13 @@ import { examples } from './examples';
 import { icon } from './icon';
 import { react } from './react';
 import { buildSchema, panesField, schema } from './schema';
-import type { SlideSplitLayoutNode } from './types';
 
 export type { SlideSplitLayoutNode, SplitPane } from './types';
 
 const arrowGlyph = slideDistillery.tokens.split.arrowGlyph.value;
 
 /** Catalog, schema, and renderers for {@link SlideSplitLayoutNode}. */
-export const slideSplitLayoutPrimitive = definePrimitive<
-  SlideSplitLayoutNode,
-  typeof schema
->({
+export const slideSplitLayoutPrimitive = definePrimitive({
   type: 'slideSplitLayout',
   catalog,
   icon,
