@@ -17,6 +17,7 @@ import {
   type ThemePair,
 } from '@elastic/isomer-sdk';
 
+import type { BodyNode } from './body_node';
 import { slideBuildsEnhancement } from './builds';
 import { slidesPackAuthoring } from './pack_authoring';
 import { slideCopyEnhancement } from './primitives/slide_command';
@@ -74,4 +75,6 @@ const packInput = {
 } satisfies PrimitivePackInput;
 
 /** This pack, ready to pass to `createIsomerRuntime`. */
-export const slidesPack = definePrimitivePack<SlideFrameTheme>(packInput);
+export const slidesPack = definePrimitivePack<SlideFrameTheme, BodyNode>(
+  packInput
+);

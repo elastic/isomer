@@ -173,13 +173,18 @@ export interface ViewRegistry<
  *
  * Declaring a Zod `input` lets TypeScript infer `build`'s `input` type from
  * the schema, so the two cannot disagree.
+ *
+ * `TNode` is never inferred from what `build` returns, which would accept any
+ * node. It comes from where the view is passed: a runtime's `views` option or
+ * `viewRegistry.register` types `build`'s return with the runtime's nodes.
+ * Standing alone, it is `PrimitiveNode` unless given.
  */
 export const defineView = <
   THostContext = unknown,
   TInput = ViewInput,
   TNode extends PrimitiveNode = PrimitiveNode,
 >(
-  options: DefineViewOptions<THostContext, TInput, TNode>
+  options: DefineViewOptions<THostContext, TInput, NoInfer<TNode>>
 ): RegisteredView<THostContext, TInput, TNode> => ({
   ...options,
   description: options.description ?? options.title,

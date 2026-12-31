@@ -95,6 +95,7 @@ export {
   type PackAuthoringOptions,
   type PackDistillery,
   type PackInputBudget,
+  type PackNode,
   type PrimitiveGroup,
   type PrimitivePack,
   type PrimitivePackInput,

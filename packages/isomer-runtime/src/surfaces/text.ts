@@ -33,13 +33,13 @@ export type TextRenderNodeOptions = Pick<
 >;
 
 /** Renders a composition or node to plain text. */
-export interface TextSurface {
+export interface TextSurface<TNode extends PrimitiveNode = PrimitiveNode> {
   /** Always `true`: this surface validates the composition and renders the copy it checked, never the caller's value. */
   readonly validating: true;
   /** Renders a full composition to plain text. */
-  render(composition: Composition, options?: TextRenderOptions): string;
+  render(composition: Composition<TNode>, options?: TextRenderOptions): string;
   /** Renders a single primitive node to plain text. */
-  renderNode(node: PrimitiveNode, options?: TextRenderNodeOptions): string;
+  renderNode(node: TNode, options?: TextRenderNodeOptions): string;
 }
 
 /** Creates the `text` {@link RuntimeSurfaces} entry. */

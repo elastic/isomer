@@ -27,17 +27,17 @@ import type { RuntimePackTypes } from '../pack_types';
 export type { HTMLRenderOptions, HTMLRenderResult, HTMLStyleAdapter };
 
 /** Renders a composition or node to an HTML document/fragment string. */
-export interface HtmlSurface {
+export interface HtmlSurface<TNode extends PrimitiveNode = PrimitiveNode> {
   /** Always `true`: this surface validates the composition and renders the copy it checked, never the caller's value. */
   readonly validating: true;
   /** Renders a full composition to an HTML document/fragment. */
   render(
-    composition: Composition,
+    composition: Composition<TNode>,
     options?: HTMLRenderOptions
   ): HTMLRenderResult;
   /** Renders a single primitive node to HTML. */
   renderNode(
-    node: PrimitiveNode,
+    node: TNode,
     options?: HTMLRenderOptions
   ): HTMLRenderResult;
 }

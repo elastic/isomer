@@ -23,6 +23,7 @@ import {
   MAX_INPUT_CHARACTERS,
   MAX_INPUT_DEPTH,
   MAX_INPUT_VALUES,
+  type PackNode,
   type ParsedComposition,
   type PrimitiveNode,
   type PrimitivePack,
@@ -77,13 +78,15 @@ import {
  * `THostContext` is what the host passes to `viewRegistry.request` and a view's
  * `build` receives. `TRenderContext` is what a pack's `react` renderers
  * receive. `TTheme` is the palette every pack agrees on. `TSurfaces` is the
- * surface definitions the runtime adds, none unless named.
+ * surface definitions the runtime adds, none unless named. `TNode` is the
+ * union of the nodes the packs declare, which `views` build.
  */
 export interface CoreIsomerRuntimeOptions<
   THostContext = unknown,
   TRenderContext = PrimitiveRenderContext,
   TTheme = never,
   TSurfaces extends readonly RuntimeSurfaceDefinition[] = readonly [],
+  TNode extends PrimitiveNode = PrimitiveNode,
 > {
   /**
    * Primitive packs this runtime dispatches, validates, and renders.
@@ -98,7 +101,7 @@ export interface CoreIsomerRuntimeOptions<
    */
   formats?: readonly string[];
   /** Views to pre-register on the runtime's view registry. */
-  views?: readonly RegisteredView<THostContext, unknown, PrimitiveNode>[];
+  views?: readonly RegisteredView<THostContext, unknown, TNode>[];
   /** Per-primitive-type renderer replacements. */
   rendererOverrides?: RuntimeRendererOverrides;
   /**
@@ -152,12 +155,15 @@ export interface CoreIsomerRuntimeOptions<
   defaultFrame?: string;
 }
 
-/** The surfaces that load no `react-dom/server`; each exposes `render` and `renderNode`. */
-export interface CoreRuntimeSurfaces<TRenderContext = PrimitiveRenderContext> {
-  react: ReactSurface<TRenderContext>;
-  text: TextSurface;
-  markdown: MarkdownSurface;
-  slack: SlackSurface;
+/** The surfaces that load no `react-dom/server`; each exposes `render` and `renderNode`, typed for `TNode`. */
+export interface CoreRuntimeSurfaces<
+  TRenderContext = PrimitiveRenderContext,
+  TNode extends PrimitiveNode = PrimitiveNode,
+> {
+  react: ReactSurface<TRenderContext, TNode>;
+  text: TextSurface<TNode>;
+  markdown: MarkdownSurface<TNode>;
+  slack: SlackSurface<TNode>;
 }
 
 /**
@@ -165,13 +171,16 @@ export interface CoreRuntimeSurfaces<TRenderContext = PrimitiveRenderContext> {
  * validator and parser over their inventory, a view registry, the
  * {@link CoreRuntimeSurfaces} and any registered ones, and the authoring
  * material an agent is handed. `TRegistered` is the registered surfaces, by
- * name.
+ * name. `TNode` is the union of the nodes its packs declare, which every
+ * composition it takes or returns is typed with; `PrimitiveNode` when any
+ * pack declares none.
  */
 export interface CoreIsomerRuntime<
   THostContext = unknown,
   TRenderContext = PrimitiveRenderContext,
   TTheme = never,
   TRegistered extends object = Record<never, never>,
+  TNode extends PrimitiveNode = PrimitiveNode,
 > {
   /**
    * The packs this runtime was built from, with renderer overrides applied.
@@ -184,9 +193,9 @@ export interface CoreIsomerRuntime<
   /** Every pack's enhancements, flattened — what `enhancements` render options resolve against. */
   readonly enhancements: readonly EnhancementDefinition[];
   /** Product-owned views, requested by id; the `views` option pre-registers. */
-  readonly viewRegistry: ViewRegistry<THostContext, PrimitiveNode>;
+  readonly viewRegistry: ViewRegistry<THostContext, TNode>;
   /** One render surface per output format: the core four and each registered one. */
-  readonly surfaces: CoreRuntimeSurfaces<TRenderContext> & TRegistered;
+  readonly surfaces: CoreRuntimeSurfaces<TRenderContext, TNode> & TRegistered;
   /** Authoring material (schema, declarations, catalog, views) for this runtime; all but `views` is shared across calls. */
   getAuthoringContext(): RuntimeAuthoringContext;
   /** Reports the primitive types, surfaces, and formats this runtime supports. */
@@ -197,12 +206,14 @@ export interface CoreIsomerRuntime<
    * is the plain copy it checked, which every validating surface renders, and
    * is undefined when the budget or the schema refused the input.
    */
-  validate(composition: Composition): CheckedValidationResult;
+  validate(composition: Composition<TNode>): CheckedValidationResult<TNode>;
   /**
    * Parses an unknown value as a `Composition`: the input budget and the
-   * schema, not the semantic passes `validate` runs.
+   * schema, not the semantic passes `validate` runs. A valid result's
+   * `composition` is typed `Composition<TNode>`, so a value of unknown
+   * provenance reaches the typed surfaces through here.
    */
-  parse(value: unknown): ParsedComposition;
+  parse(value: unknown): ParsedComposition<TNode>;
   /**
    * This runtime's `Composition` schema — the same instance `validate`/`parse`
    * use internally, memoized per definitions-array identity.
@@ -220,15 +231,26 @@ export interface CoreIsomerRuntime<
 }
 
 /** The core runtime's surfaces and registered ones, for a runtime that orders them itself. */
-export interface AssembledCoreRuntime<THostContext, TRenderContext, TTheme> {
-  surfaces: CoreRuntimeSurfaces<TRenderContext>;
+export interface AssembledCoreRuntime<
+  THostContext,
+  TRenderContext,
+  TTheme,
+  TNode extends PrimitiveNode = PrimitiveNode,
+> {
+  surfaces: CoreRuntimeSurfaces<TRenderContext, TNode>;
   /** Each registered definition's surface, by name. */
   registered: Record<string, unknown>;
   /** The runtime over `surfaces`, whose present keys `getCapabilities` reports in order. */
-  finish: <TSurfaces extends CoreRuntimeSurfaces<TRenderContext>>(
+  finish: <TSurfaces extends CoreRuntimeSurfaces<TRenderContext, TNode>>(
     surfaces: TSurfaces
   ) => Omit<
-    CoreIsomerRuntime<THostContext, TRenderContext, TTheme>,
+    CoreIsomerRuntime<
+      THostContext,
+      TRenderContext,
+      TTheme,
+      Record<never, never>,
+      TNode
+    >,
     'surfaces'
   > & {
     readonly surfaces: TSurfaces;
@@ -237,13 +259,24 @@ export interface AssembledCoreRuntime<THostContext, TRenderContext, TTheme> {
 
 const BUILT_IN_SURFACES: ReadonlySet<string> = new Set(SURFACE_NAMES);
 
-export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
+export const assembleCoreRuntime = <
+  THostContext,
+  TRenderContext,
+  TTheme,
+  TNode extends PrimitiveNode = PrimitiveNode,
+>(
   options: Omit<
-    CoreIsomerRuntimeOptions<THostContext, TRenderContext, TTheme>,
+    CoreIsomerRuntimeOptions<
+      THostContext,
+      TRenderContext,
+      TTheme,
+      readonly [],
+      TNode
+    >,
     'surfaces'
   >,
   registered: readonly RuntimeSurfaceDefinition[] = []
-): AssembledCoreRuntime<THostContext, TRenderContext, TTheme> => {
+): AssembledCoreRuntime<THostContext, TRenderContext, TTheme, TNode> => {
   const styleAdapter = resolveStyleAdapter(options.packs, options.styleAdapter);
   assertPacks(options.packs);
   const frameFor = createFrameResolver(options.frames, options.defaultFrame);
@@ -283,10 +316,17 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
     packVersions,
     surfaces: nodeSurfaces,
   });
-  const parse = createCompositionParser(definitions, budget);
+  // The checks are the packs' schemas; `TNode` is the union those packs
+  // declare, so a composition that passes them is typed with it.
+  const validateNodes = validate as unknown as (
+    composition: Composition<TNode>
+  ) => CheckedValidationResult<TNode>;
+  const parse = createCompositionParser(definitions, budget) as (
+    value: unknown
+  ) => ParsedComposition<TNode>;
   const typesIn = createNodeTypeCollector(definitions);
-  const viewRegistry = createViewRegistry<THostContext, PrimitiveNode>(
-    validate,
+  const viewRegistry = createViewRegistry<THostContext, TNode>(
+    validateNodes,
     budget
   );
   options.views?.forEach(viewRegistry.register);
@@ -336,7 +376,7 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
         surfaces: runtimeSurfaces,
         getAuthoringContext,
         getCapabilities: () => describeCapabilities(packs, sources),
-        validate,
+        validate: validateNodes,
         parse,
         getCompositionSchema: () =>
           getCompositionSchemaForDefinitions(definitions),
@@ -352,30 +392,36 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
  * `createIsomerRuntime` builds but the `html` and `snapshot` surfaces, so
  * nothing it loads reaches `react-dom/server`. A server adds them through
  * `surfaces`, from their own entries, and `runtime.surfaces` is typed with
- * what it registers.
+ * what it registers. Its compositions are typed with the union of the nodes
+ * `packs` declare.
  */
 export const createCoreIsomerRuntime = <
   THostContext = unknown,
   TRenderContext = PrimitiveRenderContext,
   TTheme = never,
   const TSurfaces extends readonly RuntimeSurfaceDefinition[] = readonly [],
+  TPacks extends readonly AnyPrimitivePack[] = readonly AnyPrimitivePack[],
 >(
   options: CoreIsomerRuntimeOptions<
     THostContext,
     TRenderContext,
     TTheme,
-    TSurfaces
-  >
+    TSurfaces,
+    PackNode<TPacks[number]>
+  > & { packs: TPacks }
 ): CoreIsomerRuntime<
   THostContext,
   TRenderContext,
   TTheme,
-  RegisteredSurfaces<TSurfaces>
+  RegisteredSurfaces<TSurfaces>,
+  PackNode<TPacks[number]>
 > => {
-  const { surfaces, registered, finish } = assembleCoreRuntime(
-    options,
-    options.surfaces
-  );
+  const { surfaces, registered, finish } = assembleCoreRuntime<
+    THostContext,
+    TRenderContext,
+    TTheme,
+    PackNode<TPacks[number]>
+  >(options, options.surfaces);
   return finish({
     ...surfaces,
     ...(registered as RegisteredSurfaces<TSurfaces>),

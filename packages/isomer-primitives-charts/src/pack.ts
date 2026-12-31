@@ -83,8 +83,8 @@ export const CHARTS_INPUT_BUDGET = {
 
 const definePack = (
   primitives: readonly AnyPrimitiveDefinition[]
-): PrimitivePack =>
-  definePrimitivePack({
+): PrimitivePack<unknown, ChartsNode> =>
+  definePrimitivePack<unknown, ChartsNode>({
     id: 'charts',
     version: 1,
     slackAssetTypes: [
@@ -135,7 +135,7 @@ export const createChartsPack = ({
   resolveScene = resolveChart,
   sceneRenderers = [],
   onFailure,
-}: ChartsPackOptions = {}): PrimitivePack =>
+}: ChartsPackOptions = {}): PrimitivePack<unknown, ChartsNode> =>
   definePack([
     ...chartPrimitives(
       createChartPrimitiveConfig({
@@ -172,7 +172,8 @@ export type ChartsNode = ChartNode | GridNode | UnsupportedNode;
  * fallback. A host registers an engine through {@link createChartsPack} or the
  * render context's `sceneRenderers`.
  */
-export const chartsPack: PrimitivePack = definePack(chartsPrimitives);
+export const chartsPack: PrimitivePack<unknown, ChartsNode> =
+  definePack(chartsPrimitives);
 
 /** Every rule the pack draws with, for a host that draws the `react` surface and ships the CSS itself. */
 export const chartsStylesheet = (): string =>

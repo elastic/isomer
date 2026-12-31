@@ -30,13 +30,15 @@ export interface MarkdownRenderOptions extends MarkdownEnvelopeOptions {
 export type MarkdownRenderNodeOptions = Omit<MarkdownRenderOptions, 'heading'>;
 
 /** Renders a composition or node to Markdown. */
-export interface MarkdownSurface {
+export interface MarkdownSurface<
+  TNode extends PrimitiveNode = PrimitiveNode,
+> {
   /** Always `true`: this surface validates the composition and renders the copy it checked, never the caller's value. */
   readonly validating: true;
   /** Renders a full composition to Markdown. */
-  render(composition: Composition, options?: MarkdownRenderOptions): string;
+  render(composition: Composition<TNode>, options?: MarkdownRenderOptions): string;
   /** Renders a single primitive node to Markdown. */
-  renderNode(node: PrimitiveNode, options?: MarkdownRenderNodeOptions): string;
+  renderNode(node: TNode, options?: MarkdownRenderNodeOptions): string;
 }
 
 /** Creates the `markdown` {@link RuntimeSurfaces} entry. */
