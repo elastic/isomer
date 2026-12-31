@@ -51,6 +51,10 @@ export {
   type FrameHeader,
   type FrameSizing,
   type FrameViewport,
+  type MarkdownBlock,
+  type MarkdownContent,
+  type MarkdownInline,
+  type MarkdownInlineInput,
   type PackTypes,
   type PrimitiveCatalogEntry,
   type PrimitiveChildRef,
@@ -123,6 +127,7 @@ export {
   withNodeAnchors,
   withoutAnchors,
 } from '../render';
+export { md } from '../render/markdown/builder';
 export {
   type PreviewZoom,
   type RenderPdf,

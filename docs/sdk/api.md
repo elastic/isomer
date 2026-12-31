@@ -91,6 +91,8 @@ Types: `ValidationError`, `ValidationResult`, `CheckedValidationResult` (`Valida
 
 `oneLine` puts a string on one line: each run of whitespace holding a line terminator (`\r`, `\n`, U+2028, U+2029) becomes one space, and other whitespace stays. A renderer passes a one-line authored value through it on the text and Slack surfaces.
 
+`md` builds the `MarkdownContent` every `markdown` renderer returns, from `MarkdownBlock`s and `MarkdownInline`s (`MarkdownInlineInput` is an inline or a string). It is the same builder `./markdown` exports beside the envelope and `serializeMarkdown`, here so a primitive needs one import.
+
 Value types: `DisplayValue`, `StructuredValue`, `StructuredValueFormat`, `NamedColor`, `RenderTheme` (`'light' | 'dark' | 'auto'`).
 
 Zod helpers so a pack states constraints the same way everywhere: `z` and `requiredString`. Zod 4's `z.number()` already rejects `NaN` and both infinities, and an enum's error is worded centrally.
@@ -117,7 +119,7 @@ The browser-side helpers, exported here rather than from the root entry: `runEnh
 
 `./text` — `renderTextEnvelope` with `TextEnvelopeOptions`, and `TextEnvelopeDispatcher`. Text formatting is pack-owned; the SDK ships no house style.
 
-`./markdown` — `renderMarkdownEnvelope` with `MarkdownEnvelopeOptions` and the `MarkdownNodeOptions` (`baseUrl`) it extends, `MarkdownEnvelopeDispatcher`, the `md` builder with `MarkdownBlock`, `MarkdownInline`, `MarkdownInlineInput`, and `MarkdownContent`, `serializeMarkdown`, `markdownContentToText` for the same content as plain text, which a `text` renderer returns, `exceedsParseBudget`, and `splitAuthoredMarkdown` with `AuthoredMarkdownSegment`, which splits authored Markdown at a host's own elements ([Splitting authored Markdown](rendering.md#splitting-authored-markdown-at-host-elements)).
+`./markdown` — `renderMarkdownEnvelope` with `MarkdownEnvelopeOptions` and the `MarkdownNodeOptions` (`baseUrl`) it extends, `MarkdownEnvelopeDispatcher`, the `md` builder with `MarkdownBlock`, `MarkdownInline`, `MarkdownInlineInput`, and `MarkdownContent` (each also on `.`), `serializeMarkdown`, `markdownContentToText` for the same content as plain text, which a `text` renderer returns, `exceedsParseBudget`, and `splitAuthoredMarkdown` with `AuthoredMarkdownSegment`, which splits authored Markdown at a host's own elements ([Splitting authored Markdown](rendering.md#splitting-authored-markdown-at-host-elements)).
 
 `./slack`:
 
