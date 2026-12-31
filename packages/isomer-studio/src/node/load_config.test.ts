@@ -29,6 +29,7 @@ import {
   assertSingleEui,
   assertSingleReact,
   createStudioImporter,
+  euiVersionWarning,
   loadStudioConfig,
   nearestTsconfig,
   resolveConfigPath,
@@ -400,17 +401,15 @@ describe('studio apps', () => {
     );
   });
 
-  it('checks EUI for a config with or without apps', async () => {
+  it("loads a config whose EUI is not the Studio's version", async () => {
     fakePackage('node_modules/@elastic/eui', '@elastic/eui');
-    const withoutApps = write(
+    const configPath = write(
       'plain.config.mjs',
       'export default { runtime: { surfaces: {} } };\n'
     );
     await expect(
-      loadStudioConfig(withoutApps, { loader: 'none' })
-    ).rejects.toThrow(
-      `@elastic/eui\n    config: 1.0.0 at ${join(root, 'node_modules/@elastic/eui')}`
-    );
+      loadStudioConfig(configPath, { loader: 'none' })
+    ).resolves.toMatchObject({ runtime: { surfaces: {} } });
   });
 
   it('rejects apps that are not an array', async () => {
@@ -478,28 +477,94 @@ describe('assertSingleEui', () => {
     ).not.toThrow();
   });
 
-  it('names each version that differs, and the versions to install', () => {
+  it('passes when the config resolves newer versions than the Studio was released with', () => {
     const studio = studioDir();
-    fakePackage('node_modules/@emotion/react', '@emotion/react');
     fakePackage('app/node_modules/@elastic/eui', '@elastic/eui', {}, '2.0.0');
     fakePackage(
-      'app/node_modules/@elastic/eui-theme-borealis',
+      'app/node_modules/@emotion/react',
+      '@emotion/react',
+      {},
+      '1.1.0'
+    );
+    expect(() =>
+      assertSingleEui(write('app/isomer-studio.config.ts', ''), studio)
+    ).not.toThrow();
+  });
+
+  it('names the shared packages and the versions to install when the copies differ', () => {
+    const studio = studioDir();
+    write('package.json', '{}');
+    fakePackage('node_modules/@elastic/eui', '@elastic/eui', {}, '2.0.0');
+    fakePackage('studio/node_modules/@elastic/eui', '@elastic/eui');
+    fakePackage(
+      'node_modules/@elastic/eui-theme-borealis',
       '@elastic/eui-theme-borealis'
     );
-    const configPath = write('app/isomer-studio.config.ts', '');
+    fakePackage(
+      'studio/node_modules/@elastic/eui-theme-borealis',
+      '@elastic/eui-theme-borealis'
+    );
+    const configPath = write('isomer-studio.config.ts', '');
 
     expect(() => assertSingleEui(configPath, studio)).toThrow(
       [
-        "The Studio config resolves packages the Studio shares with it at a version or copy other than the Studio's:",
+        'The Studio config and the Studio installed beside it resolve different copies of packages they share:',
         '  @elastic/eui',
-        `    config: 2.0.0 at ${join(root, 'app/node_modules/@elastic/eui')}`,
-        '    studio: 1.0.0',
+        `    config: 2.0.0 at ${join(root, 'node_modules/@elastic/eui')}`,
+        `    studio: 1.0.0 at ${join(root, 'studio/node_modules/@elastic/eui')}`,
         '  @elastic/eui-theme-borealis',
-        `    config: 1.0.0 at ${join(root, 'app/node_modules/@elastic/eui-theme-borealis')}`,
-        '    studio: (not a dependency)',
-        "Install the Studio's versions beside the config, then deduplicate your lockfile: @elastic/eui@1.0.0, react@^18.2.0, react-dom, @emotion/react@1.0.0, @emotion/css, @elastic/eui-theme-borealis, @elastic/datemath, moment@2.0.0.",
+        `    config: 1.0.0 at ${join(root, 'node_modules/@elastic/eui-theme-borealis')}`,
+        `    studio: (not a dependency) at ${join(root, 'studio/node_modules/@elastic/eui-theme-borealis')}`,
+        "Install one copy of each for both, for example by deduplicating your lockfile, with EUI's peers resolved alike: @elastic/eui@1.0.0, react@^18.2.0, react-dom, @emotion/react@1.0.0, @emotion/css, @elastic/eui-theme-borealis, @elastic/datemath, moment@2.0.0.",
       ].join('\n')
     );
+  });
+});
+
+describe('euiVersionWarning', () => {
+  const studioDir = () => {
+    write(
+      'studio/package.json',
+      JSON.stringify({
+        name: '@elastic/isomer-studio',
+        dependencies: {
+          '@elastic/eui': '124.0.0',
+          '@elastic/eui-theme-borealis': '8.4.0',
+          '@emotion/react': '11.14.0',
+        },
+      })
+    );
+    return join(root, 'studio');
+  };
+
+  it.each(['124.1.0', '125.0.0'])(
+    "names EUI %s and the Studio's version",
+    (version) => {
+      const studio = studioDir();
+      fakePackage('app/node_modules/@elastic/eui', '@elastic/eui', {}, version);
+      fakePackage(
+        'app/node_modules/@emotion/react',
+        '@emotion/react',
+        {},
+        '11.14.0'
+      );
+      expect(
+        euiVersionWarning(write('app/isomer-studio.config.ts', ''), studio)
+      ).toBe(
+        [
+          "The Studio runs on the config's versions of packages it shares with it, which differ from the versions it was released with:",
+          `  @elastic/eui: config ${version}, studio 124.0.0`,
+        ].join('\n')
+      );
+    }
+  );
+
+  it("is silent when the config resolves the Studio's versions or none", () => {
+    const studio = studioDir();
+    fakePackage('app/node_modules/@elastic/eui', '@elastic/eui', {}, '124.0.0');
+    expect(
+      euiVersionWarning(write('app/isomer-studio.config.ts', ''), studio)
+    ).toBeUndefined();
   });
 });
 

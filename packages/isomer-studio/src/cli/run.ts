@@ -18,6 +18,7 @@ import { startDevServer } from '../node/dev_server';
 import { writeInitConfig } from '../node/init_config';
 import {
   createStudioImporter,
+  euiVersionWarning,
   loadRenderToString,
   loadStudioConfig,
   resolveConfigPath,
@@ -71,6 +72,10 @@ const runCommand = async (
   }
   const configPath = resolveConfigPath(args.cwd, args.config);
   io.onConfig?.(configPath);
+  const euiWarning = euiVersionWarning(configPath);
+  if (euiWarning !== undefined) {
+    stderr(`${euiWarning}\n`);
+  }
 
   switch (args.command) {
     case 'dev': {
