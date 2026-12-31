@@ -17,7 +17,6 @@ import {
   zodDefType,
   zodObjectShape,
 } from '../define/zod_introspect';
-import { MAX_INPUT_DEPTH } from '../validate/input_budget';
 import {
   BLOCKED_HREF,
   sanitizeAssetUrl,
@@ -191,118 +190,211 @@ const SANITIZERS: Readonly<Record<UrlPolicy, (url: string) => string | null>> =
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-// Copy-on-write, so an untouched value comes back as the same reference.
-// Returns `REMOVE` or `DROP` in place of a value when sanitizing calls for it.
-const apply = (
-  plan: UrlFieldPlan,
-  value: unknown,
-  path: object[] = []
-): unknown => {
-  if (value === undefined || value === null) {
-    return value;
+interface Frame {
+  readonly plan: UrlFieldPlan;
+  readonly value: unknown;
+  readonly parent: Frame | undefined;
+  // The key or index this value sits at in its parent.
+  readonly slot: string | number;
+  readonly optional: boolean;
+  entered: boolean;
+  dropped: boolean;
+  changes: Map<string | number, unknown> | undefined;
+}
+
+const urlValue = (policy: UrlPolicy, value: unknown): unknown => {
+  const safe = typeof value === 'string' ? SANITIZERS[policy](value) : null;
+  if (safe !== null) {
+    return safe;
   }
-  // An unvalidated node that nests past the input budget, or refers back to
-  // itself, cannot be checked all the way down, so it does not render.
+  return policy === 'navigation' ? BLOCKED_HREF : REMOVE;
+};
+
+// Hands `safe`, the sanitized form of `frame.value`, to the frame's parent.
+const deliver = (frame: Frame, safe: unknown): void => {
+  const { parent } = frame;
+  if (!parent || parent.dropped) {
+    return;
+  }
   if (
-    plan.kind !== 'url' &&
-    typeof value === 'object' &&
-    (path.length >= MAX_INPUT_DEPTH || path.includes(value))
+    safe === DROP ||
+    (safe === REMOVE && (parent.plan.kind === 'array' || !frame.optional))
   ) {
-    return DROP;
-  }
-  switch (plan.kind) {
-    case 'url': {
-      const safe =
-        typeof value === 'string' ? SANITIZERS[plan.policy](value) : null;
-      if (safe !== null) {
-        return safe;
-      }
-      return plan.policy === 'navigation' ? BLOCKED_HREF : REMOVE;
-    }
-    case 'array': {
-      if (!Array.isArray(value)) {
-        return value;
-      }
-      const items = value as unknown[];
-      let next: unknown[] | undefined;
-      for (const [index, item] of items.entries()) {
-        const safe = plan.element
-          ? apply(plan.element, item, [...path, items])
-          : item;
-        if (safe === REMOVE || safe === DROP) {
-          return DROP;
-        }
-        if (safe !== item) {
-          next ??= [...items];
-          next[index] = safe;
-        }
-      }
-      return next ?? items;
-    }
-    case 'object': {
-      if (!isRecord(value)) {
-        return value;
-      }
-      let next: Record<string, unknown> | undefined;
-      for (const { key, plan: field, optional } of plan.fields) {
-        if (!Object.hasOwn(value, key)) {
-          continue;
-        }
-        const safe = apply(field, value[key], [...path, value]);
-        if (safe === DROP || (safe === REMOVE && !optional)) {
-          return DROP;
-        }
-        if (safe === REMOVE) {
-          next ??= { ...value };
-          delete next[key];
-        } else if (safe !== value[key]) {
-          next ??= { ...value };
-          next[key] = safe;
-        }
-      }
-      return next ?? value;
-    }
+    parent.dropped = true;
+  } else if (safe !== frame.value) {
+    (parent.changes ??= new Map()).set(frame.slot, safe);
   }
 };
 
-/**
- * The sanitizer `schema`'s URL fields call for, or `undefined` when it has
- * none. A navigation href that fails becomes {@link BLOCKED_HREF}; an asset
- * URL that fails is removed when its field is optional, and otherwise drops
- * the node (`null`).
- */
+// The children a container frame walks: each planned field or array item.
+const childFrames = (frame: Frame): Frame[] => {
+  const { plan, value } = frame;
+  const child = (
+    childPlan: UrlFieldPlan,
+    slot: string | number,
+    childValue: unknown,
+    optional: boolean
+  ): Frame => ({
+    plan: childPlan,
+    value: childValue,
+    parent: frame,
+    slot,
+    optional,
+    entered: false,
+    dropped: false,
+    changes: undefined,
+  });
+  if (plan.kind === 'array') {
+    const { element } = plan;
+    return element && Array.isArray(value)
+      ? (value as unknown[]).map((item, index) =>
+          child(element, index, item, false)
+        )
+      : [];
+  }
+  if (plan.kind === 'object' && isRecord(value)) {
+    return plan.fields
+      .filter(({ key }) => Object.hasOwn(value, key))
+      .map(({ key, plan: field, optional }) =>
+        child(field, key, value[key], optional)
+      );
+  }
+  return [];
+};
+
+// The container `frame.value` with its children's changes applied, copied
+// only when something changed.
+const rebuilt = (frame: Frame): unknown => {
+  const { value, changes } = frame;
+  if (!changes) {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    const next = [...(value as unknown[])];
+    changes.forEach((safe, index) => {
+      next[index as number] = safe;
+    });
+    return next;
+  }
+  const next = { ...(value as Record<string, unknown>) };
+  changes.forEach((safe, key) => {
+    if (safe === REMOVE) {
+      delete next[key as string];
+    } else {
+      next[key as string] = safe;
+    }
+  });
+  return next;
+};
+
+// Copy-on-write, so an untouched value comes back as the same reference.
+// Walked with an explicit stack, since an unvalidated node may nest deeper
+// than the call stack allows. Returns `REMOVE` or `DROP` in place of a value
+// when sanitizing calls for it.
+const apply = (plan: UrlFieldPlan, value: unknown): unknown => {
+  let result: unknown;
+  const root: Frame = {
+    plan,
+    value,
+    parent: undefined,
+    slot: '',
+    optional: false,
+    entered: false,
+    dropped: false,
+    changes: undefined,
+  };
+  const finish = (frame: Frame, safe: unknown): void => {
+    if (frame === root) {
+      result = safe;
+    } else {
+      deliver(frame, safe);
+    }
+  };
+  // The containers being walked, so a node that refers back to itself, which
+  // cannot be checked all the way down, does not render.
+  const open = new Set<unknown>();
+  const stack: Frame[] = [root];
+  while (stack.length > 0) {
+    const frame = stack[stack.length - 1]!;
+    if (frame.parent?.dropped) {
+      stack.pop();
+      continue;
+    }
+    const current = frame.value;
+    if (frame.entered) {
+      stack.pop();
+      open.delete(current);
+      finish(frame, frame.dropped ? DROP : rebuilt(frame));
+      continue;
+    }
+    if (current === undefined || current === null) {
+      stack.pop();
+      finish(frame, current);
+      continue;
+    }
+    if (frame.plan.kind === 'url') {
+      stack.pop();
+      finish(frame, urlValue(frame.plan.policy, current));
+      continue;
+    }
+    if (open.has(current)) {
+      stack.pop();
+      finish(frame, DROP);
+      continue;
+    }
+    frame.entered = true;
+    if (typeof current === 'object') {
+      open.add(current);
+    }
+    stack.push(...childFrames(frame).reverse());
+  }
+  return result;
+};
+
 // Whether `a` and `b` hold the same values, compared by identity off the
-// plan and by value along it, where sanitizing copies.
-const samePlanned = (
-  plan: UrlFieldPlan | undefined,
-  a: unknown,
-  b: unknown
-): boolean => {
-  if (a === b) {
-    return true;
+// plan and by value along it, where sanitizing copies. Iterative for the same
+// reason `apply` is.
+const samePlanned = (plan: UrlFieldPlan, a: unknown, b: unknown): boolean => {
+  const pending: [UrlFieldPlan | undefined, unknown, unknown][] = [
+    [plan, a, b],
+  ];
+  for (let next = pending.pop(); next; next = pending.pop()) {
+    const [current, left, right] = next;
+    if (left === right) {
+      continue;
+    }
+    if (
+      current?.kind === 'array' &&
+      Array.isArray(left) &&
+      Array.isArray(right) &&
+      left.length === right.length
+    ) {
+      const items = right as unknown[];
+      (left as unknown[]).forEach((item, index) =>
+        pending.push([current.element, item, items[index]])
+      );
+      continue;
+    }
+    if (current?.kind === 'object' && isRecord(left) && isRecord(right)) {
+      const keys = Object.keys(left);
+      if (
+        keys.length !== Object.keys(right).length ||
+        !keys.every((key) => Object.hasOwn(right, key))
+      ) {
+        return false;
+      }
+      for (const key of keys) {
+        pending.push([
+          current.fields.find((field) => field.key === key)?.plan,
+          left[key],
+          right[key],
+        ]);
+      }
+      continue;
+    }
+    return false;
   }
-  if (plan?.kind === 'array' && Array.isArray(a) && Array.isArray(b)) {
-    return (
-      a.length === b.length &&
-      a.every((item, index) => samePlanned(plan.element, item, b[index]))
-    );
-  }
-  if (plan?.kind === 'object' && isRecord(a) && isRecord(b)) {
-    const keys = Object.keys(a);
-    return (
-      keys.length === Object.keys(b).length &&
-      keys.every(
-        (key) =>
-          Object.hasOwn(b, key) &&
-          samePlanned(
-            plan.fields.find((field) => field.key === key)?.plan,
-            a[key],
-            b[key]
-          )
-      )
-    );
-  }
-  return false;
+  return true;
 };
 
 /**

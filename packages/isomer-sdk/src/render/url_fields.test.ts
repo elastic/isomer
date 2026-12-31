@@ -279,7 +279,7 @@ describe('URL field sanitizing', () => {
     });
   });
 
-  it('drops a node that nests past the input budget or refers to itself', () => {
+  it('walks a deeply nested node and drops one that refers to itself', () => {
     const item = z.object({
       href: navigationHref(),
       get items() {
@@ -287,11 +287,24 @@ describe('URL field sanitizing', () => {
       },
     });
     const schema = z.object({ type: z.literal('probe'), items: z.array(item) });
-    let deep: Record<string, unknown> = { href: '/a' };
-    for (let level = 0; level < 10_000; level += 1) {
-      deep = { href: '/a', items: [deep] };
+    const chain = (bottom: string) => {
+      let deep: Record<string, unknown> = { href: bottom };
+      for (let level = 0; level < 20_000; level += 1) {
+        deep = { href: '/a', items: [deep] };
+      }
+      return { type: 'probe', items: [deep] };
+    };
+    const safe = chain('/b');
+    expect(renderedNode(schema, safe)).toBe(safe);
+    let bottom = renderedNode(schema, chain(HOSTILE_HREF)) as unknown as {
+      href: string;
+      items?: unknown[];
+    };
+    bottom = bottom.items![0] as typeof bottom;
+    while (bottom.items) {
+      bottom = bottom.items[0] as typeof bottom;
     }
-    expect(renderedNode(schema, { type: 'probe', items: [deep] })).toBeNull();
+    expect(bottom.href).toBe('#');
     const cyclic: Record<string, unknown> = { href: '/a' };
     cyclic.items = [cyclic];
     expect(renderedNode(schema, { type: 'probe', items: [cyclic] })).toBeNull();
