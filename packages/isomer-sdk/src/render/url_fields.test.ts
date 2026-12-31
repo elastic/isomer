@@ -279,6 +279,24 @@ describe('URL field sanitizing', () => {
     });
   });
 
+  it('drops a node that nests past the input budget or refers to itself', () => {
+    const item = z.object({
+      href: navigationHref(),
+      get items() {
+        return z.array(item).optional();
+      },
+    });
+    const schema = z.object({ type: z.literal('probe'), items: z.array(item) });
+    let deep: Record<string, unknown> = { href: '/a' };
+    for (let level = 0; level < 10_000; level += 1) {
+      deep = { href: '/a', items: [deep] };
+    }
+    expect(renderedNode(schema, { type: 'probe', items: [deep] })).toBeNull();
+    const cyclic: Record<string, unknown> = { href: '/a' };
+    cyclic.items = [cyclic];
+    expect(renderedNode(schema, { type: 'probe', items: [cyclic] })).toBeNull();
+  });
+
   it('checks a node again after it changes', () => {
     const sanitize = urlFieldSanitizer<Record<string, unknown>>(
       z.object({

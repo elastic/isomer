@@ -17,6 +17,7 @@ import {
   zodDefType,
   zodObjectShape,
 } from '../define/zod_introspect';
+import { MAX_INPUT_DEPTH } from '../validate/input_budget';
 import {
   BLOCKED_HREF,
   sanitizeAssetUrl,
@@ -192,9 +193,22 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 // Copy-on-write, so an untouched value comes back as the same reference.
 // Returns `REMOVE` or `DROP` in place of a value when sanitizing calls for it.
-const apply = (plan: UrlFieldPlan, value: unknown): unknown => {
+const apply = (
+  plan: UrlFieldPlan,
+  value: unknown,
+  path: object[] = []
+): unknown => {
   if (value === undefined || value === null) {
     return value;
+  }
+  // An unvalidated node that nests past the input budget, or refers back to
+  // itself, cannot be checked all the way down, so it does not render.
+  if (
+    plan.kind !== 'url' &&
+    typeof value === 'object' &&
+    (path.length >= MAX_INPUT_DEPTH || path.includes(value))
+  ) {
+    return DROP;
   }
   switch (plan.kind) {
     case 'url': {
@@ -212,7 +226,9 @@ const apply = (plan: UrlFieldPlan, value: unknown): unknown => {
       const items = value as unknown[];
       let next: unknown[] | undefined;
       for (const [index, item] of items.entries()) {
-        const safe = plan.element ? apply(plan.element, item) : item;
+        const safe = plan.element
+          ? apply(plan.element, item, [...path, items])
+          : item;
         if (safe === REMOVE || safe === DROP) {
           return DROP;
         }
@@ -232,7 +248,7 @@ const apply = (plan: UrlFieldPlan, value: unknown): unknown => {
         if (!Object.hasOwn(value, key)) {
           continue;
         }
-        const safe = apply(field, value[key]);
+        const safe = apply(field, value[key], [...path, value]);
         if (safe === DROP || (safe === REMOVE && !optional)) {
           return DROP;
         }
