@@ -170,7 +170,11 @@ export const zodNestedSchemas = (schema: ZodType): ZodType[] => {
   if (!def) {
     return [];
   }
-  const values: unknown[] = Object.values(def as Record<string, unknown>);
+  // `defaultValue` is a getter that runs a default's factory.
+  const record = def as Record<string, unknown>;
+  const values: unknown[] = Object.keys(record)
+    .filter((key) => key !== 'defaultValue')
+    .map((key) => record[key]);
   const nested = values.flatMap((value): unknown[] => {
     if (isZodSchema(value)) {
       return [value];

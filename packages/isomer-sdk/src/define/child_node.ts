@@ -90,13 +90,14 @@ const containsChildNode = (schema: ZodType, seen: Set<ZodType>): boolean => {
   if (isChildNodeSchema(schema)) {
     return true;
   }
-  // A lazy schema's target may not exist yet at definition.
-  if (zodDefType(schema) === 'lazy') {
+  try {
+    return zodNestedSchemas(schema).some((nested) =>
+      containsChildNode(nested, seen)
+    );
+  } catch {
+    // A lazy schema whose target does not exist yet at definition.
     return false;
   }
-  return zodNestedSchemas(schema).some((nested) =>
-    containsChildNode(nested, seen)
-  );
 };
 
 const nodePlan = (slot: ZodType): SlotPlan => {
@@ -122,15 +123,38 @@ const nodePlan = (slot: ZodType): SlotPlan => {
 const planSlots = (
   type: string,
   schema: ZodType,
-  where: string
+  where: string,
+  ancestors: Set<ZodType>
 ): SlotPlan | undefined => {
   if (isChildNodeSchema(schema)) {
     return nodePlan(schema);
   }
+  // A schema that recurses through a getter field: fine without a slot, but a
+  // slot in it would need a path per depth.
+  if (ancestors.has(schema)) {
+    if (containsChildNode(schema, new Set())) {
+      throw unsupportedSlot(type, where, 'a schema that contains itself');
+    }
+    return undefined;
+  }
+  ancestors.add(schema);
+  try {
+    return planCompound(type, schema, where, ancestors);
+  } finally {
+    ancestors.delete(schema);
+  }
+};
+
+const planCompound = (
+  type: string,
+  schema: ZodType,
+  where: string,
+  ancestors: Set<ZodType>
+): SlotPlan | undefined => {
   const defType = zodDefType(schema);
   const inner = unwrapZodOnce(schema, ZOD_WRAPPER_TYPES);
   if (inner) {
-    const plan = planSlots(type, inner, where);
+    const plan = planSlots(type, inner, where, ancestors);
     return (
       plan && {
         kind: plan.kind,
@@ -142,7 +166,7 @@ const planSlots = (
   }
   if (defType === 'array') {
     const element = zodArrayElement(schema)!;
-    const plan = planSlots(type, element, `${where}[]`);
+    const plan = planSlots(type, element, `${where}[]`, ancestors);
     if (!plan) {
       return undefined;
     }
@@ -167,7 +191,7 @@ const planSlots = (
     };
   }
   if (defType === 'object') {
-    return planObject(type, schema, where);
+    return planObject(type, schema, where, ancestors);
   }
   if (containsChildNode(schema, new Set())) {
     throw unsupportedSlot(type, where, `a ${defType ?? 'non-Zod'} schema`);
@@ -178,13 +202,14 @@ const planSlots = (
 const planObject = (
   type: string,
   schema: ZodType,
-  where: string
+  where: string,
+  ancestors: Set<ZodType>
 ): SlotPlan | undefined => {
   const shape = zodObjectShape(schema) ?? {};
   const fields: [string, SlotPlan][] = [];
   for (const [key, field] of Object.entries(shape)) {
     const fieldWhere = where === '' ? key : `${where}.${key}`;
-    const plan = planSlots(type, field, fieldWhere);
+    const plan = planSlots(type, field, fieldWhere, ancestors);
     if (!plan) {
       continue;
     }
@@ -246,7 +271,7 @@ export const deriveChildSlots = (
   type: string,
   schema: ZodObject
 ): DerivedChildSlots | undefined => {
-  const plan = planObject(type, schema, '');
+  const plan = planObject(type, schema, '', new Set([schema]));
   if (!plan) {
     return undefined;
   }

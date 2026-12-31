@@ -62,6 +62,20 @@ const panel = definePrimitive({
 
 const definitions = [panel, kpi];
 
+const recursiveItem: z.ZodObject = z.object({
+  content: z.string(),
+  get children() {
+    return z.array(recursiveItem).optional();
+  },
+});
+
+const recursiveSlot: z.ZodObject = z.object({
+  node: childNode(),
+  get children() {
+    return z.array(recursiveSlot).optional();
+  },
+});
+
 const node = (value: string) => ({ type: 'kpi', value });
 
 const full = {
@@ -337,6 +351,11 @@ describe('childNode', () => {
     ['a record', z.record(z.string(), childNode())],
     ['a tuple', z.tuple([childNode()])],
     ['an array in an array', z.array(z.array(childNode()))],
+    [
+      'a lazy schema in a union',
+      z.union([z.string(), z.lazy(() => childNode())]),
+    ],
+    ['a schema that contains itself', recursiveSlot],
   ])('throws at definition for a slot under %s', (_shape, slot) => {
     const define = () =>
       definePrimitive({
@@ -384,6 +403,30 @@ describe('childNode', () => {
         body: [{ type: 'odd', slot: { a: { type: 'kpi' } } } as PrimitiveNode],
       }).errors.map(({ path }) => path)
     ).toEqual(['body[0].slot.a.value']);
+  });
+
+  it('defines a recursive schema with no slot, without running default factories', () => {
+    let calls = 0;
+    const tree = definePrimitive({
+      type: 'tree',
+      schema: z.object({
+        type: z.literal('tree'),
+        root: recursiveItem,
+        label: z.union([
+          z.string().default(() => {
+            calls += 1;
+            return 'x';
+          }),
+          z.number(),
+        ]),
+      }),
+      catalog: catalog('tree'),
+      examples: [] as { type: 'tree' }[],
+      renderers,
+    });
+
+    expect(tree.children).toBeUndefined();
+    expect(calls).toBe(0);
   });
 
   it('leaves a leaf without children or schemaFor', () => {
