@@ -890,12 +890,11 @@ describe('slack pictures inside a container with no slack renderer', () => {
   });
 
   describe('that has a title or a sanitizer', () => {
-    interface PanelNode {
-      type: 'panel';
-      title?: string;
-      items: FixtureNode[];
-      surfaces?: NonNullable<StackNode['surfaces']>;
-    }
+    const panelSchema = z.object({
+      title: z.string().optional(),
+      items: z.array(unresolvedBodyNodeSchema),
+    });
+    type PanelNode = PrimitiveNodeOf<'panel', typeof panelSchema>;
     const panel = (
       options: {
         hasOwnContent?: (node: PanelNode) => boolean;
@@ -905,11 +904,11 @@ describe('slack pictures inside a container with no slack renderer', () => {
       createPrimitiveDispatcher<FixtureNode | PanelNode>(
         [
           ...fixtureDefinitions,
-          definePrimitive<PanelNode>({
+          definePrimitive({
             type: 'panel',
-            catalog: linkCatalog('panel'),
-            examples: [],
-            schema: z.object({ type: z.literal('panel') }),
+            catalog,
+            examples: [{ items: [] }],
+            schema: panelSchema,
             children: ({ items }) =>
               items.map((node, index) => ({ node, path: `items[${index}]` })),
             ...options,
@@ -1010,11 +1009,8 @@ describe('slack pictures inside a container with no slack renderer', () => {
 
     it('collects pictures from a container that wraps its children in a Markdown list', () => {
       let markdownCalls = 0;
-      const list = definePrimitive<StackNode>({
-        type: 'stack',
-        catalog: linkCatalog('stack'),
-        examples: [],
-        schema: z.object({ type: z.literal('stack') }),
+      const list = definePrimitive({
+        ...taggedStackFields,
         children: ({ items }) =>
           items.map((node, index) => ({ node, path: `items[${index}]` })),
         renderers: {
@@ -1074,15 +1070,12 @@ describe('slack pictures inside a container with no slack renderer', () => {
   });
 
   it('carries baseUrl and nativeFallback to each child', () => {
-    interface EnvNode {
-      type: 'env';
-    }
     const seen: unknown[] = [];
-    const env = definePrimitive<EnvNode>({
+    const env = definePrimitive({
       type: 'env',
-      catalog: linkCatalog('env'),
-      examples: [],
-      schema: z.object({ type: z.literal('env') }),
+      catalog,
+      examples: [{}],
+      schema: z.object({}),
       renderers: {
         react: () => null,
         text: () => '',

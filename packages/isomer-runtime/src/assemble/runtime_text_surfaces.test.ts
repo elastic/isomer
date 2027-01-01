@@ -104,14 +104,14 @@ describe('createIsomerRuntime', () => {
   });
 
   it('collects a picture inside another pack’s container that has no slack renderer', () => {
-    const columns = definePrimitive({
+    const columns: typeof wrapPrimitive = {
       ...wrapPrimitive,
       renderers: {
         ...wrapPrimitive.renderers,
         markdown: (node, { scope }) =>
           node.items.map((item) => scope.renderMarkdownContent(item)),
       },
-    });
+    };
     const runtime = createIsomerRuntime({
       packs: [
         packOf(columns),

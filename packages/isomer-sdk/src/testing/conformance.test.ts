@@ -49,7 +49,8 @@ describe('primitive conformance suite', () => {
             purpose: '',
             useWhen: [],
             avoidWhen: [],
-            example: {} as never,
+            // @ts-expect-error body is required
+            example: {},
           },
           examples: [{ body: 'Hello' }],
           schema: z.object({ body: z.string().min(1) }),
@@ -167,8 +168,6 @@ describe('primitive conformance suite', () => {
             avoidWhen: [],
             example: { body: 'Hello' },
           },
-          // `type` stays on the proxy: without it `definePrimitive` copies the
-          // example, reading every field.
           examples: [published],
           schema: noteSchema,
           renderers: {

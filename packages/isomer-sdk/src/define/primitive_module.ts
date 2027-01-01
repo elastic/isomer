@@ -886,16 +886,13 @@ export const primitiveCatalogEntry = <
  *
  * A pack normally calls the form {@link definePrimitiveFor} binds to its own {@link PackTypes}.
  */
-export function definePrimitive<
+export const definePrimitive = <
   const TType extends string,
   TSchema extends PrimitiveSchema,
   T extends PackTypes = DefaultPackTypes,
 >(
   definition: PrimitiveInput<TType, TSchema, T>
-): DefinedPrimitive<TType, TSchema, T>;
-export function definePrimitive(
-  definition: PrimitiveInput<string, PrimitiveSchema, PackTypes>
-): AnyPrimitiveDefinition {
+): DefinedPrimitive<TType, TSchema, T> => {
   const { type, schemaFor, schema, catalog, examples } = definition;
   const nodes = typedExamples(type, schema, examples, 'definePrimitive');
   return {
@@ -917,8 +914,8 @@ export function definePrimitive(
             primitiveNodeSchema(type, schemaFor(bodyNodeSchema)),
         }
       : {}),
-  };
-}
+  } as unknown as DefinedPrimitive<TType, TSchema, T>;
+};
 
 /**
  * {@link definePrimitive} bound to one pack's {@link PackTypes}.
