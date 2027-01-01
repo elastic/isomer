@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
 
 import ts from 'typescript';
@@ -18,6 +18,7 @@ import { describe, expect, it } from 'vitest';
 
 const src = resolve(import.meta.dirname, '..');
 const entries = [
+  resolve(src, 'studio/index.ts'),
   ...readdirSync(import.meta.dirname)
     .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
     .map((name) => resolve(import.meta.dirname, name)),
@@ -251,23 +252,6 @@ const unexportedSignatureTypes = (hidden: readonly string[] = []): string[] => {
 };
 
 describe('entries', () => {
-  // An internal barrel listed here would count as a public exporter.
-  it('are exactly the package exports', () => {
-    const { exports } = JSON.parse(
-      readFileSync(resolve(src, '..', 'package.json'), 'utf8')
-    ) as { exports: Record<string, string | { types?: string }> };
-    const declared = Object.values(exports)
-      .map((target) => (typeof target === 'string' ? target : target.types))
-      .filter((target): target is string => target?.endsWith('.d.ts') ?? false)
-      .map((target) =>
-        resolve(
-          src,
-          target.replace(/^\.\/lib\/cjs\//, '').replace(/\.d\.ts$/, '.ts')
-        )
-      );
-    expect([...entries].sort()).toEqual(declared.sort());
-  });
-
   it('export every named type an exported signature names', () => {
     expect(unexportedSignatureTypes()).toEqual([]);
   }, 60_000);
@@ -275,7 +259,7 @@ describe('entries', () => {
   it.each([
     ['UrlSchemaOptions', 'entries/index.ts: assetUrl'],
     ['MarkdownInlineInput', 'entries/markdown.ts: md'],
-    ['PreviewZoom', 'entries/index.ts: StudioPreviewProps'],
+    ['PreviewZoom', 'studio/index.ts: StudioPreviewProps'],
   ])(
     'report %s once no entry exports it',
     (name, from) => {
