@@ -70,7 +70,7 @@ Text fields that accept `` `code` `` and `**strong**` render through `src/render
 ## Writing a leaf primitive
 
 ```tsx
-import { md } from '@elastic/isomer-sdk/markdown';
+import { md } from '@elastic/isomer-sdk';
 
 import { catalog } from './catalog';
 import { examples } from './examples';
