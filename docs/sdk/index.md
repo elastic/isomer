@@ -50,7 +50,7 @@ Eleven entry points, split by what a consumer is willing to load:
 
 | Entry | Pulls in | Typical consumer |
 | --- | --- | --- |
-| `.` | zod and React | pack authors — primitive and pack contracts, renderer helpers |
+| `.` | zod and React; in Node also the GFM parser and serializer, which a bundle of the root alone leaves out | pack authors — primitive and pack contracts, renderer helpers |
 | `./assembly` | zod, React, and the GFM parser and serializer | whoever builds a runtime from packs — dispatcher, validator, parser, schema builders |
 | `./studio` | nothing; types alone | a pack's `isomer-studio.config.ts` |
 | `./schema` | zod | pack schemas without React or a DOM |

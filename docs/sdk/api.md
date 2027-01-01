@@ -6,7 +6,7 @@ What each entry point exports, and which ones cost you a dependency.
 
 | Entry | Loads | Reach for it when |
 | --- | --- | --- |
-| `.` | zod and React | Defining primitives, packs, and frames, and the helpers their renderers call |
+| `.` | zod and React; in Node also the GFM parser and serializer, which a bundler drops from a build that imports none of `./assembly`'s names | Defining primitives, packs, and frames, and the helpers their renderers call |
 | `./assembly` | zod, React, and the GFM parser and serializer (`mdast-util-from-markdown`, `micromark-extension-gfm`, `mdast-util-to-markdown`, `mdast-util-gfm`) | Building a runtime from packs: the dispatcher, validator, parser, schema builders, and walks over a composition. `@elastic/isomer-runtime` does this for a host |
 | `./studio` | nothing; it holds types alone | Typing an `isomer-studio.config.ts` |
 | `./schema` | zod | A pack's schemas, where React and a DOM cannot load: `z`, `requiredString`, `unresolvedBodyNodeSchema`, `navigationHref`, `assetUrl`, `NAVIGATION_HREF_RULE`, `ASSET_URL_RULE`, and the types `PrimitiveNode`, `ActionEventRef`, `PrimitiveCatalogEntry` and `PrimitiveExample`, each the same as from `.` |
@@ -162,7 +162,7 @@ Block Kit types: `SlackBlock`, the union every Slack renderer returns, and the p
 
 mrkdwn formatters: `escapeMrkdwn`, `bold`, `italic`, `code`, `codeBlock` (each escapes its text, code included), `link`, `slackLinkUrl` (the URL `link` would link, or `null`), `clampSlackText`, `clampMrkdwn` (`clampSlackText` for `mrkdwn`, never cutting inside a `<…>` link or mention or an entity), `clampEscapedMrkdwn` (plain text escaped and clamped to fit, however much escaping grows it), and `markdownContentToSlackBlocks` for content built with `md`, or `markdownContentToEnvelopeBlocks`, which leaves an empty table cell empty for the envelope to fill, as the dispatcher's own fallback does; `link` and `slackLinkUrl` take an optional `baseUrl` last and `markdownContentToSlackBlocks` takes `{ baseUrl }`, which relative links resolve against; wrap GFM a host already has in `md.authored` to translate it.
 
-`./assembly`, `./markdown`, and `./slack` load the GFM parser for authored Markdown sanitization.
+`./assembly`, `./markdown`, and `./slack` load the GFM parser for authored Markdown sanitization. The root loads it too when Node loads it directly; a bundle of the root alone leaves it out.
 
 ## `./author`
 
