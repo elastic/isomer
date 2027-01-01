@@ -14,9 +14,11 @@ import { describe, expect, it } from 'vitest';
 // A type is public exactly when a public signature names it: every named type
 // declared in this package that an entry's export names directly, in a
 // parameter, return, member, base, or annotation, is exported by some entry.
+// The entry split checks placement; this guard only checks that an entry exports it.
 
 const src = resolve(import.meta.dirname, '..');
 const entries = [
+  resolve(src, 'studio/index.ts'),
   ...readdirSync(import.meta.dirname)
     .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
     .map((name) => resolve(import.meta.dirname, name)),
@@ -257,6 +259,7 @@ describe('entries', () => {
   it.each([
     ['UrlSchemaOptions', 'entries/index.ts: assetUrl'],
     ['MarkdownInlineInput', 'entries/markdown.ts: md'],
+    ['PreviewZoom', 'studio/index.ts: StudioPreviewProps'],
   ])(
     'report %s once no entry exports it',
     (name, from) => {

@@ -73,7 +73,6 @@ export interface PackInputBudget {
 }
 
 /** An {@link OptionalSurface}, or the name of a surface a runtime registers. */
-/** A surface a pack declares: an optional built-in surface or an extension surface's name. */
 export type PackSurfaceName = OptionalSurface | (string & {});
 
 /** What a pack author passes to {@link definePrimitivePack}. */
