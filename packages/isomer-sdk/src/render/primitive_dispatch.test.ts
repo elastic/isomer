@@ -179,12 +179,10 @@ describe('createPrimitiveDispatcher', () => {
         }),
       },
     });
-    expect(
-      createPrimitiveDispatcher<TaggedNote>([droppedNote]).renderSlack({
-        type: 'note',
-        body: 'Hidden',
-      })
-    ).toEqual([]);
+    const dispatch = createPrimitiveDispatcher<TaggedNote>([droppedNote]);
+    const node: TaggedNote = { type: 'note', body: 'Hidden' };
+    expect(dispatch.renderSlack(node)).toEqual([]);
+    expect(dispatch.renderOn('slack', node, {})).toBeUndefined();
   });
 
   // The envelope only ever sees a container's own output, so a child that
@@ -367,6 +365,83 @@ describe('slack baseUrl', () => {
   });
 });
 
+describe("scope.renderOn('slack', …)", () => {
+  interface Via {
+    type: 'via';
+    items: FixtureNode[];
+  }
+  const via = definePrimitive<Via>({
+    type: 'via',
+    catalog: linkCatalog('via'),
+    examples: [],
+    schema: z.object({ type: z.literal('via') }),
+    renderers: {
+      react: () => null,
+      text: () => '',
+      markdown: () => [],
+      slack: ({ items }, { collector, scope }) =>
+        items.flatMap((item) => {
+          const rendered = scope.renderOn(
+            'slack',
+            item,
+            collector === undefined ? {} : { collector }
+          );
+          return rendered === undefined
+            ? []
+            : ((Array.isArray(rendered)
+                ? rendered
+                : [rendered]) as SlackBlock[]);
+        }),
+    },
+  });
+  const composed = () =>
+    createPrimitiveDispatcher<FixtureNode | Via>([...fixtureDefinitions, via], {
+      isSlackAssetType: (type) => type === 'chart',
+    });
+  const items: FixtureNode[] = [
+    { type: 'caption', body: 'hello' },
+    { type: 'chart', label: 'Series' },
+  ];
+  const viaRenderOn = { type: 'via', items } satisfies Via;
+  const viaRenderSlack = { type: 'group', items } as unknown as FixtureNode;
+
+  it('degrades a child with no slack renderer through its Markdown, as scope.renderSlack does', () => {
+    const blocks = composed().renderSlack(viaRenderOn);
+    expect(blocks).toEqual(composed().renderSlack(viaRenderSlack));
+    expect(JSON.stringify(blocks)).toContain('hello');
+    expect(JSON.stringify(blocks)).toContain('Series');
+  });
+
+  it('swaps a Slack asset type for its picture with a collector, as scope.renderSlack does', () => {
+    const onCollector = createSlackAssetCollector();
+    const slackCollector = createSlackAssetCollector();
+    const blocks = composed().renderSlack(viaRenderOn, onCollector);
+    expect(blocks).toEqual(
+      composed().renderSlack(viaRenderSlack, slackCollector)
+    );
+    expect(blocks.at(-1)).toEqual({
+      type: 'image',
+      alt_text: 'Series',
+      slack_file: { ref: 'asset-0' },
+    });
+    expect(onCollector.requests).toHaveLength(1);
+  });
+
+  it('draws a node with no slack renderer from the dispatcher too, and leaves out a hidden one', () => {
+    const dispatch = composed();
+    expect(
+      dispatch.renderOn('slack', { type: 'chart', label: 'S' }, {})
+    ).toEqual(dispatch.renderSlack({ type: 'chart', label: 'S' }));
+    expect(
+      dispatch.renderOn(
+        'slack',
+        { type: 'caption', body: 'x', surfaces: ['text'] },
+        {}
+      )
+    ).toBeUndefined();
+  });
+});
+
 describe('markdown baseUrl', () => {
   interface AppLink {
     type: 'appLink';
@@ -487,6 +562,56 @@ describe('slack nativeFallback', () => {
       ]),
       { heading: false, ...(nativeFallback && { nativeFallback }) }
     );
+
+  it('applies nativeFallback to dispatcher.renderOn output', () => {
+    const dispatch = createPrimitiveDispatcher<Drawn>([drawn]);
+    const blocks = dispatch.renderOn(
+      'slack',
+      { type: 'drawn' },
+      { nativeFallback: 'summary' }
+    ) as SlackBlock[];
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]).toEqual(sentence);
+    expect(slackFallbackOf(blocks[1]!)).toEqual([]);
+    const defaults = dispatch.renderOn(
+      'slack',
+      { type: 'drawn' },
+      {}
+    ) as SlackBlock[];
+    expect(slackFallbackOf(defaults[1]!)).toEqual([table]);
+  });
+
+  it('honors child options on a scope created without options', () => {
+    interface Panel {
+      type: 'panel';
+    }
+    const panel = definePrimitive<Panel>({
+      type: 'panel',
+      catalog: linkCatalog('panel'),
+      examples: [],
+      schema: z.object({ type: z.literal('panel') }),
+      renderers: {
+        react: () => null,
+        text: () => '',
+        markdown: () => [],
+        slack: (_, { scope }) =>
+          scope.renderOn(
+            'slack',
+            { type: 'drawn' },
+            {
+              nativeFallback: 'summary',
+            }
+          ) ?? [],
+      },
+    });
+    const blocks = createPrimitiveDispatcher<Panel | Drawn>([
+      drawn,
+      panel,
+    ]).renderSlack({ type: 'panel' });
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]).toEqual(sentence);
+    expect(slackFallbackOf(blocks[1]!)).toEqual([]);
+  });
 
   it.each([
     [undefined, [sentence, table]],
@@ -792,12 +917,13 @@ describe('slack asset swap', () => {
 
   it('allocates nothing for a node its sanitizer drops', () => {
     const collector = createSlackAssetCollector();
-    expect(
-      pic(
-        () => null,
-        () => 'alt'
-      ).renderSlack({ type: 'pic', src: 'x' }, collector)
-    ).toEqual([]);
+    const dispatch = pic(
+      () => null,
+      () => 'alt'
+    );
+    const node: PicNode = { type: 'pic', src: 'x' };
+    expect(dispatch.renderSlack(node, collector)).toEqual([]);
+    expect(dispatch.renderOn('slack', node, { collector })).toBeUndefined();
     expect(collector.requests).toEqual([]);
   });
 

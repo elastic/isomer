@@ -284,7 +284,8 @@ export interface RenderScope<
   /**
    * `undefined` when the node is hidden from `surface`, `sanitize` drops it, or
    * neither its primitive nor a registered surface's renderers or `fallback`
-   * draw it on `surface`.
+   * draw it on `surface`. On `slack` it draws what {@link RenderScope.renderSlack} does,
+   * so `undefined` only for the first two.
    */
   renderOn<S extends AnySurfaceName>(
     surface: S,
