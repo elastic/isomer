@@ -507,7 +507,7 @@ describe('createIsomerRuntime', () => {
               node.text
             ),
         },
-      }) as AnyPrimitiveDefinition;
+      }) as AnyPrimitiveDefinition<unknown>;
 
     const twoPacks = () => {
       const one = distilleryOf('one');

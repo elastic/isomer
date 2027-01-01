@@ -81,7 +81,7 @@ export const metricsPack = definePrimitivePack({
 
 `surfaces` is optional, and `slack` is its only built-in member, so omitting it is fine for a pack that degrades through markdown.
 
-`definePrimitivePack` returns `PrimitivePack<unknown>` — "asks nothing of a frame" — which is correct for this pack. A pack that needs a frame to carry tokens annotates its export with the palette it needs; see [the theme a pack requires](packs.md#the-theme-a-pack-requires).
+`definePrimitivePack` returns `PrimitivePack<unknown>` — "asks nothing of a frame" — because no primitive in it reads a theme. A pack whose primitives read tokens requires them; see [the theme a pack requires](packs.md#the-theme-a-pack-requires).
 
 ## 4. Hand it to a runtime
 

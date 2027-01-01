@@ -223,7 +223,7 @@ export const frameOf = <TProps>(element: ReactNode): ReactElement<TProps> =>
 
 /** A pack declaring no optional surfaces and requiring nothing of a runtime's theme. */
 export const packOf = (
-  ...primitives: readonly AnyPrimitiveDefinition[]
+  ...primitives: readonly AnyPrimitiveDefinition<unknown>[]
 ): PrimitivePack<unknown> =>
   definePrimitivePack({
     id: 'test',
@@ -233,7 +233,7 @@ export const packOf = (
 
 /** A pack whose primitives all draw on the snapshot surface, needing the `string` palette {@link testFrame} supplies. */
 export const snapshotPackOf = (
-  ...primitives: readonly AnyPrimitiveDefinition[]
+  ...primitives: readonly AnyPrimitiveDefinition<string>[]
 ): PrimitivePack<string> =>
   definePrimitivePack<string>({
     id: 'test.drawing',
@@ -255,7 +255,7 @@ export const fixedFrame: Frame<string> = {
  * nothing" — which no frame-bearing runtime satisfies.
  */
 export const drawingRuntime = (
-  ...primitives: readonly AnyPrimitiveDefinition[]
+  ...primitives: readonly AnyPrimitiveDefinition<string>[]
 ) =>
   createIsomerRuntime({
     packs: [snapshotPackOf(...primitives)],

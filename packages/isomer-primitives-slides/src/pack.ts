@@ -73,5 +73,5 @@ const packInput = {
   enhancements: [slideBuildsEnhancement, slideCopyEnhancement],
 } satisfies PrimitivePackInput;
 
-/** This pack, ready to pass to `createIsomerRuntime`. */
-export const slidesPack = definePrimitivePack<SlideFrameTheme>(packInput);
+/** This pack, ready to pass to `createIsomerRuntime`. Requires the {@link SlideFrameTheme} its primitives read. */
+export const slidesPack = definePrimitivePack(packInput);

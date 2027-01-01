@@ -16,9 +16,10 @@ import {
   definePrimitive,
   definePrimitivePack,
   type PrimitiveNode,
+  type PrimitivePack,
 } from '@elastic/isomer-sdk';
 import { md } from '@elastic/isomer-sdk/markdown';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z } from 'zod';
 
 import { slideDeckFrame, slidesPack } from './pack';
@@ -35,6 +36,7 @@ import {
   slideStackLayoutPrimitive,
 } from './primitives/slide_stack_layout';
 import { slideDeckPrimitives } from './registry';
+import type { SlideFrameTheme } from './theme';
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],
@@ -398,5 +400,11 @@ describe('authoring schema', () => {
       packs: [slidesPack],
     }).getAuthoringContext();
     expect(JSON.stringify(schema)).not.toContain('"description":""');
+  });
+});
+
+describe('slidesPack theme', () => {
+  it('derives the palette its primitives read', () => {
+    expectTypeOf(slidesPack).toEqualTypeOf<PrimitivePack<SlideFrameTheme>>();
   });
 });

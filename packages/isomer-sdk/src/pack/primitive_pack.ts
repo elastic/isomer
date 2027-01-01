@@ -75,8 +75,13 @@ export interface PackInputBudget {
 /** An {@link OptionalSurface}, or the name of a surface a runtime registers. */
 type PackSurfaceName = OptionalSurface | (string & {});
 
-/** What a pack author passes to {@link definePrimitivePack}. */
-export interface PrimitivePackInput {
+/**
+ * What a pack author passes to {@link definePrimitivePack}.
+ *
+ * `TTheme` bounds what `primitives` may read: each must read no more than it.
+ * The default, `never`, admits every primitive.
+ */
+export interface PrimitivePackInput<TTheme = never> {
   /** Stable identifier, used in capability reports and error messages. */
   id: string;
   /**
@@ -97,7 +102,7 @@ export interface PrimitivePackInput {
    */
   surfaces?: readonly PackSurfaceName[];
   /** This pack's vocabulary. Node types must be unique within it, or construction throws. */
-  primitives: readonly AnyPrimitiveDefinition[];
+  primitives: readonly AnyPrimitiveDefinition<TTheme>[];
   /**
    * Progressive enhancements this pack's primitives can apply, by id.
    *
@@ -168,11 +173,10 @@ export interface PrimitivePackInput {
  * `primitives` is erased to `AnyPrimitiveDefinition[]` and a heterogeneous
  * inventory has no single node type to be generic over.
  *
- * The bound is declared, not derived: nothing checks it against what the
- * renderers actually read. State it at the definition as
- * `definePrimitivePack<T>(input)`.
- * Bare `PrimitivePack` requires nothing and fits any runtime; a slot that must
- * hold packs of every palette is typed {@link AnyPrimitivePack}.
+ * {@link definePrimitivePack} derives it from the primitives: see
+ * {@link PrimitivesTheme}. Bare `PrimitivePack` requires nothing and fits any
+ * runtime; a slot that must hold packs of every palette is typed
+ * {@link AnyPrimitivePack}.
  */
 export interface PrimitivePack<TTheme = unknown> {
   /** Unique among the packs a runtime composes, and used in error messages. */
@@ -223,15 +227,42 @@ export interface PrimitivePack<TTheme = unknown> {
 export type AnyPrimitivePack = PrimitivePack<never>;
 
 /**
+ * The palette a frame must supply for every one of `TPrimitives` to draw: the
+ * intersection of each one's `T['theme']`. A primitive written against
+ * `DefaultPackTypes` contributes `unknown`; an erased
+ * {@link AnyPrimitiveDefinition} contributes `never`, since what it reads is
+ * no longer known.
+ */
+export type PrimitivesTheme<
+  TPrimitives extends readonly AnyPrimitiveDefinition[],
+> = (
+  TPrimitives[number] extends infer TDefinition
+    ? TDefinition extends AnyPrimitiveDefinition<infer TTheme>
+      ? (theme: TTheme) => void
+      : never
+    : never
+) extends (theme: infer TRequired) => void
+  ? TRequired
+  : never;
+
+/**
  * Builds a {@link PrimitivePack}.
  *
- * `TTheme` is the palette a frame must supply for this pack's nodes to be drawn
- * on the `snapshot` surface: `definePrimitivePack<CoreTokens>(input)`. Omitted, it is
- * `unknown`, which requires nothing.
+ * The pack's theme is derived from its primitives ({@link PrimitivesTheme}).
+ * `definePrimitivePack<CoreTokens>(input)` states it explicitly instead, and
+ * is a compile error when a primitive reads more than `CoreTokens`.
  */
-export const definePrimitivePack = <TTheme = unknown>(
+export function definePrimitivePack<
+  TPrimitives extends readonly AnyPrimitiveDefinition[],
+>(
+  input: PrimitivePackInput & { primitives: TPrimitives }
+): PrimitivePack<PrimitivesTheme<TPrimitives>>;
+export function definePrimitivePack<TTheme>(
+  input: PrimitivePackInput<TTheme>
+): PrimitivePack<TTheme>;
+export function definePrimitivePack(
   input: PrimitivePackInput
-): PrimitivePack<TTheme> => {
+): AnyPrimitivePack {
   if (input.primitives.length === 0) {
     throw new IsomerError(
       'EMPTY_PACK',
@@ -280,7 +311,7 @@ export const definePrimitivePack = <TTheme = unknown>(
       ? { inputBudget: Object.freeze({ ...input.inputBudget }) }
       : {}),
   };
-};
+}
 
 // Every primitive renders these already, so listing one declares nothing.
 const IMPLIED: ReadonlySet<string> = new Set(

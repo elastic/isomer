@@ -20,9 +20,9 @@ export const definePrimitive = definePrimitiveFor<SlidePackTypes>();
 
 Everything else stays at the SDK default. A new pack declares its own `PackTypes` the same way.
 
-## `definePrimitivePack<SlideFrameTheme>`
+## `definePrimitivePack`
 
-`src/pack.ts` calls `definePrimitivePack<SlideFrameTheme>` with `distillery: slideDistillery`. The theme is the **declared** lower bound — what any runtime holding this pack must supply to its frames. The distillery is this pack's CSS, which a runtime styles beside every other pack's distillery through one adapter, and which the `snapshot` surface emits alongside the tree. The bound is stated once, as the type argument.
+`src/pack.ts` calls `definePrimitivePack` with `distillery: slideDistillery`. The pack derives its theme, `SlideFrameTheme`, from its primitives: each carries the `theme` of `SlidePackTypes`, so the lower bound — what any runtime holding this pack must supply to its frames — is stated once, in `SlidePackTypes`, and no type argument repeats it. The distillery is this pack's CSS, which a runtime styles beside every other pack's distillery through one adapter, and which the `snapshot` surface emits alongside the tree.
 
 ## Surface declaration
 

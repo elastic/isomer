@@ -82,7 +82,7 @@ export const CHARTS_INPUT_BUDGET = {
 } as const;
 
 const definePack = (
-  primitives: readonly AnyPrimitiveDefinition[]
+  primitives: readonly AnyPrimitiveDefinition<unknown>[]
 ): PrimitivePack =>
   definePrimitivePack({
     id: 'charts',
