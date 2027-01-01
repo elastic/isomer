@@ -116,6 +116,17 @@ export const unwrapZod = (
   return current;
 };
 
+/** A symbol marker inherited by Zod's definition clones. */
+export const zodDefMarker = (schema: ZodType, key: symbol): unknown =>
+  (zodDef(schema) as unknown as Record<symbol, unknown>)[key];
+
+/** Clone a schema with an isolated, cloneable definition marker. */
+export const cloneZodSchemaWithMarker = (
+  schema: ZodType,
+  key: symbol,
+  value: unknown
+): ZodType => cloneZodSchema(schema, { ...zodDef(schema), [key]: value });
+
 /** The element schema of an array schema, or `undefined`. */
 export const zodArrayElement = (schema: ZodType): ZodType | undefined => {
   const def = looseDef(schema);

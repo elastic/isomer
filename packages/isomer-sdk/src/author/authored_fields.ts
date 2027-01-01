@@ -6,14 +6,16 @@
  */
 
 import type { ReactNode } from 'react';
-import type { ZodType } from 'zod';
+import { z, type ZodType } from 'zod';
 
 import { ISOMER_ERROR_CODES, IsomerError } from '../composition/error';
 import type { PrimitiveNode } from '../define/primitive_module';
 import {
+  cloneZodSchemaWithMarker,
   unwrapZod,
   unwrapZodOnce,
   zodArrayElement,
+  zodDefMarker,
   zodDefType,
   type ZodInputOf,
   zodObjectShape,
@@ -133,31 +135,42 @@ const BRANDS = [
   authoredPropsSchema,
 ] as const;
 
-// Applies a complete branding. Branding an instance again is allowed only with
-// the same configuration, absent options included, since both fields share it.
+type BrandConfig = Partial<Record<(typeof BRANDS)[number], unknown>>;
+const authoringBrand = Symbol.for('elastic.isomer.authoring_brand');
+
+const brandConfig = (schema: ZodType): BrandConfig | undefined =>
+  zodDefMarker(schema, authoringBrand) as BrandConfig | undefined;
+
 const brand = (
   caller: 'fromChildren' | 'fromNodeChildren' | 'fromTextChildren',
-  schema: object,
-  config: Partial<Record<(typeof BRANDS)[number], unknown>>
-): void => {
-  const record = schema as Record<symbol, unknown>;
-  if (BRANDS.some((key) => Object.hasOwn(schema, key))) {
-    if (BRANDS.every((key) => record[key] === config[key])) {
-      return;
+  schema: ZodType,
+  config: BrandConfig
+): ZodType => {
+  for (
+    let layer: ZodType | undefined = schema;
+    layer;
+    layer = unwrapZodOnce(layer)
+  ) {
+    const previous = brandConfig(layer);
+    if (previous && !BRANDS.every((key) => previous[key] === config[key])) {
+      throw new IsomerError(
+        ISOMER_ERROR_CODES.AUTHORED_SCHEMA_REUSED,
+        `${caller}: this schema is already branded another way; pass a plain schema instead.`
+      );
     }
+  }
+  const metadata = z.globalRegistry.get(schema);
+  if (metadata?.id !== undefined) {
     throw new IsomerError(
-      ISOMER_ERROR_CODES.AUTHORED_SCHEMA_REUSED,
-      `${caller}: this schema instance is already branded another way; pass each field its own schema.`
+      ISOMER_ERROR_CODES.AUTHORED_SCHEMA_HAS_ID,
+      `${caller}: call ${caller} first and set the registry id on its result.`
     );
   }
-  for (const key of BRANDS) {
-    if (config[key] !== undefined) {
-      Object.defineProperty(schema, key, {
-        value: config[key],
-        enumerable: false,
-      });
-    }
+  const result = cloneZodSchemaWithMarker(schema, authoringBrand, config);
+  if (metadata) {
+    z.globalRegistry.add(result, metadata);
   }
+  return result;
 };
 
 /**
@@ -167,9 +180,9 @@ const brand = (
  *
  * `options.text` copies leftover text onto that field. `options.toItem` replaces
  * the default prop copy; its props annotation is the child component's props.
- * The brand is read through `.optional()`, `.nullable()`, `.default()`, and
- * `.readonly()`; any other method clones without it, so call it on `schema`
- * before passing it in.
+ * The returned schema retains its brand through Zod clone methods such as
+ * `.min()`, `.describe()`, and `.meta()`, and through
+ * `.optional()`, `.nullable()`, `.default()`, and `.readonly()`.
  */
 export function fromChildren<
   const TName extends string,
@@ -241,13 +254,12 @@ export function fromChildren(
     propsSchema?: ZodType;
   }
 ): ZodType {
-  brand('fromChildren', schema, {
+  return brand('fromChildren', schema, {
     [authoredChild]: name,
     [authoredTextField]: options?.text,
     [authoredToItem]: options?.toItem,
     [authoredPropsSchema]: options?.propsSchema,
   });
-  return schema;
 }
 
 /**
@@ -255,32 +267,36 @@ export function fromChildren(
  *
  * Whitespace collapses unless `collapseWhitespace` is `false`. `dedent` keeps
  * it and reads the text as source, as {@link textFromChildren} does.
+ * The returned schema retains its brand through Zod clone methods such as
+ * `.min()`, `.describe()`, and `.meta()`, and supported wrappers.
  */
 export const fromTextChildren = <TSchema extends ZodType>(
   schema: TSchema,
   options?: { collapseWhitespace?: boolean; dedent?: boolean }
 ): TSchema & AuthoredTextBrand => {
-  brand('fromTextChildren', schema, {
+  return brand('fromTextChildren', schema, {
     [authoredText]: true,
     [authoredCollapse]:
       options?.collapseWhitespace === false || options?.dedent
         ? false
         : undefined,
     [authoredDedent]: options?.dedent ? true : undefined,
-  });
-  return schema as TSchema & AuthoredTextBrand;
+  }) as TSchema & AuthoredTextBrand;
 };
 
 /**
  * Brands `schema`, a node or an array of nodes, as the primitive elements among
  * the children that no other field claims. Use it for nodes the tree walk does
  * not visit; a walked child slot fills from children already.
+ * The returned schema retains its brand through Zod clone methods such as
+ * `.min()`, `.describe()`, and `.meta()`, and supported wrappers.
  */
 export const fromNodeChildren = <TSchema extends ZodType>(
   schema: TSchema
 ): TSchema & AuthoredNodesBrand => {
-  brand('fromNodeChildren', schema, { [authoredNodes]: true });
-  return schema as TSchema & AuthoredNodesBrand;
+  return brand('fromNodeChildren', schema, {
+    [authoredNodes]: true,
+  }) as TSchema & AuthoredNodesBrand;
 };
 
 /** One {@link fromChildren} field as the shim reads it. */
@@ -331,7 +347,7 @@ export interface AuthoredSpec {
 // The schema holding `brand`: `schema` or one it wraps.
 const brandHolder = (schema: ZodType, key: symbol): ZodType | undefined => {
   let current: ZodType | undefined = schema;
-  while (current && !Object.hasOwn(current, key)) {
+  while (current && !Object.hasOwn(brandConfig(current) ?? {}, key)) {
     current = unwrapZodOnce(current);
   }
   return current;
@@ -365,19 +381,14 @@ const readChild = (
   schema: ZodType
 ): AuthoredChildField | undefined => {
   const holder = brandHolder(schema, authoredChild);
-  const name = (holder as { [authoredChild]?: unknown } | undefined)?.[
-    authoredChild
-  ];
+  const config = holder && brandConfig(holder);
+  const name = config?.[authoredChild];
   if (!holder || typeof name !== 'string') {
     return undefined;
   }
-  const textField = (holder as { [authoredTextField]?: unknown })[
-    authoredTextField
-  ];
-  const toItem = (holder as { [authoredToItem]?: unknown })[authoredToItem];
-  const propsSchema = (holder as { [authoredPropsSchema]?: ZodType })[
-    authoredPropsSchema
-  ];
+  const textField = config?.[authoredTextField];
+  const toItem = config?.[authoredToItem];
+  const propsSchema = config?.[authoredPropsSchema] as ZodType | undefined;
   const element = arrayElement(holder);
   const itemSchema = element ?? unwrapZod(holder);
   const child: AuthoredChildField = {
@@ -412,11 +423,10 @@ const readText = (
   }
   const text: AuthoredTextField = {
     field,
-    collapseWhitespace:
-      (holder as { [authoredCollapse]?: unknown })[authoredCollapse] !== false,
+    collapseWhitespace: brandConfig(holder)?.[authoredCollapse] !== false,
     optional: optionalThrough(schema),
   };
-  if ((holder as { [authoredDedent]?: unknown })[authoredDedent] === true) {
+  if (brandConfig(holder)?.[authoredDedent] === true) {
     text.dedent = true;
   }
   return text;
