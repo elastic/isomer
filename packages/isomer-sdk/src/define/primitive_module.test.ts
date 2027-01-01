@@ -182,7 +182,14 @@ describe('definePrimitive schema rewrites', () => {
     ['.prefault()', z.string().prefault('a')],
     ['.catch()', z.string().catch('a')],
     ['.transform()', z.string().transform((value) => value)],
-    ['.transform()', z.preprocess((value) => value, z.string())],
+    ['z.preprocess()', z.preprocess((value) => value, z.string())],
+    [
+      '.overwrite()',
+      z
+        .string()
+        .pipe(z.string())
+        .overwrite((value) => value.trim()),
+    ],
     ['z.codec()', z.stringbool()],
     ['z.success()', z.success(z.string())],
     ['z.coerce', z.coerce.number()],

@@ -170,24 +170,32 @@ const REWRITING_TYPES: Readonly<Record<string, string>> = {
   transform: '.transform()',
 };
 
-const pipeMethod = (def: LooseDef): string | undefined =>
-  def.reverseTransform !== undefined ? 'z.codec()' : undefined;
+// A plain `.pipe()` keeps its input unless a schema it holds rewrites it, which
+// the walk reaches; these name the call an author wrote instead.
+const pipeMethod = (def: LooseDef): string | undefined => {
+  if (def.reverseTransform !== undefined) {
+    return 'z.codec()';
+  }
+  return zodDefType(def.in) === 'transform' ? 'z.preprocess()' : undefined;
+};
 
 /**
  * The method by which `schema` itself can parse to a value other than its
  * input — `.default()`, `.transform()`, `z.coerce`, an `.overwrite()` such as
- * `.trim()`, `z.url({ normalize: true })`, … — or `undefined`. The schemas it holds are not read.
+ * `.trim()`, `z.url({ normalize: true })`, … — or `undefined`. The schemas it
+ * holds are not read.
  */
 export const zodRewriteMethod = (schema: ZodType): string | undefined => {
   const def = looseDef(schema);
   if (!def) {
     return undefined;
   }
-  if (def.type === 'pipe') {
-    return pipeMethod(def);
-  }
   const method =
-    typeof def.type === 'string' ? REWRITING_TYPES[def.type] : undefined;
+    def.type === 'pipe'
+      ? pipeMethod(def)
+      : typeof def.type === 'string'
+        ? REWRITING_TYPES[def.type]
+        : undefined;
   if (method) {
     return method;
   }
