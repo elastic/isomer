@@ -13,6 +13,7 @@ import { xyTimeSeries } from './examples';
 export const catalog: PrimitiveCatalogEntry = {
   type: 'xyChart',
   name: 'XY chart',
+  group: 'Charts',
   purpose:
     'Plot values against a shared x axis as lines, areas or bars, with reference lines and annotations.',
   useWhen: [

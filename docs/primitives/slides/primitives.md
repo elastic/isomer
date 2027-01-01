@@ -222,14 +222,13 @@ The tests that rasterize need `@elastic/isomer-image-takumi` and `@fontsource/*`
 
 ## Registering the primitive
 
-Beside its own folder, a new primitive has five hand-maintained stops:
+Beside its own folder, a new primitive has four hand-maintained stops:
 
-1. Its folder, `src/primitives/<type>/`. On the catalog, set `description` when a cross-field rule needs restating; it is the authoring `$def` description. A primitive that sizes itself exports its step from `fit.ts` ([Size steps](theme.md#size-steps)), and one that builds wraps its definition in `withBuild` ([Builds](builds.md#making-a-primitive-build)).
+1. Its folder, `src/primitives/<type>/`. On the catalog, set `group` to its heading in the index, one of the titles `authoring.groups` orders in `src/pack.ts`, and `description` when a cross-field rule needs restating; it is the authoring `$def` description. A primitive that sizes itself exports its step from `fit.ts` ([Size steps](theme.md#size-steps)), and one that builds wraps its definition in `withBuild` ([Builds](builds.md#making-a-primitive-build)).
 2. `src/registry.ts`: the import and its place in `slideDeckPrimitives`, alphabetically.
 3. `src/body_node.ts`: its node type in the `BodyNode` union, in the same order.
-4. `src/pack_authoring.ts`: its group in `slidePrimitiveGroups`.
-5. `src/theme/components/<group>.ts`, its theme group, and its place in `SLIDE_THEME` in `src/theme/theme.ts`.
-6. `src/stylesheet.ts`: the import of its style module and its place in `slideStyleModules`.
+4. `src/theme/components/<group>.ts`, its theme group, and its place in `SLIDE_THEME` in `src/theme/theme.ts`.
+5. `src/stylesheet.ts`: the import of its style module and its place in `slideStyleModules`.
 
 The builds follow from the registry: `slideBuilds` reads `build`. The stylesheet does not, so a bundle that imports only `slideStylesheet` keeps the style modules without every renderer; `slideStyleModules` references each module by value, which keeps it in that bundle while the package declares no side effects. The theme cannot follow from the registry: `SLIDE_THEME` is what creates `slideDistillery`, which every `styles.ts` reads, so a theme taken from the registry would need the modules it creates.
 

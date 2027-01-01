@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideStackLayout',
   name: 'Stack layout',
+  group: 'Layouts',
   description:
     'Nodes stacked vertically in a one-node slot, never a slideFrame.',
   purpose:

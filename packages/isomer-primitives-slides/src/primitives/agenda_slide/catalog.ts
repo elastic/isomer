@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'agendaSlide',
   name: 'Agenda slide',
+  group: 'Slides',
   description:
     'Two to eight sections of the talk, in order. At most one section is current.',
   purpose:

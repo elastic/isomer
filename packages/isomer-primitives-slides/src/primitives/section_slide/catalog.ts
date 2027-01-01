@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'sectionSlide',
   name: 'Section slide',
+  group: 'Slides',
   description:
     'A section divider. Each slide in `slides` may carry its own href.',
   purpose:

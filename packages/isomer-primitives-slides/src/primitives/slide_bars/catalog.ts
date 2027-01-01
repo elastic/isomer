@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideBars',
   name: 'Bars',
+  group: 'Data',
   description:
     'Two to six bars in one unit. At most one item is highlighted; max, when given, is at least every value.',
   purpose:

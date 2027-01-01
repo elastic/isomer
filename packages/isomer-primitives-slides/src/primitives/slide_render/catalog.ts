@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideRender',
   name: 'Render',
+  group: 'Renders',
   description:
     'One render. Needs a `slide` reference or a `body`; the body holds whole slides but never another render.',
   purpose:

@@ -41,15 +41,19 @@ const enhancement = (id: string): EnhancementDefinition => ({
 const pack = (
   id: string,
   types: string[],
-  extra: {
-    enhancements?: EnhancementDefinition[];
-    slackAssetTypes?: string[];
-  } = {}
+  {
+    slackAssets = [],
+    ...extra
+  }: { enhancements?: EnhancementDefinition[]; slackAssets?: string[] } = {}
 ) =>
   definePrimitivePack({
     id,
     surfaces: [],
-    primitives: types.map(leaf),
+    primitives: types.map((type) =>
+      slackAssets.includes(type)
+        ? { ...leaf(type), slackAsset: true as const }
+        : leaf(type)
+    ),
     ...extra,
   });
 
@@ -67,12 +71,6 @@ describe('composePacks', () => {
     );
   });
 
-  it('rejects a slack asset type the pack does not register', () => {
-    expect(() =>
-      pack('charts', ['chart'], { slackAssetTypes: ['graph'] })
-    ).toThrow(expect.objectContaining({ code: 'UNKNOWN_PRIMITIVE_TYPE' }));
-  });
-
   it('returns a frozen inventory to hold', () => {
     const composed = composePacks([pack('notes', ['note'])]);
     expect(Object.isFrozen(composed)).toBe(true);
@@ -86,7 +84,7 @@ describe('composePacks', () => {
     const notes = pack('notes', ['note'], {
       enhancements: [enhancement('copy')],
     });
-    const charts = pack('charts', ['chart'], { slackAssetTypes: ['chart'] });
+    const charts = pack('charts', ['chart'], { slackAssets: ['chart'] });
     const composed = composePacks([notes, charts]);
     expect(composed.definitions.map((definition) => definition.type)).toEqual([
       'note',

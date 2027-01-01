@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideSequence',
   name: 'Sequence',
+  group: 'Diagrams',
   description:
     'Two to ten messages between three to five actors. Actor ids are unique; every message names two different actors by id in from and to; every actor sends or receives at least one message.',
   purpose:

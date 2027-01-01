@@ -35,6 +35,7 @@ export const defineHeatmapPrimitive = (config: ChartPrimitiveConfig) =>
     type: 'heatmap',
     catalog,
     icon,
+    slackAsset: true,
     examples,
     schema,
     ...chartPrimitiveParts<HeatmapNode>(config),

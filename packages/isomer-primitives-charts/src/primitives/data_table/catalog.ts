@@ -13,6 +13,7 @@ import { dataTableTopHosts } from './examples';
 export const catalog: PrimitiveCatalogEntry = {
   type: 'dataTable',
   name: 'Data table',
+  group: 'Charts',
   purpose:
     'List rows of values to read and compare exactly, with formats, colored cells, bars, sorting, paging and a summary row.',
   useWhen: [

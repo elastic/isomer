@@ -16,7 +16,7 @@ Packs are built by `definePrimitivePack` in the SDK, not here — see [the pack 
 | `types` | Duplicate detection across packs |
 | `surfaces` | Which optional surfaces the primitives implement: `slack`, or a [registered](surfaces.md#adding-a-surface) one |
 | `enhancements` | Progressive enhancements the HTML surface may apply, by id |
-| `slackAssetTypes` | Which node types are pictures, so Slack uploads them instead of approximating them |
+| `slackAssetTypes` | Which node types are pictures, so Slack uploads them instead of approximating them, collected from each definition's `slackAsset` |
 | `distillery` | Optional. The Distillate distillery its styles are authored in |
 | `styleAdapter` | Optional. The HTML CSS for a pack styled without Distillate |
 | `styleCollector` | Optional. The collector shape its `collectStyles` hooks expect |

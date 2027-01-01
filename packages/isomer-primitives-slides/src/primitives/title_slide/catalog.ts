@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'titleSlide',
   name: 'Title slide',
+  group: 'Slides',
   description:
     'The title slide. Its aside is one slide node, never a slideFrame.',
   purpose:

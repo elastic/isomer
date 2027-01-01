@@ -19,6 +19,7 @@ export {
 export { type EnhancementDefinition, scopeScript } from './enhancements';
 export {
   type AnyPrimitivePack,
+  type PackAuthoringInput,
   type PackAuthoringOptions,
   type PackInputBudget,
   type PrimitiveGroup,

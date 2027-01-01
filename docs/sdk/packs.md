@@ -1,6 +1,6 @@
 # Packs
 
-A pack is a vocabulary as a value: an id, a set of primitives, the optional surfaces every one of them implements, the palette its `snapshot` renderers require, and two facts about the vocabulary that only its author can state. `definePrimitivePack` builds one and checks it.
+A pack is a vocabulary as a value: an id, a set of primitives, the optional surfaces every one of them implements, the palette its `snapshot` renderers require, and the facts about the vocabulary its primitives declare. `definePrimitivePack` builds one and checks it.
 
 ```ts
 import { definePrimitivePack } from '@elastic/isomer-sdk';
@@ -23,16 +23,15 @@ This page is the pack **contract**. Composing packs into a runtime is the [runti
 | `surfaces`        | The optional surfaces (`slack`, or a registered one) the primitives implement. |
 | `primitives`      | The definitions. At least one, with unique types, or construction throws.      |
 | `enhancements`    | Progressive enhancements this vocabulary supports, by id.                      |
-| `slackAssetTypes` | Which of the pack's node types are pictures rather than text.                  |
 | `distillery`      | Optional. The Distillate distillery the pack's styles are authored in.         |
 | `styleAdapter`    | Optional. The HTML CSS for a pack styled without Distillate.                   |
 | `styleCollector`  | Optional. Derived from `styleAdapter.styleCollector` unless overridden.        |
-| `authoring`       | Optional. `describe` and index `groups` for agents.                            |
+| `authoring`       | Optional. `describe` for shared `$defs`, and the order of the index `groups`.  |
 | `inputBudget`     | Optional. The input budget the pack's compositions need; see below.            |
 
 `surfaces` is advisory: dispatch and `describeCapabilities` follow each primitive's own `renderers.slack`, so a primitive without one renders, and reports, Slack as a markdown fallback.
 
-What comes back adds `types`, a set for duplicate detection across packs, and `icons`, each primitive's [icon](primitives.md#names-and-icons) by type for the primitives that declare one, so a host listing them need not walk `primitives`. `composePacks` builds one such map from every pack's definitions, so a pack built by an SDK without `icons` composes too. Both are frozen null-prototype dictionaries, so an absent type, even `constructor`, reads `undefined`. It also normalizes the two optional fields. `styleCollector` is read from `styleAdapter.styleCollector` when the pack does not set it; set it only for a pack whose hooks collect into a shape its adapter does not create.
+What comes back adds `types`, a set for duplicate detection across packs, `slackAssetTypes`, the types whose definitions set [`slackAsset`](#slack-assets), `authoring.groups`, built from each primitive's [`catalog.group`](#authoring), and `icons`, each primitive's [icon](primitives.md#names-and-icons) by type for the primitives that declare one, so a host listing them need not walk `primitives`. `composePacks` builds one such map from every pack's definitions, so a pack built by an SDK without `icons` composes too. Both are frozen null-prototype dictionaries, so an absent type, even `constructor`, reads `undefined`. It also normalizes the two optional fields. `styleCollector` is read from `styleAdapter.styleCollector` when the pack does not set it; set it only for a pack whose hooks collect into a shape its adapter does not create.
 
 ## `surfaces` reports an intent
 
@@ -40,13 +39,21 @@ Its members are `slack` and the names of [registered surfaces](dispatch.md#regis
 
 There is nothing to declare for `snapshot`. Every pack reaches the `snapshot` surface through its `react` renderers, and whether a runtime _has_ that surface depends on a frame, which is a host input rather than a pack's to promise.
 
-A repeated type in `definePrimitivePack` throws `DUPLICATE_PRIMITIVE_TYPE`; `composePacks` reports the cross-pack case, and a pack `id` two packs share throws `DUPLICATE_PACK_ID`. A `slackAssetTypes` entry the pack does not register throws `UNKNOWN_PRIMITIVE_TYPE`, as an unknown type in `authoring.groups` does.
+A repeated type in `definePrimitivePack` throws `DUPLICATE_PRIMITIVE_TYPE`; `composePacks` reports the cross-pack case, and a pack `id` two packs share throws `DUPLICATE_PACK_ID`.
 
-## `slackAssetTypes`
+## Slack assets
 
-Which of your node types are self-contained pictures. A channel that cannot draw them inline uploads an image instead: the Slack dispatcher swaps such a node for an `image` block and an upload request, so a chart arrives as a PNG rather than as a markdown approximation of one. A node hidden from `snapshot`, which draws the picture, keeps its Markdown instead.
+A primitive that is a self-contained picture sets `slackAsset: true` on its definition, and the pack collects those types into `pack.slackAssetTypes`. A channel that cannot draw them inline uploads an image instead: the Slack dispatcher swaps such a node for an `image` block and an upload request, so a chart arrives as a PNG rather than as a markdown approximation of one. A node hidden from `snapshot`, which draws the picture, keeps its Markdown instead.
 
-It is declared here because it is a fact about the vocabulary. A host composing packs it did not write cannot be expected to know which of your types are charts.
+```ts
+definePrimitive({
+  type: 'kpi',
+  slackAsset: true,
+  // …
+});
+```
+
+It is declared on the definition because it is a fact about the primitive, and the pack carries it because a host composing packs it did not write cannot be expected to know which of your types are charts.
 
 ## `enhancements`
 
@@ -77,13 +84,14 @@ An enhancement the host drives, rather than one that runs in the page, omits `sc
 
 ## `authoring`
 
-A pack's own contribution to the runtime's authoring JSON Schema. A primitive's `catalog.description` — or the root schema's `.describe()`, which `definePrimitive` copies onto the catalog when `description` is omitted — is the `$def` description. `describe` ($def id to description) still names shared defs such as `tone`, and overrides a catalog description on conflict:
+A pack's own contribution to the runtime's authoring JSON Schema. A primitive's `catalog.description` — or the root schema's `.describe()`, which `definePrimitive` copies onto the catalog when `description` is omitted — is the `$def` description. `describe` ($def id to description) names only the shared defs the pack's primitives reach, such as `tone`; naming one of the pack's primitives throws `INVALID_PACK_AUTHORING`, since its description is its `catalog.description`:
 
 ```ts
 definePrimitive({
   type: 'kpi',
   catalog: {
     type: 'kpi',
+    group: 'Data',
     description: 'A single measured value.',
     // …
   },
@@ -93,13 +101,16 @@ definePrimitive({
 definePrimitivePack({
   id: 'metrics',
   primitives: […],
-  authoring: { describe: { tone: 'How strongly to read the value.' } },
+  authoring: {
+    describe: { tone: 'How strongly to read the value.' },
+    groups: ['Data', 'Text'],
+  },
 });
 ```
 
 A runtime composing several packs merges every pack's `authoring` into one options object before building the schema, so no host hand-merges each pack's `describe` itself. The runtime's own `authoring` option is applied last and wins on conflict.
 
-`groups` titles sets of this pack's primitive types for an [index catalog](authoring.md#an-index-then-lookups), in the order they are listed. At `definePrimitivePack`, a group naming a type the pack does not register throws `UNKNOWN_PRIMITIVE_TYPE`, and a type in two groups `DUPLICATE_PRIMITIVE_TYPE`; a type in no group is listed under "Uncategorized" (`UNCATEGORIZED_GROUP_TITLE`). That title is reserved: using it, or a title twice in one pack, throws `INVALID_PACK_GROUPS`. Groups belong to the pack, not the primitive, so a primitive reused in another pack brings no heading with it.
+Each primitive names its heading in an [index catalog](authoring.md#an-index-then-lookups) with `catalog.group`, and `definePrimitivePack` builds the pack's groups from them, each listing its types in `primitives` order, onto the built pack's `authoring.groups`. A primitive with no `group` is listed under "Uncategorized" (`UNCATEGORIZED_GROUP_TITLE`), a title reserved for it: a `catalog.group` or `authoring.groups` entry using it throws `INVALID_PACK_GROUPS`. Titles come in order of first appearance unless `authoring.groups` supplies their complete order. It throws `INVALID_PACK_GROUPS` when it lists a title twice, lists one no primitive names, or omits a primitive's group. A primitive reused in another pack brings its heading with it; that pack's `authoring.groups` places the heading among its own.
 
 ### Stating what a refinement checks
 

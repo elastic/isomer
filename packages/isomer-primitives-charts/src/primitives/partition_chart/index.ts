@@ -43,6 +43,7 @@ export const definePartitionChartPrimitive = (config: ChartPrimitiveConfig) =>
     type: 'partitionChart',
     catalog,
     icon,
+    slackAsset: true,
     examples,
     schema,
     ...slackChartPrimitiveParts<PartitionChartNode>(config),

@@ -14,6 +14,7 @@ import { slideGraphShape } from './schema';
 export const catalog = {
   type: 'slideGraph',
   name: 'Graph',
+  group: 'Diagrams',
   description: `Terms joined by arrows. ${slideGraphShape}. Node ids are unique. At most one node is emphasized.`,
   purpose:
     'Define a small vocabulary and show how its terms relate, so the audience can hold the whole model at once.',

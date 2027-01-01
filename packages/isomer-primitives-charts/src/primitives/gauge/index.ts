@@ -31,6 +31,7 @@ export const defineGaugePrimitive = (config: ChartPrimitiveConfig) =>
     type: 'gauge',
     catalog,
     icon,
+    slackAsset: true,
     examples,
     schema,
     ...chartPrimitiveParts<GaugeNode>(config),

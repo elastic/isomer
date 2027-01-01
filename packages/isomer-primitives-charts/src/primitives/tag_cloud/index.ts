@@ -30,6 +30,7 @@ export const defineTagCloudPrimitive = (config: ChartPrimitiveConfig) =>
     type: 'tagCloud',
     catalog,
     icon,
+    slackAsset: true,
     examples,
     schema,
     ...chartPrimitiveParts<TagCloudNode>(config),

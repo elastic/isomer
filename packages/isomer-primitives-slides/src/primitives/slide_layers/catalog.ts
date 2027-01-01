@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideLayers',
   name: 'Layers',
+  group: 'Diagrams',
   description:
     'Three to six layers, top to bottom. Each layer has exactly one of body or chips.',
   purpose:

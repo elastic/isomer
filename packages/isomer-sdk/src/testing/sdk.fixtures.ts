@@ -89,6 +89,7 @@ const notePrimitive = definePrimitive<NoteNode>({
 
 const chartPrimitive = definePrimitive<ChartNode>({
   type: 'chart',
+  slackAsset: true,
   catalog: catalog('chart', { type: 'chart', label: 'Series' }),
   examples: [{ type: 'chart', label: 'Series' }],
   schema: z.object({ type: z.literal('chart'), label: z.string() }),
@@ -189,7 +190,6 @@ const groupPrimitive = definePrimitive<GroupNode>({
 export const fixturePack = definePrimitivePack({
   id: 'sdk.fixture',
   surfaces: ['slack'],
-  slackAssetTypes: ['chart'],
   primitives: [
     notePrimitive,
     chartPrimitive,

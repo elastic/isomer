@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideStats',
   name: 'Stats',
+  group: 'Data',
   description:
     'Two to four comparable numbers. A unit needs a value; leave value out to show a placeholder.',
   purpose:

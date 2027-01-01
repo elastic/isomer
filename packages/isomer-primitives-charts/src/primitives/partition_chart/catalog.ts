@@ -13,6 +13,7 @@ import { partitionPie } from './examples';
 export const catalog: PrimitiveCatalogEntry = {
   type: 'partitionChart',
   name: 'Partition chart',
+  group: 'Charts',
   purpose:
     'Show how a whole divides into parts, as a pie, donut, treemap, mosaic or waffle, with up to three nested layers.',
   useWhen: [

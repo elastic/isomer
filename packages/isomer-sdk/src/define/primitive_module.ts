@@ -41,6 +41,11 @@ export interface PrimitiveCatalogEntry {
   /** Short name a host shows for the primitive, e.g. `Stat group`. Absent means the host derives one from `type`. */
   name?: string;
   /**
+   * The heading an index catalog lists this primitive under. `definePrimitivePack`
+   * builds its pack's groups from these; absent means `Uncategorized`.
+   */
+  group?: string;
+  /**
    * Description of this primitive's `$def` in the authoring JSON Schema.
    *
    * `z.toJSONSchema` drops refinements, so a cross-field rule is restated here.
@@ -447,6 +452,13 @@ export interface PrimitiveDefinition<
   /** Host-facing glyph, never shown to the model. Absent means the host supplies its own. */
   icon?: PrimitiveIcon;
   /**
+   * Marks a self-contained picture rather than text. A channel that cannot
+   * draw it inline uploads an image instead: the Slack dispatcher swaps the
+   * node for an `image` block and an upload request. `definePrimitivePack`
+   * collects these into `pack.slackAssetTypes`.
+   */
+  slackAsset?: true;
+  /**
    * Driven by the conformance harness, bare or named; read them with
    * `exampleNodes` or `primitiveExamples`. The catalog `example` is what the
    * prompt shows.
@@ -508,7 +520,13 @@ export interface PrimitiveDefinition<
  */
 export interface AnyPrimitiveDefinition extends Pick<
   PrimitiveDefinition<PrimitiveNode>,
-  'type' | 'catalog' | 'icon' | 'examples' | 'schema' | 'schemaFor'
+  | 'type'
+  | 'catalog'
+  | 'icon'
+  | 'slackAsset'
+  | 'examples'
+  | 'schema'
+  | 'schemaFor'
 > {
   renderers: { [S in keyof Renderers<PrimitiveNode>]: unknown };
   metrics?: { [K in keyof PrimitiveMetrics<PrimitiveNode>]: unknown };

@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideFrame',
   name: 'Slide',
+  group: 'Frame',
   description:
     'One whole slide. Its body holds the slide content top to bottom, never a slideFrame: frames never nest.',
   purpose:

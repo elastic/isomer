@@ -13,6 +13,7 @@ import { unsupportedVega } from './examples';
 export const catalog: PrimitiveCatalogEntry = {
   type: 'unsupported',
   name: 'Unsupported',
+  group: 'Dashboards',
   purpose:
     'Say visibly that something could not be shown, why, and where to see it instead.',
   useWhen: [

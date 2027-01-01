@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideRenderGrid',
   name: 'Render grid',
+  group: 'Renders',
   description:
     'One body on two to six surfaces, each surface once. The body never holds another render.',
   purpose:

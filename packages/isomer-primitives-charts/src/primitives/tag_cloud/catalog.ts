@@ -13,6 +13,7 @@ import { tagCloudServices } from './examples';
 export const catalog: PrimitiveCatalogEntry = {
   type: 'tagCloud',
   name: 'Tag cloud',
+  group: 'Charts',
   purpose:
     'Show which terms are most frequent or largest at a glance, as words sized by value.',
   useWhen: [

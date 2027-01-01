@@ -27,10 +27,17 @@ const renderers = {
   markdown: () => [],
 };
 
-const leaf = (type: string) =>
+const leaf = (type: string, group?: string) =>
   definePrimitive<PrimitiveNode>({
     type,
-    catalog: { type, purpose: '', useWhen: [], avoidWhen: [], example: {} },
+    catalog: {
+      type,
+      ...(group === undefined ? {} : { group }),
+      purpose: '',
+      useWhen: [],
+      avoidWhen: [],
+      example: {},
+    },
     examples: [],
     schema: z.object({ type: z.literal(type) }),
     renderers,
@@ -220,67 +227,130 @@ describe('definePrimitivePack', () => {
     expect(bare.styleCollector).toBeUndefined();
   });
 
-  it('copies authoring onto the pack', () => {
-    const authoring = { describe: { note: 'A note.' } };
+  it('collects the types whose definitions are Slack assets', () => {
     const pack = definePrimitivePack({
-      id: 'documented',
-      surfaces: [],
-      primitives: [leaf('note')],
-      authoring,
+      id: 'charts',
+      primitives: [
+        { ...leaf('chart'), slackAsset: true },
+        leaf('note'),
+        { ...leaf('gauge'), slackAsset: true },
+      ],
     });
-    expect(pack.authoring).toBe(authoring);
+    expect([...pack.slackAssetTypes]).toEqual(['chart', 'gauge']);
   });
 
-  it('rejects a group naming a type the pack does not register', () => {
+  it('copies describe for a shared def onto the pack, and adds no authoring for a pack with neither', () => {
+    const describe = { tone: 'How strongly to read the value.' };
+    expect(
+      definePrimitivePack({
+        id: 'documented',
+        primitives: [leaf('note')],
+        authoring: { describe },
+      }).authoring
+    ).toEqual({ describe });
+    expect(
+      definePrimitivePack({ id: 'plain', primitives: [leaf('note')] }).authoring
+    ).toBeUndefined();
+  });
+
+  it('rejects describe naming one of its primitives', () => {
     const define = () =>
       definePrimitivePack({
-        id: 'grouped',
+        id: 'documented',
         primitives: [leaf('note')],
-        authoring: { groups: [{ title: 'Text', types: ['note', 'quote'] }] },
+        authoring: { describe: { note: 'A note.' } },
       });
     expect(define).toThrow(
-      'primitive pack "grouped": group "Text" names primitive type "quote", which the pack does not register'
+      'primitive pack "documented": authoring.describe names primitive type "note"; set its catalog.description instead'
     );
-    expect(caught(define)).toMatchObject({ code: 'UNKNOWN_PRIMITIVE_TYPE' });
+    expect(caught(define)).toMatchObject({ code: 'INVALID_PACK_AUTHORING' });
   });
 
-  it('rejects a type in two groups', () => {
-    const define = () =>
-      definePrimitivePack({
-        id: 'grouped',
-        primitives: [leaf('note')],
-        authoring: {
-          groups: [
-            { title: 'Text', types: ['note'] },
-            { title: 'Notes', types: ['note'] },
+  it('groups each primitive under its catalog.group, titles in order of first appearance', () => {
+    const pack = definePrimitivePack({
+      id: 'grouped',
+      primitives: [
+        leaf('quote', 'Text'),
+        leaf('stack', 'Layout'),
+        leaf('loose'),
+        leaf('note', 'Text'),
+      ],
+      authoring: { describe: { tone: 'A tone.' } },
+    });
+    expect(pack.authoring).toEqual({
+      describe: { tone: 'A tone.' },
+      groups: [
+        { title: 'Text', types: ['quote', 'note'] },
+        { title: 'Layout', types: ['stack'] },
+      ],
+    });
+  });
+
+  it('orders all titles by authoring.groups', () => {
+    const pack = definePrimitivePack({
+      id: 'grouped',
+      primitives: [
+        leaf('quote', 'Text'),
+        leaf('stack', 'Layout'),
+        leaf('chart', 'Data'),
+      ],
+      authoring: { groups: ['Data', 'Layout', 'Text'] },
+    });
+    expect(pack.authoring?.groups).toEqual([
+      { title: 'Data', types: ['chart'] },
+      { title: 'Layout', types: ['stack'] },
+      { title: 'Text', types: ['quote'] },
+    ]);
+  });
+
+  it('rejects a primitive group missing from the explicit order', () => {
+    for (const groups of [['Charts'], []]) {
+      const define = () =>
+        definePrimitivePack({
+          id: 'grouped',
+          primitives: [
+            ...(groups.length ? [leaf('other', 'Charts')] : []),
+            leaf('chart', 'Charst'),
           ],
-        },
-      });
-    expect(define).toThrow(
-      'primitive pack "grouped": primitive type "note" is in two groups'
-    );
-    expect(caught(define)).toMatchObject({ code: 'DUPLICATE_PRIMITIVE_TYPE' });
+          authoring: { groups },
+        });
+      expect(define).toThrow(
+        'primitive pack "grouped": primitive "chart" has catalog.group "Charst", which authoring.groups does not list'
+      );
+      expect(caught(define)).toMatchObject({ code: 'INVALID_PACK_GROUPS' });
+    }
   });
 
   it.each([
     [
-      'the reserved title',
-      [{ title: UNCATEGORIZED_GROUP_TITLE, types: ['note'] }],
+      'a catalog.group with the reserved title',
+      [leaf('note', UNCATEGORIZED_GROUP_TITLE)],
+      [],
       `group title "${UNCATEGORIZED_GROUP_TITLE}" is reserved for primitives in no group`,
     ],
     [
-      'a title twice',
-      [
-        { title: 'Text', types: ['note'] },
-        { title: 'Text', types: ['quote'] },
-      ],
-      'group title "Text" is used twice',
+      'the reserved title in authoring.groups',
+      [leaf('note', 'Text')],
+      [UNCATEGORIZED_GROUP_TITLE],
+      `group title "${UNCATEGORIZED_GROUP_TITLE}" is reserved for primitives in no group`,
     ],
-  ])('rejects a group with %s', (_, groups, message) => {
+    [
+      'a title twice in authoring.groups',
+      [leaf('note', 'Text')],
+      ['Text', 'Text'],
+      'authoring.groups lists "Text" twice',
+    ],
+    [
+      'a title in authoring.groups no primitive names',
+      [leaf('note', 'Text')],
+      ['Text', 'Txet'],
+      `authoring.groups lists "Txet", which no primitive's catalog.group names`,
+    ],
+  ])('rejects %s', (_, primitives, groups, message) => {
     const define = () =>
       definePrimitivePack({
         id: 'grouped',
-        primitives: [leaf('note'), leaf('quote')],
+        primitives,
         authoring: { groups },
       });
     expect(define).toThrow(`primitive pack "grouped": ${message}`);

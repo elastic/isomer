@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideTranscript',
   name: 'Transcript',
+  group: 'Text',
   purpose:
     'Let the reader follow a short exchange between a person, a model, and the program hosting it, turn by turn.',
   useWhen: [

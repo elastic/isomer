@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideCodeTrace',
   name: 'Code trace',
+  group: 'Code',
   description:
     'Two code panels joined by an arrow. Every highlighted line number exists in its panel.',
   purpose:

@@ -34,6 +34,7 @@ export const defineMetricPrimitive = (config: ChartPrimitiveConfig) =>
     type: 'metric',
     catalog,
     icon,
+    slackAsset: true,
     examples,
     schema,
     ...chartPrimitiveParts<MetricNode>(config),

@@ -87,34 +87,7 @@ const definePack = (
   definePrimitivePack({
     id: 'charts',
     version: 1,
-    slackAssetTypes: [
-      'metric',
-      'legacyMetric',
-      'xyChart',
-      'partitionChart',
-      'heatmap',
-      'gauge',
-      'tagCloud',
-    ],
     inputBudget: CHARTS_INPUT_BUDGET,
-    authoring: {
-      groups: [
-        {
-          title: 'Charts',
-          types: [
-            'metric',
-            'legacyMetric',
-            'xyChart',
-            'partitionChart',
-            'heatmap',
-            'gauge',
-            'tagCloud',
-            'dataTable',
-          ],
-        },
-        { title: 'Dashboards', types: ['grid', 'unsupported'] },
-      ],
-    },
     primitives,
     distillery: chartsDistillery,
   });
@@ -122,12 +95,12 @@ const definePack = (
 const chartPrimitives = (config: ChartPrimitiveConfig) => [
   defineMetricPrimitive(config),
   defineLegacyMetricPrimitive(config),
-  defineDataTablePrimitive(config),
   defineXyChartPrimitive(config),
   definePartitionChartPrimitive(config),
   defineHeatmapPrimitive(config),
   defineGaugePrimitive(config),
   defineTagCloudPrimitive(config),
+  defineDataTablePrimitive(config),
 ];
 
 /** The charts pack, drawing every chart through `SceneRenderer`s. */
@@ -154,12 +127,12 @@ export const createChartsPack = ({
 export const chartsPrimitives = [
   metricPrimitive,
   legacyMetricPrimitive,
-  dataTablePrimitive,
   xyChartPrimitive,
   partitionChartPrimitive,
   heatmapPrimitive,
   gaugePrimitive,
   tagCloudPrimitive,
+  dataTablePrimitive,
   gridPrimitive,
   unsupportedPrimitive,
 ] as const;

@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideDiff',
   name: 'Diff',
+  group: 'Code',
   description:
     'One snippet whose `add` and `remove` ranges mark the lines a change introduced and deleted.',
   purpose:

@@ -13,6 +13,7 @@ import { example } from './examples';
 export const catalog = {
   type: 'slideFanout',
   name: 'Fan-out',
+  group: 'Diagrams',
   purpose:
     'Show one thing going to several destinations at once, and what each one does with it.',
   useWhen: [
