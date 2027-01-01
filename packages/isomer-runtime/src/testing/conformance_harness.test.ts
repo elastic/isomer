@@ -57,9 +57,40 @@ const notePrimitive = definePrimitive<NoteNode>({
   },
 });
 
+interface KpiNode extends PrimitiveNode {
+  type: 'kpi';
+  label: string;
+  value: string;
+}
+
+const kpi: KpiNode = { type: 'kpi', label: 'Error rate', value: '0.4%' };
+
+// The SDK README's primitive: its `react` renderer calls no `nodeAnchor`.
+const kpiPrimitive = definePrimitive<KpiNode>({
+  type: 'kpi',
+  catalog: {
+    type: 'kpi',
+    purpose: 'State one measured value.',
+    useWhen: ['A single number answers the question.'],
+    avoidWhen: ['Three or more values belong together.'],
+    example: kpi,
+  },
+  examples: [kpi],
+  schema: z.object({
+    type: z.literal('kpi'),
+    label: z.string().min(1),
+    value: z.string().min(1),
+  }),
+  renderers: {
+    react: (node) => createElement('p', null, `${node.label}: ${node.value}`),
+    text: (node) => `${node.label}: ${node.value}`,
+    markdown: (node) => md.paragraph(md.strong(node.label), `: ${node.value}`),
+  },
+});
+
 const pack = definePrimitivePack<string>({
   id: 'conformance-harness-test',
-  primitives: [notePrimitive],
+  primitives: [notePrimitive, kpiPrimitive],
 });
 
 const frame: Frame<string> = {
@@ -120,6 +151,15 @@ describe('createRuntimeConformanceHarness', () => {
       sizesFromNodeHeights: false,
     });
     expect(harness).toHaveProperty('renderText');
+  });
+
+  it('skips the anchor case when overrides set anchorWalk to undefined', () => {
+    const harness = createRuntimeConformanceHarness(plain, {
+      anchorWalk: undefined,
+    });
+
+    expect(harness).not.toHaveProperty('anchorWalk');
+    expect(harness).toHaveProperty('renderHTML');
   });
 
   it('forwards the css option to the HTML surface', () => {

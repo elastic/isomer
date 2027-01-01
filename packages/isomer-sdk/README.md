@@ -28,6 +28,7 @@ import {
   requiredString,
   z,
 } from '@elastic/isomer-sdk';
+import { md } from '@elastic/isomer-sdk/markdown';
 
 const kpi = definePrimitive({
   type: 'kpi',
@@ -47,7 +48,7 @@ const kpi = definePrimitive({
   renderers: {
     react: (node) => <p>{`${node.label}: ${node.value}`}</p>,
     text: (node) => `${node.label}: ${node.value}`,
-    markdown: (node) => `**${node.label}**: ${node.value}`,
+    markdown: (node) => md.paragraph(md.strong(node.label), `: ${node.value}`),
   },
 });
 
@@ -57,7 +58,7 @@ export const metricsPack = definePrimitivePack({
 });
 ```
 
-`react`, `text`, and `markdown` are mandatory, which is what makes every composition degrade. `slack` is optional and falls back through Markdown. There is no `snapshot` renderer: the `snapshot` surface reuses `react`. Hand the pack to `createIsomerRuntime` from `@elastic/isomer-runtime` and every surface renders it.
+`react`, `text`, and `markdown` are mandatory, which is what makes every composition degrade. A `react` renderer that returns one host element, as here, gets its node anchor from the dispatcher; one that returns a component element or a fragment spreads `nodeAnchor(context, node)` on its root. `slack` is optional and falls back through Markdown. There is no `snapshot` renderer: the `snapshot` surface reuses `react`. Hand the pack to `createIsomerRuntime` from `@elastic/isomer-runtime` and every surface renders it.
 
 ## Upgrading from 0.4
 

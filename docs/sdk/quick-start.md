@@ -63,6 +63,8 @@ export const kpi = definePrimitive({
 
 `definePrimitive`'s type arguments stay inferred: the typed `examples` fix the node type, and the schema type flows through to the JSX shim. Naming `TNode` explicitly turns that off; see [Primitives](primitives.md#why-it-is-shaped-this-way).
 
+The `react` renderer returns one host element, so the dispatcher gives it the [node anchor](rendering.md#node-anchors) runtime code finds it by; a renderer that returns a component element or a fragment spreads `nodeAnchor(context, node)` on its root itself.
+
 `react`, `text`, and `markdown` are mandatory — those three are what make "every composition degrades" true. `slack` is optional per primitive even when the pack declares the surface, because the dispatcher falls back through markdown. There is no `snapshot` renderer to write: the `snapshot` surface dispatches to `react`; see [Packs](packs.md).
 
 ## 3. Declare the pack

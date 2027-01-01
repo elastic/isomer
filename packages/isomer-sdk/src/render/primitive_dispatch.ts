@@ -34,6 +34,7 @@ import {
 import { createNodeIssueFormatter } from '../validate/node_issues';
 import { assertBaseUrl } from '../validate/url';
 
+import { NODE_ANCHOR_ATTRIBUTE, nodeAnchor } from './anchors';
 import { append } from './append';
 import { serializeMarkdown } from './markdown/builder';
 import type { MarkdownNodeOptions } from './markdown/envelope';
@@ -133,6 +134,29 @@ const isBuiltInSurface = (surface: string): surface is SurfaceName =>
 
 /** A renderer as the dispatcher calls it, every type erased. */
 type ErasedRenderer = (node: unknown, env: object) => unknown;
+
+/**
+ * What a `react` renderer returned, with its node's anchor on it when anchors
+ * are on and it is a single host element that does not set the anchor
+ * attribute itself, as if the renderer had spread `nodeAnchor` on it. A
+ * string, array, fragment, or component element comes back as it is.
+ */
+const withRootAnchor = (
+  rendered: unknown,
+  { context }: { context?: unknown },
+  node: PrimitiveNode
+): unknown => {
+  if (!isValidElement(rendered) || typeof rendered.type !== 'string') {
+    return rendered;
+  }
+  if (Object.hasOwn(rendered.props as object, NODE_ANCHOR_ATTRIBUTE)) {
+    return rendered;
+  }
+  const anchor = nodeAnchor(context, node);
+  return NODE_ANCHOR_ATTRIBUTE in anchor
+    ? cloneElement(rendered, anchor)
+    : rendered;
+};
 
 /**
  * Flattens `definitions` into one type-keyed inventory.
@@ -284,12 +308,16 @@ export const createPrimitiveDispatcher = <
     safeNode: TNode,
     extras: Omit<SurfaceMap<T>[S]['env'], 'scope'>
   ): SurfaceMap<T>[S]['output'] | undefined => {
-    const renderer = definition.renderers[RENDERER_FOR_SURFACE[surface]] as
+    const target = RENDERER_FOR_SURFACE[surface];
+    const renderer = definition.renderers[target] as
       Renderer<TNode, S, T> | undefined;
-    return renderer?.(safeNode, {
+    const rendered = renderer?.(safeNode, {
       ...extras,
       scope: scopeFor(surface, extras),
     });
+    return target === 'react'
+      ? withRootAnchor(rendered, extras, safeNode)
+      : rendered;
   };
 
   // `renderOn` for a surface that is not built in: one path for every
@@ -309,10 +337,13 @@ export const createPrimitiveDispatcher = <
     }
     const renderer = (surfaceRendererOf(definition, surface) ??
       surface.fallback) as ErasedRenderer | undefined;
-    return renderer?.(safeNode, {
+    const rendered = renderer?.(safeNode, {
       ...extras,
       scope: registeredScopeFor(surface, extras),
     });
+    return renderer !== undefined && renderer === definition.renderers.react
+      ? withRootAnchor(rendered, extras, safeNode)
+      : rendered;
   };
 
   const renderAnyOn = (

@@ -124,11 +124,17 @@ An enhancement the host drives itself, rather than one that ships behavior in th
 
 ## Node anchors
 
-Runtime code that acts on a rendered node, such as a host stepping through a slide's parts, finds its element through a node anchor. A `react` renderer spreads `nodeAnchor(context, node)` on its root element, which sets `data-isomer-node` to the node's type, escaped so HTML parsing leaves it unchanged (a plain identifier is unchanged):
+Runtime code that acts on a rendered node, such as a host stepping through a slide's parts, finds its element through a node anchor: `data-isomer-node` on the node's root element, set to the node's type, escaped so HTML parsing leaves it unchanged (a plain identifier is unchanged).
+
+When a `react` renderer returns a single host element, such as `<ol>…</ol>`, that does not set `data-isomer-node` itself, the dispatcher adds the anchor to it, on the `react` and `snapshot` surfaces and on a registered surface that reuses `react`. A renderer that returns anything else (a component element, a fragment, an array, or a string) gets no anchor from the dispatcher, so it spreads `nodeAnchor(context, node)` on the element it wants anchored:
 
 ```tsx
-react: (node, { context }) => <ol {...nodeAnchor(context, node)}>…</ol>,
+react: (node, { context }) => <Steps {...nodeAnchor(context, node)} items={node.items} />,
 ```
+
+`Steps` must forward `data-isomer-node` to its root element.
+
+A renderer that already spreads `nodeAnchor` on its root keeps exactly that anchor.
 
 Anchors render only when something needs them, so a render nobody acts on carries none. During an HTML render the surface decides, for the whole synchronous render and without touching the render context: anchors are on when a resolved enhancement declares `anchors: true`, or when a test passes the `anchors: true` render option, and off otherwise, whatever the context's `anchors` says. `anchors: false` cannot turn off anchors an enhancement needs. Outside an HTML render, on the React and `snapshot` surfaces, the context's own `anchors` decides: a React host turns them on with `withNodeAnchors(context)` or `anchors: true` on the context it passes, or by passing the runtime's React surface an enhancement that declares `anchors: true`; the runtime's `snapshot` surface takes an `anchors: true` render option.
 
@@ -144,7 +150,7 @@ Each `LayoutFinding` is `{ kind, path, type, with?, by }`, with `path` in valida
 - `overlap` is text or childless boxes shared by two siblings under the same room, `by` the shortest distance along one axis that would clear them, which for one inside the other is more than their shared width. A node is never compared with the nodes nested in it.
 - A scaled box is one opaque box, and nothing inside it is checked. One pixel of spill is tolerated.
 
-Findings are advice, not validation errors, and no surface runs the check: an overlap may be intended, and the agent or author reading them decides. `overflow: hidden` is not visible to it, and a container's inner region is only a room when the renderer marks it with `layoutRoom`. A pack whose renderers spread no anchors gets no findings, and a type whose counts disagree is not reported, as with `findNodeElementPairs`. Findings belong to the engine that measured the layout: the same composition can fit in a browser and overflow in takumi.
+Findings are advice, not validation errors, and no surface runs the check: an overlap may be intended, and the agent or author reading them decides. `overflow: hidden` is not visible to it, and a container's inner region is only a room when the renderer marks it with `layoutRoom`. A pack whose nodes render no anchors gets no findings, and a type whose counts disagree is not reported, as with `findNodeElementPairs`. Findings belong to the engine that measured the layout: the same composition can fit in a browser and overflow in takumi.
 
 ## Slack
 
