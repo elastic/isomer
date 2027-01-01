@@ -50,7 +50,7 @@ const render = (
   options?: SlackEnvelopeOptions
 ) =>
   renderPostable(
-    { type: 'view', body: [{ type: 'n' }] },
+    { type: 'composition', body: [{ type: 'n' }] },
     {
       renderText: ({ type }) => type,
       renderMarkdown: ({ type }) => type,
@@ -276,7 +276,7 @@ describe('the message-wide table cell budget', () => {
 
   const render = (tables: SlackTableBlock[]) =>
     renderPostable(
-      { type: 'view', body: tables.map(() => ({ type: 'table' })) },
+      { type: 'composition', body: tables.map(() => ({ type: 'table' })) },
       dispatcherFor(tables.map((table) => [table]))
     ).blocks.filter((block) => block.type !== 'section');
   // The first table spends the whole budget, so the second degrades.
@@ -321,7 +321,7 @@ describe('the message-wide table cell budget', () => {
     });
     const { blocks } = renderPostable(
       {
-        type: 'view',
+        type: 'composition',
         body: [
           { type: 'sheet', filler: true },
           { type: 'sheet', filler: false },

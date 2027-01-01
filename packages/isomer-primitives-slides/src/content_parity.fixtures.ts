@@ -266,7 +266,7 @@ export const htmlText = (node: PrimitiveNode): string => {
       : ({ type: 'slideFrame', body: [node] } as PrimitiveNode),
   ];
   return renderedHtmlText(
-    runtime.surfaces.html.render({ type: 'view', body }).html
+    runtime.surfaces.html.render({ type: 'composition', body }).html
   );
 };
 
@@ -369,7 +369,8 @@ const appendAt = (
 ): PrimitiveNode => {
   const appended = updateAt(node, path, (text) => `${text}${tail}`);
   return (
-    runtime.validate({ type: 'view', body: [appended as PrimitiveNode] }).valid
+    runtime.validate({ type: 'composition', body: [appended as PrimitiveNode] })
+      .valid
       ? appended
       : updateAt(node, path, (text) => {
           const kept = Math.max(

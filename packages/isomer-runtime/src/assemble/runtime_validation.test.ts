@@ -47,7 +47,8 @@ describe('createIsomerRuntime', () => {
     const schema = runtime.getCompositionSchema();
     expect(schema.safeParse(spec).success).toBe(true);
     expect(
-      schema.safeParse({ type: 'view', body: [{ type: 'nope' }] }).success
+      schema.safeParse({ type: 'composition', body: [{ type: 'nope' }] })
+        .success
     ).toBe(false);
     // Same instance every call: proves `getCompositionSchemaForDefinitions`'s
     // per-definitions-array memoization is actually being hit here, not just
@@ -59,12 +60,17 @@ describe('createIsomerRuntime', () => {
     const runtime = createIsomerRuntime({ packs: [packOf(notePrimitive)] });
 
     const parsed = runtime.parse(
-      JSON.parse('{"type":"view","body":[{"type":"note","text":"Wire"}]}')
+      JSON.parse(
+        '{"type":"composition","body":[{"type":"note","text":"Wire"}]}'
+      )
     );
     expect(parsed).toMatchObject({ valid: true, errors: [] });
     expect(parsed.composition?.body).toEqual([{ type: 'note', text: 'Wire' }]);
 
-    const rejected = runtime.parse({ type: 'view', body: [{ type: 'nope' }] });
+    const rejected = runtime.parse({
+      type: 'composition',
+      body: [{ type: 'nope' }],
+    });
     expect(rejected.valid).toBe(false);
     expect(rejected.composition).toBeUndefined();
     expect(rejected.errors.length).toBeGreaterThan(0);
@@ -75,13 +81,13 @@ describe('createIsomerRuntime', () => {
 
     expect(
       runtime.validate({
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'note' }],
       } as never)
     ).toMatchObject({ valid: false });
     expect(
       runtime.validate({
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'table', rows: [] }],
       } as never)
     ).toMatchObject({ valid: false });
@@ -97,7 +103,7 @@ describe('createIsomerRuntime', () => {
     });
 
     const errors = runtime.validate({
-      type: 'view',
+      type: 'composition',
       body: [
         { type: 'note', id: 'dup', text: 'first' } as NoteNode,
         {
@@ -120,7 +126,7 @@ describe('createIsomerRuntime', () => {
     const runtime = drawingRuntime(notePrimitive, boldPrimitive);
 
     const errors = runtime.validate({
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'note' }],
     }).errors;
 
@@ -132,7 +138,7 @@ describe('createIsomerRuntime', () => {
   it('throws on a semantically invalid composition by default everywhere but html and react', () => {
     const runtime = drawingRuntime(notePrimitive);
     const invalid: Composition = {
-      type: 'view',
+      type: 'composition',
       body: [
         { type: 'note', id: 'dup', text: 'first' } as NoteNode,
         { type: 'note', id: 'dup', text: 'second' } as NoteNode,
@@ -162,8 +168,8 @@ describe('createIsomerRuntime', () => {
     const schemaInvalid: Record<string, unknown> = {
       'an unknown theme': { ...view('Hi'), theme: hostile },
       'an object title': { ...view('Hi'), title: { a: 1 } },
-      'a string body': { type: 'view', body: 'abc' },
-      'an unknown node type': { type: 'view', body: [{ type: 'nope' }] },
+      'a string body': { type: 'composition', body: 'abc' },
+      'an unknown node type': { type: 'composition', body: [{ type: 'nope' }] },
     };
 
     it.each(Object.entries(schemaInvalid))(

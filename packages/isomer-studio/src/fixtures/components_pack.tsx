@@ -91,7 +91,7 @@ export const callout = definePrimitive<CalloutNode, typeof calloutSchema>({
     useWhen: ['There is one thing the reader should notice first.'],
     avoidWhen: [
       'The content is ordinary explanatory prose.',
-      'Another primitive already states the finding. Use at most one callout per view.',
+      'Another primitive already states the finding. Use at most one callout per composition.',
     ],
     example: calloutExample,
   },
@@ -174,11 +174,11 @@ export const divider = definePrimitive<DividerNode, typeof dividerSchema>({
   type: 'divider',
   catalog: {
     type: 'divider',
-    purpose: 'Creates a deliberate break between sections of a view.',
-    useWhen: ['A long view splits into genuinely separate sections.'],
+    purpose: 'Creates a deliberate break between sections of a composition.',
+    useWhen: ['A long composition splits into genuinely separate sections.'],
     avoidWhen: [
       'Spacing alone is enough, or the content needs a panel.',
-      'The view is one short sequence of nodes; most views need no divider.',
+      'The composition is one short sequence of nodes; most compositions need no divider.',
     ],
     example: dividerExample,
   },

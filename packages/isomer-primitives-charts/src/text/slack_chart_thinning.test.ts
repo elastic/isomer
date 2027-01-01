@@ -139,7 +139,9 @@ describe('a thinned chart’s highest and lowest values', () => {
       ],
       slack: { thin: true },
     };
-    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    expect(
+      runtime.validate({ type: 'composition', body: [node] }).errors
+    ).toEqual([]);
     return node;
   };
   const at = (minutes: readonly number[]) =>

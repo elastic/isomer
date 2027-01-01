@@ -1,5 +1,5 @@
 {
-  "promptSha256": "5c076dfe9ac74628b5e62253a55c4cbe80c86abcdb93fbb38e758ad1add9b243",
+  "promptSha256": "758d8395e35212fdbda6d7ddc5e114a721d8522dcbd2c525a6be2560a0e33d87",
   "missingRecordings": [],
   "staleJudgments": [],
   "totals": {
@@ -68,7 +68,7 @@
         ]
       },
       "unknownTypes": [],
-      "sizeVsGolden": 1.678,
+      "sizeVsGolden": 1.67,
       "answerability": "yes"
     },
     {
@@ -92,7 +92,7 @@
         ]
       },
       "unknownTypes": [],
-      "sizeVsGolden": 1.19,
+      "sizeVsGolden": 1.188,
       "answerability": "yes"
     },
     {
@@ -116,7 +116,7 @@
         ]
       },
       "unknownTypes": [],
-      "sizeVsGolden": 1.372,
+      "sizeVsGolden": 1.367,
       "answerability": "yes"
     },
     {
@@ -139,7 +139,7 @@
         ]
       },
       "unknownTypes": [],
-      "sizeVsGolden": 1.066,
+      "sizeVsGolden": 1.064,
       "answerability": "yes"
     },
     {
@@ -163,7 +163,7 @@
         ]
       },
       "unknownTypes": [],
-      "sizeVsGolden": 1.23,
+      "sizeVsGolden": 1.227,
       "answerability": "yes"
     },
     {
@@ -187,7 +187,7 @@
         ]
       },
       "unknownTypes": [],
-      "sizeVsGolden": 1.266,
+      "sizeVsGolden": 1.264,
       "answerability": "yes"
     },
     {
@@ -211,7 +211,7 @@
         ]
       },
       "unknownTypes": [],
-      "sizeVsGolden": 1.286,
+      "sizeVsGolden": 1.281,
       "answerability": "partial"
     },
     {
@@ -243,7 +243,7 @@
         ]
       },
       "unknownTypes": [],
-      "sizeVsGolden": 1.164,
+      "sizeVsGolden": 1.161,
       "answerability": "no"
     },
     {
@@ -277,7 +277,7 @@
         ]
       },
       "unknownTypes": [],
-      "sizeVsGolden": 2.386,
+      "sizeVsGolden": 2.348,
       "answerability": "yes"
     },
     {
@@ -301,7 +301,7 @@
         ]
       },
       "unknownTypes": [],
-      "sizeVsGolden": 1.256,
+      "sizeVsGolden": 1.252,
       "answerability": "yes"
     }
   ]

@@ -48,7 +48,7 @@ describe('renderPdf', () => {
 
     const result = await renderPdf(
       runtimeReturning(valid),
-      [{ type: 'view' }, { type: 'view' }],
+      [{ type: 'composition' }, { type: 'composition' }],
       backend
     );
 
@@ -79,7 +79,10 @@ describe('renderPdf', () => {
         },
       },
     };
-    const deck = [{ type: 'view' }, { type: 'view', title: 'two' }];
+    const deck = [
+      { type: 'composition' },
+      { type: 'composition', title: 'two' },
+    ];
 
     const result = await renderPdf(runtime, deck, createTakumiImageBackend());
 
@@ -113,7 +116,7 @@ describe('renderPdf', () => {
     await expect(
       renderPdf(
         runtime,
-        [{ type: 'view' }, { type: 'view', title: 'unchecked' }],
+        [{ type: 'composition' }, { type: 'composition', title: 'unchecked' }],
         createTakumiImageBackend()
       )
     ).rejects.toThrow(
@@ -123,7 +126,7 @@ describe('renderPdf', () => {
   });
 
   it('renders every composition and reports each validation in order', async () => {
-    const invalid = { type: 'view', title: 'broken' };
+    const invalid = { type: 'composition', title: 'broken' };
     const runtime = runtimeReturning((composition) =>
       composition === invalid
         ? { valid: false, errors: [] }
@@ -132,7 +135,7 @@ describe('renderPdf', () => {
 
     const result = await renderPdf(
       runtime,
-      [{ type: 'view' }, invalid],
+      [{ type: 'composition' }, invalid],
       createTakumiImageBackend()
     );
 
@@ -157,7 +160,7 @@ describe('renderPdf', () => {
       runtimeReturning(valid, (options) => {
         seenSnapshotOptions = options;
       }),
-      [{ type: 'view' }],
+      [{ type: 'composition' }],
       backend,
       { snapshot: { frame: 'card' }, metadata: { title: 'Deck' } }
     );
@@ -190,7 +193,11 @@ describe('renderPdf', () => {
 
     const result = await renderPdf(
       runtime,
-      [{ type: 'view' }, { type: 'view' }, { type: 'view' }],
+      [
+        { type: 'composition' },
+        { type: 'composition' },
+        { type: 'composition' },
+      ],
       createTakumiImageBackend()
     );
 

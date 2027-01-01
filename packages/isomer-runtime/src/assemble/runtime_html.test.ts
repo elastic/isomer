@@ -41,7 +41,7 @@ describe('createIsomerRuntime', () => {
 
     const result = runtime.surfaces.html.render(spec);
     expect(result.body).toContain('Runtime owned');
-    expect(result.html).toContain('aria-label="View"');
+    expect(result.html).toContain('aria-label="Composition"');
 
     const nodeResult = runtime.surfaces.html.renderNode({
       type: 'note',
@@ -99,7 +99,7 @@ describe('createIsomerRuntime', () => {
 
     try {
       runtime.surfaces.html.render({
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'nope' }],
       });
       expect.unreachable();
@@ -130,7 +130,7 @@ describe('createIsomerRuntime', () => {
     });
 
     const result = runtime.surfaces.html.render({
-      type: 'view',
+      type: 'composition',
       body: [
         { type: 'note', text: 'a' } as NoteNode,
         { type: 'bold', text: 'b' } as BoldNode,
@@ -407,7 +407,7 @@ describe('createIsomerRuntime', () => {
       });
 
       const result = runtime.surfaces.html.render({
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'bold', text: 'b' } as BoldNode],
       });
       expect(result.body).toContain('class="styled"');
@@ -537,7 +537,7 @@ describe('createIsomerRuntime', () => {
 
       const { body, css } = runtime.surfaces.html.render(
         {
-          type: 'view',
+          type: 'composition',
           body: [
             {
               type: 'wrap',
@@ -566,7 +566,7 @@ describe('createIsomerRuntime', () => {
       });
 
       const { css } = runtime.surfaces.snapshot.render({
-        type: 'view',
+        type: 'composition',
         body: [
           { type: 'note', text: 'n' } as NoteNode,
           { type: 'bold', text: 'b' } as BoldNode,
@@ -596,7 +596,7 @@ describe('createIsomerRuntime', () => {
 
       expect(
         runtime.surfaces.html.render({
-          type: 'view',
+          type: 'composition',
           body: [
             { type: 'note', text: 'n' } as NoteNode,
             { type: 'bold', text: 'b' } as BoldNode,
@@ -620,7 +620,7 @@ describe('createIsomerRuntime', () => {
       });
 
       const { body, css } = runtime.surfaces.html.render({
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'plain', text: 'p' } as PlainNode],
       });
       expect(body).toContain('class="plain-plain"');
@@ -799,7 +799,7 @@ describe('createIsomerRuntime', () => {
     it('hands every pack’s renderers the resolved set and emits each script once', () => {
       const { body, js } = runtimeOf().surfaces.html.render(
         {
-          type: 'view',
+          type: 'composition',
           body: [
             { type: 'note', text: 'n' } as NoteNode,
             { type: 'bold', text: 'b' } as BoldNode,
@@ -815,7 +815,10 @@ describe('createIsomerRuntime', () => {
 
     it('leaves out an enhancement the body has nothing for, and its script', () => {
       const { body, js } = runtimeOf().surfaces.html.render(
-        { type: 'view', body: [{ type: 'note', text: 'n' } as NoteNode] },
+        {
+          type: 'composition',
+          body: [{ type: 'note', text: 'n' } as NoteNode],
+        },
         { ...requested, scripts: 'host' }
       );
       expect(body).toContain('<span data-seen="noteCopy">');
@@ -840,7 +843,7 @@ describe('createIsomerRuntime', () => {
       ],
     });
     const mixed: Composition = {
-      type: 'view',
+      type: 'composition',
       body: [
         {
           type: 'wrap',

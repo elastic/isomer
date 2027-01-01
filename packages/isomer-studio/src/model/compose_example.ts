@@ -9,9 +9,9 @@ import type { Composition, PrimitiveNode } from '@elastic/isomer-sdk';
 
 import type { StudioCompose, StudioConfig, StudioTheme } from '../config';
 
-/** A `view` composition with `nodes` as its body. */
+/** A composition with `nodes` as its body. */
 export const defaultCompose: StudioCompose = (nodes, { theme }) => ({
-  type: 'view',
+  type: 'composition',
   body: [...nodes],
   theme,
 });

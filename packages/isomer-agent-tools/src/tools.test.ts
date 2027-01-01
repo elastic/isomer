@@ -169,7 +169,7 @@ describe('createIsomerTools', () => {
 
     it('reports the frame’s body rule without failing the call', async () => {
       const result = await call(tools, ISOMER_TOOL_NAMES.validate, {
-        composition: { type: 'view', body: [slide, slide] },
+        composition: { type: 'composition', body: [slide, slide] },
       });
       expect(result.isError).toBeUndefined();
       expect(jsonOf(result)).toMatchObject({
@@ -181,7 +181,7 @@ describe('createIsomerTools', () => {
     it('names the node type of a nested schema error', async () => {
       const { valid, errors } = jsonOf(
         await call(tools, ISOMER_TOOL_NAMES.validate, {
-          composition: { type: 'view', body: [{ ...slide, nope: 1 }] },
+          composition: { type: 'composition', body: [{ ...slide, nope: 1 }] },
         })
       );
       expect(valid).toBe(false);
@@ -190,7 +190,7 @@ describe('createIsomerTools', () => {
 
     // The view, its body, and the stack hold three of the levels.
     const stackOfDepth = (depth: number) => ({
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'slideStackLayout', children: nested(depth - 3) }],
     });
 
@@ -232,7 +232,7 @@ describe('createIsomerTools', () => {
     it('skips the body rule without a frame', async () => {
       const { valid } = jsonOf(
         await call(createIsomerTools({ runtime }), ISOMER_TOOL_NAMES.validate, {
-          composition: { type: 'view', body: [slide, slide] },
+          composition: { type: 'composition', body: [slide, slide] },
         })
       );
       expect(valid).toBe(true);
@@ -272,7 +272,7 @@ describe('createIsomerTools', () => {
 
     it('returns the errors of an invalid composition as a failed call', async () => {
       const result = await call(tools, ISOMER_TOOL_NAMES.render, {
-        composition: { type: 'view', body: [slide, slide] },
+        composition: { type: 'composition', body: [slide, slide] },
         format: 'text',
       });
       expect(result.isError).toBe(true);
@@ -417,7 +417,7 @@ describe('createIsomerTools', () => {
       expect(block).toMatchObject({ type: 'image', mimeType: 'image/png' });
       expect(decode(block?.type === 'image' ? block.data : '')).toEqual(bytes);
       expect(render).toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'view' }),
+        expect.objectContaining({ type: 'composition' }),
         { theme: 'dark' }
       );
     });
@@ -629,7 +629,7 @@ describe('a throwing runtime', () => {
 
 describe('the SDK composition check the tools report', () => {
   it('keeps each error structured, and the tools print it', async () => {
-    const value = { type: 'view', body: [{ ...slide, nope: 1 }] };
+    const value = { type: 'composition', body: [{ ...slide, nope: 1 }] };
     const check = checkComposition(runtime, value, slideDeckFrame);
     expect(check.valid).toBe(false);
     expect(check.errors).toEqual([
@@ -686,12 +686,12 @@ describe('the SDK composition check the tools report', () => {
   it.each([
     [
       'over the input budget',
-      { type: 'view', body: nested(MAX_INPUT_DEPTH) },
+      { type: 'composition', body: nested(MAX_INPUT_DEPTH) },
       ISOMER_ERROR_CODES.INPUT_OVER_BUDGET,
     ],
     [
       'that is not plain data',
-      { type: 'view', body: [() => slide] },
+      { type: 'composition', body: [() => slide] },
       ISOMER_ERROR_CODES.INPUT_NOT_PLAIN_DATA,
     ],
   ])(
@@ -721,7 +721,7 @@ describe('the SDK composition check the tools report', () => {
   it('reports a frame rule as a finding with an empty path', () => {
     const { errors } = checkComposition(
       runtime,
-      { type: 'view', body: [slide, slide] },
+      { type: 'composition', body: [slide, slide] },
       slideDeckFrame
     );
     expect(errors.map(({ path }) => path)).toEqual(['']);

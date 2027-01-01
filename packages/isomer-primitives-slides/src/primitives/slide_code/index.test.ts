@@ -53,7 +53,7 @@ const markdown = (node: SlideCodeNode): string =>
 const takumi = createTakumiImageBackend({ fonts: slideFonts });
 
 const compose = (node: PrimitiveNode): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [{ type: 'slideFrame', body: [node] } as PrimitiveNode],
 });
 

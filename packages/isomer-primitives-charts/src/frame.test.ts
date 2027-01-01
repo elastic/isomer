@@ -170,7 +170,7 @@ describe('chartsFrame', () => {
       resolved.length = 0;
       const { width, html } = runtime.surfaces.snapshot.render(
         {
-          type: 'view',
+          type: 'composition',
           title: 'Board',
           subtitle: 'Last 24 hours',
           body: [grid],
@@ -193,7 +193,7 @@ describe('chartsFrame', () => {
     it('lays a grid out for the content of the width a render asks for', () => {
       resolved.length = 0;
       const wide = runtime.surfaces.snapshot.render(
-        { type: 'view', body: [grid] },
+        { type: 'composition', body: [grid] },
         { width: 1532 }
       );
       // 1532 − 2 × 16 padding; half of it is (1500 − 47 × 8) × 24/48 + 23 × 8.
@@ -216,7 +216,7 @@ describe('chartsFrame', () => {
       resolved.length = 0;
       const { snapshot } = runtime.surfaces;
       const narrow = snapshot.render(
-        { type: 'view', body: [sideBySide] },
+        { type: 'composition', body: [sideBySide] },
         { width: 600 }
       );
       expect([...new Set(resolved.map(({ size }) => size?.width))]).toEqual([
@@ -226,9 +226,9 @@ describe('chartsFrame', () => {
       expect(narrow.html).toContain('chartsGrid-column');
       // Padding 2 × 16; one row of 4 units is 4 × 20 + 3 × 8 = 104, and stacked the two are 104 + 8 + 104.
       expect(narrow.height).toBe(32 + 104 + 8 + 104);
-      expect(snapshot.render({ type: 'view', body: [sideBySide] }).height).toBe(
-        32 + 104
-      );
+      expect(
+        snapshot.render({ type: 'composition', body: [sideBySide] }).height
+      ).toBe(32 + 104);
     });
 
     it('keeps a nested grid on its columns in a panel under 768 px, as its panel reserves', () => {
@@ -237,7 +237,7 @@ describe('chartsFrame', () => {
         panels: [{ x: 0, y: 0, w: 24, h: 8, node: sideBySide }],
       };
       const { html } = runtime.surfaces.snapshot.render({
-        type: 'view',
+        type: 'composition',
         body: [nested],
       });
       // The outer panel is 460 px wide; only the page's width stacks a grid.
@@ -249,7 +249,7 @@ describe('chartsFrame', () => {
       expect(chartsFrame.contentWidth?.(20)).toBe(0);
       resolved.length = 0;
       const { html } = runtime.surfaces.snapshot.render(
-        { type: 'view', body: [sideBySide] },
+        { type: 'composition', body: [sideBySide] },
         { width: 20 }
       );
       expect([...new Set(resolved.map(({ size }) => size?.width))]).toEqual([
@@ -269,7 +269,7 @@ describe('chartsFrame', () => {
     });
 
     it('lays an html render out for its `width`, with the rules that layout draws', () => {
-      const composition = { type: 'view' as const, body: [sideBySide] };
+      const composition = { type: 'composition' as const, body: [sideBySide] };
       const { html } = runtime.surfaces;
       const narrow = html.render(composition, { width: 600, css: 'separate' });
       expect(narrow.html).toContain('chartsGrid-column');
@@ -295,7 +295,7 @@ describe('chartsFrame', () => {
       }).surfaces;
       const scenes: { current: Scene } = { current: xyTimeSeriesScene };
       const boxes = () => sizes.filter((size) => size !== undefined);
-      const view = { type: 'view' as const, body: [chart] };
+      const view = { type: 'composition' as const, body: [chart] };
 
       it.each([
         // 928 × 9/16.
@@ -341,7 +341,7 @@ describe('chartsFrame', () => {
         }).surfaces;
         sizes.length = 0;
         const { html } = unpaddedSnapshot.render(
-          { type: 'view', body: [xyTimeSeries] },
+          { type: 'composition', body: [xyTimeSeries] },
           { width: 760 }
         );
         // 760 × 9/16.
@@ -362,7 +362,7 @@ describe('chartsFrame', () => {
 
     it('draws a chart on its own in the light scheme by default', () => {
       resolved.length = 0;
-      runtime.surfaces.snapshot.render({ type: 'view', body: [chart] });
+      runtime.surfaces.snapshot.render({ type: 'composition', body: [chart] });
       expect(resolved.length).toBeGreaterThan(0);
       expect(new Set(resolved.map(({ scheme }) => scheme))).toEqual(
         new Set(['light'])

@@ -55,7 +55,7 @@ const pack = definePrimitivePack({
 });
 
 const composition = {
-  type: 'view' as const,
+  type: 'composition' as const,
   body: [{ type: 'note' as const, text: 'Hello' }],
 };
 

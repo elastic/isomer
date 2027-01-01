@@ -116,7 +116,7 @@ describe('slide frame', () => {
   const bound = bindFrame(slideDeckFrame);
 
   it('renders a single-root spec', () => {
-    const spec = { type: 'view' as const, body: [slideFrameExample] };
+    const spec = { type: 'composition' as const, body: [slideFrameExample] };
     expect(bound.render(spec, frame, dispatcher)).toBe(
       `<${slideFrameExample.type}>`
     );

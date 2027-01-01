@@ -21,7 +21,7 @@ export const slide = slideDeckPrimitives.find(
   ({ type }) => type === 'slideFrame'
 )!.examples[0];
 
-export const oneSlide = { type: 'view', body: [slide] };
+export const oneSlide = { type: 'composition', body: [slide] };
 
 export const runtime = createIsomerRuntime({
   packs: [slidesPack],

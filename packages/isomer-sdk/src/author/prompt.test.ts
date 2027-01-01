@@ -17,10 +17,10 @@ const context = {
 };
 
 describe('buildAuthoringPrompt', () => {
-  it('defaults to view-facing copy', () => {
+  it('defaults to composition-facing copy', () => {
     const prompt = buildAuthoringPrompt('general', context);
-    expect(prompt.startsWith('# View authoring')).toBe(true);
-    expect(prompt).toContain('You author views:');
+    expect(prompt.startsWith('# Composition authoring')).toBe(true);
+    expect(prompt).toContain('You author compositions:');
     expect(prompt).not.toContain('Adaptive UI');
   });
 
@@ -34,8 +34,8 @@ describe('buildAuthoringPrompt', () => {
     expect(prompt).toContain('Custom intro.');
   });
 
-  it('states the view envelope only when the schema is not inlined', () => {
-    const envelope = 'A view is `{"type":"view","body":[…]}`';
+  it('states the composition envelope only when the schema is not inlined', () => {
+    const envelope = 'A composition is `{"type":"composition","body":[…]}`';
     const { schema: _schema, ...withoutSchema } = context;
     expect(buildAuthoringPrompt('general', context)).not.toContain(envelope);
     expect(
@@ -168,17 +168,17 @@ describe('buildAuthoringPrompt', () => {
       ...context,
       examples: [
         {
-          type: 'view',
+          type: 'composition',
           body: [{ type: 'note', text: 'one' }],
           meta: { source: 'fixture' },
         },
         {
-          type: 'view',
+          type: 'composition',
           body: [{ type: 'note', text: 'two' }],
         },
       ],
     });
-    expect(prompt).toContain('"type":"view"');
+    expect(prompt).toContain('"type":"composition"');
     expect(prompt).toContain('"text":"one"');
     expect(prompt).not.toContain('fixture');
     expect(prompt).not.toContain('"text":"two"');

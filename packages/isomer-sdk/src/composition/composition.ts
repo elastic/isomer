@@ -11,13 +11,12 @@ import type { PrimitiveNode } from './node';
 /**
  * The wire format: one typed document that every surface renders from.
  *
- * Crosses process and vendor boundaries, so the JSON shape is the contract and
- * the TypeScript name is not: {@link Composition.type} reads `view`, the
- * discriminator an agent is prompted on.
+ * Crosses process and vendor boundaries, so the JSON shape is the contract:
+ * {@link Composition.type} is the discriminator an agent is prompted on.
  */
 export interface Composition<TNode extends PrimitiveNode = PrimitiveNode> {
-  /** Root marker. Always `view`; see the note on {@link Composition}. */
-  type: 'view';
+  /** Root marker. Always `composition`. */
+  type: 'composition';
   /**
    * Wire-format version. A literal rather than `number` so an unknown future
    * version cannot parse as valid, and optional with no default because absent

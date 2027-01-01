@@ -33,7 +33,7 @@ const compositionOf = (values: number): Composition => {
     },
   });
   const view = (rows: number, extra: number): Composition => ({
-    type: 'view',
+    type: 'composition',
     body: [node(rows, extra)],
   });
   const base = countValues(view(0, 0));

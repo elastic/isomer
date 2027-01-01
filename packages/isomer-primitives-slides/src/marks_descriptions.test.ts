@@ -107,7 +107,7 @@ const fieldAt = (schema: JsonSchema, path: Path): string[] => {
 const onSlide = (node: unknown): Composition => {
   const primitive = node as PrimitiveNode;
   return {
-    type: 'view',
+    type: 'composition',
     body: [
       primitive.type === 'slideFrame'
         ? primitive

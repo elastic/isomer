@@ -26,7 +26,7 @@ const reorderedCallout: CalloutNode = {
 const editedCallout: CalloutNode = { ...callout, body: 'Up 5x.' };
 
 const composition: Composition = {
-  type: 'view',
+  type: 'composition',
   theme: 'light',
   body: [callout],
 };
@@ -50,7 +50,7 @@ describe('compositionKey', () => {
     const reordered: Composition = {
       body: [reorderedCallout],
       theme: 'light',
-      type: 'view',
+      type: 'composition',
     };
     expect(compositionKey(reordered)).toBe(compositionKey(composition));
   });

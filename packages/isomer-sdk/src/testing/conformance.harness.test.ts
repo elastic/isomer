@@ -77,12 +77,12 @@ const varRefs = (css: string): string[] => [
 
 const harness: PrimitiveConformanceHarness = {
   wrapComposition: (node) => ({
-    type: 'view',
+    type: 'composition',
     title: 'Conformance fixture',
     body: [node],
   }),
   validateNode: (node) => {
-    const result = validate({ type: 'view', body: [node] });
+    const result = validate({ type: 'composition', body: [node] });
     return result.valid ? [] : result.errors;
   },
   validateComposition: (composition) => validate(composition),

@@ -24,7 +24,7 @@ export const createChartsStudio = (
     frames: { charts: chartsFrame },
     stylesheet: chartsStylesheet,
     previewExample: (node) =>
-      isChart(node) ? { type: 'view', body: [node] } : undefined,
+      isChart(node) ? { type: 'composition', body: [node] } : undefined,
     snapshotFrame: ({ body }) =>
       body.length && body.every(isChart) ? 'charts' : undefined,
   };

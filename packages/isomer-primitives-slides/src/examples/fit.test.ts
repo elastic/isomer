@@ -106,7 +106,7 @@ describe('the largest steps a slide with no heading takes still fit', () => {
       .trim();
   const most = (budget: number) => Math.floor(budget / crowding);
   const alone = (node: object): Composition => ({
-    type: 'view',
+    type: 'composition',
     body: [{ type: 'slideFrame', body: [node] } as PrimitiveNode],
   });
   const [, typical = []] = tableExample.rows ?? [];
@@ -247,7 +247,7 @@ const fitsBody = async (slide: Composition): Promise<boolean> =>
   (await findings(slide)).length === 0;
 
 const inFrame = (body: PrimitiveNode[]): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [{ type: 'slideFrame', body } as PrimitiveNode],
 });
 
@@ -378,7 +378,7 @@ describe('checkLayout reports a node past the frame body', () => {
     treeExample,
   ])('$type below the tallest heading', async (node) => {
     const slide: Composition = {
-      type: 'view',
+      type: 'composition',
       body: [
         {
           type: 'slideFrame',
@@ -402,7 +402,7 @@ describe('a window sizes the nodes below its heading to the room left', () => {
     '$type below the tallest heading',
     async (node) => {
       const slide: Composition = {
-        type: 'view',
+        type: 'composition',
         body: [
           {
             type: 'slideFrame',

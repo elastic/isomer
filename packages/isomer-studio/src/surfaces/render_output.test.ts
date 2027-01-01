@@ -11,7 +11,7 @@ import type { StudioRuntime } from '../config';
 
 import { renderSurfaceOutput } from './render_output';
 
-const composition: Composition = { type: 'view', body: [] };
+const composition: Composition = { type: 'composition', body: [] };
 
 const validation: ValidationResult = {
   valid: true,

@@ -227,7 +227,7 @@ export type JsxShim<
   TNode extends PrimitiveNode = PrimitiveNode,
   TPrimitives extends readonly { type: string }[] = readonly { type: string }[],
 > = {
-  Composition: AuthorComponent<CompositionAuthorProps<TNode>, 'view'>;
+  Composition: AuthorComponent<CompositionAuthorProps<TNode>, 'composition'>;
   /** Throws when the root is not the `Composition` element, or when a child is not a registered primitive. */
   toComposition: (
     element: ReactElement<CompositionAuthorProps<TNode>>
@@ -258,9 +258,10 @@ export const buildJsxShim = <
   const primitiveTypes = new Set(primitives.map((primitive) => primitive.type));
   const { authoredByType, membersByType, childSlotsByType } =
     createAuthoringModel(primitives);
-  const view = defineAuthorComponent<CompositionAuthorProps<TNode>, 'view'>(
-    'view'
-  );
+  const root = defineAuthorComponent<
+    CompositionAuthorProps<TNode>,
+    'composition'
+  >('composition');
   const env: ParseEnv = {
     authoredByType,
     childSlotsByType,
@@ -268,7 +269,7 @@ export const buildJsxShim = <
   };
 
   return {
-    Composition: view,
+    Composition: root,
     toComposition: (element) => toAuthorComposition<TNode>(element, env),
     ...Object.fromEntries(
       primitives.map(({ type }) => [
@@ -297,7 +298,7 @@ const toAuthorComposition = <TNode extends PrimitiveNode>(
   element: ReactElement<CompositionAuthorProps<TNode>>,
   env: ParseEnv
 ): AuthorComposition<TNode> => {
-  requireAuthorElement<CompositionAuthorProps<TNode>>(element, 'view');
+  requireAuthorElement<CompositionAuthorProps<TNode>>(element, 'composition');
   const props = element.props;
   const resolvedBody =
     props.body ??
@@ -305,7 +306,7 @@ const toAuthorComposition = <TNode extends PrimitiveNode>(
       bodyNodeFromElement<TNode>(child, env)
     );
   const spec: AuthorComposition<TNode> = {
-    type: 'view',
+    type: 'composition',
     body: resolvedBody,
   };
 

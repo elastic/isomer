@@ -259,7 +259,7 @@ describe('Studio apps', () => {
         <p>{`surfaces ${surfaces.map(({ id }) => id).join(' ')}`}</p>
         <p>{`pdf ${String(given === renderPdf)}`}</p>
         <Surface
-          composition={{ type: 'view', title: 'Dropped', body: [inApp] }}
+          composition={{ type: 'composition', title: 'Dropped', body: [inApp] }}
           surface="markdown"
           heading={false}
         />

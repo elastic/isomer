@@ -43,7 +43,7 @@ describe('@elastic/isomer-runtime/core', () => {
       packs: [definePrimitivePack({ id: 'test.core', primitives: [note] })],
     });
     const composition = {
-      type: 'view' as const,
+      type: 'composition' as const,
       body: [{ type: 'note', text: 'Hi' }],
     };
 

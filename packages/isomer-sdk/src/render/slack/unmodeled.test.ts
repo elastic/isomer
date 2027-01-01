@@ -36,7 +36,7 @@ const carousel = (title: string): SlackCarouselBlock => ({
 });
 
 const render = (blocks: readonly SlackBlock[]) =>
-  renderSlackEnvelope({ type: 'view', body: [{ type: 'n' }] }, {
+  renderSlackEnvelope({ type: 'composition', body: [{ type: 'n' }] }, {
     renderText: ({ type }) => type,
     renderMarkdown: ({ type }) => type,
     renderSlack: () => blocks,

@@ -19,7 +19,7 @@ import type { EvalCase, EvalRuntime, Generate } from './types';
 
 const composition = (types: readonly string[]): Composition =>
   ({
-    type: 'view',
+    type: 'composition',
     title: 'Fixture',
     body: types.map((type) => ({ type })),
   }) as unknown as Composition;
@@ -302,7 +302,7 @@ describe('runEvals', () => {
       },
     });
 
-    expect(prompts[0]).toContain('You compose views from scratch');
+    expect(prompts[0]).toContain('You build compositions from scratch');
   });
 
   it('includes a rules section only when rules are given', async () => {
@@ -370,7 +370,7 @@ describe('scorePrimitiveSelection', () => {
   it('counts a node a golden reaches twice as two, as its JSON would', () => {
     const stat = { type: 'stat' };
     const golden = {
-      type: 'view',
+      type: 'composition',
       title: 'Fixture',
       body: [stat, stat],
     } as unknown as Composition;
@@ -396,7 +396,7 @@ describe('scorePrimitiveSelection', () => {
       ] as unknown as readonly AnyPrimitiveDefinition[],
     };
     const looped = {
-      type: 'view',
+      type: 'composition',
       title: 'Fixture',
       body: [group],
     } as unknown as Composition;
@@ -432,7 +432,7 @@ describe('scorePayload', () => {
         valid: true,
         errors: [],
         composition: {
-          type: 'view',
+          type: 'composition',
           body: ((value as { body: Array<{ type: string }> }).body ?? []).map(
             ({ type }) => ({ type })
           ),
@@ -442,7 +442,7 @@ describe('scorePayload', () => {
     const score = scorePayload(
       sanitizingRuntime,
       attemptFor(sanitizingRuntime, {
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'stat', extra: 'x'.repeat(100) }],
       }),
       KNOWN,
@@ -456,7 +456,7 @@ describe('scorePayload', () => {
   });
 
   it('measures the output as sent, code fence included', () => {
-    const raw = '```json\n{"type":"view","body":[{"type":"stat"}]}\n```';
+    const raw = '```json\n{"type":"composition","body":[{"type":"stat"}]}\n```';
     const score = scorePayload(
       stubRuntime,
       checkAttempt(stubRuntime, parseGenerated(raw)),
@@ -483,7 +483,7 @@ describe('scorePayload', () => {
     const score = scorePayload(
       stubRuntime,
       attemptFor(stubRuntime, {
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'stat', series: [{ type: 'bar' }] }],
       }),
       KNOWN
@@ -495,7 +495,10 @@ describe('scorePayload', () => {
   it('flags a genuinely unknown top-level node type', () => {
     const score = scorePayload(
       stubRuntime,
-      attemptFor(stubRuntime, { type: 'view', body: [{ type: 'sparkline' }] }),
+      attemptFor(stubRuntime, {
+        type: 'composition',
+        body: [{ type: 'sparkline' }],
+      }),
       KNOWN
     );
 

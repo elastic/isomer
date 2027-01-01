@@ -52,7 +52,7 @@ describe('createIsomerRuntime', () => {
     });
     const bold = { type: 'bold' as const, text: 'short' };
     const spec = {
-      type: 'view' as const,
+      type: 'composition' as const,
       body: [bold],
     };
     const missing = {
@@ -90,7 +90,7 @@ describe('createIsomerRuntime', () => {
 
     expect(
       runtime.surfaces.snapshot.render({
-        type: 'view',
+        type: 'composition',
         body: [
           {
             type: 'wrap',
@@ -147,7 +147,7 @@ describe('createIsomerRuntime', () => {
     const bold = { type: 'bold' as const, text: 'short' };
     expect(() =>
       runtime.surfaces.snapshot.render(
-        { type: 'view', body: [box, bold] },
+        { type: 'composition', body: [box, bold] },
         { onValidationError: 'collect' }
       )
     ).toThrow(expect.objectContaining({ name: 'CompositionValidationError' }));
@@ -180,12 +180,13 @@ describe('createIsomerRuntime', () => {
     const tall = { type: 'tall' as const, text: 'fits' };
 
     expect(
-      runtime.surfaces.snapshot.render({ type: 'view', body: [tall] }).warnings
+      runtime.surfaces.snapshot.render({ type: 'composition', body: [tall] })
+        .warnings
     ).toEqual([]);
     expect(
       runtime.surfaces.snapshot.renderPages([
-        { type: 'view', body: [bold] },
-        { type: 'view', body: [tall, bold] },
+        { type: 'composition', body: [bold] },
+        { type: 'composition', body: [tall, bold] },
       ]).warnings
     ).toEqual([
       {
@@ -213,7 +214,7 @@ describe('createIsomerRuntime', () => {
       defaultFrame: 'message',
     });
     const bold = { type: 'bold' as const, text: 'short' };
-    const spec = { type: 'view' as const, body: [bold, bold] };
+    const spec = { type: 'composition' as const, body: [bold, bold] };
     const { snapshot } = runtime.surfaces;
 
     expect(snapshot.render(spec)).toMatchObject({
@@ -253,8 +254,8 @@ describe('createIsomerRuntime', () => {
     const { snapshot } = runtime.surfaces;
 
     const document = snapshot.renderPages([
-      { type: 'view', body: [bold] },
-      { type: 'view', body: [bold, bold, bold] },
+      { type: 'composition', body: [bold] },
+      { type: 'composition', body: [bold, bold, bold] },
     ]);
     expect(document).toMatchObject({
       height: 120,
@@ -263,7 +264,9 @@ describe('createIsomerRuntime', () => {
     });
     expect(document.pages).toHaveLength(2);
     expect(
-      snapshot.renderPages([{ type: 'view', body: [bold] }], { height: 500 })
+      snapshot.renderPages([{ type: 'composition', body: [bold] }], {
+        height: 500,
+      })
     ).toMatchObject({ height: 500, heightMode: 'fixed' });
   });
 
@@ -346,7 +349,7 @@ describe('createIsomerRuntime', () => {
           },
         ],
       };
-      const composition = { type: 'view' as const, body: [root] };
+      const composition = { type: 'composition' as const, body: [root] };
       const { snapshot } = runtime.surfaces;
       const options = { theme, height: 40 };
       const results = [
@@ -473,7 +476,10 @@ describe('createIsomerRuntime', () => {
       packs: [snapshotPackOf(palettePrimitive)],
       frames: { card: testFrame },
     }).surfaces;
-    const spec: Composition = { type: 'view', body: [{ type: 'palette' }] };
+    const spec: Composition = {
+      type: 'composition',
+      body: [{ type: 'palette' }],
+    };
     // `testFrame` adds 40 per node.
     expect(snapshot.render(spec).height).toBe(140);
     expect(snapshot.render(spec, { theme: 'dark' }).height).toBe(240);
@@ -520,7 +526,10 @@ describe('createIsomerRuntime', () => {
         packs: [snapshotPackOf(widthPrimitive)],
         frames: { card: frame },
       });
-    const spec: Composition = { type: 'view', body: [{ type: 'width' }] };
+    const spec: Composition = {
+      type: 'composition',
+      body: [{ type: 'width' }],
+    };
 
     it('tells each node the content width of the page it draws', () => {
       const { snapshot } = runtimeWith(padded).surfaces;
@@ -590,7 +599,7 @@ describe('createIsomerRuntime', () => {
       collectWrapperStyles: (collector: { rules: string[] }) => {
         collector.rules.push('.isomer{}');
       },
-      collectViewStyles: (
+      collectCompositionStyles: (
         _composition: Composition,
         _dispatcher: unknown,
         collector: { rules: string[] },
@@ -631,7 +640,7 @@ describe('createIsomerRuntime', () => {
       collectWrapperStyles: (collector: { rules: string[] }) => {
         collector.rules.push('.isomer{}');
       },
-      collectViewStyles: (
+      collectCompositionStyles: (
         composition: Composition,
         _dispatcher: unknown,
         collector: { rules: string[] }
@@ -762,7 +771,7 @@ describe('createIsomerRuntime', () => {
       frames: { card: testFrame },
     });
     const mixed: Composition = {
-      type: 'view',
+      type: 'composition',
       body: [
         { type: 'note', text: 'from one pack' } as NoteNode,
         { type: 'bold', text: 'from another' } as BoldNode,
@@ -787,7 +796,7 @@ describe('createIsomerRuntime', () => {
 
     expect(
       runtime.validate({
-        type: 'view',
+        type: 'composition',
         body: [
           { type: 'note', text: 'drawn' } as NoteNode,
           { type: 'plain', text: 'not drawn' } as PlainNode,
@@ -807,7 +816,7 @@ describe('createIsomerRuntime', () => {
 
     expect(() =>
       runtime.surfaces.snapshot?.render(
-        { type: 'view', body: [{ type: 'note', text: '' } as NoteNode] },
+        { type: 'composition', body: [{ type: 'note', text: '' } as NoteNode] },
         { onValidationError: 'throw' }
       )
     ).toThrow();

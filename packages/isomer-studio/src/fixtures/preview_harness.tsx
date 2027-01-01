@@ -60,7 +60,7 @@ export const getter = <
   });
 
 export const composition = (title: string): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [{ type: title }],
 });
 

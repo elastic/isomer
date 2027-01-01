@@ -50,7 +50,7 @@ const markdown = (node: SlideCommandNode): string =>
   serializeMarkdown(markdownContent(node));
 
 const compose = (...nodes: unknown[]): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [{ type: 'slideFrame', body: nodes } as PrimitiveNode],
 });
 

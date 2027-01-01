@@ -52,7 +52,7 @@ const createHtmlSurface = <TRenderContext = PrimitiveRenderContext>(
     | HTMLStyleAdapter<PrimitiveNode, PrimitiveStyleCollector, TRenderContext>
     | undefined,
   enhancementDefinitions: readonly EnhancementDefinition[] = [],
-  defaultAriaLabel = 'View'
+  defaultAriaLabel = 'Composition'
 ): HtmlSurface => {
   const renderHtml = (
     composition: Composition,
@@ -72,7 +72,7 @@ const createHtmlSurface = <TRenderContext = PrimitiveRenderContext>(
     validating: true,
     render: (composition, options = {}) => renderHtml(composition, options),
     renderNode: (node, options = {}) =>
-      renderHtml({ type: 'view', body: [node] }, options),
+      renderHtml({ type: 'composition', body: [node] }, options),
   };
 };
 

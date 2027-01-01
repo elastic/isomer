@@ -183,7 +183,7 @@ describe('a surface registered from outside the SDK and runtime', () => {
 
   it('leaves every built-in surface as it was', () => {
     const body = [lineOf('Hi'), { type: 'quote', text: 'cited' }];
-    const composition = { type: 'view' as const, body };
+    const composition = { type: 'composition' as const, body };
     const plain = createCoreIsomerRuntime({ packs: [pack] });
     const registered = runtimeWith([terminalSurface]);
     expect(registered.surfaces.text.render(composition)).toEqual(
@@ -200,7 +200,7 @@ describe('a surface registered from outside the SDK and runtime', () => {
   it('knows its name in validation, and warns about one it does not know', () => {
     const runtime = runtimeWith([terminalSurface]);
     const result = runtime.validate({
-      type: 'view',
+      type: 'composition',
       body: [lineOf('Hi', ['terminal', 'termnal'])],
     });
     expect(result.valid).toBe(true);
@@ -215,7 +215,7 @@ describe('a surface registered from outside the SDK and runtime', () => {
     expect(
       warningsForSurface(
         runtime.validate({
-          type: 'view',
+          type: 'composition',
           body: [lineOf('Hi', ['text'])],
         }),
         'terminal'
@@ -230,7 +230,7 @@ describe('a surface registered from outside the SDK and runtime', () => {
 
   it('validates a composition naming it on a runtime that does not register it', () => {
     const result = createCoreIsomerRuntime({ packs: [pack] }).validate({
-      type: 'view',
+      type: 'composition',
       body: [lineOf('Hi', ['terminal'])],
     });
     expect(result.valid).toBe(true);
@@ -261,7 +261,7 @@ describe('a surface registered from outside the SDK and runtime', () => {
     expect(
       warningsForSurface(
         runtimeWith([htmlSurface]).validate({
-          type: 'view',
+          type: 'composition',
           body: [lineOf('Hi', ['html'])],
         }),
         'react'

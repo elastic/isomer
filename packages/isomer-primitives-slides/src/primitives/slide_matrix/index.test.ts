@@ -41,7 +41,7 @@ const runtime = createIsomerRuntime({
 });
 
 const compose = (node: object): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [{ type: 'slideFrame', body: [node] } as PrimitiveNode],
 });
 
@@ -290,7 +290,7 @@ describe('slideMatrix', () => {
   it('prints its row labels and marks, split to the Slack section limit, when an earlier table spends the message’s cell budget', () => {
     const label = 'x'.repeat(SLACK_LIMITS.sectionTextChars + 2000);
     const { blocks } = runtime.surfaces.slack.render({
-      type: 'view',
+      type: 'composition',
       body: [
         {
           type: 'slideFrame',

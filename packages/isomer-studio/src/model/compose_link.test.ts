@@ -52,7 +52,7 @@ describe('compose query', () => {
 describe('source codec', () => {
   it.each([
     ['ASCII', '<Composition>\n  <Callout>Hi</Callout>\n</Composition>'],
-    ['non-ASCII', '{"type":"view","title":"Café ✓ 日本","body":[]}'],
+    ['non-ASCII', '{"type":"composition","title":"Café ✓ 日本","body":[]}'],
     ['empty', ''],
   ])('round-trips %s source through a URL-safe payload', async (_, source) => {
     const payload = await encodeSource(source);

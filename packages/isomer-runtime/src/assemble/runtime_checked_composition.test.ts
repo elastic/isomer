@@ -38,7 +38,7 @@ describe('the checked composition', () => {
         },
       }
     );
-    const composition: Composition = { type: 'view', body: [node] };
+    const composition: Composition = { type: 'composition', body: [node] };
     return { composition, reads: () => reads };
   };
 

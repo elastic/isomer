@@ -26,7 +26,7 @@ const runtime = createIsomerRuntime({
 
 const footer = (frame: Omit<SlideFrameNode, 'type' | 'body'>): string => {
   const composition: Composition = {
-    type: 'view',
+    type: 'composition',
     body: [
       { type: 'slideFrame', ...frame, body: [titleExample] } as PrimitiveNode,
     ],
@@ -107,7 +107,7 @@ describe('slideFrame url display', () => {
     body: [titleExample],
     footer: { url: 'HTTPS://Example.com/deck' },
   } as PrimitiveNode;
-  const composition: Composition = { type: 'view', body: [node] };
+  const composition: Composition = { type: 'composition', body: [node] };
 
   it.each([
     [

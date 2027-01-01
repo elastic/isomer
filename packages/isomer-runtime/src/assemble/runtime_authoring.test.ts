@@ -34,7 +34,7 @@ describe('createIsomerRuntime', () => {
 
     expect(context.primitives).toHaveLength(1);
     expect(context.primitives[0]?.type).toBe('note');
-    expect(context.schema.title).toBe('View');
+    expect(context.schema.title).toBe('Composition');
   });
 
   it('hands an editor declarations and a body schema for the registered primitives', () => {
@@ -62,7 +62,7 @@ describe('createIsomerRuntime', () => {
     expect(jsx.declarations).toContain(
       'const Note: (props: NoteProps) => null;'
     );
-    expect(jsx.schema.title).toBe('View');
+    expect(jsx.schema.title).toBe('Composition');
   });
 
   it('forwards the editor module identity', () => {
@@ -71,7 +71,7 @@ describe('createIsomerRuntime', () => {
       authoring: { jsx: true, moduleName: 'isomer:notes' },
     }).getAuthoringContext();
     expect(context.declarations).toContain('declare module "isomer:notes" {');
-    expect(context.schema.title).toBe('View');
+    expect(context.schema.title).toBe('Composition');
   });
 
   it('names a schemaFor container in the authoring JSON Schema', () => {

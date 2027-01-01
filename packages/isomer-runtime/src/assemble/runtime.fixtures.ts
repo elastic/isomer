@@ -60,7 +60,7 @@ export const notePrimitive = definePrimitive<NoteNode>({
 });
 
 export const view = (text: string) => ({
-  type: 'view' as const,
+  type: 'composition' as const,
   body: [{ type: 'note' as const, text }],
 });
 

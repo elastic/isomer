@@ -15,6 +15,8 @@ const { readFileSync } = require('node:fs');
 const { createRequire } = require('node:module');
 const { join, resolve } = require('node:path');
 
+const { rootTypeOf } = require('./discriminator.cjs');
+
 const PACKAGE = resolve(__dirname, '..');
 
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -72,6 +74,7 @@ const run = async ({ base, engine }) => {
     frames: { charts: chartsFrame },
     formats: takumi.formats,
   });
+  const rootType = rootTypeOf(runtime);
 
   const drawn = {};
   for (const definition of pack.primitives) {
@@ -82,7 +85,10 @@ const run = async ({ base, engine }) => {
         asked = 0;
         drew = 0;
         try {
-          const validation = runtime.validate({ type: 'view', body: [node] });
+          const validation = runtime.validate({
+            type: rootType,
+            body: [node],
+          });
           if (!validation.valid) {
             throw new Error(
               `invalid: ${validation.errors.map(({ path, message }) => `${path} ${message}`).join('; ')}`

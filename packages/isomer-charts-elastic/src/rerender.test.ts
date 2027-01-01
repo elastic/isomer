@@ -157,7 +157,7 @@ describe.each([
     const runtime = createIsomerRuntime<unknown, ChartsRenderContext>({
       packs: [pack],
     });
-    const composition: Composition = { type: 'view', body: [node] };
+    const composition: Composition = { type: 'composition', body: [node] };
     const context: ChartsRenderContext = {
       environment: 'browser',
       scheme: 'light',

@@ -25,7 +25,7 @@ const runtime = createIsomerRuntime({
 });
 
 const compose = (node: PrimitiveNode): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [
     { type: 'slideFrame', tone: 'inverse', body: [node] } as PrimitiveNode,
   ],
@@ -177,7 +177,7 @@ describe('titleSlide logo', () => {
   const marks = (logo?: boolean): number =>
     runtime.surfaces.html
       .render({
-        type: 'view',
+        type: 'composition',
         body: [
           {
             type: 'slideFrame',

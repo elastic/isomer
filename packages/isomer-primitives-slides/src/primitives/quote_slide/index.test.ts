@@ -71,7 +71,7 @@ describe('quoteSlide', () => {
 
   it('sets source, joiner, and context as one run beside the rule', () => {
     const { html } = runtime.surfaces.html.render({
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'slideFrame', body: [example] } as PrimitiveNode],
     });
     expect(/<figcaption[^>]*>(.*?)<\/figcaption>/.exec(html)?.[1]).toMatch(

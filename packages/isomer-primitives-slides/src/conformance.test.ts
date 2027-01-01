@@ -128,7 +128,7 @@ const nestForeignChild = (container: PrimitiveNode): PrimitiveNode => {
 const harness = createRuntimeConformanceHarness(runtime, {
   sizesFromNodeHeights: false,
   wrapComposition: (node) => ({
-    type: 'view',
+    type: 'composition',
     title: CONFORMANCE_FIXTURE_TITLE,
     body: [wrapInFrame(node)],
   }),

@@ -61,7 +61,7 @@ describe('createIsomerRuntime', () => {
 
     expect(
       runtime.surfaces.markdown.render(
-        { type: 'view', body: [node] },
+        { type: 'composition', body: [node] },
         { baseUrl }
       )
     ).toBe('[home](https://kibana.example/s/team)');

@@ -215,7 +215,7 @@ describe('printCompositionJsx', () => {
     };
     expect(
       compileComposition(printCompositionJsx(body, env, { root }), env.shim)
-    ).toEqual({ type: 'view', ...root, body });
+    ).toEqual({ type: 'composition', ...root, body });
   });
 
   it('keeps the root fields with an empty body', () => {
@@ -329,7 +329,7 @@ describe('printCompositionJsx', () => {
     runInNewContext(outputText, context);
     expect(
       shim.toComposition(context.result as ReactElement<CompositionAuthorProps>)
-    ).toEqual({ type: 'view', body, ...root });
+    ).toEqual({ type: 'composition', body, ...root });
   });
 });
 

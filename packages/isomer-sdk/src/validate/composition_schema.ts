@@ -63,7 +63,7 @@ export const buildCompositionSchema = ({
 }: CompositionSchemaOptions): ZodObject =>
   z
     .object({
-      type: z.literal('view', { error: 'type must be "view"' }),
+      type: z.literal('composition', { error: 'type must be "composition"' }),
       version: z.literal(1).optional(),
       packVersions: packVersionsSchema.optional(),
       title: z.string().optional(),

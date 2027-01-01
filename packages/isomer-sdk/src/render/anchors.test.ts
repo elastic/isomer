@@ -105,7 +105,7 @@ const valid = <TNode extends PrimitiveNode>(
 });
 
 const composition: Composition<LeafNode | BoxNode> = {
-  type: 'view',
+  type: 'composition',
   title: 'Anchors',
   body: [
     { type: 'box', items: [{ type: 'leaf', text: 'one' }] },
@@ -326,7 +326,7 @@ describe('withoutAnchors', () => {
     });
     const { body } = renderHTMLWithDispatcher(
       {
-        type: 'view',
+        type: 'composition',
         body: [
           {
             type: 'host',
@@ -397,7 +397,7 @@ describe('html anchors', () => {
       },
     });
     renderHTMLWithDispatcher(
-      { type: 'view', body: [{ type: 'leaf', text: 'a' }] },
+      { type: 'composition', body: [{ type: 'leaf', text: 'a' }] },
       {
         dispatcher: createPrimitiveDispatcher<LeafNode>([recording]),
         validate: valid,
@@ -420,7 +420,7 @@ describe('html anchors', () => {
   it('keeps a class-instance adapter context working, anchors on or off', () => {
     const renderWith = (options: HTMLRenderOptions) =>
       renderHTMLWithDispatcher(
-        { type: 'view', body: [{ type: 'leaf', text: 'a' }] },
+        { type: 'composition', body: [{ type: 'leaf', text: 'a' }] },
         {
           dispatcher: createPrimitiveDispatcher<LeafNode>([describing]),
           validate: valid,
@@ -454,7 +454,7 @@ describe('html anchors', () => {
       },
     });
     const { js } = renderHTMLWithDispatcher(
-      { type: 'view', body: [{ type: 'leaf', text: 'a' }] },
+      { type: 'composition', body: [{ type: 'leaf', text: 'a' }] },
       {
         dispatcher: createPrimitiveDispatcher<LeafNode>([recording]),
         validate: valid,
@@ -513,7 +513,7 @@ describe('html anchors', () => {
       },
     });
     renderHTMLWithDispatcher(
-      { type: 'view', body: [{ type: 'leaf', text: 'a' }] },
+      { type: 'composition', body: [{ type: 'leaf', text: 'a' }] },
       {
         dispatcher: createPrimitiveDispatcher<LeafNode>([recording]),
         validate: valid,
@@ -707,7 +707,7 @@ describe('a type with selector and HTML syntax in it', () => {
     const harness = {
       anchorWalk: createChildNodeWalker([odd]),
       wrapComposition: (node: PrimitiveNode) => ({
-        type: 'view',
+        type: 'composition',
         body: [node],
       }),
       renderHTML: (wrapped: Composition) =>

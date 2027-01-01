@@ -40,7 +40,7 @@ const runtime = createIsomerRuntime({
 });
 
 const slide = (...body: object[]): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [{ type: 'slideFrame', body } as PrimitiveNode],
 });
 

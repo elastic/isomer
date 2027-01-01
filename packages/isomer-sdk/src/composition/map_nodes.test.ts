@@ -21,7 +21,7 @@ import { mapCompositionNodes } from './map_nodes';
 const walk = createChildNodeWalker(fixtureDefinitions);
 
 const composition = (body: FixtureNode[]): Composition<FixtureNode> => ({
-  type: 'view',
+  type: 'composition',
   body,
 });
 
@@ -85,7 +85,7 @@ describe('mapCompositionNodes', () => {
     );
 
     expect(result).toEqual({
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'note', body: 'a' }],
     });
   });
@@ -155,7 +155,7 @@ describe('mapCompositionNodes', () => {
     ]);
 
     const [result] = mapCompositionNodes(
-      { type: 'view', body: [pair] },
+      { type: 'composition', body: [pair] },
       pairWalk,
       shoutNotes
     ).body as unknown as [typeof pair];

@@ -32,7 +32,7 @@ const walk = createChildNodeWalker(runtime.primitives);
 
 /** A frame holding `body`, with the footer every preview carries. */
 export const slideOf = (...body: object[]): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [{ type: 'slideFrame', footer: previewFooter, body } as PrimitiveNode],
 });
 

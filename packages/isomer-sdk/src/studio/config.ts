@@ -203,9 +203,9 @@ export interface StudioConfig<TRuntime = StudioConfigRuntime, TTheme = never> {
    * the browser adopts the color mode's into each React, HTML and Snapshot preview, before `stylesheet`, and into the page.
    */
   stylesheetFiles?: readonly StudioStylesheetFile[] | undefined;
-  /** Defaults to `{ type: 'view', body: nodes, theme }`. Return a node that is already a valid root as is. Wins over `previewExample`. */
+  /** Defaults to `{ type: 'composition', body: nodes, theme }`. Return a node that is already a valid root as is. Wins over `previewExample`. */
   compose?: StudioCompose | undefined;
-  /** The composition one node is shown in on its own; the Studio adds the theme, and puts several nodes in a `view`. */
+  /** The composition one node is shown in on its own; the Studio adds the theme, and puts several nodes in a `composition`. */
   previewExample?: ((node: PrimitiveNode) => Composition) | undefined;
   /** Pages listed under the app in the nav. */
   apps?: readonly StudioApp<TRuntime>[] | undefined;

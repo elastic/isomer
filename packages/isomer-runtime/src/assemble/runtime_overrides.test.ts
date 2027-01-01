@@ -142,7 +142,7 @@ describe('createIsomerRuntime', () => {
     expect(runtime.surfaces.text.render(view('ok'))).toBe('override:ok');
     expect(
       runtime.surfaces.text.render({
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'bold', text: 'untouched' } as BoldNode],
       })
     ).toBe('untouched');

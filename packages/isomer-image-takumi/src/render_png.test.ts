@@ -46,7 +46,7 @@ describe('renderPng', () => {
     };
     const result = await renderPng(
       runtimeReturning({ valid: true, errors: [] }),
-      { type: 'view' },
+      { type: 'composition' },
       backend
     );
     expect(result.png.subarray(0, 4).equals(PNG_MAGIC)).toBe(true);
@@ -60,7 +60,7 @@ describe('renderPng', () => {
 
     const result = await renderPng(
       runtime,
-      { type: 'view' },
+      { type: 'composition' },
       createTakumiImageBackend()
     );
 
@@ -76,7 +76,7 @@ describe('renderPng', () => {
 
     const result = await renderPng(
       runtime,
-      { type: 'view' },
+      { type: 'composition' },
       createTakumiImageBackend()
     );
 
@@ -85,7 +85,7 @@ describe('renderPng', () => {
 
   it('draws the copy validation checked and reports the result without it', async () => {
     const drawn: unknown[] = [];
-    const checked = { type: 'view', title: 'checked' };
+    const checked = { type: 'composition', title: 'checked' };
     const runtime: PngRuntime = {
       validate: () => ({ valid: true, errors: [], composition: checked }),
       surfaces: {
@@ -105,7 +105,7 @@ describe('renderPng', () => {
 
     const result = await renderPng(
       runtime,
-      { type: 'view', title: 'input' },
+      { type: 'composition', title: 'input' },
       createTakumiImageBackend()
     );
 
@@ -131,7 +131,7 @@ describe('renderPng', () => {
     await expect(
       renderPng(
         runtimeWith({ valid: false, errors }),
-        { type: 'view' },
+        { type: 'composition' },
         createTakumiImageBackend()
       )
     ).rejects.toMatchObject({
@@ -142,7 +142,7 @@ describe('renderPng', () => {
     await expect(
       renderPng(
         runtimeWith({ valid: true, errors: [] }),
-        { type: 'view' },
+        { type: 'composition' },
         createTakumiImageBackend()
       )
     ).rejects.toThrow(
@@ -172,7 +172,7 @@ describe('renderPng', () => {
 
     const result = await renderPng(
       runtime,
-      { type: 'view' },
+      { type: 'composition' },
       createTakumiImageBackend(),
       { snapshot: { frame: 'card' }, scale: 2 }
     );
@@ -203,7 +203,7 @@ describe('renderPng', () => {
     };
     const takumi = createTakumiImageBackend();
 
-    const measured = await renderPng(runtime, { type: 'view' }, takumi, {
+    const measured = await renderPng(runtime, { type: 'composition' }, takumi, {
       scale: 2,
     });
     expect(measured).toMatchObject({ width: 64, height: 68 });
@@ -212,7 +212,7 @@ describe('renderPng', () => {
     // A backend without `fit` still draws to content, and reports the estimate.
     const unfitted = await renderPng(
       runtime,
-      { type: 'view' },
+      { type: 'composition' },
       {
         png: (input, options) => takumi.png(input, options),
         svg: (input) => takumi.svg(input),

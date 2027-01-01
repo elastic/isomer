@@ -59,7 +59,7 @@ describe('createIsomerTools', () => {
       expect(result.isError).toBeUndefined();
       expect(jsonOf(result)).toMatchObject({
         valid: true,
-        composition: { type: 'view' },
+        composition: { type: 'composition' },
       });
     });
 
@@ -111,7 +111,7 @@ describe('createIsomerTools', () => {
       'reports a built composition %s without echoing it',
       async (_label, body, reason) => {
         const result = await call(
-          viewTools(() => ({ type: 'view', body }) as Composition),
+          viewTools(() => ({ type: 'composition', body }) as Composition),
           ISOMER_TOOL_NAMES.requestView,
           { id: 'built' }
         );
@@ -129,7 +129,7 @@ describe('createIsomerTools', () => {
         viewTools(
           () =>
             ({
-              type: 'view',
+              type: 'composition',
               body: [{ ...slide, nope: 1 }],
             }) as unknown as Composition
         ),
@@ -137,7 +137,7 @@ describe('createIsomerTools', () => {
         { id: 'built' }
       );
       expect(jsonOf(result)).toMatchObject({
-        composition: { type: 'view', body: [{ nope: 1 }] },
+        composition: { type: 'composition', body: [{ nope: 1 }] },
         valid: false,
         errors: [expect.stringContaining('(in slideFrame)')],
       });
@@ -301,7 +301,9 @@ describe('createIsomerTools', () => {
 
     it('shows the first finding of a view that fails validation', async () => {
       const result = await call(
-        appTools(() => ({ type: 'view', body: [slide, slide] }) as Composition),
+        appTools(
+          () => ({ type: 'composition', body: [slide, slide] }) as Composition
+        ),
         ISOMER_TOOL_NAMES.requestView,
         { id: 'built' }
       );
@@ -313,7 +315,11 @@ describe('createIsomerTools', () => {
     it('shows the first finding of a refused built composition', async () => {
       const result = await call(
         appTools(
-          () => ({ type: 'view', body: nested(MAX_INPUT_DEPTH) }) as Composition
+          () =>
+            ({
+              type: 'composition',
+              body: nested(MAX_INPUT_DEPTH),
+            }) as Composition
         ),
         ISOMER_TOOL_NAMES.requestView,
         { id: 'built' }

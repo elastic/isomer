@@ -126,7 +126,7 @@ export interface SyntheticTreeOptions {
 }
 
 /**
- * A view holding exactly `nodes` nodes: one chain `depth` deep, and the rest
+ * A composition holding exactly `nodes` nodes: one chain `depth` deep, and the rest
  * flat in the body.
  */
 export const synthTree = ({
@@ -134,7 +134,7 @@ export const synthTree = ({
   nodes,
   depth = 1,
   labelCharacters = nodes * 8,
-}: SyntheticTreeOptions): { type: 'view'; body: SyntheticNode[] } => {
+}: SyntheticTreeOptions): { type: 'composition'; body: SyntheticNode[] } => {
   if (depth > nodes) {
     throw new Error(`depth ${depth} needs at least ${depth} nodes`);
   }
@@ -153,5 +153,5 @@ export const synthTree = ({
     chain = { ...node(), items: [chain] };
   }
   const rest = Array.from({ length: nodes - depth }, node);
-  return { type: 'view', body: [chain, ...rest] };
+  return { type: 'composition', body: [chain, ...rest] };
 };

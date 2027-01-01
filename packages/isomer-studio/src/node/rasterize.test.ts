@@ -37,7 +37,7 @@ describe('createRasterizer', () => {
     const runtime = {
       surfaces: { snapshot: { render } },
     } as unknown as StudioRuntime;
-    const composition: Composition = { type: 'view', body: [] };
+    const composition: Composition = { type: 'composition', body: [] };
 
     const rasterize = createRasterizer(runtime);
     await rasterize?.(composition);
@@ -64,8 +64,8 @@ describe('createRenderers', () => {
     surfaces: { snapshot },
   } as unknown as StudioRuntime;
   const slides: Composition[] = [
-    { type: 'view', body: [] },
-    { type: 'view', body: [] },
+    { type: 'composition', body: [] },
+    { type: 'composition', body: [] },
   ];
 
   it('writes one PDF of every composition, titled', async () => {
@@ -176,8 +176,8 @@ describe('withStylesheets', () => {
     const runtime = { surfaces: { snapshot } } as unknown as StudioRuntime;
     const rasterize = createRasterizer(runtime, undefined, stylesheets);
 
-    await rasterize?.({ type: 'view', body: [], theme: 'dark' });
-    await rasterize?.({ type: 'view', body: [] });
+    await rasterize?.({ type: 'composition', body: [], theme: 'dark' });
+    await rasterize?.({ type: 'composition', body: [] });
 
     expect(png.mock.calls.map((call) => (call as unknown[])[0])).toEqual([
       expect.objectContaining({ css: '.files-dark {}\n.pack {}' }),
@@ -195,9 +195,9 @@ describe('withStylesheets', () => {
       dark: edited,
     }));
 
-    await rasterize?.({ type: 'view', body: [] });
+    await rasterize?.({ type: 'composition', body: [] });
     edited = '.after {}';
-    await rasterize?.({ type: 'view', body: [] });
+    await rasterize?.({ type: 'composition', body: [] });
 
     expect(
       png.mock.calls.map(
@@ -213,7 +213,7 @@ describe('withStylesheets', () => {
       surfaces: { snapshot },
     } as unknown as StudioRuntime;
     await createRenderers(runtime, undefined, stylesheets)?.pdf([
-      { type: 'view', body: [], theme: 'dark' },
+      { type: 'composition', body: [], theme: 'dark' },
     ]);
     const [drawable] = renderPdf.mock.calls[0] ?? [];
     const drawn = (
@@ -228,7 +228,7 @@ describe('withStylesheets', () => {
     ).surfaces.snapshot;
 
     expect(
-      drawn.renderPages([{ type: 'view', body: [], theme: 'dark' }]).css
+      drawn.renderPages([{ type: 'composition', body: [], theme: 'dark' }]).css
     ).toBe('.files-dark {}\n.pack {}');
     expect(drawn.renderNode).toBe(snapshot.renderNode);
   });

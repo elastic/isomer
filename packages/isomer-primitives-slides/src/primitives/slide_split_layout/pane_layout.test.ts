@@ -158,7 +158,7 @@ describe('paneLayouts', () => {
   const labelLines = async (node: SlideSplitLayoutNode, words: RegExp) => {
     const layout = await takumi.measure(
       runtime.surfaces.snapshot.render({
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'slideFrame', body: [node] } as PrimitiveNode],
       })
     );

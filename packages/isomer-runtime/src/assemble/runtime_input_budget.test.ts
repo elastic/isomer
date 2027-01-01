@@ -28,7 +28,7 @@ describe('the input budget', () => {
     return value;
   };
   const composition = {
-    type: 'view',
+    type: 'composition',
     body: [{ type: 'note', text: deep() }],
   } as unknown as Composition;
   const overBudget = {

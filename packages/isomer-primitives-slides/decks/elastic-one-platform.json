@@ -4,7 +4,7 @@
   "updatedAt": "2026-10-06T14:49:22.596Z",
   "slides": [
     {
-      "type": "view",
+      "type": "composition",
       "title": "Elastic",
       "body": [
         {
@@ -31,7 +31,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Elastic",
       "body": [
         {
@@ -69,7 +69,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "One platform, built in layers",
       "body": [
         {
@@ -127,7 +127,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Three solutions, one engine",
       "body": [
         {
@@ -175,7 +175,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "From open source to Search AI",
       "body": [
         {
@@ -233,7 +233,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Start here",
       "body": [
         {

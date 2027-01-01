@@ -171,9 +171,9 @@ describe('applyPresets', () => {
       ],
     });
     expect(runtime.primitives.map(({ type }) => type)).toContain('callout');
-    runtime.surfaces.snapshot?.render({ type: 'view', body: [node] });
+    runtime.surfaces.snapshot?.render({ type: 'composition', body: [node] });
     runtime.surfaces.snapshot?.render(
-      { type: 'view', body: [node] },
+      { type: 'composition', body: [node] },
       { frame: 'second' }
     );
     // Each frame reads its own keys over the other's.
@@ -193,7 +193,7 @@ describe('applyPresets', () => {
         { name: 'Numbered', frames: { '0': recording('zero') } },
       ],
     });
-    runtime.surfaces.snapshot?.render({ type: 'view', body: [node] });
+    runtime.surfaces.snapshot?.render({ type: 'composition', body: [node] });
     expect(seen).toEqual([{ name: 'slide' }]);
   });
 
@@ -270,9 +270,9 @@ describe('applyPresets', () => {
     };
     const { runtime } = applyPresets(config as StudioConfig, create);
     expect(runtime.primitives.map(({ type }) => type)).toContain('callout');
-    runtime.surfaces.snapshot?.render({ type: 'view', body: [node] });
+    runtime.surfaces.snapshot?.render({ type: 'composition', body: [node] });
     runtime.surfaces.snapshot?.render(
-      { type: 'view', body: [node] },
+      { type: 'composition', body: [node] },
       { frame: 'own' }
     );
     expect(seen).toEqual([{ name: 'first', other: 'o' }, { name: 'own' }]);
@@ -368,7 +368,7 @@ describe('applyPresets', () => {
 
   it('previews a node through the first preset that knows it, else in a view, unless the config previews it', () => {
     const composition: Composition = {
-      type: 'view',
+      type: 'composition',
       body: [node],
       title: 'Known',
     };
@@ -381,8 +381,8 @@ describe('applyPresets', () => {
       apply({
         presets: [base, { name: 'None', previewExample: () => undefined }],
       }).previewExample?.(node)
-    ).toEqual({ type: 'view', body: [node] });
-    const own = (): Composition => ({ type: 'view', body: [] });
+    ).toEqual({ type: 'composition', body: [node] });
+    const own = (): Composition => ({ type: 'composition', body: [] });
     expect(apply({ presets, previewExample: own }).previewExample).toBe(own);
   });
 
@@ -397,7 +397,9 @@ describe('applyPresets', () => {
         },
       ],
     });
-    expect(config.snapshotFrame?.({ type: 'view', body: [] })).toBe('charts');
+    expect(config.snapshotFrame?.({ type: 'composition', body: [] })).toBe(
+      'charts'
+    );
     expect(config.featured).toEqual(['callout', 'statGroup']);
     expect(
       apply({

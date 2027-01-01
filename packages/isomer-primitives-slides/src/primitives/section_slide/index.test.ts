@@ -31,7 +31,7 @@ const runtime = createIsomerRuntime({
 });
 
 const compose = (node: object): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [
     { type: 'slideFrame', tone: 'inverse', body: [node] } as PrimitiveNode,
   ],

@@ -16,7 +16,7 @@ import { slideDeckPrimitives } from './registry';
 
 /** In the model's voice. */
 export const slidesAuthoringGuide = [
-  'A deck is an ordered list of compositions, one per slide. Each is `{ "type": "view", "title": "<a short name for the slide>", "body": [<one slideFrame>] }`. Everything on the slide goes inside that frame\'s `body`. The `title` names the slide in navigation and is not drawn; the slide\'s words, its claim included, go in the frame. Make the `title` a short form of the slide\'s heading, since a section divider lists it; a title, section, or closing slide uses its own display title.',
+  'A deck is an ordered list of compositions, one per slide. Each is `{ "type": "composition", "title": "<a short name for the slide>", "body": [<one slideFrame>] }`. Everything on the slide goes inside that frame\'s `body`. The `title` names the slide in navigation and is not drawn; the slide\'s words, its claim included, go in the frame. Make the `title` a short form of the slide\'s heading, since a section divider lists it; a title, section, or closing slide uses its own display title.',
   'There are five kinds of slide:',
   '- Title (first): `tone: "inverse"`, body `[titleSlide]`, optionally with one compact node as its `aside`, such as a `slideFanout`.',
   '- Section divider: `tone: "inverse"`, body `[sectionSlide]` whose `slides` lists, in order, each slide in that section by its composition `title`. Keep those titles to a few words. The closing slide is in no section\'s `slides`.',

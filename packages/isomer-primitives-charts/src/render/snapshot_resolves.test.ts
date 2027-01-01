@@ -44,7 +44,7 @@ describe('a snapshot render with the pack resolver', () => {
       });
       vi.mocked(resolveXy).mockClear();
       runtime.surfaces.snapshot.render(
-        { type: 'view', body: [xyTimeSeries] },
+        { type: 'composition', body: [xyTimeSeries] },
         { theme }
       );
       expect(resolveXy).toHaveBeenCalledTimes(1);

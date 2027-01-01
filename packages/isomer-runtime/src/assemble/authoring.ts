@@ -36,7 +36,7 @@ export interface RuntimeAuthoringOptions
     AuthoringDeclarationsOptions {}
 
 /**
- * Everything a host hands an agent so it can answer a question with a view:
+ * Everything a host hands an agent so it can answer a question with a composition:
  * the composition contract, what it may compose from, and what it can request
  * by id.
  *

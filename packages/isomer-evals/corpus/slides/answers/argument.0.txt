@@ -1,6 +1,6 @@
 ```json
 {
-  "type": "view",
+  "type": "composition",
   "title": "Deprecate the v1 API",
   "body": [
     {

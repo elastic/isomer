@@ -101,7 +101,7 @@ test.describe('dev server reload', () => {
     page,
   }) => {
     const composition = {
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'callout', body: 'Reloaded.' }],
       theme: 'light',
     };
@@ -147,7 +147,11 @@ test.describe('dev server reload', () => {
       const response = await page.request.post(`${dev.url}pdf`, {
         data: {
           compositions: [
-            { type: 'view', body: [{ type: 'divider' }], theme: 'light' },
+            {
+              type: 'composition',
+              body: [{ type: 'divider' }],
+              theme: 'light',
+            },
           ],
         },
       });

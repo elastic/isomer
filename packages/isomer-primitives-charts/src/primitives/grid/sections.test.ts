@@ -40,7 +40,10 @@ const leading: GridNode = {
   sections: [{ title: 'Details', y: 8, panels: [panel('Inside', 0)] }],
 };
 
-const view = (node: GridNode) => ({ type: 'view' as const, body: [node] });
+const view = (node: GridNode) => ({
+  type: 'composition' as const,
+  body: [node],
+});
 
 describe('a top-level run after a section', () => {
   it('follows a thematic break in Markdown', () => {

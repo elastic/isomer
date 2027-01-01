@@ -30,7 +30,7 @@ describe('renderTextEnvelope', () => {
     expect(
       renderTextEnvelope(
         {
-          type: 'view',
+          type: 'composition',
           title: 'Checkout',
           subtitle: 'last 15m',
           body: [
@@ -47,7 +47,7 @@ describe('renderTextEnvelope', () => {
     expect(
       renderTextEnvelope(
         {
-          type: 'view',
+          type: 'composition',
           body: [
             { type: 'note', body: 'one' },
             { type: 'note', body: '' },
@@ -63,7 +63,7 @@ describe('renderTextEnvelope', () => {
     expect(
       renderTextEnvelope(
         {
-          type: 'view',
+          type: 'composition',
           title: 'Checkout',
           subtitle: 'last 15m',
           body: [{ type: 'note', body: 'one' }],
@@ -78,7 +78,7 @@ describe('renderTextEnvelope', () => {
     expect(
       renderTextEnvelope(
         {
-          type: 'view',
+          type: 'composition',
           title: 'T',
           body: [
             {

@@ -63,7 +63,7 @@ describe('createIsomerRuntime', () => {
   it('accepts a primitive with no snapshot renderer', () => {
     const runtime = createIsomerRuntime({ packs: [packOf(plainPrimitive)] });
     const spec = {
-      type: 'view' as const,
+      type: 'composition' as const,
       body: [{ type: 'plain' as const, text: 'no image' }],
     };
 

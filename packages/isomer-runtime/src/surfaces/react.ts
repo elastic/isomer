@@ -244,7 +244,7 @@ export const createReactSurface = <TRenderContext = PrimitiveRenderContext>(
     RuntimePackTypes<TRenderContext>
   >,
   enhancementDefinitions: readonly EnhancementDefinition[] = [],
-  defaultAriaLabel = 'View',
+  defaultAriaLabel = 'Composition',
   { styleAdapter, defaults = {} }: ReactSurfaceStyling<TRenderContext> = {}
 ): ReactSurface<TRenderContext> => {
   const walk = createChildNodeWalker(dispatcher.definitions);
@@ -315,7 +315,7 @@ export const createReactSurface = <TRenderContext = PrimitiveRenderContext>(
     render: (composition, ...[options]) =>
       renderWith(composition, options?.heading ?? true, options),
     renderNode: (node, ...[options]) =>
-      renderWith({ type: 'view', body: [node] }, false, options, node),
+      renderWith({ type: 'composition', body: [node] }, false, options, node),
     ...(styleAdapter?.createLiveRenderContext
       ? {
           createLiveRenderContext: (root: Document | ShadowRoot) =>

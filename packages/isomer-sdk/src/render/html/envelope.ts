@@ -140,7 +140,7 @@ export interface HTMLRenderDispatcher<
 > extends ReactContentDispatcher<TNode, TContext> {
   /** The whole composition's inventory: a child walker built from one pack's definitions cannot descend into another pack's container. */
   readonly definitions: readonly AnyPrimitiveDefinition[];
-  /** One node's style pass, driven by {@link HTMLStyleAdapter.collectViewStyles} rather than called by the sdk. */
+  /** One node's style pass, driven by {@link HTMLStyleAdapter.collectCompositionStyles} rather than called by the sdk. */
   collectStyles(
     node: TNode,
     collector: TCollector,
@@ -196,7 +196,7 @@ export interface HTMLStyleAdapter<
     options: HTMLRenderOptions
   ): void;
   /** Walks the body into the collector, usually through {@link HTMLRenderDispatcher.collectStyles}. Runs before any markup exists. */
-  collectViewStyles?(
+  collectCompositionStyles?(
     composition: Composition<TNode>,
     dispatcher: HTMLRenderDispatcher<TNode, TCollector, TContext>,
     collector: TCollector,
@@ -254,7 +254,7 @@ export interface HTMLDispatcherRenderOptions<
     composition: Composition<TNode>
   ) => CheckedValidationResult<TNode>;
   options?: HTMLRenderOptions;
-  /** Used only when the composition has neither `meta.ariaLabel` nor a `title`. Defaults to `'View'`. */
+  /** Used only when the composition has neither `meta.ariaLabel` nor a `title`. Defaults to `'Composition'`. */
   defaultAriaLabel?: string;
   styleAdapter?: HTMLStyleAdapter<TNode, TCollector, TContext>;
   /**
@@ -280,7 +280,7 @@ export interface HTMLStyleCollectionOptions<
   /** Every composition the one stylesheet serves, such as a deck's pages. */
   compositions: readonly Composition<TNode>[];
   /**
-   * Handed to {@link HTMLStyleAdapter.collectViewStyles}. Its `definitions`
+   * Handed to {@link HTMLStyleAdapter.collectCompositionStyles}. Its `definitions`
    * are the enhancements an adapter may collect styles for; `[]` for none.
    */
   scope: HTMLEnhancementScope;
@@ -297,7 +297,7 @@ export interface HTMLStyleCollection<TContext = StyledRenderContext> {
 }
 
 /**
- * Runs a style adapter's collection pass: wrapper and view styles, a discarded
+ * Runs a style adapter's collection pass: wrapper and composition styles, a discarded
  * render, then {@link HTMLStyleAdapter.collectAfterRender}. Class names are
  * collected as a side effect of rendering, so `render` must be free of side
  * effects, and the final render must draw what it drew.
@@ -326,7 +326,7 @@ export const collectHTMLStyles = <
   const collector = styleAdapter.createCollector(options);
   styleAdapter.collectWrapperStyles?.(collector, options);
   for (const composition of compositions) {
-    styleAdapter.collectViewStyles?.(
+    styleAdapter.collectCompositionStyles?.(
       composition,
       dispatcher,
       collector,
@@ -366,7 +366,7 @@ export const renderHTMLWithDispatcher = <
     dispatcher,
     validate = createCompositionValidator<TNode>(dispatcher.definitions),
     options: rawOptions = {},
-    defaultAriaLabel = 'View',
+    defaultAriaLabel = 'Composition',
     styleAdapter,
     enhancementDefinitions = [],
   }: HTMLDispatcherRenderOptions<TNode, TCollector, TContext>

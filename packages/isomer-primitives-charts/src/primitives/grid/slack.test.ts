@@ -42,7 +42,7 @@ const render = (
     ...(sections && { sections }),
   };
   return runtime.surfaces.slack.render(
-    { type: 'view', body: [grid] },
+    { type: 'composition', body: [grid] },
     { heading: false }
   ).blocks;
 };

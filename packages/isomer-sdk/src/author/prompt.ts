@@ -53,29 +53,29 @@ export interface AuthoringPromptContext {
   examples: readonly unknown[];
   /** Registered views the model can request by id. An empty list drops the section. */
   views?: readonly AuthoringViewSummary[];
-  /** Defaults to `'# View authoring'`. */
+  /** Defaults to `'# Composition authoring'`. */
   heading?: string;
   /** Replaces the profile's own framing sentence. */
   intro?: string;
 }
 
 const COMPOSE_INTRO_WITHOUT_SCHEMA =
-  'You compose views from scratch. Build a single JSON object that answers the question using only the primitives in the catalog below.';
+  'You build compositions from scratch. Build a single JSON object that answers the question using only the primitives in the catalog below.';
 
 /** The root shape, which a prompt without the composition schema shows nowhere else. */
-const VIEW_ENVELOPE =
-  'A view is `{"type":"view","body":[…]}`: primitives go in `body`, and a primitive is never the view itself.';
+const COMPOSITION_ENVELOPE =
+  'A composition is `{"type":"composition","body":[…]}`: primitives go in `body`, and a primitive is never the composition itself.';
 
 const INDEX_INTRO =
   'Each primitive is listed by type and purpose. Before using one, request its catalog entry and JSON Schema by type; compose only from primitives whose details you have.';
 
 const PROFILE_INTROS: Record<AuthoringProfileId, string> = {
   general:
-    'You author views: compact, host-portable operational displays expressed as a single JSON object. Route to a registered view when one answers the question; otherwise compose a view from the primitive catalog below.',
+    'You author compositions: compact, host-portable operational displays expressed as a single JSON object. Route to a registered view when one answers the question; otherwise build a composition from the primitive catalog below.',
   'registered-view-router':
-    'You route questions to registered views. Prefer an existing registered view whose answers index matches the question; request it by id with its input. Only fall back to composing a view when no registered view fits, using the catalog below.',
+    'You route questions to registered views. Prefer an existing registered view whose answers index matches the question; request it by id with its input. Only fall back to building a composition when no registered view fits, using the catalog below.',
   'compose-from-primitives':
-    'You compose views from scratch. Build a single JSON object that answers the question using only the primitives in the catalog below, and validate your output mentally against the JSON Schema before responding.',
+    'You build compositions from scratch. Build a single JSON object that answers the question using only the primitives in the catalog below, and validate your output mentally against the JSON Schema before responding.',
 };
 
 /** Host-supplied composition examples kept after each primitive already shows its shape. */
@@ -202,9 +202,7 @@ const renderExamples = (examples: readonly unknown[]): string =>
  * Assembles `context` into the prompt for `profile`, trimming the examples to
  * that profile's budget.
  *
- * The copy says "view" throughout because that is the wire discriminator and
- * the word models are trained and prompted on; pass `heading` and `intro` to
- * override it per host.
+ * Pass `heading` and `intro` to override the copy per host.
  */
 export const buildAuthoringPrompt = (
   profile: AuthoringProfileId,
@@ -220,9 +218,9 @@ export const buildAuthoringPrompt = (
       ? COMPOSE_INTRO_WITHOUT_SCHEMA
       : PROFILE_INTROS[profile];
   const sections = [
-    context.heading ?? '# View authoring',
+    context.heading ?? '# Composition authoring',
     schema === undefined
-      ? `${context.intro ?? intro} ${VIEW_ENVELOPE}`
+      ? `${context.intro ?? intro} ${COMPOSITION_ENVELOPE}`
       : (context.intro ?? intro),
     `## Guide\n\n${context.guide}`,
   ];

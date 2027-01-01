@@ -93,7 +93,7 @@ import { createIsomerRuntime } from '@elastic/isomer-runtime';
 const runtime = createIsomerRuntime({ packs: [metricsPack] });
 
 const composition = {
-  type: 'view' as const,
+  type: 'composition' as const,
   title: 'Checkout',
   body: [
     { type: 'kpi', label: 'Error rate', value: '0.4%', delta: '-0.2pp' },
@@ -134,7 +134,7 @@ runtime.validate(composition);
 Quiet, and correctly so. `kpi` declares no `metrics.snapshotHeight`, and `validate` reports nothing about that metric: a missing height is the `snapshot` surface's finding, on the frame a render measures with. See [a missing `snapshotHeight`](frame.md#a-missing-snapshotheight). Warnings `validate` does return are surface-scoped, so a text or Slack host filters them with `warningsForSurface(result, surface)`. Errors are a different matter:
 
 ```ts
-runtime.parse({ type: 'view', body: [{ type: 'kpi', label: 'x' }] });
+runtime.parse({ type: 'composition', body: [{ type: 'kpi', label: 'x' }] });
 // { valid: false, errors: [{ path: 'body[0].value', message: 'is required', nodeType: 'kpi' }] }
 ```
 

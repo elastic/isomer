@@ -158,7 +158,7 @@ describe('IsomerStudio', () => {
 
       expect(await screen.findByAltText('PNG preview')).toBeInTheDocument();
       const [composition, options] = rasterizePng.mock.lastCall ?? [];
-      expect(composition).toMatchObject({ type: 'view' });
+      expect(composition).toMatchObject({ type: 'composition' });
       expect(options?.signal).toBeInstanceOf(AbortSignal);
     });
 

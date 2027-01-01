@@ -62,7 +62,7 @@ describe('IsomerStudio', () => {
         within(nav).getByRole('button', { name: 'Composition' })
       ).toHaveAttribute('aria-current', 'page');
       expect(JSON.parse(editor.value)).toMatchObject({
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'callout' }],
       });
       expect(workbench().getByText('Valid')).toBeInTheDocument();
@@ -75,7 +75,7 @@ describe('IsomerStudio', () => {
 
     it('loads a JSON composition from a link and renders it at once', async () => {
       const source = JSON.stringify({
-        type: 'view',
+        type: 'composition',
         title: 'Linked',
         body: [{ type: 'callout', body: 'From a link.' }],
       });
@@ -133,7 +133,7 @@ describe('IsomerStudio', () => {
       fireEvent.click(within(nav).getByRole('button', { name: 'Divider' }));
 
       const linked = JSON.stringify({
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'callout', body: 'Slow.' }],
       });
       vi.stubGlobal(
@@ -187,7 +187,7 @@ describe('IsomerStudio', () => {
         );
 
         const draft = JSON.stringify({
-          type: 'view',
+          type: 'composition',
           body: [{ type: 'callout', body: 'After cancel.' }],
         });
         fireEvent.change(await findComposer(), { target: { value: draft } });
@@ -254,7 +254,7 @@ describe('IsomerStudio', () => {
         land(
           new Response(
             JSON.stringify({
-              type: 'view',
+              type: 'composition',
               body: [{ type: 'callout', body: 'Late.' }],
             })
           )
@@ -270,7 +270,7 @@ describe('IsomerStudio', () => {
     it('keeps the saved draft when a link fails to load', async () => {
       const saved = {
         source: JSON.stringify({
-          type: 'view',
+          type: 'composition',
           body: [{ type: 'callout', body: 'Saved.' }],
         }),
         format: 'json',
@@ -307,7 +307,7 @@ describe('IsomerStudio', () => {
         release = resolve;
       });
       const linked = JSON.stringify({
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'callout', body: 'Linked.' }],
       });
       let land: (response: Response) => void = () => undefined;
@@ -324,7 +324,7 @@ describe('IsomerStudio', () => {
         fireEvent.change(await findComposer(), {
           target: {
             value: JSON.stringify({
-              type: 'view',
+              type: 'composition',
               body: [{ type: 'callout', body: 'Stale.' }],
             }),
           },

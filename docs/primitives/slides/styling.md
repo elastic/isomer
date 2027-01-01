@@ -47,7 +47,7 @@ const node: SlideCodeNode = {
   type: 'slideCode',
   file: 'Composition',
   language: 'json',
-  text: '{ "type": "view", "body": [] }',
+  text: '{ "type": "composition", "body": [] }',
 };
 
 <StandaloneSlideNode node={node} />

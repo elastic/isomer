@@ -127,7 +127,7 @@ describe('prerenderPngs', () => {
           if (nodes.some(({ type }) => type === 'callout')) {
             throw new Error('No callouts here.');
           }
-          return { type: 'view', body: [...nodes], theme };
+          return { type: 'composition', body: [...nodes], theme };
         },
       },
       () => Promise.resolve(Buffer.from('png')),

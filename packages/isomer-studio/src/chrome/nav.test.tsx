@@ -43,7 +43,7 @@ const value: StudioContextValue = {
   shim: createShim(runtime.primitives),
   schemaFor: () => undefined,
   theme: 'light',
-  compose: (nodes) => ({ type: 'view', body: [...nodes] }),
+  compose: (nodes) => ({ type: 'composition', body: [...nodes] }),
 };
 
 const renderNav = (props: Partial<StudioNavProps> = {}) => {

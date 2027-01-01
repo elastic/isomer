@@ -84,7 +84,7 @@ const command = slideDeckPrimitives.find(({ type }) => type === 'slideCommand')!
   .examples[0];
 
 const withCommand = {
-  type: 'view',
+  type: 'composition',
   title: 'Install',
   body: [command],
 } as Composition;
@@ -333,7 +333,7 @@ describe('renderAppResult', () => {
 
 describe('renderAppResult on an invalid composition', () => {
   const invalid = {
-    type: 'view',
+    type: 'composition',
     body: [{ type: 'no-such-primitive' }],
   } as unknown as Composition;
 

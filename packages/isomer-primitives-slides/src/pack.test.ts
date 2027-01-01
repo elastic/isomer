@@ -131,7 +131,7 @@ describe('children declarations', () => {
 
   it('duplicate id nested two containers deep is reported', () => {
     const composition = {
-      type: 'view' as const,
+      type: 'composition' as const,
       body: [
         {
           type: 'slideFrame',
@@ -164,7 +164,7 @@ describe('children declarations', () => {
 describe('RenderScope recursion', () => {
   it('a foreign note nested in slideSplitLayout renders on react', () => {
     const composition = {
-      type: 'view' as const,
+      type: 'composition' as const,
       title: 'Cross-pack',
       body: [
         {
@@ -189,7 +189,7 @@ describe('RenderScope recursion', () => {
 
   it('a foreign note nested in slideSplitLayout renders on text', () => {
     const composition = {
-      type: 'view' as const,
+      type: 'composition' as const,
       body: [
         {
           type: 'slideFrame',
@@ -212,7 +212,7 @@ describe('RenderScope recursion', () => {
 
   it('a foreign note nested in slideSplitLayout renders on markdown', () => {
     const composition = {
-      type: 'view' as const,
+      type: 'composition' as const,
       body: [
         {
           type: 'slideFrame',
@@ -235,7 +235,7 @@ describe('RenderScope recursion', () => {
 
   it('a foreign note nested in slideStackLayout renders on snapshot', () => {
     const composition = {
-      type: 'view' as const,
+      type: 'composition' as const,
       body: [
         {
           type: 'slideFrame',
@@ -289,7 +289,7 @@ describe('authoring schema descriptions', () => {
 describe('sanitize via scope', () => {
   it('drops an unsafe frame url', () => {
     const composition = {
-      type: 'view' as const,
+      type: 'composition' as const,
       body: [
         {
           type: 'slideFrame',
@@ -305,7 +305,7 @@ describe('sanitize via scope', () => {
 
   it('drops a relative frame url', () => {
     const composition = {
-      type: 'view' as const,
+      type: 'composition' as const,
       body: [
         {
           type: 'slideFrame',
@@ -322,7 +322,7 @@ describe('sanitize via scope', () => {
 
 describe('frame url', () => {
   const withUrl = (url: string) => ({
-    type: 'view',
+    type: 'composition',
     body: [
       {
         type: 'slideFrame',
@@ -380,7 +380,7 @@ describe('frames never nest', () => {
 
   it.each(Object.entries(slots))('rejects a frame at %s', (path, node) => {
     const { valid, errors } = runtime.parse({
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'slideFrame', body: [node] }],
     });
     expect(valid).toBe(false);

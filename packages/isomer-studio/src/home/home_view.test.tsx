@@ -44,7 +44,7 @@ const withView = createIsomerRuntime<unknown, StyledRenderContext>({
       description: 'Every service and how it is doing.',
       answers: ['Are my services healthy?'],
       input: z.object({}),
-      build: () => ({ type: 'view', body: [] }),
+      build: () => ({ type: 'composition', body: [] }),
     }),
   ],
 });

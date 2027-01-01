@@ -114,7 +114,7 @@ describe('composition version', () => {
 
   it('accepts a missing version and leaves it absent', () => {
     const parsed = schema.parse({
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'note' }],
     });
     expect('version' in parsed).toBe(false);
@@ -122,7 +122,7 @@ describe('composition version', () => {
 
   it('accepts version 1', () => {
     const parsed = schema.parse({
-      type: 'view',
+      type: 'composition',
       version: 1,
       body: [{ type: 'note' }],
     });
@@ -132,7 +132,7 @@ describe('composition version', () => {
   it('rejects an unknown version', () => {
     expect(
       schema.safeParse({
-        type: 'view',
+        type: 'composition',
         version: 2,
         body: [{ type: 'note' }],
       }).success

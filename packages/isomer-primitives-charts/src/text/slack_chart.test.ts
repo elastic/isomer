@@ -206,7 +206,8 @@ describe('charts Slack draws itself', () => {
 
   it('draws Nightshift’s evidence chart natively, above its annotation', () => {
     expect(
-      runtime.validate({ type: 'view', body: [nightshiftEvidence] }).errors
+      runtime.validate({ type: 'composition', body: [nightshiftEvidence] })
+        .errors
     ).toEqual([]);
     const { blocks } = slackOf([nightshiftEvidence]);
     const chart = chartIndex(blocks);
@@ -249,9 +250,9 @@ describe('charts Slack draws itself', () => {
         annotations!,
       ],
     };
-    expect(runtime.validate({ type: 'view', body: [helpers] }).errors).toEqual(
-      []
-    );
+    expect(
+      runtime.validate({ type: 'composition', body: [helpers] }).errors
+    ).toEqual([]);
     const dataOnly: XyChartNode = { ...nightshiftEvidence, layers: [data!] };
     const [chart] = charts(dataOnly);
     expect(chart).toBeDefined();

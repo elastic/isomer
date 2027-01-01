@@ -84,7 +84,7 @@ describe('checkLayout over a takumi measure', () => {
     ];
     const layout = await createTakumiImageBackend().measure(
       runtime.surfaces.snapshot.render(
-        { type: 'view', body },
+        { type: 'composition', body },
         { anchors: true }
       )
     );

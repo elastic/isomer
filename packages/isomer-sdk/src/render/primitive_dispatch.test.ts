@@ -416,7 +416,7 @@ describe('markdown baseUrl', () => {
       },
     ],
   } as unknown as FixtureNode;
-  const composition = { type: 'view' as const, body: [group] };
+  const composition = { type: 'composition' as const, body: [group] };
 
   it('reaches a renderer and children rendered through scope', () => {
     expect(renderMarkdownEnvelope(composition, linking(), { baseUrl })).toBe(
@@ -438,7 +438,7 @@ describe('markdown baseUrl', () => {
 
   it('throws INVALID_BASE_URL for a base that is not an absolute http URL', () => {
     expect(() =>
-      renderMarkdownEnvelope({ type: 'view', body: [] }, linking(), {
+      renderMarkdownEnvelope({ type: 'composition', body: [] }, linking(), {
         baseUrl: '/s/team',
       })
     ).toThrow('Markdown baseUrl must be an absolute http or https URL');
@@ -476,7 +476,7 @@ describe('slack nativeFallback', () => {
   const render = (nativeFallback?: 'table' | 'summary' | 'none') =>
     renderSlackEnvelope(
       {
-        type: 'view',
+        type: 'composition',
         body: [
           { type: 'group', items: [{ type: 'drawn' }] } as unknown as Drawn,
         ],
@@ -510,7 +510,7 @@ describe('slack nativeFallback', () => {
     'with %s, puts its picture in place of a chart the host uploads pictures for, or leaves it out',
     (nativeFallback, types, uploads) => {
       const { blocks, withoutNativeBlocks } = renderSlackEnvelope(
-        { type: 'view', body: [{ type: 'drawn' }] },
+        { type: 'composition', body: [{ type: 'drawn' }] },
         createPrimitiveDispatcher<Drawn>([drawn], {
           isSlackAssetType: (type) => type === 'drawn',
         }),
@@ -528,7 +528,7 @@ describe('slack nativeFallback', () => {
     (nativeFallback) => {
       const { withoutNativeBlocks } = renderSlackEnvelope(
         {
-          type: 'view',
+          type: 'composition',
           body: [
             {
               type: 'group',

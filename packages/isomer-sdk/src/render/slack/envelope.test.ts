@@ -96,7 +96,7 @@ describe('Slack envelope baseUrl', () => {
     return { dispatcher, seen };
   };
   const composition = {
-    type: 'view' as const,
+    type: 'composition' as const,
     body: [{ type: 'a' }, { type: 'b' }],
   };
 
@@ -126,7 +126,7 @@ describe('Slack envelope transforms', () => {
   it('opens with the body in the blocks and the fallback text when heading is false', () => {
     const { text, blocks } = renderPostable(
       {
-        type: 'view',
+        type: 'composition',
         title: 'Checkout',
         subtitle: 'last 15m',
         body: [{ type: 'a' }],
@@ -140,7 +140,7 @@ describe('Slack envelope transforms', () => {
 
   it('shows a dash in an empty table cell, which Slack rejects', () => {
     const { blocks } = renderPostable(
-      { type: 'view', body: [{ type: 'a' }] },
+      { type: 'composition', body: [{ type: 'a' }] },
       dispatcherFor([
         [
           {
@@ -191,7 +191,7 @@ describe('Slack envelope transforms', () => {
       actions,
     ];
     const { blocks } = renderPostable(
-      { type: 'view', title: 'Investigation', body: [{ type: 'a' }] },
+      { type: 'composition', title: 'Investigation', body: [{ type: 'a' }] },
       dispatcherFor([body])
     );
     expect(blocks).toEqual([
@@ -207,7 +207,7 @@ describe('Slack envelope transforms', () => {
   it('produces a valid header for a title over the header limit', () => {
     const { blocks } = renderPostable(
       {
-        type: 'view',
+        type: 'composition',
         title: 'T'.repeat(SLACK_LIMITS.headerTextChars + 1),
         body: [],
       },
@@ -223,7 +223,7 @@ describe('Slack envelope transforms', () => {
     const count = SLACK_LIMITS.blocksPerMessage + 5;
     const { blocks } = renderPostable(
       {
-        type: 'view',
+        type: 'composition',
         body: Array.from({ length: count }, (_, index) => ({
           type: `n${index}`,
         })),
@@ -241,7 +241,7 @@ describe('Slack envelope transforms', () => {
     const filler = SLACK_LIMITS.blocksPerMessage + 2;
     const { blocks, assets } = renderPostable(
       {
-        type: 'view',
+        type: 'composition',
         body: [
           ...Array.from({ length: filler }, () => ({
             type: 'note' as const,
@@ -264,7 +264,7 @@ describe('Slack envelope transforms', () => {
   it('degrades a primitive with no slack renderer, preserving its content', () => {
     const { blocks } = renderPostable(
       {
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'caption', body: 'Aside' } satisfies CaptionNode],
       },
       degradingDispatcher()
@@ -278,7 +278,7 @@ describe('Slack envelope transforms', () => {
     // has to happen inside the recursion.
     const { blocks } = renderPostable(
       {
-        type: 'view',
+        type: 'composition',
         body: [
           {
             type: 'group',
@@ -299,7 +299,7 @@ describe('Slack envelope transforms', () => {
   it('keeps a node hidden from slack out of the output, including via the fallback', () => {
     const { blocks } = renderPostable(
       {
-        type: 'view',
+        type: 'composition',
         body: [
           {
             type: 'caption',
@@ -319,7 +319,7 @@ describe('Slack envelope transforms', () => {
     // be back-filled from markdown — which would leak the hidden child.
     const { blocks } = renderPostable(
       {
-        type: 'view',
+        type: 'composition',
         body: [
           {
             type: 'group',
@@ -337,7 +337,7 @@ describe('Slack envelope transforms', () => {
   it('degrades a node with no slack renderer through its markdown', () => {
     const { blocks } = renderPostable(
       {
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'caption', body: 'Aside' } satisfies CaptionNode],
       },
       degradingDispatcher()
@@ -350,7 +350,7 @@ describe('Slack envelope transforms', () => {
     const body = `${'a'.repeat(3000)}${'b'.repeat(3000)}c`;
     const { blocks } = renderPostable(
       {
-        type: 'view',
+        type: 'composition',
         body: [
           { type: 'caption', body } satisfies CaptionNode,
           {
@@ -370,7 +370,7 @@ describe('Slack envelope transforms', () => {
   it('clamps the alt text it records for an upload, not just the block', () => {
     const label = 'L'.repeat(SLACK_LIMITS.imageAltTextChars + 50);
     const { assets } = renderPostable(
-      { type: 'view', body: [{ type: 'chart', label }] },
+      { type: 'composition', body: [{ type: 'chart', label }] },
       degradingDispatcher({ collectAssets: true }),
       { collectAssets: true }
     );
@@ -384,7 +384,7 @@ describe('Slack envelope transforms', () => {
 describe('Slack envelope mrkdwn clamping', () => {
   const clamped = (text: string): string => {
     const [block] = renderPostable(
-      { type: 'view', body: [{ type: 'n' }] },
+      { type: 'composition', body: [{ type: 'n' }] },
       dispatcherFor([[section(text)]])
     ).blocks;
     return block?.type === 'section' ? (block.text?.text ?? '') : '';
@@ -416,7 +416,7 @@ describe('Slack envelope mrkdwn clamping', () => {
 describe('Slack envelope fallback text', () => {
   it('escapes the default text render as mrkdwn', () => {
     const { text } = renderPostable(
-      { type: 'view', title: 'A <b> & c', body: [] },
+      { type: 'composition', title: 'A <b> & c', body: [] },
       dispatcherFor([])
     );
     expect(text).toBe('A &lt;B&gt; &amp; C');
@@ -424,7 +424,7 @@ describe('Slack envelope fallback text', () => {
 
   it('passes a host-supplied text through as mrkdwn', () => {
     const { text } = renderPostable(
-      { type: 'view', body: [] },
+      { type: 'composition', body: [] },
       dispatcherFor([]),
       {
         text: '*bold* <https://x.test|x>',
@@ -436,7 +436,7 @@ describe('Slack envelope fallback text', () => {
   it('reads a markdown node as plain text, not CommonMark', () => {
     const { text } = renderPostable(
       {
-        type: 'view',
+        type: 'composition',
         title: 'T',
         body: [
           {
@@ -467,7 +467,7 @@ describe('pack-authored rich text', () => {
           .join('');
   const fitted = (element: SlackRichTextBlockElement): SlackBlock[] =>
     renderPostable(
-      { type: 'view', body: [{ type: 'a' }] },
+      { type: 'composition', body: [{ type: 'a' }] },
       dispatcherFor([[{ type: 'rich_text', elements: [element] }]])
     ).blocks;
 

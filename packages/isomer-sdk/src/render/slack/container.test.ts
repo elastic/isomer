@@ -46,7 +46,7 @@ const table = (cellChars: number): SlackTableBlock => ({
 });
 
 const render = (blocks: readonly SlackBlock[]) =>
-  renderPostable({ type: 'view', body: [{ type: 'n' }] }, {
+  renderPostable({ type: 'composition', body: [{ type: 'n' }] }, {
     renderText: ({ type }) => type,
     renderMarkdown: ({ type }) => type,
     renderSlack: () => blocks,
@@ -69,7 +69,12 @@ describe('slackContainer', () => {
 
   it('heads a message only with a title or subtitle that has text', () => {
     const { blocks } = renderPostable(
-      { type: 'view', title: ' ', subtitle: '\t', body: [{ type: 'n' }] },
+      {
+        type: 'composition',
+        title: ' ',
+        subtitle: '\t',
+        body: [{ type: 'n' }],
+      },
       {
         renderText: ({ type }) => type,
         renderMarkdown: ({ type }) => type,
@@ -287,7 +292,7 @@ describe('the Slack envelope and containers', () => {
 
   it('keeps the upload of an image inside a container', () => {
     const { assets } = renderPostable(
-      { type: 'view', body: [{ type: 'chart' }] },
+      { type: 'composition', body: [{ type: 'chart' }] },
       {
         renderText: ({ type }) => type,
         renderMarkdown: ({ type }) => type,

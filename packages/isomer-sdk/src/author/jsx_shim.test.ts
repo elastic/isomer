@@ -30,7 +30,7 @@ describe('buildJsxShim', () => {
     );
 
     expect(spec).toEqual({
-      type: 'view',
+      type: 'composition',
       title: 'Leaf',
       body: [{ type: 'note', body: 'Hello' }],
     });
@@ -79,7 +79,7 @@ describe('buildJsxShim', () => {
     );
 
     expect(spec).toEqual({
-      type: 'view',
+      type: 'composition',
       version: 1,
       title: 'Title',
       subtitle: 'Subtitle',

@@ -3,7 +3,7 @@
   "title": "Elastic: search, observability, and security on one platform",
   "slides": [
     {
-      "type": "view",
+      "type": "composition",
       "title": "Elastic",
       "body": [
         {
@@ -28,7 +28,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Elastic",
       "body": [
         {
@@ -60,7 +60,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "One platform, built in layers",
       "body": [
         {
@@ -128,7 +128,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Three solutions, one engine",
       "body": [
         {
@@ -186,7 +186,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "From open source to Search AI",
       "body": [
         {
@@ -242,7 +242,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Start here",
       "body": [
         {

@@ -35,7 +35,7 @@ const frame = bindFrame<Theme>({
 
 describe('bindFrame theme resolution', () => {
   const spec = {
-    type: 'view' as const,
+    type: 'composition' as const,
     body: [{ type: 'note' }] as PrimitiveNode[],
   };
 

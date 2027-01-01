@@ -249,7 +249,7 @@ export const createStudioConfig = (noticeTitle: string, apps: readonly StudioApp
     runtime: createIsomerRuntime({ packs: [createPack(noticeTitle)], frames: { card } }),
     createReactContext: () => ({}),
     compose: (nodes, { theme }): Composition => ({
-      type: 'view',
+      type: 'composition',
       theme,
       body: [bannerExample, ...nodes],
     }),

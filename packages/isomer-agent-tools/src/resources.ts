@@ -40,7 +40,10 @@ export const createIsomerResources = (
 ];
 
 const composeArgs = z.object({
-  request: z.string().optional().describe('What the view should answer.'),
+  request: z
+    .string()
+    .optional()
+    .describe('What the composition should answer.'),
 });
 
 /** The `compose` prompt: the authoring guide, then the request. */
@@ -49,7 +52,7 @@ export const createIsomerPrompts = (
 ): IsomerPrompt[] => {
   const compose: IsomerPrompt<typeof composeArgs> = {
     name: ISOMER_COMPOSE_PROMPT,
-    title: 'Compose a view',
+    title: 'Build a composition',
     description: 'The authoring guide, followed by what to show.',
     argsSchema: composeArgs,
     build: ({ request }) => {

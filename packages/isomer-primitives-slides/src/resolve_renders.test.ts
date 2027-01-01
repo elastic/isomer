@@ -18,7 +18,7 @@ import { slideDeckPrimitives } from './registry';
 import { type NamedSlide, resolveSlideRenders } from './resolve_renders';
 
 const frame = (...body: object[]): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [{ type: 'slideFrame', body } as PrimitiveNode],
 });
 

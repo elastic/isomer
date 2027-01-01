@@ -80,7 +80,7 @@ describe('rich text fallbacks past a section', () => {
   /** The block's elements once the Slack envelope has fitted it. */
   const elementsOf = (block: SlackBlock): SlackRichTextBlockElement[] => {
     const [fitted] = renderSlackEnvelope(
-      { type: 'view', body: [{ type: 'node' }] },
+      { type: 'composition', body: [{ type: 'node' }] },
       {
         renderText: () => '',
         renderMarkdown: () => '',

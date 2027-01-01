@@ -351,7 +351,7 @@ describe('TableView', () => {
 
 describe('dataTable in the charts pack', () => {
   const view = (node: PrimitiveNode): Composition => ({
-    type: 'view',
+    type: 'composition',
     body: [node],
   });
   const react = (pack = chartsPack, node = example('Top hosts')) =>

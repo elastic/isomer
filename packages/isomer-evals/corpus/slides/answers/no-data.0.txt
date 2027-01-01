@@ -1,6 +1,6 @@
 ```json
 {
-  "type": "view",
+  "type": "composition",
   "title": "Revenue by region",
   "body": [
     {

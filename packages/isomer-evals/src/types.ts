@@ -18,7 +18,7 @@ import type {
 } from '@elastic/isomer-sdk/author';
 
 /**
- * One prompt to author a view from, and optionally the answer it should reach.
+ * One prompt to author a composition from, and optionally the answer it should reach.
  *
  * `golden` is what primitive-selection scoring compares against, and
  * `expected` what the expected-primitive hit reads; a case without either
