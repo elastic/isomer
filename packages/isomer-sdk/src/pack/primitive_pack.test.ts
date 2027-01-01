@@ -286,7 +286,7 @@ describe('definePrimitivePack', () => {
     });
   });
 
-  it('puts the titles authoring.groups lists first, in its order', () => {
+  it('orders all titles by authoring.groups', () => {
     const pack = definePrimitivePack({
       id: 'grouped',
       primitives: [
@@ -294,13 +294,31 @@ describe('definePrimitivePack', () => {
         leaf('stack', 'Layout'),
         leaf('chart', 'Data'),
       ],
-      authoring: { groups: ['Data', 'Layout'] },
+      authoring: { groups: ['Data', 'Layout', 'Text'] },
     });
     expect(pack.authoring?.groups).toEqual([
       { title: 'Data', types: ['chart'] },
       { title: 'Layout', types: ['stack'] },
       { title: 'Text', types: ['quote'] },
     ]);
+  });
+
+  it('rejects a primitive group missing from the explicit order', () => {
+    for (const groups of [['Charts'], []]) {
+      const define = () =>
+        definePrimitivePack({
+          id: 'grouped',
+          primitives: [
+            ...(groups.length ? [leaf('other', 'Charts')] : []),
+            leaf('chart', 'Charst'),
+          ],
+          authoring: { groups },
+        });
+      expect(define).toThrow(
+        'primitive pack "grouped": primitive "chart" has catalog.group "Charst", which authoring.groups does not list'
+      );
+      expect(caught(define)).toMatchObject({ code: 'INVALID_PACK_GROUPS' });
+    }
   });
 
   it.each([

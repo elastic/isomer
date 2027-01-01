@@ -49,7 +49,7 @@ export const metricsPack = definePrimitivePack({
 ```
 
 - **`slackAssetTypes` becomes `slackAsset: true` on each picture's definition.** The built pack still carries `slackAssetTypes`, collected from the definitions, so a runtime and the Slack dispatcher read it as before.
-- **A group's `types` become each primitive's `catalog.group`.** The built pack's `authoring.groups` is still `{ title, types }[]`, built from them, so `getAuthoringContext().groups` reads as before. Titles come in order of first appearance and types in `primitives` order; to fix the title order, pass `authoring.groups: ['Charts', 'Text']`. A title listed there that no primitive names throws `INVALID_PACK_GROUPS`, as `Uncategorized` still does.
+- **A group's `types` become each primitive's `catalog.group`.** The built pack's `authoring.groups` is still `{ title, types }[]`, built from them, so `getAuthoringContext().groups` reads as before. Titles come in order of first appearance and types in `primitives` order; to fix the title order, pass every group title in `authoring.groups: ['Charts', 'Text']`. A missing, unused, or repeated title throws `INVALID_PACK_GROUPS`, as `Uncategorized` still does.
 - **`authoring.describe` names only shared `$defs`.** A primitive's description is its `catalog.description`; a `describe` entry naming one of the pack's primitives throws `INVALID_PACK_AUTHORING`. The runtime's own `authoring.describe` may still override any `$def`.
 - **`PrimitivePackInput.authoring` is a `PackAuthoringInput`.** `PackAuthoringOptions` is now the built pack's `authoring`, with the derived groups.
 

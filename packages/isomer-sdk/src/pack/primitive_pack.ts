@@ -40,9 +40,8 @@ export interface PackAuthoringInput {
    */
   describe?: Readonly<Record<string, string>>;
   /**
-   * The order of this pack's group titles. Each primitive names its own group
-   * in `catalog.group`; a title listed here comes first, in this order, and the
-   * rest follow in order of first appearance.
+   * The complete ordered list of this pack's group titles. Each primitive names
+   * its own group in `catalog.group`. When omitted, titles follow first appearance.
    */
   groups?: readonly string[];
 }
@@ -253,7 +252,7 @@ export const definePrimitivePack = <TTheme = unknown>(
   const groups = packGroups(
     input.id,
     input.primitives,
-    input.authoring?.groups ?? []
+    input.authoring?.groups
   );
   assertDescribesNoPrimitive(input.id, input.authoring?.describe ?? {}, types);
   assertValidInputBudget(input.id, input.inputBudget);
@@ -375,17 +374,16 @@ const packAuthoring = (
 
 /**
  * Each `catalog.group` as a {@link PrimitiveGroup}, its types in `primitives`
- * order. Titles `order` lists come first, in that order; the rest follow in
- * order of first appearance. Throws on a reserved title, or an `order` that
- * repeats a title or names one no primitive declares.
+ * order. Titles follow `order` when supplied, or first appearance otherwise.
+ * Throws on a reserved title, or an `order` that differs from declared titles.
  */
 const packGroups = (
   id: string,
   primitives: readonly AnyPrimitiveDefinition[],
-  order: readonly string[]
+  order: readonly string[] | undefined
 ): PrimitiveGroup[] => {
   const members = new Map<string, string[]>();
-  for (const title of order) {
+  for (const title of order ?? []) {
     assertGroupTitle(id, title);
     if (members.has(title)) {
       throw new IsomerError(
@@ -400,6 +398,12 @@ const packGroups = (
       continue;
     }
     assertGroupTitle(id, catalog.group);
+    if (order !== undefined && !members.has(catalog.group)) {
+      throw new IsomerError(
+        'INVALID_PACK_GROUPS',
+        `primitive pack "${id}": primitive "${type}" has catalog.group "${catalog.group}", which authoring.groups does not list`
+      );
+    }
     const types = members.get(catalog.group) ?? [];
     types.push(type);
     members.set(catalog.group, types);
