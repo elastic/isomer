@@ -412,6 +412,70 @@ describe('studio apps', () => {
     ).resolves.toMatchObject({ runtime: { surfaces: {} } });
   });
 
+  it.each([
+    ['without apps', 'export default { runtime: { surfaces: {} } };'],
+    [
+      'with apps',
+      `export default {
+  runtime: { surfaces: {} },
+  apps: [{ id: 'deck', title: 'Deck', icon: { svg: '<svg/>' }, load: () => null }],
+};`,
+    ],
+  ])(
+    'rejects different EUI copies for an in-project Studio %s',
+    async (_apps, source) => {
+      write('package.json', '{}');
+      const studioDir = join(root, 'studio');
+      write(
+        'studio/package.json',
+        JSON.stringify({
+          name: '@elastic/isomer-studio',
+          dependencies: {
+            '@elastic/eui': '124.0.0',
+            '@elastic/eui-theme-borealis': '8.4.0',
+            '@emotion/react': '11.14.0',
+          },
+        })
+      );
+      fakePackage(
+        'studio/node_modules/@elastic/eui',
+        '@elastic/eui',
+        {},
+        '124.0.0'
+      );
+      fakePackage(
+        'studio/node_modules/@elastic/eui-theme-borealis',
+        '@elastic/eui-theme-borealis',
+        {},
+        '8.4.0'
+      );
+      fakePackage(
+        'studio/node_modules/@emotion/react',
+        '@emotion/react',
+        {},
+        '11.14.0'
+      );
+      fakePackage('node_modules/@elastic/eui', '@elastic/eui', {}, '124.1.0');
+      fakePackage(
+        'node_modules/@elastic/eui-theme-borealis',
+        '@elastic/eui-theme-borealis'
+      );
+      fakePackage('node_modules/@emotion/react', '@emotion/react');
+      const configPath = write('isomer-studio.config.mjs', `${source}\n`);
+
+      await expect(
+        loadStudioConfig(configPath, { loader: 'none', studioDir })
+      ).rejects.toThrow(
+        [
+          'The Studio config and the Studio installed beside it resolve different copies of packages they share:',
+          '  @elastic/eui',
+          `    config: 124.1.0 at ${join(root, 'node_modules/@elastic/eui')}`,
+          `    studio: 124.0.0 at ${join(root, 'studio/node_modules/@elastic/eui')}`,
+        ].join('\n')
+      );
+    }
+  );
+
   it('rejects apps that are not an array', async () => {
     const configPath = write(
       'isomer-studio.config.mjs',

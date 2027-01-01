@@ -287,7 +287,8 @@ const runtimeFrom = (
 /** The Studio config a module namespace default-exports, or exports as `studioConfig`, or an error naming `configPath`. */
 export const studioConfigFrom = (
   namespace: unknown,
-  configPath: string
+  configPath: string,
+  studioDir: string = PACKAGE_DIR
 ): LoadedStudioConfig => {
   const exported = studioConfigExport(namespace);
   if (!isStudioConfig(exported)) {
@@ -342,7 +343,7 @@ export const studioConfigFrom = (
   } catch (error) {
     throw new Error(`${configPath}: ${errorMessage(error)}`);
   }
-  assertSingleEui(configPath);
+  assertSingleEui(configPath, studioDir);
   return withSnapshotFrame(config);
 };
 
@@ -404,14 +405,20 @@ export const loadStudioConfig = async (
   configPath: string,
   {
     loader,
+    studioDir = PACKAGE_DIR,
     importModule = createStudioImporter(configPath, { loader }),
   }: {
     loader?: ConfigLoader | undefined;
+    studioDir?: string | undefined;
     importModule?: StudioModuleImporter | undefined;
   } = {}
 ): Promise<LoadedStudioConfig> => {
   assertSingleReact(configPath);
-  return studioConfigFrom(await importModule(configPath), configPath);
+  return studioConfigFrom(
+    await importModule(configPath),
+    configPath,
+    studioDir
+  );
 };
 
 const isRenderToString = (
