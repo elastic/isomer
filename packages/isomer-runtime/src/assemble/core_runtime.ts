@@ -31,7 +31,7 @@ import {
   SURFACE_NAMES,
 } from '@elastic/isomer-sdk';
 import { readAuthoredSpec } from '@elastic/isomer-sdk/author';
-import type { HTMLStyleAdapter } from '@elastic/isomer-sdk/html';
+import type { HtmlStyleAdapter } from '@elastic/isomer-sdk/html';
 import type { ZodObject } from 'zod';
 
 import type { RuntimePackTypes } from '../pack_types';
@@ -113,7 +113,7 @@ export interface CoreIsomerRuntimeOptions<
    * distillery, and when any pack declares `collectStyles` and no pack
    * `styleAdapter` serves it: the Distillate adapter never runs the hook.
    */
-  styleAdapter?: HTMLStyleAdapter<
+  styleAdapter?: HtmlStyleAdapter<
     PrimitiveNode,
     PrimitiveStyleCollector,
     TRenderContext

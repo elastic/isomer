@@ -28,7 +28,7 @@ import {
   NODE_ANCHOR_ATTRIBUTE,
   nodeType,
 } from '../render/anchors';
-import type { HTMLRenderResult } from '../render/html/envelope';
+import type { HtmlRenderResult } from '../render/html/envelope';
 import type { SlackBlock } from '../render/slack/blocks';
 import {
   isModeledSlackBlockType,
@@ -139,10 +139,10 @@ export interface PrimitiveConformanceHarness {
    * markup wraps the body in a `<section>`, that `measurement.js` is zero, and
    * that `validationErrors` is empty. Omit to skip the HTML cases.
    */
-  renderHTML?(
+  renderHtml?(
     composition: Composition,
     options?: PrimitiveConformanceHtmlOptions
-  ): HTMLRenderResult;
+  ): HtmlRenderResult;
   /**
    * The child walker over every definition the harness renders with. Set it
    * once every `react` renderer spreads `nodeAnchor` on its root; the anchor
@@ -428,12 +428,12 @@ export const primitiveConformanceCases: readonly PrimitiveConformanceCase[] = [
     },
   },
   {
-    name: 'renders through renderHTML wrapped in a minimal composition',
+    name: 'renders through renderHtml wrapped in a minimal composition',
     run: ({ node }, harness) => {
-      if (!harness.renderHTML) {
+      if (!harness.renderHtml) {
         return;
       }
-      const result = harness.renderHTML(harness.wrapComposition(node));
+      const result = harness.renderHtml(harness.wrapComposition(node));
       assert.deepEqual(result.validationErrors, []);
       assert.ok(result.html.includes('<section'));
       assert.equal(result.measurement.js, 0);
@@ -443,21 +443,21 @@ export const primitiveConformanceCases: readonly PrimitiveConformanceCase[] = [
   {
     name: 'renders no node anchors unless asked',
     run: ({ node }, harness) => {
-      if (!harness.renderHTML) {
+      if (!harness.renderHtml) {
         return;
       }
-      const { body } = harness.renderHTML(harness.wrapComposition(node));
+      const { body } = harness.renderHtml(harness.wrapComposition(node));
       assert.deepEqual(renderedAnchors(body), []);
     },
   },
   {
     name: 'renders a node anchor on every node when asked',
     run: (example, harness) => {
-      if (!harness.renderHTML || !harness.anchorWalk) {
+      if (!harness.renderHtml || !harness.anchorWalk) {
         return;
       }
       const composition = harness.wrapComposition(example.node);
-      const { body } = harness.renderHTML(composition, { anchors: true });
+      const { body } = harness.renderHtml(composition, { anchors: true });
       const expected = anchoredNodes(
         composition.body,
         harness.anchorWalk
@@ -475,10 +475,10 @@ export const primitiveConformanceCases: readonly PrimitiveConformanceCase[] = [
   {
     name: 'emits CSS where every var(...) reference has a matching declaration',
     run: ({ node }, harness) => {
-      if (!harness.renderHTML || !harness.assertVarRefsHaveDeclarations) {
+      if (!harness.renderHtml || !harness.assertVarRefsHaveDeclarations) {
         return;
       }
-      const result = harness.renderHTML(harness.wrapComposition(node), {
+      const result = harness.renderHtml(harness.wrapComposition(node), {
         css: 'separate',
       });
       harness.assertVarRefsHaveDeclarations(result.css);
@@ -487,11 +487,11 @@ export const primitiveConformanceCases: readonly PrimitiveConformanceCase[] = [
   {
     name: 'reaches every rendered readable class in compact CSS collection',
     run: (example, harness) => {
-      if (!harness.renderHTML) {
+      if (!harness.renderHtml) {
         return;
       }
       const { type, exampleIndex, node } = example;
-      const result = harness.renderHTML(harness.wrapComposition(node), {
+      const result = harness.renderHtml(harness.wrapComposition(node), {
         css: 'separate',
         names: 'readable',
       });

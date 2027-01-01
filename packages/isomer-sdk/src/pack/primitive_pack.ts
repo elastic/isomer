@@ -54,11 +54,11 @@ export const UNCATEGORIZED_GROUP_TITLE = 'Uncategorized';
 export type PackStyleAdapter = {
   /** See {@link PrimitivePackInput.styleCollector}. */
   styleCollector?: string;
-  /** The hooks of `HTMLStyleAdapter` from `./html`, erased: a fresh collector per render, the context renderers receive, and the stylesheet the collector produced. */
+  /** The hooks of `HtmlStyleAdapter` from `./html`, erased: a fresh collector per render, the context renderers receive, and the stylesheet the collector produced. */
   createCollector: (...args: never[]) => object;
   createRenderContext: (...args: never[]) => unknown;
   renderStyles: (...args: never[]) => string;
-  /** The live React render context, as `HTMLStyleAdapter.createLiveRenderContext`. */
+  /** The live React render context, as `HtmlStyleAdapter.createLiveRenderContext`. */
   createLiveRenderContext?: (...args: never[]) => unknown;
 };
 

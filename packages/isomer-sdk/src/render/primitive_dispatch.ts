@@ -507,7 +507,7 @@ export const createPrimitiveDispatcher = <
         | ((
             node: TNode,
             env: {
-              styles: T['collector'];
+              styles: T['styleCollector'];
               context: PrimitiveStyleCollectionContext;
             }
           ) => void)

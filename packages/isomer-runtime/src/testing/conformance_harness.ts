@@ -14,8 +14,9 @@ import {
 
 import type { IsomerRuntime } from '../assemble';
 
-/** Renders nodes the semantic passes reject, so such an example surfaces as an assertion rather than a throw. */
+/** Render nodes the semantic passes reject, so such an example surfaces as an assertion rather than a throw: `collect` on `html`, `ignore` on the surfaces that return no findings. */
 const collect = { onValidationError: 'collect' } as const;
+const ignore = { onValidationError: 'ignore' } as const;
 
 const utf8Bytes = (text: string): number =>
   new TextEncoder().encode(text).length;
@@ -27,7 +28,7 @@ const utf8Bytes = (text: string): number =>
  * know: `nestForeignChild`, `sizesFromNodeHeights`, `estimateSnapshotHeight`,
  * `assertVarRefsHaveDeclarations`, or a `wrapComposition` that frames its node.
  *
- * `renderHTML` forwards `css` and `anchors` but not `names`, which no runtime
+ * `renderHtml` forwards `css` and `anchors` but not `names`, which no runtime
  * option carries.
  */
 export const createRuntimeConformanceHarness = (
@@ -49,10 +50,10 @@ export const createRuntimeConformanceHarness = (
     collectStyles: (node) => {
       html.renderNode(node, collect);
     },
-    renderText: (node) => text.renderNode(node, collect),
-    renderMarkdown: (node) => markdown.renderNode(node, collect),
-    renderSlack: (node) => slack.renderNode(node, collect).blocks,
-    renderHTML: (composition, options = {}) => {
+    renderText: (node) => text.renderNode(node, ignore),
+    renderMarkdown: (node) => markdown.renderNode(node, ignore),
+    renderSlack: (node) => slack.renderNode(node, ignore).blocks,
+    renderHtml: (composition, options = {}) => {
       const { anchors, css } = options;
       return html.render(composition, {
         ...(anchors === undefined ? {} : { anchors }),
@@ -70,10 +71,10 @@ export const createRuntimeConformanceHarness = (
       ? {}
       : {
           renderSnapshotNode: (node) =>
-            snapshot.renderNode(node, collect).element,
+            snapshot.renderNode(node, ignore).element,
           renderSnapshotComposition: (composition: Composition) => {
             const { errors } = runtime.validate(composition);
-            const { html: markup, css } = snapshot.render(composition, collect);
+            const { html: markup, css } = snapshot.render(composition, ignore);
             const document = `<style>${css}</style>${markup}`;
             return Promise.resolve({
               validationErrors: errors,

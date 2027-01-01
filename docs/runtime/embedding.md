@@ -16,7 +16,7 @@ Class-name collisions are the usual worry, and the style adapters minify class n
 A shadow root solves both directions at once, and the `html` surface already returns the pieces it needs. Ask for the CSS separately rather than inlined, and attach it to the shadow root instead of the document. Ask for the enhancement script to be run by the host, too: an embedded `<script>` never runs inside a shadow root.
 
 ```ts
-import { runEnhancementScript } from '@elastic/isomer-sdk/react';
+import { runEnhancementScript } from '@elastic/isomer-sdk/dom';
 
 const { html, css, js } = runtime.surfaces.html.render(composition, {
   css: 'separate',
@@ -78,7 +78,7 @@ Isolation costs something. Inside a shadow root the composition no longer inheri
 If the host page is yours and its CSS is disciplined, render into an ordinary element with `css: 'inline'` and skip all of this. Keep the default `scripts: 'embedded'` and insert the HTML with `mountHtml` rather than `innerHTML`, which never runs a `<script>`: `mountHtml` recreates the render's own so its enhancements run once. `enhancements: true` turns on every enhancement the packs declare that the composition has content for, without listing their ids.
 
 ```ts
-import { mountHtml } from '@elastic/isomer-sdk/react';
+import { mountHtml } from '@elastic/isomer-sdk/dom';
 
 const { html } = runtime.surfaces.html.render(composition, { enhancements: true });
 mountHtml(container, html);

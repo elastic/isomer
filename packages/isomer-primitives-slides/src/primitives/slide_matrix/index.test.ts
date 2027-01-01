@@ -270,7 +270,7 @@ describe('slideMatrix', () => {
           ...pairExample,
           rows: [{ ...first!, label }, ...rest],
         } as PrimitiveNode,
-        { onValidationError: 'collect' }
+        { onValidationError: 'ignore' }
       ).blocks;
     const at = 'x'.repeat(
       SLACK_LIMITS.tableCellCharsPerMessage - tableChars(withLabel('x')[0]) + 1

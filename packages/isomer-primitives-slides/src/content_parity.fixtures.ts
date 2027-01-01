@@ -18,7 +18,7 @@ import { slideDeckPrimitives } from './registry';
 import { stripMarks } from './render/marks';
 
 /** Renders nodes the semantic passes reject, which these tests feed renderers on purpose. */
-const collect = { onValidationError: 'collect' } as const;
+const ignore = { onValidationError: 'ignore' } as const;
 
 export const runtime = createIsomerRuntime({
   packs: [slidesPack],
@@ -205,12 +205,11 @@ const normalize = (text: string) =>
   text.replace(/\s+/g, ' ').trim().toLowerCase();
 
 export const surfaces = {
-  text: (node: PrimitiveNode) =>
-    runtime.surfaces.text.renderNode(node, collect),
+  text: (node: PrimitiveNode) => runtime.surfaces.text.renderNode(node, ignore),
   markdown: (node: PrimitiveNode) =>
-    readMarkdown(runtime.surfaces.markdown.renderNode(node, collect)),
+    readMarkdown(runtime.surfaces.markdown.renderNode(node, ignore)),
   slack: (node: PrimitiveNode) =>
-    stringLeaves(runtime.surfaces.slack.renderNode(node, collect).blocks).join(
+    stringLeaves(runtime.surfaces.slack.renderNode(node, ignore).blocks).join(
       '\n'
     ),
 };

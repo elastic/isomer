@@ -6,7 +6,7 @@
  */
 
 import type { StyleHandle } from '@elastic/distillate';
-import { createDistillateStyleAdapter } from '@elastic/isomer-sdk/html';
+import { createDistillateStyleAdapter } from '@elastic/isomer-sdk/react';
 import { describe, expect, it } from 'vitest';
 
 import { slideDistillery } from './distillery';

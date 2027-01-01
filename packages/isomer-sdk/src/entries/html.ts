@@ -6,13 +6,12 @@
  */
 
 export {
-  type DistilleryCollectors,
   type EnhancementDefinition,
-  type HTMLRenderDispatcher,
-  type HTMLRenderOptions,
-  type HTMLRenderResult,
-  type HTMLStyleAdapter,
-  collectHTMLStyles,
-  createDistillateStyleAdapter,
-  renderHTMLWithDispatcher,
+  type HtmlEnvelopeOptions,
+  type HtmlRenderDispatcher,
+  type HtmlRenderOptions,
+  type HtmlRenderResult,
+  type HtmlStyleAdapter,
+  collectHtmlStyles,
+  renderHtmlEnvelope,
 } from '../render/html';

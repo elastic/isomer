@@ -95,7 +95,7 @@ export const warningsForSurface = (
 ): ValidationWarning[] =>
   result.warnings.filter((warning) => warning.surface === surface);
 
-/** Whether a render reports validation findings or raises on them. */
+/** Whether a render that returns its findings collects them or raises on them. A render with nowhere to return them takes `'ignore' | 'throw'` instead. */
 export type ValidationErrorMode = 'collect' | 'throw';
 
 export { CompositionValidationError };
@@ -103,7 +103,7 @@ export { CompositionValidationError };
 /** Raises {@link CompositionValidationError} when `mode` is `throw` and `result` is invalid, or in any mode when {@link checkInputBudget} refused the input. A schema failure throws from {@link compositionToRender}, since it leaves no copy to draw. */
 export const enforceValidationMode = (
   result: ValidationResult,
-  mode?: ValidationErrorMode
+  mode?: ValidationErrorMode | 'ignore'
 ): void => {
   if (
     !result.valid &&
@@ -116,7 +116,7 @@ export const enforceValidationMode = (
 /** The composition `result` checked, which is what a render draws. Throws {@link CompositionValidationError} when `mode` is `'throw'` and `result` is invalid, or in any mode when {@link checkInputBudget} or the schema refused the input. */
 export const compositionToRender = <TNode extends PrimitiveNode>(
   result: CheckedValidationResult<TNode>,
-  mode?: ValidationErrorMode
+  mode?: ValidationErrorMode | 'ignore'
 ): CheckedComposition<TNode> => {
   enforceValidationMode(result, mode);
   const { composition } = result;

@@ -532,7 +532,7 @@ describe('bench takumi', { timeout: SPAWNS }, () => {
           runtime.surfaces.snapshot[method] = (input, options) => {
             const invalid = structuredClone(input);
             (Array.isArray(invalid) ? invalid[0] : invalid).body[0].body[0].title = '';
-            original(invalid, { onValidationError: 'collect' });
+            original(invalid, { onValidationError: 'ignore' });
             return original(invalid, options);
           };
         }

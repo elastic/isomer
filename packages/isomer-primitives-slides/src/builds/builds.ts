@@ -14,7 +14,7 @@ import {
   isVisibleOnSurface,
   someBodyNode,
 } from '@elastic/isomer-sdk';
-import { findNodeElementPairs } from '@elastic/isomer-sdk/react';
+import { findNodeElementPairs } from '@elastic/isomer-sdk/dom';
 
 import { slideDeckPrimitives } from '../registry';
 

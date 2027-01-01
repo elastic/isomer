@@ -7,8 +7,8 @@
 
 // The `html` surface a core runtime registers; this entry loads `react-dom/server`.
 export {
-  type HTMLRenderOptions,
-  type HTMLRenderResult,
+  type HtmlRenderOptions,
+  type HtmlRenderResult,
   type HtmlSurface,
   htmlSurface,
 } from './surfaces/html';

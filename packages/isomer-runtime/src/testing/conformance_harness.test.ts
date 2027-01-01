@@ -79,7 +79,7 @@ describe('createRuntimeConformanceHarness', () => {
 
     expect(harness).not.toHaveProperty('renderSnapshotNode');
     expect(harness).not.toHaveProperty('renderSnapshotComposition');
-    expect(harness).toHaveProperty('renderHTML');
+    expect(harness).toHaveProperty('renderHtml');
     expect(harness).toHaveProperty('anchorWalk');
   });
 
@@ -134,11 +134,11 @@ describe('createRuntimeConformanceHarness', () => {
     const harness = createRuntimeConformanceHarness(styled);
     const composition = harness.wrapComposition(note);
 
-    const inline = harness.renderHTML?.(composition);
+    const inline = harness.renderHtml?.(composition);
     expect(inline?.html).toContain('<style');
     expect(inline?.html).toContain('.note { color: red; }');
 
-    const separate = harness.renderHTML?.(composition, { css: 'separate' });
+    const separate = harness.renderHtml?.(composition, { css: 'separate' });
     expect(separate?.html).not.toContain('<style');
     expect(separate?.css).toContain('.note { color: red; }');
   });

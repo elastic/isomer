@@ -14,7 +14,7 @@ import {
   createChildNodeWalker,
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
-import { findNodeElementPairs } from '@elastic/isomer-sdk/react';
+import { findNodeElementPairs } from '@elastic/isomer-sdk/dom';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 

@@ -15,16 +15,16 @@ import type {
 } from '@elastic/isomer-sdk';
 import {
   type EnhancementDefinition,
-  type HTMLRenderOptions,
-  type HTMLRenderResult,
-  type HTMLStyleAdapter,
-  renderHTMLWithDispatcher,
+  type HtmlRenderOptions,
+  type HtmlRenderResult,
+  type HtmlStyleAdapter,
+  renderHtmlEnvelope,
 } from '@elastic/isomer-sdk/html';
 
 import type { RuntimeSurfaceDefinition } from '../assemble/surface_definition';
 import type { RuntimePackTypes } from '../pack_types';
 
-export type { HTMLRenderOptions, HTMLRenderResult, HTMLStyleAdapter };
+export type { HtmlRenderOptions, HtmlRenderResult, HtmlStyleAdapter };
 
 /** Renders a composition or node to an HTML document/fragment string. */
 export interface HtmlSurface {
@@ -33,13 +33,13 @@ export interface HtmlSurface {
   /** Renders a full composition to an HTML document/fragment. */
   render(
     composition: Composition,
-    options?: HTMLRenderOptions
-  ): HTMLRenderResult;
+    options?: HtmlRenderOptions
+  ): HtmlRenderResult;
   /** Renders a single primitive node to HTML. */
   renderNode(
     node: PrimitiveNode,
-    options?: HTMLRenderOptions
-  ): HTMLRenderResult;
+    options?: HtmlRenderOptions
+  ): HtmlRenderResult;
 }
 
 const createHtmlSurface = <TRenderContext = PrimitiveRenderContext>(
@@ -49,19 +49,18 @@ const createHtmlSurface = <TRenderContext = PrimitiveRenderContext>(
   >,
   validate: (composition: Composition) => CheckedValidationResult,
   styleAdapter:
-    | HTMLStyleAdapter<PrimitiveNode, PrimitiveStyleCollector, TRenderContext>
+    | HtmlStyleAdapter<PrimitiveNode, PrimitiveStyleCollector, TRenderContext>
     | undefined,
   enhancementDefinitions: readonly EnhancementDefinition[] = [],
   defaultAriaLabel = 'View'
 ): HtmlSurface => {
   const renderHtml = (
     composition: Composition,
-    options: HTMLRenderOptions
-  ): HTMLRenderResult => {
-    return renderHTMLWithDispatcher(composition, {
-      dispatcher,
+    options: HtmlRenderOptions
+  ): HtmlRenderResult => {
+    return renderHtmlEnvelope(composition, dispatcher, {
+      ...options,
       validate,
-      options,
       defaultAriaLabel,
       ...(styleAdapter ? { styleAdapter } : {}),
       enhancementDefinitions,

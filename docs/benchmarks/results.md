@@ -105,32 +105,33 @@ Each added unit along an axis costs, in microseconds, from the axis's first and 
 
 What each public entry adds to a host that bundles it, such as a render service or a browser app: esbuild bundles the entry's ESM build, minified, with the entry's peers and React and zod left external, since the host brings them. A peer such as `@elastic/charts` is not counted. The browser column is empty for an entry that only runs on Node. Sizes repeat exactly with the same resolved dependencies, esbuild and Node, whose zlib makes the gzip columns.
 
-Measured once. Node v22.22.0, darwin arm64, Apple M4 Pro (14 cores), 48 GB, NODE_ENV production, commit `601a8f93`.
+Measured once. Node v22.22.0, darwin arm64, Apple M4 Pro (14 cores), 48 GB, NODE_ENV production, commit `4d4fa7b1`.
 
 | Scenario                                    | Node (KB) | Node gzip (KB) | Browser (KB) | Browser gzip (KB) | Own code (KB) |
 | ------------------------------------------- | --------: | -------------: | -----------: | ----------------: | ------------: |
-| `@elastic/isomer-sdk`                       |     192.1 |           62.3 |        157.2 |              50.3 |          45.2 |
-| `@elastic/isomer-sdk/schema`                |       1.7 |            1.1 |          1.7 |               1.1 |           1.6 |
-| `@elastic/isomer-sdk/html`                  |     136.9 |           41.6 |        136.9 |              41.6 |          18.1 |
-| `@elastic/isomer-sdk/slack`                 |     167.2 |           52.8 |        132.4 |              40.7 |          30.2 |
+| `@elastic/isomer-sdk`                       |     196.4 |           63.9 |        161.5 |              51.9 |          49.4 |
+| `@elastic/isomer-sdk/schema`                |       1.7 |            1.0 |          1.7 |               1.0 |           1.5 |
+| `@elastic/isomer-sdk/html`                  |     137.2 |           41.6 |        137.2 |              41.6 |          18.3 |
+| `@elastic/isomer-sdk/slack`                 |     173.8 |           55.1 |        138.9 |              43.0 |          36.7 |
 | `@elastic/isomer-sdk/text`                  |       0.2 |            0.2 |          0.2 |               0.2 |           0.1 |
-| `@elastic/isomer-sdk/markdown`              |     158.9 |           49.5 |        124.0 |              37.5 |          13.5 |
-| `@elastic/isomer-sdk/react`                 |     149.8 |           47.3 |        115.0 |              35.2 |          13.1 |
-| `@elastic/isomer-sdk/author`                |      36.0 |           13.6 |         36.0 |              13.6 |          35.6 |
-| `@elastic/isomer-runtime`                   |     356.6 |          112.5 |        321.7 |             100.6 |          14.0 |
-| `@elastic/isomer-runtime/core`              |     229.2 |           74.8 |        194.3 |              62.7 |          10.4 |
-| `@elastic/isomer-runtime/html`              |     136.1 |           41.2 |        136.1 |              41.2 |           0.4 |
-| `@elastic/isomer-runtime/snapshot`          |       8.1 |            3.4 |          8.1 |               3.4 |           3.5 |
-| `@elastic/isomer-agent-tools`               |      14.1 |            5.4 |         14.1 |               5.4 |           7.9 |
+| `@elastic/isomer-sdk/markdown`              |     160.4 |           50.1 |        125.6 |              38.1 |          15.0 |
+| `@elastic/isomer-sdk/react`                 |     147.5 |           46.2 |        112.6 |              34.2 |          10.8 |
+| `@elastic/isomer-sdk/dom`                   |       2.6 |            1.3 |          2.6 |               1.3 |           2.5 |
+| `@elastic/isomer-sdk/author`                |      36.9 |           14.0 |         36.9 |              14.0 |          36.5 |
+| `@elastic/isomer-runtime`                   |     367.5 |          116.6 |        332.6 |             104.6 |          15.0 |
+| `@elastic/isomer-runtime/core`              |     239.8 |           78.7 |        205.0 |              66.7 |          11.2 |
+| `@elastic/isomer-runtime/html`              |     137.5 |           41.7 |        137.5 |              41.7 |           0.4 |
+| `@elastic/isomer-runtime/snapshot`          |       8.3 |            3.5 |          8.3 |               3.5 |           3.5 |
+| `@elastic/isomer-agent-tools`               |      22.2 |            8.6 |         22.2 |               8.6 |          14.9 |
 | `@elastic/isomer-image-takumi`              |      59.9 |           18.3 |              |                   |           7.1 |
-| `@elastic/isomer-primitives-slides`         |     550.7 |          177.3 |        515.9 |             165.4 |         314.7 |
-| `@elastic/isomer-primitives-charts`         |     434.0 |          142.0 |        399.2 |             130.0 |         232.3 |
-| `@elastic/isomer-primitives-charts/schema`  |     133.5 |           40.5 |        133.5 |              40.5 |         130.1 |
+| `@elastic/isomer-primitives-slides`         |     554.9 |          179.0 |        520.1 |             167.0 |         314.7 |
+| `@elastic/isomer-primitives-charts`         |     451.5 |          147.8 |        416.6 |             135.8 |         235.6 |
+| `@elastic/isomer-primitives-charts/schema`  |     135.4 |           41.4 |        135.4 |              41.4 |         132.2 |
 | `@elastic/isomer-primitives-charts/scene`   |      47.4 |           17.4 |         47.4 |              17.4 |          12.8 |
-| `@elastic/isomer-primitives-charts/resolve` |      52.6 |           20.5 |         52.6 |              20.5 |          52.6 |
-| `@elastic/isomer-charts-elastic`            |      79.6 |           30.1 |         79.6 |              30.1 |          39.0 |
-| `@elastic/isomer-charts-elastic/engine`     |      77.6 |           29.3 |         77.6 |              29.3 |          37.0 |
-| `@elastic/isomer-charts-elastic/node`       |      80.9 |           30.8 |              |                   |          40.5 |
+| `@elastic/isomer-primitives-charts/resolve` |      52.9 |           20.6 |         52.9 |              20.6 |          52.9 |
+| `@elastic/isomer-charts-elastic`            |      84.0 |           31.8 |         84.0 |              31.8 |          43.4 |
+| `@elastic/isomer-charts-elastic/engine`     |      81.9 |           30.9 |         81.9 |              30.9 |          41.4 |
+| `@elastic/isomer-charts-elastic/node`       |      85.3 |           32.4 |              |                   |          44.8 |
 
 The largest other packages in each entry's Node bundle, in KB:
 
@@ -143,16 +144,17 @@ The largest other packages in each entry's Node bundle, in KB:
 | `@elastic/isomer-sdk/text`                  | none                                                                                 |
 | `@elastic/isomer-sdk/markdown`              | `character-entities` 35, `micromark-core-commonmark` 26, `mdast-util-to-markdown` 26 |
 | `@elastic/isomer-sdk/react`                 | `character-entities` 35, `micromark-core-commonmark` 26, `mdast-util-to-markdown` 17 |
+| `@elastic/isomer-sdk/dom`                   | none                                                                                 |
 | `@elastic/isomer-sdk/author`                | none                                                                                 |
-| `@elastic/isomer-runtime`                   | `acorn` 119, `@elastic/isomer-sdk` 78, `character-entities` 35                       |
-| `@elastic/isomer-runtime/core`              | `@elastic/isomer-sdk` 73, `character-entities` 35, `micromark-core-commonmark` 26    |
-| `@elastic/isomer-runtime/html`              | `acorn` 119, `@elastic/isomer-sdk` 17                                                |
+| `@elastic/isomer-runtime`                   | `acorn` 119, `@elastic/isomer-sdk` 88, `character-entities` 35                       |
+| `@elastic/isomer-runtime/core`              | `@elastic/isomer-sdk` 83, `character-entities` 35, `micromark-core-commonmark` 26    |
+| `@elastic/isomer-runtime/html`              | `acorn` 119, `@elastic/isomer-sdk` 18                                                |
 | `@elastic/isomer-runtime/snapshot`          | `@elastic/isomer-sdk` 5                                                              |
-| `@elastic/isomer-agent-tools`               | `@elastic/isomer-sdk` 6                                                              |
+| `@elastic/isomer-agent-tools`               | `@elastic/isomer-sdk` 7                                                              |
 | `@elastic/isomer-image-takumi`              | `@takumi-rs/core` 30, `@takumi-rs/helpers` 22                                        |
-| `@elastic/isomer-primitives-slides`         | `@elastic/isomer-sdk` 54, `character-entities` 35, `@elastic/distillate` 32          |
-| `@elastic/isomer-primitives-charts`         | `character-entities` 35, `@elastic/distillate` 31, `@elastic/isomer-sdk` 28          |
-| `@elastic/isomer-primitives-charts/schema`  | `@elastic/isomer-sdk` 2                                                              |
+| `@elastic/isomer-primitives-slides`         | `@elastic/isomer-sdk` 58, `character-entities` 35, `@elastic/distillate` 32          |
+| `@elastic/isomer-primitives-charts`         | `character-entities` 35, `@elastic/isomer-sdk` 34, `@elastic/distillate` 31          |
+| `@elastic/isomer-primitives-charts/schema`  | `@elastic/isomer-sdk` 1                                                              |
 | `@elastic/isomer-primitives-charts/scene`   | `@elastic/distillate` 31, `stylis` 3                                                 |
 | `@elastic/isomer-primitives-charts/resolve` | none                                                                                 |
 | `@elastic/isomer-charts-elastic`            | `@elastic/distillate` 31, `@elastic/isomer-primitives-charts` 6, `stylis` 3          |

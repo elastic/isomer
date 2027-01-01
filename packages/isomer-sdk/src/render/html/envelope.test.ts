@@ -28,10 +28,10 @@ import { createPrimitiveDispatcher } from '../primitive_dispatch';
 import { renderMarkdownContent } from '../react/markdown_content';
 
 import {
-  collectHTMLStyles,
-  type HTMLRenderOptions,
-  type HTMLStyleAdapter,
-  renderHTMLWithDispatcher,
+  collectHtmlStyles,
+  type HtmlRenderOptions,
+  type HtmlStyleAdapter,
+  renderHtmlEnvelope,
 } from './envelope';
 
 interface RawNode extends PrimitiveNode {
@@ -86,7 +86,7 @@ interface Collector extends PrimitiveStyleCollector {
   rules: string[];
 }
 
-const adapter: HTMLStyleAdapter<RawNode, Collector, PrimitiveRenderContext> = {
+const adapter: HtmlStyleAdapter<RawNode, Collector, PrimitiveRenderContext> = {
   createCollector: () => ({ rules: [] }),
   collectWrapperStyles: (collector) => {
     collector.rules.push('.isomer{color:red}');
@@ -127,17 +127,16 @@ const embeddedScriptOf = (html: string): string => {
 
 const render = (
   composition: Composition<RawNode>,
-  options: HTMLRenderOptions = {},
-  extra: Partial<Parameters<typeof renderHTMLWithDispatcher>[1]> = {}
+  options: HtmlRenderOptions = {},
+  extra: Partial<Parameters<typeof renderHtmlEnvelope>[2]> = {}
 ) =>
-  renderHTMLWithDispatcher(composition, {
-    dispatcher,
+  renderHtmlEnvelope(composition, dispatcher, {
     validate: valid,
-    options,
+    ...options,
     ...extra,
   });
 
-describe('renderHTMLWithDispatcher enhancements', () => {
+describe('renderHtmlEnvelope enhancements', () => {
   interface ProbeNode extends PrimitiveNode {
     type: 'probe';
   }
@@ -170,15 +169,11 @@ describe('renderHTMLWithDispatcher enhancements', () => {
     appliesTo: () => true,
     script: 'sorted()',
   };
-  const renderProbe = (options: HTMLRenderOptions) =>
-    renderHTMLWithDispatcher<ProbeNode>(
+  const renderProbe = (options: HtmlRenderOptions) =>
+    renderHtmlEnvelope<ProbeNode>(
       { type: 'view', body: [{ type: 'probe' }] },
-      {
-        dispatcher: createPrimitiveDispatcher<ProbeNode>([probe]),
-        validate: valid,
-        options,
-        enhancementDefinitions: [sorter],
-      }
+      createPrimitiveDispatcher<ProbeNode>([probe]),
+      { validate: valid, ...options, enhancementDefinitions: [sorter] }
     );
 
   it('applies none when the host requests none, even if one applies', () => {
@@ -194,7 +189,7 @@ describe('renderHTMLWithDispatcher enhancements', () => {
   });
 });
 
-describe('renderHTMLWithDispatcher scheme', () => {
+describe('renderHtmlEnvelope scheme', () => {
   interface SchemeNode extends PrimitiveNode {
     type: 'scheme-probe';
   }
@@ -220,18 +215,15 @@ describe('renderHTMLWithDispatcher scheme', () => {
       markdown: () => [],
     },
   });
-  const renderScheme = (options: HTMLRenderOptions, theme?: 'light' | 'dark') =>
-    renderHTMLWithDispatcher<SchemeNode>(
+  const renderScheme = (options: HtmlRenderOptions, theme?: 'light' | 'dark') =>
+    renderHtmlEnvelope<SchemeNode>(
       {
         type: 'view',
         body: [{ type: 'scheme-probe' }],
         ...(theme && { theme }),
       },
-      {
-        dispatcher: createPrimitiveDispatcher<SchemeNode>([schemeProbe]),
-        validate: valid,
-        options,
-      }
+      createPrimitiveDispatcher<SchemeNode>([schemeProbe]),
+      { validate: valid, ...options }
     ).body;
 
   it('hands renderers the host-stated theme as the scheme', () => {
@@ -251,7 +243,7 @@ describe('renderHTMLWithDispatcher scheme', () => {
   });
 });
 
-describe('renderHTMLWithDispatcher', () => {
+describe('renderHtmlEnvelope', () => {
   it('wraps the body in a div inside the section, with a heading by default', () => {
     const { html, body, css } = render(view('<p>x</p>'));
     expect(html).toBe(
@@ -387,14 +379,13 @@ describe('renderHTMLWithDispatcher', () => {
 
   it('validates against the dispatcher definitions when validate is omitted', () => {
     expect(
-      renderHTMLWithDispatcher(view('<p>x</p>'), { dispatcher })
-        .validationErrors
+      renderHtmlEnvelope(view('<p>x</p>'), dispatcher).validationErrors
     ).toEqual([]);
     const broken = {
       type: 'view',
       body: [{ type: 'raw', html: 1 }],
     } as unknown as Composition<RawNode>;
-    expect(() => renderHTMLWithDispatcher(broken, { dispatcher })).toThrow(
+    expect(() => renderHtmlEnvelope(broken, dispatcher)).toThrow(
       expect.objectContaining({
         name: 'CompositionValidationError',
         errors: [expect.objectContaining({ path: 'body[0].html' })],
@@ -440,7 +431,7 @@ describe('renderHTMLWithDispatcher', () => {
           : descriptor;
       },
     });
-    const { html } = renderHTMLWithDispatcher(input, { dispatcher });
+    const { html } = renderHtmlEnvelope(input, dispatcher);
     expect(html).toContain('Safe');
     expect(html).not.toContain('UNSAFE');
     expect(reads).toBe(1);
@@ -638,7 +629,7 @@ describe('renderHTMLWithDispatcher', () => {
   });
 });
 
-describe('collectHTMLStyles', () => {
+describe('collectHtmlStyles', () => {
   const scope = {
     walk: createChildNodeWalker(dispatcher.definitions),
     definitions: [],
@@ -647,7 +638,7 @@ describe('collectHTMLStyles', () => {
   it('runs every hook in order across every composition, then resolves the context', () => {
     type Traced = PrimitiveRenderContext & { pass?: number };
     const calls: string[] = [];
-    const tracing: HTMLStyleAdapter<RawNode, Collector, Traced> = {
+    const tracing: HtmlStyleAdapter<RawNode, Collector, Traced> = {
       createCollector: () => {
         calls.push('createCollector');
         return { rules: [] };
@@ -670,7 +661,7 @@ describe('collectHTMLStyles', () => {
       },
       renderStyles: (collector) => collector.rules.join(''),
     };
-    const { context, css } = collectHTMLStyles<RawNode, Collector, Traced>({
+    const { context, css } = collectHtmlStyles<RawNode, Collector, Traced>({
       dispatcher,
       styleAdapter: tracing,
       options: {},
@@ -699,7 +690,7 @@ describe('collectHTMLStyles', () => {
   it('hands collectViewStyles the scope it is given', () => {
     const seen = vi.fn();
     const definitions = [{ id: 'sort', appliesTo: () => true, script: '' }];
-    collectHTMLStyles({
+    collectHtmlStyles({
       dispatcher,
       styleAdapter: { ...adapter, collectViewStyles: seen },
       options: { fluid: true },
@@ -720,7 +711,7 @@ describe('collectHTMLStyles', () => {
   it('collects nothing and renders nothing without an adapter', () => {
     const render = vi.fn(() => null);
     expect(
-      collectHTMLStyles({
+      collectHtmlStyles({
         dispatcher,
         options: {},
         compositions: [view('<p>x</p>')],

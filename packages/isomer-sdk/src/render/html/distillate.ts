@@ -16,7 +16,7 @@ import type {
 } from '../../pack/distillery';
 import { STYLE_SCOPE } from '../style_scope';
 
-import type { HTMLStyleAdapter } from './envelope';
+import type { HtmlStyleAdapter } from './envelope';
 
 /** One render's collectors, one per distillery, in the adapter's order. */
 export interface DistilleryCollectors<
@@ -40,7 +40,7 @@ export const createDistillateStyleAdapter = <
   THandle extends DistilleryHandle = DistilleryHandle,
 >(
   distilleries: readonly PackDistillery<THandle>[]
-): HTMLStyleAdapter<
+): HtmlStyleAdapter<
   PrimitiveNode,
   DistilleryCollectors<THandle>,
   StyledRenderContext<THandle>

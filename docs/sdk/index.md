@@ -40,12 +40,13 @@ Pack authors, mostly. If you are writing primitives, a theme, or a frame, this i
 | [URL trust](url-trust.md) | The one policy every URL-bearing field goes through |
 | [Authoring](authoring.md) | JSX and agent prompt assembly |
 | [API reference](api.md) | Every entry point and what it exports |
+| [Migrating from 0.7](migrating-0.8.md) | What 0.8 renames, old name to new |
 | [Migrating from 0.6](migrating-0.7.md) | What 0.7 changes in Slack output, and the name it removes |
 | [Migrating from 0.4](migrating.md) | What replaces each name 0.5 removed, and the move from `dist/` to `lib/` |
 
 ## Entry points
 
-Nine entry points, split by what a consumer is willing to load:
+Ten entry points, split by what a consumer is willing to load:
 
 | Entry | Pulls in | Typical consumer |
 | --- | --- | --- |
@@ -56,6 +57,7 @@ Nine entry points, split by what a consumer is willing to load:
 | `./markdown` | zod and the GFM parser and serializer | markdown envelopes and formatting |
 | `./slack` | zod and the GFM parser and serializer | Block Kit types, limits, asset collection |
 | `./react` | React | React content helpers and dispatcher context |
+| `./dom` | nothing | a host inserting rendered output into a page |
 | `./author` | React | JSX front end, agent prompts |
 | `./testing` | Node built-ins | pack conformance harness |
 

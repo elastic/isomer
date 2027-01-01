@@ -44,7 +44,7 @@ describe('createRasterizer', () => {
 
     expect(render).toHaveBeenCalledTimes(1);
     expect(render).toHaveBeenCalledWith(composition, {
-      onValidationError: 'collect',
+      onValidationError: 'ignore',
     });
     expect(png).toHaveBeenCalledWith(snapshot, { scale: PNG_SCALE });
   });

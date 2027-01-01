@@ -11,10 +11,11 @@ export {
 } from './distillate';
 export { type EnhancementDefinition } from './enhancements';
 export {
-  type HTMLRenderDispatcher,
-  type HTMLRenderOptions,
-  type HTMLRenderResult,
-  type HTMLStyleAdapter,
-  collectHTMLStyles,
-  renderHTMLWithDispatcher,
+  type HtmlEnvelopeOptions,
+  type HtmlRenderDispatcher,
+  type HtmlRenderOptions,
+  type HtmlRenderResult,
+  type HtmlStyleAdapter,
+  collectHtmlStyles,
+  renderHtmlEnvelope,
 } from './envelope';

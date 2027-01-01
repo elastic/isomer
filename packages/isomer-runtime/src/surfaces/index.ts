@@ -5,10 +5,11 @@
  * 2.0.
  */
 
+export type { SurfaceValidationErrorMode } from './check_node';
 export {
-  type HTMLRenderOptions,
-  type HTMLRenderResult,
-  type HTMLStyleAdapter,
+  type HtmlRenderOptions,
+  type HtmlRenderResult,
+  type HtmlStyleAdapter,
   type HtmlSurface,
   htmlSurface,
 } from './html';

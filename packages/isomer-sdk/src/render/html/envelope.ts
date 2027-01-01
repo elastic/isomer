@@ -52,7 +52,7 @@ import {
 } from './enhancements';
 
 /** Knobs for the HTML surface. Every field defaults, so `{}` is valid. */
-export interface HTMLRenderOptions {
+export interface HtmlRenderOptions {
   /** Overrides {@link Composition.theme}; `auto` when neither is set. */
   theme?: RenderTheme;
   /** Drops whitespace between tags that spans a line break, leaving `<pre>`, `<script>`, `<style>`, and `<textarea>` content intact. Defaults to `true`. */
@@ -85,7 +85,7 @@ export interface HTMLRenderOptions {
    * section)` after inserting it.
    */
   scripts?: 'embedded' | 'host';
-  /** Defaults to collecting into {@link HTMLRenderResult.validationErrors}; `'throw'` raises instead. Input the budget or the schema refused raises in either mode. */
+  /** Defaults to collecting into {@link HtmlRenderResult.validationErrors}; `'throw'` raises instead. Input the budget or the schema refused raises in either mode. */
   onValidationError?: ValidationErrorMode;
   /**
    * Opt-in by {@link EnhancementDefinition.id}, or `true` for every
@@ -112,9 +112,9 @@ export interface HTMLRenderOptions {
  * the default `css: 'inline'` a `<style>`, and on the default
  * `scripts: 'embedded'` a `<script>`. `css` and `js` are populated either way.
  * `validationErrors` are the messages that survived
- * {@link HTMLRenderOptions.onValidationError}.
+ * {@link HtmlRenderOptions.onValidationError}.
  */
-export interface HTMLRenderResult {
+export interface HtmlRenderResult {
   html: string;
   css: string;
   /**
@@ -133,14 +133,14 @@ export interface HTMLRenderResult {
  * A pack's HTML entry point: the React renderer plus the style pass that runs
  * ahead of it.
  */
-export interface HTMLRenderDispatcher<
+export interface HtmlRenderDispatcher<
   TNode extends PrimitiveNode,
   TCollector extends PrimitiveStyleCollector = PrimitiveStyleCollector,
   TContext = StyledRenderContext,
 > extends ReactContentDispatcher<TNode, TContext> {
   /** The whole composition's inventory: a child walker built from one pack's definitions cannot descend into another pack's container. */
   readonly definitions: readonly AnyPrimitiveDefinition[];
-  /** One node's style pass, driven by {@link HTMLStyleAdapter.collectViewStyles} rather than called by the sdk. */
+  /** One node's style pass, driven by {@link HtmlStyleAdapter.collectViewStyles} rather than called by the sdk. */
   collectStyles(
     node: TNode,
     collector: TCollector,
@@ -153,7 +153,7 @@ export interface HTMLRenderDispatcher<
  * declared. Threaded into the style adapter so content-gating can see a
  * table nested inside a container from another package.
  */
-export interface HTMLEnhancementScope {
+export interface HtmlEnhancementScope {
   walk: ChildNodeWalker;
   definitions: readonly EnhancementDefinition[];
 }
@@ -163,18 +163,18 @@ export interface HTMLEnhancementScope {
  * the render still produces markup, just with no class names and an empty
  * `TContext`.
  */
-export interface HTMLStyleAdapter<
+export interface HtmlStyleAdapter<
   TNode extends PrimitiveNode = PrimitiveNode,
   TCollector extends PrimitiveStyleCollector = PrimitiveStyleCollector,
   TContext = StyledRenderContext,
 > {
   /**
-   * Names the collector shape {@link HTMLStyleAdapter.createCollector} returns, so a runtime can
+   * Names the collector shape {@link HtmlStyleAdapter.createCollector} returns, so a runtime can
    * reject a pack whose `collectStyles` hooks were written against a different one.
    */
   styleCollector?: string;
   /** One collector per render, shared by every other hook here and by both render passes. */
-  createCollector(options: HTMLRenderOptions): TCollector;
+  createCollector(options: HtmlRenderOptions): TCollector;
   /**
    * Settles options that depend on the composition, before anything reads them.
    *
@@ -184,8 +184,8 @@ export interface HTMLStyleAdapter<
    */
   resolveOptions?(
     composition: Composition<TNode>,
-    options: HTMLRenderOptions
-  ): HTMLRenderOptions;
+    options: HtmlRenderOptions
+  ): HtmlRenderOptions;
   /**
    * The `.isomer` / `.isomer.framed` / `.isomer.fluid` rules around a rendered composition.
    * Named for the wrapper rather than the frame, which the sdk reserves for the
@@ -193,22 +193,22 @@ export interface HTMLStyleAdapter<
    */
   collectWrapperStyles?(
     collector: TCollector,
-    options: HTMLRenderOptions
+    options: HtmlRenderOptions
   ): void;
-  /** Walks the body into the collector, usually through {@link HTMLRenderDispatcher.collectStyles}. Runs before any markup exists. */
+  /** Walks the body into the collector, usually through {@link HtmlRenderDispatcher.collectStyles}. Runs before any markup exists. */
   collectViewStyles?(
     composition: Composition<TNode>,
-    dispatcher: HTMLRenderDispatcher<TNode, TCollector, TContext>,
+    dispatcher: HtmlRenderDispatcher<TNode, TCollector, TContext>,
     collector: TCollector,
     context: PrimitiveStyleCollectionContext,
-    options: HTMLRenderOptions,
-    scope: HTMLEnhancementScope
+    options: HtmlRenderOptions,
+    scope: HtmlEnhancementScope
   ): void;
   /** Runs once the collection pass has rendered the body, for styles only a renderer can discover. That markup is discarded. */
   collectAfterRender?(
     composition: Composition<TNode>,
     collector: TCollector,
-    options: HTMLRenderOptions
+    options: HtmlRenderOptions
   ): void;
   /**
    * Builds the render context handed to every `react` renderer. Called once
@@ -219,7 +219,7 @@ export interface HTMLStyleAdapter<
    */
   createRenderContext(
     collector: TCollector,
-    options: HTMLRenderOptions
+    options: HtmlRenderOptions
   ): TContext;
   /**
    * The render context for live React renders into `root`: resolving a class
@@ -230,60 +230,58 @@ export interface HTMLStyleAdapter<
    */
   createLiveRenderContext?(root: Document | ShadowRoot): TContext;
   /** The collected CSS as text, with no `<style>` wrapper; the sdk adds one when `css` is `'inline'`. */
-  renderStyles(collector: TCollector, options: HTMLRenderOptions): string;
+  renderStyles(collector: TCollector, options: HtmlRenderOptions): string;
   /**
    * Added to the render's one script, ahead of the enhancements'. A function body with `root` in scope, under the same
    * rules as {@link EnhancementDefinition.script}.
    */
   getScriptText?(
     composition: Composition<TNode>,
-    options: HTMLRenderOptions,
-    scope: HTMLEnhancementScope
+    options: HtmlRenderOptions,
+    scope: HtmlEnhancementScope
   ): string;
 }
 
-/** What {@link renderHTMLWithDispatcher} needs beyond the composition. */
-export interface HTMLDispatcherRenderOptions<
+/** Options for {@link renderHtmlEnvelope}: the render options, and what the envelope needs to validate, style, and enhance. */
+export interface HtmlEnvelopeOptions<
   TNode extends PrimitiveNode,
   TCollector extends PrimitiveStyleCollector = PrimitiveStyleCollector,
   TContext = StyledRenderContext,
-> {
-  dispatcher: HTMLRenderDispatcher<TNode, TCollector, TContext>;
-  /** Runs once before rendering, which draws the composition it returns; {@link HTMLRenderOptions.onValidationError} decides what becomes of its errors. Defaults to `createCompositionValidator(dispatcher.definitions)`. */
+> extends HtmlRenderOptions {
+  /** Runs once before rendering, which draws the composition it returns; {@link HtmlRenderOptions.onValidationError} decides what becomes of its errors. Defaults to `createCompositionValidator(dispatcher.definitions)`. */
   validate?: (
     composition: Composition<TNode>
   ) => CheckedValidationResult<TNode>;
-  options?: HTMLRenderOptions;
   /** Used only when the composition has neither `meta.ariaLabel` nor a `title`. Defaults to `'View'`. */
   defaultAriaLabel?: string;
-  styleAdapter?: HTMLStyleAdapter<TNode, TCollector, TContext>;
+  styleAdapter?: HtmlStyleAdapter<TNode, TCollector, TContext>;
   /**
    * Progressive enhancements declared by the packs this render was composed
-   * from. The render resolves {@link HTMLRenderOptions.enhancements} against
+   * from. The render resolves {@link HtmlRenderOptions.enhancements} against
    * them once, hands every renderer the set as `context.enhancements`, and
    * emits each resolved one's script.
    */
   enhancementDefinitions?: readonly EnhancementDefinition[];
 }
 
-/** What {@link collectHTMLStyles} runs a style adapter's hooks over. */
-export interface HTMLStyleCollectionOptions<
+/** What {@link collectHtmlStyles} runs a style adapter's hooks over. */
+export interface HtmlStyleCollectionOptions<
   TNode extends PrimitiveNode,
   TCollector extends PrimitiveStyleCollector = PrimitiveStyleCollector,
   TContext = StyledRenderContext,
 > {
-  dispatcher: HTMLRenderDispatcher<TNode, TCollector, TContext>;
+  dispatcher: HtmlRenderDispatcher<TNode, TCollector, TContext>;
   /** Without one, nothing is collected: the context is `{}` and the CSS `''`. */
-  styleAdapter?: HTMLStyleAdapter<TNode, TCollector, TContext> | undefined;
-  /** Already settled by {@link HTMLStyleAdapter.resolveOptions}. */
-  options: HTMLRenderOptions;
+  styleAdapter?: HtmlStyleAdapter<TNode, TCollector, TContext> | undefined;
+  /** Already settled by {@link HtmlStyleAdapter.resolveOptions}. */
+  options: HtmlRenderOptions;
   /** Every composition the one stylesheet serves, such as a deck's pages. */
   compositions: readonly Composition<TNode>[];
   /**
-   * Handed to {@link HTMLStyleAdapter.collectViewStyles}. Its `definitions`
+   * Handed to {@link HtmlStyleAdapter.collectViewStyles}. Its `definitions`
    * are the enhancements an adapter may collect styles for; `[]` for none.
    */
-  scope: HTMLEnhancementScope;
+  scope: HtmlEnhancementScope;
   /** Draws the collection pass from the context it is given. Its markup is discarded. */
   render: (context: TContext) => ReactNode;
   /** Renders the collection pass with node anchors on. Defaults to `false`. */
@@ -291,18 +289,18 @@ export interface HTMLStyleCollectionOptions<
 }
 
 /** A collected stylesheet and the render context that resolves against it. */
-export interface HTMLStyleCollection<TContext = StyledRenderContext> {
+export interface HtmlStyleCollection<TContext = StyledRenderContext> {
   context: TContext;
   css: string;
 }
 
 /**
  * Runs a style adapter's collection pass: wrapper and view styles, a discarded
- * render, then {@link HTMLStyleAdapter.collectAfterRender}. Class names are
+ * render, then {@link HtmlStyleAdapter.collectAfterRender}. Class names are
  * collected as a side effect of rendering, so `render` must be free of side
  * effects, and the final render must draw what it drew.
  */
-export const collectHTMLStyles = <
+export const collectHtmlStyles = <
   TNode extends PrimitiveNode,
   TCollector extends PrimitiveStyleCollector = PrimitiveStyleCollector,
   TContext = StyledRenderContext,
@@ -314,11 +312,11 @@ export const collectHTMLStyles = <
   scope,
   render,
   anchors = false,
-}: HTMLStyleCollectionOptions<
+}: HtmlStyleCollectionOptions<
   TNode,
   TCollector,
   TContext
->): HTMLStyleCollection<TContext> => {
+>): HtmlStyleCollection<TContext> => {
   if (!styleAdapter) {
     // No adapter means no class names and no css vars to resolve.
     return { context: {} as TContext, css: '' };
@@ -356,21 +354,21 @@ export const collectHTMLStyles = <
  * styles, once with the render context those styles produced — so a
  * `renderReact` implementation must be free of side effects.
  */
-export const renderHTMLWithDispatcher = <
+export const renderHtmlEnvelope = <
   TNode extends PrimitiveNode,
   TCollector extends PrimitiveStyleCollector = PrimitiveStyleCollector,
   TContext = StyledRenderContext,
 >(
   input: Composition<TNode>,
+  dispatcher: HtmlRenderDispatcher<TNode, TCollector, TContext>,
   {
-    dispatcher,
     validate = createCompositionValidator<TNode>(dispatcher.definitions),
-    options: rawOptions = {},
     defaultAriaLabel = 'View',
     styleAdapter,
     enhancementDefinitions = [],
-  }: HTMLDispatcherRenderOptions<TNode, TCollector, TContext>
-): HTMLRenderResult => {
+    ...rawOptions
+  }: HtmlEnvelopeOptions<TNode, TCollector, TContext> = {}
+): HtmlRenderResult => {
   const validation = validate(input);
   const composition = compositionToRender(validation);
   // Resolved before the validation mode is read, so an adapter can derive
@@ -383,7 +381,7 @@ export const renderHTMLWithDispatcher = <
   const theme = options.theme ?? composition.theme ?? 'auto';
   const cssMode = options.css ?? 'inline';
   const scriptsMode = options.scripts ?? 'embedded';
-  const enhancementScope: HTMLEnhancementScope = {
+  const enhancementScope: HtmlEnhancementScope = {
     walk: createChildNodeWalker(dispatcher.definitions),
     definitions: enhancementDefinitions,
   };
@@ -415,7 +413,7 @@ export const renderHTMLWithDispatcher = <
     renderCompositionContent(composition, dispatcher, enhanced(context), {
       heading,
     });
-  const { context: collected, css: cssText } = collectHTMLStyles({
+  const { context: collected, css: cssText } = collectHtmlStyles({
     dispatcher,
     styleAdapter,
     options,

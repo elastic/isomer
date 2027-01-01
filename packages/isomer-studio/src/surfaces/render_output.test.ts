@@ -158,7 +158,7 @@ describe('renderSurfaceOutput', () => {
       surfaces.slack,
     ]) {
       expect(render).toHaveBeenCalledWith(composition, {
-        onValidationError: 'collect',
+        onValidationError: 'ignore',
       });
     }
   });
@@ -212,7 +212,7 @@ describe('renderSurfaceOutput', () => {
       surfaces.slack,
     ]) {
       expect(render).toHaveBeenCalledWith(composition, {
-        onValidationError: 'collect',
+        onValidationError: 'ignore',
         heading: false,
       });
     }

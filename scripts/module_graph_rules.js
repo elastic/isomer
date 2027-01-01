@@ -38,6 +38,7 @@ export const RULES = {
     './slack': ['react-dom', 'react-dom/server'],
     './author': ['react-dom', 'react-dom/server'],
     './react': ['react-dom/server'],
+    './dom': ['react', 'react-dom', 'react-dom/server'],
     './schema': ['react', 'react-dom', ...MARKDOWN_PARSERS],
   },
   '@elastic/isomer-runtime': {

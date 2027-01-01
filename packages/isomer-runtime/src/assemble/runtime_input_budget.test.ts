@@ -52,10 +52,10 @@ describe('the input budget', () => {
     expect(runtime.validate(composition).errors).toEqual([overBudget]);
     for (const render of [
       () => html.render(composition),
-      () => text.render(composition, { onValidationError: 'collect' }),
-      () => markdown.render(composition, { onValidationError: 'collect' }),
-      () => slack.render(composition, { onValidationError: 'collect' }),
-      () => snapshot.render(composition, { onValidationError: 'collect' }),
+      () => text.render(composition, { onValidationError: 'ignore' }),
+      () => markdown.render(composition, { onValidationError: 'ignore' }),
+      () => slack.render(composition, { onValidationError: 'ignore' }),
+      () => snapshot.render(composition, { onValidationError: 'ignore' }),
     ]) {
       expect(render).toThrow(expect.objectContaining(refused));
     }
@@ -70,10 +70,10 @@ describe('the input budget', () => {
     }
     for (const render of [
       () => html.renderNode(node),
-      () => text.renderNode(node, { onValidationError: 'collect' }),
-      () => markdown.renderNode(node, { onValidationError: 'collect' }),
-      () => slack.renderNode(node, { onValidationError: 'collect' }),
-      () => snapshot.renderNode(node, { onValidationError: 'collect' }),
+      () => text.renderNode(node, { onValidationError: 'ignore' }),
+      () => markdown.renderNode(node, { onValidationError: 'ignore' }),
+      () => slack.renderNode(node, { onValidationError: 'ignore' }),
+      () => snapshot.renderNode(node, { onValidationError: 'ignore' }),
     ]) {
       expect(render).toThrow(expect.objectContaining(refused));
     }

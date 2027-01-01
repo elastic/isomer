@@ -16,7 +16,7 @@ import {
   nodeAnchor,
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
-import type { HTMLRenderOptions } from '@elastic/isomer-sdk/html';
+import type { HtmlRenderOptions } from '@elastic/isomer-sdk/html';
 import { md } from '@elastic/isomer-sdk/markdown';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z } from 'zod';
@@ -148,7 +148,7 @@ describe('createIsomerRuntime', () => {
     expect(() =>
       runtime.surfaces.snapshot.render(
         { type: 'view', body: [box, bold] },
-        { onValidationError: 'collect' }
+        { onValidationError: 'ignore' }
       )
     ).toThrow(expect.objectContaining({ name: 'CompositionValidationError' }));
   });
@@ -283,7 +283,7 @@ describe('createIsomerRuntime', () => {
       styleAdapter: {
         createCollector: () => ({}),
         createRenderContext: () => ({}),
-        renderStyles: (_collector: object, { scheme }: HTMLRenderOptions) => {
+        renderStyles: (_collector: object, { scheme }: HtmlRenderOptions) => {
           schemes.push(scheme);
           return '';
         },
