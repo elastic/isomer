@@ -77,7 +77,7 @@ A schema's `.default()` and `.transform()` values appear only in `parse` and `ch
 | `schemaFor`     | no        | The same schema, bound to the composition's body-node union; derived from `childNode()` slots.       |
 | `sanitize`      | no        | Last-chance repair or rejection, run before every render.                                            |
 | `children`      | no        | Nested nodes, each with the field path it lives under; derived from `childNode()` slots.             |
-| `hasOwnContent` | hybrid    | Whether the parent still renders when every child is hidden.                                         |
+| `hasOwnContent` | hybrid    | Keeps the parent rendering with hidden children and its Slack output whole with a collector.         |
 | `metrics`       | no        | `snapshotHeight`, so a measuring frame can size itself.                                              |
 | `collectStyles` | no        | Contributes CSS through the pack's style adapter.                                                    |
 
@@ -136,7 +136,7 @@ A slot can sit under `.optional()`, `.nullable()`, `.default()` and `.readonly()
 
 JSX children fill a field only when its paths are `field` or `field[n]`; nodes under a deeper path like `rows[0].node` are authored through props ([Authoring](authoring.md)).
 
-Returning bare nodes would leave every caller guessing the field name, and error paths would name a field that does not resolve. `hasOwnContent` exists for the hybrid case: a container that also owns string fields keeps rendering when every nested node is hidden from a surface, which a walker looking only at `children` would report as rendering nothing.
+Returning bare nodes would leave every caller guessing the field name, and error paths would name a field that does not resolve. `hasOwnContent` exists for the hybrid case: a container that also owns string fields keeps rendering when every nested node is hidden from a surface, which a walker looking only at `children` would report as rendering nothing. It also keeps the container's Slack output whole instead of rendering its children one by one when collecting pictures; declare it for a title or other text the container adds, or that text is left out ([When a container needs a Slack renderer](slack.md#when-a-container-needs-a-slack-renderer)).
 
 `children` lists nodes in the order the `react` renderer draws them. Node anchors pair nodes with elements by that order, so a container that draws its children in a different order from its schema's fields pairs them with the wrong elements unless it writes `children` by hand.
 

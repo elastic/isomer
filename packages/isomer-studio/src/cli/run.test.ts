@@ -53,13 +53,14 @@ describe('runCli', () => {
     }
   });
 
-  it('prints the stack of a config that fails to run, naming the file', async () => {
+  it("warns of a project EUI other than the Studio's, then prints the stack of a config that fails to run", async () => {
     const dir = mkdtempSync(join(tmpdir(), 'isomer-studio-check-'));
     try {
       writeFileSync(join(dir, 'package.json'), '{"name":"pack"}');
       for (const [name, version] of [
         ['react', '18.3.1'],
         ['@elastic/isomer-runtime', '1.0.0'],
+        ['@elastic/eui', '1.0.0'],
       ] as const) {
         mkdirSync(join(dir, 'node_modules', name), { recursive: true });
         writeFileSync(
@@ -80,6 +81,9 @@ describe('runCli', () => {
       });
 
       expect(code).toBe(1);
+      expect(printed).toMatch(
+        /^The Studio runs on the config's versions .*\n {2}@elastic\/eui: config 1\.0\.0, studio \d/
+      );
       expect(printed).toContain(
         'ReferenceError: undefinedValue is not defined'
       );

@@ -10,7 +10,9 @@ import { cloneElement, isValidElement, type ReactNode } from 'react';
 import {
   type AnySurfaceName,
   assertSurfaceName,
+  createChildNodeWalker,
   isVisibleOnSurface,
+  someBodyNode,
   SURFACE_NAMES,
   type SurfaceName,
 } from '../composition/body_node_base';
@@ -76,6 +78,8 @@ export interface PrimitiveDispatcher<
    * {@link RenderScope.renderSlack}, with `options` reaching every renderer it runs and `nativeFallback` applied to what it returns.
    *
    * A node `isSlackAssetType` names, visible on `snapshot`, becomes an `image` block when `collector` can allocate, unless its `slack` renderer returns a block carrying a fallback, such as a native chart: then those blocks win, and the picture becomes each one's fallback.
+   *
+   * With such a collector, a container that has no `slack` renderer or own content and holds a picture renders each child here, so the picture is collected.
    */
   renderSlack(
     node: TNode,
@@ -162,6 +166,7 @@ export const createPrimitiveDispatcher = <
     }
     byType.set(definition.type, definition);
   }
+  const walkChildren = createChildNodeWalker(definitions);
   const registered = indexSurfaces(options.surfaces ?? [], byType, label);
 
   const getDefinition = (node: TNode): AnyPrimitiveDefinition => {
@@ -429,6 +434,60 @@ export const createPrimitiveDispatcher = <
     );
   };
 
+  const isSlackPicture = (node: unknown): boolean =>
+    isSlackAssetType?.((node as TNode).type) === true &&
+    isVisibleOnSurface(node, 'snapshot');
+
+  // The children of a container that holds a picture, unless it declares
+  // content of its own.
+  const childrenHoldingPicture = (node: TNode): readonly TNode[] => {
+    if (walkChildren.hasOwnContent?.(node)) {
+      return [];
+    }
+    const children = walkChildren(node).map((child) => child.node as TNode);
+    return someBodyNode(children, 'slack', isSlackPicture, walkChildren)
+      ? children
+      : [];
+  };
+
+  // A node with no `slack` renderer: its Markdown as Block Kit or, for a
+  // container without own content that holds a picture, each child.
+  const renderSlackDegraded = (
+    definition: AnyPrimitiveDefinition,
+    node: TNode,
+    collector: T['slackCollector'] | undefined,
+    options: SlackNodeOptions
+  ): readonly T['slackBlock'][] => {
+    const canAllocate = isSlackAssetCollector(collector);
+    const inMarkdown = isVisibleOnSurface(node, 'markdown');
+    if (!canAllocate && !inMarkdown) {
+      return [];
+    }
+    const safeNode = sanitizeNode(definition, node);
+    if (safeNode === null) {
+      return [];
+    }
+    const children = canAllocate ? childrenHoldingPicture(safeNode) : [];
+    if (children.length > 0) {
+      return children.flatMap((child) =>
+        self.renderSlack(child, collector, options)
+      );
+    }
+    return inMarkdown
+      ? asSlackPayload<T['slackBlock']>(
+          markdownContentToEnvelopeBlocks(
+            renderSanitized(
+              'markdown',
+              definition,
+              safeNode,
+              markdownNodeOptions(options)
+            ) ?? [],
+            options
+          )
+        )
+      : [];
+  };
+
   const renderMarkdown = (node: TNode, options?: MarkdownNodeOptions): string =>
     serializeMarkdown(renderMarkdownContent(node, options));
 
@@ -473,9 +532,7 @@ export const createPrimitiveDispatcher = <
       }
       const definition = getDefinition(node);
       const assets =
-        isSlackAssetCollector(collector) &&
-        isSlackAssetType?.(node.type) &&
-        isVisibleOnSurface(node, 'snapshot')
+        isSlackAssetCollector(collector) && isSlackPicture(node)
           ? collector
           : undefined;
       const extras = {
@@ -495,17 +552,7 @@ export const createPrimitiveDispatcher = <
         // Degrading here rather than in the envelope is what reaches nested
         // children: a container's `slack` renderer recurses through this
         // method, and the envelope only ever sees the container's own output.
-        return asSlackPayload<T['slackBlock']>(
-          markdownContentToEnvelopeBlocks(
-            renderOn(
-              'markdown',
-              node,
-              markdownNodeOptions(options),
-              definition
-            ) ?? [],
-            options
-          )
-        );
+        return renderSlackDegraded(definition, node, collector, options);
       }
       const rendered = renderOn('slack', node, extras, definition);
       if (rendered === undefined) {
