@@ -12,7 +12,8 @@ What each entry point exports, and which ones cost you a dependency.
 | `./text` | nothing | Text envelopes |
 | `./markdown` | zod and the GFM parser and serializer | Markdown envelopes and formatting |
 | `./slack` | zod and the GFM parser and serializer | Block Kit types, limits, asset collection |
-| `./react` | React | React content helpers and dispatcher context |
+| `./react` | React | React content helpers and dispatcher context, the Distillate style adapter |
+| `./dom` | nothing | Browser-side helpers for a host that inserts rendered output into a page |
 | `./author` | React | JSX front end, agent prompts |
 | `./testing` | Node built-ins (`assert`, `fs`, `path`, `url`) | Pack conformance harness |
 
@@ -101,17 +102,19 @@ The types of an `isomer-studio.config.ts`, so a pack types its config with only 
 
 ## `./html`
 
-`renderHTMLWithDispatcher` and the types a style adapter is written against: `HTMLStyleAdapter`, `HTMLRenderOptions`, `HTMLRenderResult`, `HTMLRenderDispatcher`, `EnhancementDefinition`. `createDistillateStyleAdapter`, given every pack's distillery, is the adapter the runtime builds from its packs' `distillery` fields, and `DistilleryCollectors` its per-render collector, one per distillery; see [Style adapters](rendering.md#style-adapters). `HTMLRenderOptions.enhancements` is a list of enhancement ids; the render keeps the first definition of each that applies to the body and emits its script once, in its own function scope. `HTMLRenderOptions.anchors` turns anchors on directly, for tests. `HTMLRenderOptions.scheme` resolves the stylesheet's `light-dark(…)` to one scheme, as the `snapshot` surface asks for.
+`renderHtmlEnvelope`, called `(composition, dispatcher, options?)` like the other envelopes, whose `HtmlEnvelopeOptions` extends `HtmlRenderOptions` with `validate`, `styleAdapter`, `enhancementDefinitions`, and `defaultAriaLabel`, and the types a style adapter is written against: `HtmlStyleAdapter`, `HtmlRenderOptions`, `HtmlRenderResult`, `HtmlRenderDispatcher`, `EnhancementDefinition`. `HtmlRenderOptions.enhancements` is a list of enhancement ids; the render keeps the first definition of each that applies to the body and emits its script once, in its own function scope. `HtmlRenderOptions.anchors` turns anchors on directly, for tests. `HtmlRenderOptions.scheme` resolves the stylesheet's `light-dark(…)` to one scheme, as the `snapshot` surface asks for.
 
-`collectHTMLStyles` is the style pass that render runs ahead of its markup, for a surface that draws its own: it takes the adapter, settled options, every composition the one stylesheet serves, the enhancement scope, and a `render` for the discarded collection pass, and returns the CSS and the render context that resolves against it. The runtime's `snapshot` surface runs it over a deck's pages with no enhancement definitions.
+`collectHtmlStyles` is the style pass that render runs ahead of its markup, for a surface that draws its own: it takes the adapter, settled options, every composition the one stylesheet serves, the enhancement scope, and a `render` for the discarded collection pass, and returns the CSS and the render context that resolves against it. The runtime's `snapshot` surface runs it over a deck's pages with no enhancement definitions.
 
 ## `./react`
 
 `renderCompositionContent`, `renderMarkdownContent` (content built with `md`, or `md.authored` source, as React elements: the Markdown and Slack surfaces' parse, with links and images under their URL policy; `MarkdownContentOptions` with its `className` puts a pack's class on each element by its `MarkdownContentElement`), `wrapCompositionContent` (the `.isomer[.framed][.fluid]` `section` the `html` surface's wrapper also emits, for a React-only host; `CompositionWrapperOptions` carries `framed`, `fluid`, `theme`, `defaultAriaLabel`), `applyEnhancements` (the enhancement definitions that apply to a body, the first of each id and limited to `requested` ids when given as a list (`true` for all), as the `html` surface resolves them, and a view of the render context carrying their ids as `enhancements`, with `anchors` on when one asks).
 
-The browser-side helpers, exported here rather than from the root entry: `runEnhancementScript` takes a `scripts: 'host'` render's `js` and the `.isomer` section the host inserted, and runs the one against the other; `mountHtml` inserts a `scripts: 'embedded'` render's `html` into a light-DOM container and runs its enhancement script, which `innerHTML` alone never does; `findNodeElementPairs` lists each `react`-visible node of a body, in pre-order, with its anchored element under a DOM root; `measureDom` returns the `LayoutBox` tree a browser laid an element out as, for `checkLayout`.
+`createDistillateStyleAdapter`, given every pack's distillery, is the adapter the runtime builds from its packs' `distillery` fields, and `DistilleryCollectors` its per-render collector, one per distillery; see [Style adapters](rendering.md#style-adapters). They are here rather than on `./html` so a runtime that styles live React renders without the `html` surface, such as `@elastic/isomer-runtime/core`, loads no `react-dom/server`.
 
-`createDistillateStyleAdapter` and `DistilleryCollectors` are exported here as well as from `./html`, so a runtime that styles live React renders without the `html` surface, such as `@elastic/isomer-runtime/core`, loads no `react-dom/server`.
+## `./dom`
+
+The browser-side helpers, for a host that inserts rendered output into a page. The entry loads neither React nor `react-dom`. `runEnhancementScript` takes a `scripts: 'host'` render's `js` and the `.isomer` section the host inserted, and runs the one against the other; `mountHtml` inserts a `scripts: 'embedded'` render's `html` into a light-DOM container and runs its enhancement script, which `innerHTML` alone never does; `findNodeElementPairs` lists each `react`-visible node of a body, in pre-order, with its anchored element under a DOM root; `measureDom` returns the `LayoutBox` tree a browser laid an element out as, for `checkLayout`.
 
 ## `./text`, `./markdown`, `./slack`
 
@@ -164,17 +167,31 @@ A pack supplies a `PrimitiveConformanceHarness` closing over its own dispatcher,
 | `renderTextComposition`, `renderMarkdownComposition` | yes | Whole-composition envelopes, title included |
 | `renderSlackComposition` | yes | A `PrimitiveConformanceSlackResult` led by a `plain_text` header block |
 | `renderSnapshotNode`, `estimateSnapshotHeight` | no | Skipped when absent. `sizesFromNodeHeights: false` skips the height case for a fixed-size frame |
-| `renderHTML` | no | Honors `PrimitiveConformanceHtmlOptions` (`css`, `names`, `anchors`); skipped when absent |
+| `renderHtml` | no | Honors `PrimitiveConformanceHtmlOptions` (`css`, `names`, `anchors`); skipped when absent |
 | `anchorWalk` | no | The child walker over every definition rendered with; set it once every `react` renderer spreads `nodeAnchor`, to turn on the anchor case |
-| `assertVarRefsHaveDeclarations` | no | Throws for a `var(--x)` with no declaration; skipped when it or `renderHTML` is absent |
+| `assertVarRefsHaveDeclarations` | no | Throws for a `var(--x)` with no declaration; skipped when it or `renderHtml` is absent |
 | `renderSnapshotComposition` | no | Resolves to a `PrimitiveConformanceSnapshotResult` with non-empty `html`; skipped when absent |
 | `nestForeignChild` | no | Returns the container with a child from a pack it does not own; skipped when absent |
 
-The cases, one per example: the node validates alone and inside a composition; `react`, `text`, `markdown`, and `slack` render non-empty output; style collection does not throw; a container recurses through `scope` for a foreign child (its text and markdown must contain `CONFORMANCE_FOREIGN_MARKER`); `snapshot` dispatch does not throw and the height estimate is positive and finite; `renderHTML` wraps the body in a `<section>` with no validation errors and no script bytes; it renders no node anchors unless asked, and, with `anchorWalk` set, one anchor per node when asked; every `var(--x)` the CSS references is declared; every readable class in the markup has a selector in the CSS; the text and markdown envelopes carry the fixture title; the Slack envelope leads with a header block; and the SVG composition renders complete markup.
+The cases, one per example: the node validates alone and inside a composition; `react`, `text`, `markdown`, and `slack` render non-empty output; style collection does not throw; a container recurses through `scope` for a foreign child (its text and markdown must contain `CONFORMANCE_FOREIGN_MARKER`); `snapshot` dispatch does not throw and the height estimate is positive and finite; `renderHtml` wraps the body in a `<section>` with no validation errors and no script bytes; it renders no node anchors unless asked, and, with `anchorWalk` set, one anchor per node when asked; every `var(--x)` the CSS references is declared; every readable class in the markup has a selector in the CSS; the text and markdown envelopes carry the fixture title; the Slack envelope leads with a header block; and the SVG composition renders complete markup.
+
+## Renamed in 0.8
+
+| 0.7 | 0.8 |
+| --- | --- |
+| `renderHTMLWithDispatcher(composition, { dispatcher, options, …rest })` | `renderHtmlEnvelope(composition, dispatcher, { …options, …rest })` |
+| `HTMLRenderOptions`, `HTMLRenderResult`, `HTMLStyleAdapter`, `HTMLRenderDispatcher` | `HtmlRenderOptions`, `HtmlRenderResult`, `HtmlStyleAdapter`, `HtmlRenderDispatcher` |
+| `collectHTMLStyles` | `collectHtmlStyles` |
+| `PrimitiveConformanceHarness.renderHTML` | `renderHtml` |
+| `PackTypes.collector` | `PackTypes.styleCollector` |
+| `mountHtml`, `runEnhancementScript`, `findNodeElementPairs`, `measureDom` on `./react` | The same names on `./dom` |
+| `createDistillateStyleAdapter`, `DistilleryCollectors` on `./html` and `./react` | `./react` only |
+
+[Migrating from 0.7](migrating-0.8.md) covers each in full.
 
 ## Where the code is
 
-Imports flow one direction: `composition/` → `define/` → `pack/` → `validate/` → `render/`. `studio/` holds the Studio config types and may import any stage before it; `author/` and `testing/` may import any stage; stages must not import fronts. ESLint enforces it, and that the SDK never imports the runtime. `check:module-graph` walks each entry's built output and fails when it reaches a dependency the entry must not load: `react-dom` from `.`, `./text`, `./markdown`, `./slack`, or `./author`, `react-dom/server` from `./react`, and React or the GFM packages from `./schema`.
+Imports flow one direction: `composition/` → `define/` → `pack/` → `validate/` → `render/`. `studio/` holds the Studio config types and may import any stage before it; `author/` and `testing/` may import any stage; stages must not import fronts. ESLint enforces it, and that the SDK never imports the runtime. `check:module-graph` walks each entry's built output and fails when it reaches a dependency the entry must not load: `react-dom` from `.`, `./text`, `./markdown`, `./slack`, or `./author`, `react-dom/server` from `./react`, React or `react-dom` from `./dom`, and React or the GFM packages from `./schema`.
 
 | Stage | Owns |
 | --- | --- |

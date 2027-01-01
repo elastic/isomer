@@ -23,6 +23,7 @@ const CORE = [
   '@elastic/isomer-sdk/text',
   '@elastic/isomer-sdk/markdown',
   '@elastic/isomer-sdk/react',
+  '@elastic/isomer-sdk/dom',
   '@elastic/isomer-sdk/author',
   '@elastic/isomer-runtime',
   '@elastic/isomer-runtime/core',

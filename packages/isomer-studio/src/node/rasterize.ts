@@ -139,7 +139,7 @@ export const createRenderers = (
   return {
     png: async (composition) =>
       (await loadBackend()).png(
-        snapshot.render(composition, { onValidationError: 'collect' }),
+        snapshot.render(composition, { onValidationError: 'ignore' }),
         { scale: PNG_SCALE }
       ),
     pdf: async (compositions, { title } = {}) => {

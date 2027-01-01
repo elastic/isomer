@@ -21,7 +21,7 @@ const runtimeReturning = (validation: ValidationResult): PngRuntime => ({
   surfaces: {
     snapshot: {
       render: (_composition, options) => {
-        expect(options).toMatchObject({ onValidationError: 'collect' });
+        expect(options).toMatchObject({ onValidationError: 'ignore' });
         return {
           html: '<div class="box">Ag</div>',
           css: '.box { background: #ff0000; }',
@@ -179,7 +179,7 @@ describe('renderPng', () => {
 
     expect(seenSnapshotOptions).toMatchObject({
       frame: 'card',
-      onValidationError: 'collect',
+      onValidationError: 'ignore',
     });
     expect(result.png.readUInt32BE(16)).toBe(128);
     expect(result.png.readUInt32BE(20)).toBe(64);

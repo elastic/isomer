@@ -33,10 +33,7 @@ import {
   withNodeAnchors,
   withoutAnchors,
 } from './anchors';
-import {
-  type HTMLRenderOptions,
-  renderHTMLWithDispatcher,
-} from './html/envelope';
+import { type HtmlRenderOptions, renderHtmlEnvelope } from './html/envelope';
 import { md } from './markdown/builder';
 import { createPrimitiveDispatcher } from './primitive_dispatch';
 
@@ -130,13 +127,12 @@ const plainEnhancement: EnhancementDefinition = {
 };
 
 const render = (
-  options: HTMLRenderOptions = {},
+  options: HtmlRenderOptions = {},
   enhancementDefinitions: readonly EnhancementDefinition[] = []
 ) =>
-  renderHTMLWithDispatcher(composition, {
-    dispatcher,
+  renderHtmlEnvelope(composition, dispatcher, {
     validate: valid,
-    options,
+    ...options,
     enhancementDefinitions,
   });
 
@@ -324,7 +320,7 @@ describe('withoutAnchors', () => {
         markdown: () => md.paragraph('host'),
       },
     });
-    const { body } = renderHTMLWithDispatcher(
+    const { body } = renderHtmlEnvelope(
       {
         type: 'view',
         body: [
@@ -335,14 +331,8 @@ describe('withoutAnchors', () => {
           },
         ],
       },
-      {
-        dispatcher: createPrimitiveDispatcher<LeafNode | HostNode>([
-          leaf,
-          host,
-        ]),
-        validate: valid,
-        options: { anchors: true },
-      }
+      createPrimitiveDispatcher<LeafNode | HostNode>([leaf, host]),
+      { validate: valid, anchors: true }
     );
     expect(body.split(`${NODE_ANCHOR_ATTRIBUTE}="host"`)).toHaveLength(2);
     expect(body.split(`${NODE_ANCHOR_ATTRIBUTE}="leaf"`)).toHaveLength(2);
@@ -353,13 +343,12 @@ describe('withoutAnchors', () => {
 describe('html anchors', () => {
   const renderFrozen = (
     context: { anchors: boolean },
-    options: HTMLRenderOptions,
+    options: HtmlRenderOptions,
     enhancementDefinitions: readonly EnhancementDefinition[] = []
   ) =>
-    renderHTMLWithDispatcher(composition, {
-      dispatcher,
+    renderHtmlEnvelope(composition, dispatcher, {
       validate: valid,
-      options,
+      ...options,
       enhancementDefinitions,
       styleAdapter: {
         createCollector: () => ({}),
@@ -396,12 +385,12 @@ describe('html anchors', () => {
         },
       },
     });
-    renderHTMLWithDispatcher(
+    renderHtmlEnvelope(
       { type: 'view', body: [{ type: 'leaf', text: 'a' }] },
+      createPrimitiveDispatcher<LeafNode>([recording]),
       {
-        dispatcher: createPrimitiveDispatcher<LeafNode>([recording]),
         validate: valid,
-        options: { anchors: true },
+        anchors: true,
         styleAdapter: {
           createCollector: () => ({}),
           createRenderContext: () => built,
@@ -418,13 +407,13 @@ describe('html anchors', () => {
   });
 
   it('keeps a class-instance adapter context working, anchors on or off', () => {
-    const renderWith = (options: HTMLRenderOptions) =>
-      renderHTMLWithDispatcher(
+    const renderWith = (options: HtmlRenderOptions) =>
+      renderHtmlEnvelope(
         { type: 'view', body: [{ type: 'leaf', text: 'a' }] },
+        createPrimitiveDispatcher<LeafNode>([describing]),
         {
-          dispatcher: createPrimitiveDispatcher<LeafNode>([describing]),
           validate: valid,
-          options,
+          ...options,
           styleAdapter: {
             createCollector: () => ({}),
             createRenderContext: () => new InstanceContext(),
@@ -453,12 +442,13 @@ describe('html anchors', () => {
         },
       },
     });
-    const { js } = renderHTMLWithDispatcher(
+    const { js } = renderHtmlEnvelope(
       { type: 'view', body: [{ type: 'leaf', text: 'a' }] },
+      createPrimitiveDispatcher<LeafNode>([recording]),
       {
-        dispatcher: createPrimitiveDispatcher<LeafNode>([recording]),
         validate: valid,
-        options: { enhancements: ['leafCopy'], scripts: 'host' },
+        enhancements: ['leafCopy'],
+        scripts: 'host',
         enhancementDefinitions: [
           { id: 'leafCopy', appliesTo: () => true, script: 'root.copy = 1;' },
         ],
@@ -478,10 +468,9 @@ describe('html anchors', () => {
 
   it('asks each enhancement whether it applies once per render, and anchors by that answer', () => {
     let calls = 0;
-    const { body } = renderHTMLWithDispatcher(composition, {
-      dispatcher,
+    const { body } = renderHtmlEnvelope(composition, dispatcher, {
       validate: valid,
-      options: { enhancements: ['counted'] },
+      enhancements: ['counted'],
       enhancementDefinitions: [
         {
           id: 'counted',
@@ -512,12 +501,12 @@ describe('html anchors', () => {
         },
       },
     });
-    renderHTMLWithDispatcher(
+    renderHtmlEnvelope(
       { type: 'view', body: [{ type: 'leaf', text: 'a' }] },
+      createPrimitiveDispatcher<LeafNode>([recording]),
       {
-        dispatcher: createPrimitiveDispatcher<LeafNode>([recording]),
         validate: valid,
-        options: { enhancements: ['leafCopy'] },
+        enhancements: ['leafCopy'],
         enhancementDefinitions: [{ id: 'leafCopy', appliesTo: () => true }],
         styleAdapter: {
           createCollector: () => ({}),
@@ -531,11 +520,10 @@ describe('html anchors', () => {
   });
 
   it('renders none unless asked, even when the adapter context says otherwise', () => {
-    const renderWith = (options: HTMLRenderOptions) =>
-      renderHTMLWithDispatcher(composition, {
-        dispatcher,
+    const renderWith = (options: HtmlRenderOptions) =>
+      renderHtmlEnvelope(composition, dispatcher, {
         validate: valid,
-        options,
+        ...options,
         styleAdapter: {
           createCollector: () => ({}),
           createRenderContext: () => ({ anchors: true }),
@@ -710,11 +698,10 @@ describe('a type with selector and HTML syntax in it', () => {
         type: 'view',
         body: [node],
       }),
-      renderHTML: (wrapped: Composition) =>
-        renderHTMLWithDispatcher(wrapped as Composition<OddNode>, {
-          dispatcher: oddDispatcher,
+      renderHtml: (wrapped: Composition) =>
+        renderHtmlEnvelope(wrapped as Composition<OddNode>, oddDispatcher, {
           validate: valid,
-          options: { anchors: true },
+          anchors: true,
         }),
     } as unknown as PrimitiveConformanceHarness;
     expect(() =>
@@ -749,13 +736,17 @@ describe('anchor conformance case', () => {
         ...composition,
         body: [node],
       }),
-      renderHTML: (wrapped: Composition, options?: { anchors?: boolean }) =>
-        renderHTMLWithDispatcher(wrapped as Composition<LeafNode | BoxNode>, {
+      renderHtml: (wrapped: Composition, options?: { anchors?: boolean }) =>
+        renderHtmlEnvelope(
+          wrapped as Composition<LeafNode | BoxNode>,
           dispatcher,
-          validate: valid,
-          options:
-            always || (anchored && options?.anchors) ? { anchors: true } : {},
-        }),
+          {
+            validate: valid,
+            ...(always || (anchored && options?.anchors)
+              ? { anchors: true }
+              : {}),
+          }
+        ),
     }) as unknown as PrimitiveConformanceHarness;
 
   it('passes when every node renders its anchor', () => {
@@ -769,7 +760,7 @@ describe('anchor conformance case', () => {
     // The case reads only these members.
     const textOnly = {
       wrapComposition: (node: PrimitiveNode) => node,
-      renderHTML: () => ({
+      renderHtml: () => ({
         body: `<p> ${NODE_ANCHOR_ATTRIBUTE}="leaf" and a <code>${NODE_ANCHOR_ATTRIBUTE}="box"</code></p>`,
       }),
     } as unknown as PrimitiveConformanceHarness;
@@ -795,7 +786,7 @@ describe('anchor conformance case', () => {
         ...composition,
         body: [node],
       }),
-      renderHTML: () => ({
+      renderHtml: () => ({
         body: `<p x-${NODE_ANCHOR_ATTRIBUTE}="leaf"></p>`,
       }),
     } as unknown as PrimitiveConformanceHarness;
@@ -841,12 +832,12 @@ describe('anchor conformance case', () => {
         ...composition,
         body: [node],
       }),
-      renderHTML: (wrapped: Composition) =>
-        renderHTMLWithDispatcher(wrapped as Composition<LeafNode | BoxNode>, {
-          dispatcher: reversedDispatcher,
-          validate: valid,
-          options: { anchors: true },
-        }),
+      renderHtml: (wrapped: Composition) =>
+        renderHtmlEnvelope(
+          wrapped as Composition<LeafNode | BoxNode>,
+          reversedDispatcher,
+          { validate: valid, anchors: true }
+        ),
     } as unknown as PrimitiveConformanceHarness;
     expect(() =>
       anchorCase.run({ ...example, node: mixed }, outOfOrder)

@@ -164,7 +164,7 @@ describe('renderPdf', () => {
 
     expect(seenSnapshotOptions).toMatchObject({
       frame: 'card',
-      onValidationError: 'collect',
+      onValidationError: 'ignore',
     });
     expect(seenInput).toMatchObject({ width: 64, height: 32 });
     expect(seenInput?.pages).toHaveLength(1);

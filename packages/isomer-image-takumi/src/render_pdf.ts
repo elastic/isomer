@@ -24,7 +24,7 @@ export interface PdfRuntime {
     snapshot: {
       renderPages(
         compositions: readonly unknown[],
-        options?: SnapshotOptions & { onValidationError?: 'collect' | 'throw' }
+        options?: SnapshotOptions & { onValidationError?: 'ignore' | 'throw' }
       ): PdfInput;
     };
   };
@@ -71,7 +71,7 @@ export const renderPdf = async (
     pages.map(({ checked }) => checked),
     {
       ...snapshot,
-      onValidationError: 'collect',
+      onValidationError: 'ignore',
     }
   );
   const { images } = options;

@@ -21,8 +21,8 @@ import {
   nodeAnchor,
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
+import { findNodeElementPairs } from '@elastic/isomer-sdk/dom';
 import { md } from '@elastic/isomer-sdk/markdown';
-import { findNodeElementPairs } from '@elastic/isomer-sdk/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 

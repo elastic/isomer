@@ -141,7 +141,8 @@ export type PrimitiveStyleCollector = object;
 /**
  * The types a pack binds once and writes every primitive against: the palette
  * its frames supply, the context its `react` renderers receive, the collector
- * its `collectStyles` hooks mutate, and the Slack payload and collector types.
+ * its `collectStyles` hooks mutate (`styleCollector`), and the Slack block and
+ * asset collector types.
  *
  * Extend {@link DefaultPackTypes} and narrow only what the pack needs:
  *
@@ -155,7 +156,7 @@ export type PrimitiveStyleCollector = object;
 export interface PackTypes {
   theme: unknown;
   context: unknown;
-  collector: PrimitiveStyleCollector;
+  styleCollector: PrimitiveStyleCollector;
   slackBlock: unknown;
   slackCollector: unknown;
 }
@@ -164,7 +165,7 @@ export interface PackTypes {
 export interface DefaultPackTypes extends PackTypes {
   theme: unknown;
   context: PrimitiveRenderContext;
-  collector: PrimitiveStyleCollector;
+  styleCollector: PrimitiveStyleCollector;
   slackBlock: SlackBlock;
   slackCollector: SlackAssetCollector;
 }
@@ -304,7 +305,7 @@ export interface RenderScope<
   /** Mutates `styles` with this node's contribution. */
   collectStyles(
     node: TNode,
-    styles: T['collector'],
+    styles: T['styleCollector'],
     context: PrimitiveStyleCollectionContext
   ): void;
   /** `''` when the node is hidden from `text` or its primitive declares no `text` renderer. */
@@ -495,7 +496,10 @@ export interface PrimitiveDefinition<
   /** Contributes this node's CSS by mutating `styles`, once per node per render. */
   collectStyles?: (
     node: TNode,
-    env: { styles: T['collector']; context: PrimitiveStyleCollectionContext }
+    env: {
+      styles: T['styleCollector'];
+      context: PrimitiveStyleCollectionContext;
+    }
   ) => void;
 }
 

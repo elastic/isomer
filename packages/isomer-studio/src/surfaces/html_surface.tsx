@@ -7,7 +7,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EuiCallOut } from '@elastic/eui';
-import { runEnhancementScript } from '@elastic/isomer-sdk/react';
+import { runEnhancementScript } from '@elastic/isomer-sdk/dom';
 import { css } from '@emotion/react';
 
 import { errorMessage } from '../model/error_message';

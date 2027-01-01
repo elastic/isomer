@@ -73,6 +73,14 @@
       "require": "./lib/cjs/entries/react.js",
       "default": "./lib/cjs/entries/react.js"
     },
+    "./dom": {
+      "types": "./lib/cjs/entries/dom.d.ts",
+      "module": "./lib/esm/entries/dom.js",
+      "node": "./lib/cjs/entries/dom.js",
+      "import": "./lib/esm/entries/dom.js",
+      "require": "./lib/cjs/entries/dom.js",
+      "default": "./lib/cjs/entries/dom.js"
+    },
     "./author": {
       "types": "./lib/cjs/author/index.d.ts",
       "module": "./lib/esm/author/index.js",
@@ -109,6 +117,9 @@
       ],
       "react": [
         "./lib/cjs/entries/react.d.ts"
+      ],
+      "dom": [
+        "./lib/cjs/entries/dom.d.ts"
       ],
       "author": [
         "./lib/cjs/author/index.d.ts"

@@ -405,7 +405,7 @@ describe('slideTable', () => {
           ...plainExample,
           rows: [[cell, ...rest], ...rows],
         } as PrimitiveNode,
-        { onValidationError: 'collect' }
+        { onValidationError: 'ignore' }
       ).blocks;
     const at = 'x'.repeat(
       SLACK_LIMITS.tableCellCharsPerMessage - tableChars(withCell('x')[0]) + 1

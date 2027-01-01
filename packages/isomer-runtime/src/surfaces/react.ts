@@ -26,11 +26,11 @@ import {
   type ReactContextArg,
   scopeScript,
 } from '@elastic/isomer-sdk';
+import { runEnhancementScript } from '@elastic/isomer-sdk/dom';
 import {
   applyEnhancements,
   type CompositionWrapperOptions,
   renderCompositionContent,
-  runEnhancementScript,
   wrapCompositionContent,
 } from '@elastic/isomer-sdk/react';
 

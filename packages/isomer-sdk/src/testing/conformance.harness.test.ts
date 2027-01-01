@@ -13,7 +13,7 @@ import { describe, it } from 'vitest';
 
 import type { PrimitiveNode } from '../composition/node';
 import { bindFrame, type Frame, type FrameDispatcher } from '../define/frame';
-import { renderHTMLWithDispatcher } from '../render/html/envelope';
+import { renderHtmlEnvelope } from '../render/html/envelope';
 import { renderMarkdownEnvelope } from '../render/markdown/envelope';
 import { createPrimitiveDispatcher } from '../render/primitive_dispatch';
 import { renderSlackEnvelope } from '../render/slack/envelope';
@@ -101,8 +101,8 @@ const harness: PrimitiveConformanceHarness = {
       ...container,
       items: [{ type: 'note', body: CONFORMANCE_FOREIGN_MARKER }],
     }) as unknown as PrimitiveNode,
-  renderHTML: (composition) =>
-    renderHTMLWithDispatcher(composition, { dispatcher, validate }),
+  renderHtml: (composition) =>
+    renderHtmlEnvelope(composition, dispatcher, { validate }),
   assertVarRefsHaveDeclarations: (css) => {
     const missing = varRefs(css).filter(
       (name) => !new RegExp(`${name}\\s*:`).test(css)

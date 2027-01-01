@@ -43,7 +43,7 @@ export interface PngRuntime {
     snapshot: {
       render(
         composition: unknown,
-        options?: SnapshotOptions & { onValidationError?: 'collect' | 'throw' }
+        options?: SnapshotOptions & { onValidationError?: 'ignore' | 'throw' }
       ): ImageInput;
     };
   };
@@ -90,7 +90,7 @@ export const renderPng = async (
   );
   const estimated = runtime.surfaces.snapshot.render(checked, {
     ...snapshot,
-    onValidationError: 'collect',
+    onValidationError: 'ignore',
   });
   const rendered = backend.fit
     ? await backend.fit(estimated, options)

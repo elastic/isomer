@@ -9,7 +9,6 @@ import type {
   CheckedValidationResult,
   Composition,
   PrimitiveNode,
-  ValidationErrorMode,
 } from '@elastic/isomer-sdk';
 import { compositionToRender } from '@elastic/isomer-sdk';
 import {
@@ -23,8 +22,8 @@ import { checkNode } from './check_node';
 
 /** {@link SlackEnvelopeOptions} plus the surface's validation posture. */
 export interface SlackRenderOptions extends SlackEnvelopeOptions {
-  /** Defaults to `'throw'`: a payload about to be posted carries no findings. `'collect'` renders past findings the schema does not raise. */
-  onValidationError?: ValidationErrorMode;
+  /** Defaults to `'throw'`: a payload about to be posted carries no findings. `'ignore'` renders past the findings the schema does not raise, and discards them. */
+  onValidationError?: 'ignore' | 'throw';
 }
 
 /** Options for {@link SlackSurface.renderNode}: {@link SlackRenderOptions} without a heading, which a lone node lacks. */

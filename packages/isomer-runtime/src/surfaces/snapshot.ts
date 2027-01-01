@@ -21,14 +21,13 @@ import {
   type PrimitiveNode,
   type PrimitiveStyleCollector,
   type RenderTheme,
-  type ValidationErrorMode,
   withLayoutWidth,
   withNodeAnchors,
 } from '@elastic/isomer-sdk';
 import {
-  collectHTMLStyles,
-  type HTMLRenderOptions,
-  type HTMLStyleAdapter,
+  collectHtmlStyles,
+  type HtmlRenderOptions,
+  type HtmlStyleAdapter,
 } from '@elastic/isomer-sdk/html';
 
 import type { FrameResolver, NamedFrame } from '../assemble/frames';
@@ -54,8 +53,8 @@ export interface SnapshotRenderOptions {
   height?: number;
   /** Theme mode; falls back to the composition's own `theme`. `auto` resolves light. */
   theme?: RenderTheme;
-  /** Defaults to `'throw'`: an image is all or nothing. `'collect'` renders past findings the schema does not raise. */
-  onValidationError?: ValidationErrorMode;
+  /** Defaults to `'throw'`: an image is all or nothing. `'ignore'` renders past the findings the schema does not raise, and discards them. */
+  onValidationError?: 'ignore' | 'throw';
   /** Renders node anchors, e.g. so `checkLayout` can pair a measured layout with its nodes. */
   anchors?: boolean;
 }
@@ -187,7 +186,7 @@ const createSnapshotSurface = <TRenderContext = unknown>(
   validate: (composition: Composition) => CheckedValidationResult,
   frameFor: FrameResolver,
   styleAdapter:
-    | HTMLStyleAdapter<PrimitiveNode, PrimitiveStyleCollector, TRenderContext>
+    | HtmlStyleAdapter<PrimitiveNode, PrimitiveStyleCollector, TRenderContext>
     | undefined
 ): SnapshotSurface => {
   /** A page's width, and the width its nodes are told. */
@@ -344,11 +343,11 @@ const createSnapshotSurface = <TRenderContext = unknown>(
     scheme: 'light' | 'dark'
   ): { pages: SnapshotPage[]; css: string } => {
     const pages = [first, ...rest];
-    const requested: HTMLRenderOptions = {
+    const requested: HtmlRenderOptions = {
       theme: scheme,
       scheme,
     };
-    const { context, css } = collectHTMLStyles<
+    const { context, css } = collectHtmlStyles<
       PrimitiveNode,
       PrimitiveStyleCollector,
       TRenderContext

@@ -25,7 +25,7 @@ export interface RuntimePackTypes<
 > extends PackTypes {
   theme: unknown;
   context: TRenderContext;
-  collector: PrimitiveStyleCollector;
+  styleCollector: PrimitiveStyleCollector;
   slackBlock: SlackBlock;
   slackCollector: SlackAssetCollector;
 }

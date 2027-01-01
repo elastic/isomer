@@ -37,9 +37,9 @@ export {
 } from './registry';
 
 export type {
-  HTMLRenderOptions,
-  HTMLRenderResult,
-  HTMLStyleAdapter,
+  HtmlRenderOptions,
+  HtmlRenderResult,
+  HtmlStyleAdapter,
   HtmlSurface,
 } from './surfaces/html';
 export type {

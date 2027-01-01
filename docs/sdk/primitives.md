@@ -185,7 +185,7 @@ An icon is exempt from the [rule that a pack holds no rendered value of its own]
 
 ## Pack types
 
-Every contract here is generic in one bag, `PackTypes`: the palette a frame supplies (`theme`), the context `react` renderers receive (`context`), the collector `collectStyles` mutates (`collector`), and the Slack payload and collector types. `DefaultPackTypes` is the sdk's own binding, `PrimitiveRenderContext` and everything else `unknown`, and the default everywhere. A pack narrows what it needs once and binds `definePrimitive` to it:
+Every contract here is generic in one bag, `PackTypes`: the palette a frame supplies (`theme`), the context `react` renderers receive (`context`), the collector `collectStyles` mutates (`styleCollector`), and the Slack block and asset collector types (`slackBlock`, `slackCollector`). `DefaultPackTypes` is the sdk's own binding, `PrimitiveRenderContext` and everything else `unknown`, and the default everywhere. A pack narrows what it needs once and binds `definePrimitive` to it:
 
 ```ts
 interface SlidesPackTypes extends DefaultPackTypes {

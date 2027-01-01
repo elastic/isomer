@@ -12,13 +12,13 @@ runtime.surfaces.slack.render(composition, { collectAssets: true });
 | Surface | `render` returns | Validates | Options |
 | --- | --- | --- | --- |
 | `react` | `ReactNode` | no | `context` (required only if the pack narrows it), `heading`, `wrapper`, `enhancements` (ids or `true`) |
-| `html` | `HTMLRenderResult` | yes | `theme`, `scheme`, `fluid`, `framed`, `heading`, `width`, `css`, `scripts`, `minify`, `enhancements` (ids or `true`), `anchors`, `onValidationError` |
+| `html` | `HtmlRenderResult` | yes | `theme`, `scheme`, `fluid`, `framed`, `heading`, `width`, `css`, `scripts`, `minify`, `enhancements` (ids or `true`), `anchors`, `onValidationError` |
 | `text` | `string` | yes | `heading`, `onValidationError` |
 | `markdown` | `string` | yes | `heading`, `baseUrl`, `onValidationError` |
 | `slack` | `{ text, blocks, assets, withoutNativeBlocks? }` | yes | `heading`, `text`, `collectAssets`, `baseUrl`, `nativeBlocks`, `nativeFallback`, `onValidationError` |
 | `snapshot` | `SnapshotRenderResult` | yes | `frame`, `width`, `height`, `theme`, `anchors`, `onValidationError` |
 
-`HTMLRenderResult` is `{ html, css, js, body, measurement, validationErrors }`. `scheme` resolves the stylesheet's `light-dark(…)` values to one scheme; a browser resolves them itself, so an `html` host rarely sets it, and the `snapshot` surface sets it for its own render. [Embedding](embedding.md) covers getting that markup, stylesheet, and script onto a page a host already controls, including when to render with `scripts: 'host'`. The `snapshot` entry is `undefined` unless the runtime was given [frames](frame.md), and the factory's return type tracks which.
+`HtmlRenderResult` is `{ html, css, js, body, measurement, validationErrors }`. `scheme` resolves the stylesheet's `light-dark(…)` values to one scheme; a browser resolves them itself, so an `html` host rarely sets it, and the `snapshot` surface sets it for its own render. [Embedding](embedding.md) covers getting that markup, stylesheet, and script onto a page a host already controls, including when to render with `scripts: 'host'`. The `snapshot` entry is `undefined` unless the runtime was given [frames](frame.md), and the factory's return type tracks which.
 
 All six are synchronous.
 
@@ -28,7 +28,7 @@ All six are synchronous.
 
 Whether a surface validates is a declared field on its type — `readonly validating: true` or `false` — so a host can reason about it without reading implementations.
 
-The HTML surface reports: the render proceeds and the findings come back as `validationErrors` on the result, because a partial document is still worth showing. The other four validating surfaces throw `CompositionValidationError` by default, because a string, a Slack payload, or an image has no place to carry findings and would otherwise go out as if it were sound. `onValidationError` flips either posture: `'throw'` on HTML, `'collect'` on the rest to validate and render anyway. What it cannot flip: input refused before parsing, over its [input budget](../sdk/composition.md#the-input-budget) or not plain data, and input the schema rejects throw on every validating surface, since nothing checked is left to render. `'collect'` collects the semantic findings on a composition the schema accepts, such as duplicate ids.
+The HTML surface reports: the render proceeds and the findings come back as `validationErrors` on the result, because a partial document is still worth showing. The other four validating surfaces throw `CompositionValidationError` by default, because a string, a Slack payload, or an image has no place to carry findings and would otherwise go out as if it were sound. `onValidationError` flips either posture: `'throw'` on HTML, `'ignore'` on the rest to validate and render anyway, discarding the findings. What it cannot flip: input refused before parsing, over its [input budget](../sdk/composition.md#the-input-budget) or not plain data, and input the schema rejects throw on every validating surface, since nothing checked is left to render. `'collect'` and `'ignore'` apply to the semantic findings on a composition the schema accepts, such as duplicate ids.
 
 A validating surface renders the plain copy its validation checked, never the value it was handed, so a getter or `Proxy` cannot pass validation with one value and render another. `renderNode` holds to the same contract: it validates the node as the sole node of a view, under the same input budget, takes `onValidationError` with the surface's `render` default, and renders the checked copy.
 

@@ -46,7 +46,7 @@ export {
   RegisteredViewInputError,
 } from './registry';
 
-export type { HTMLStyleAdapter } from './surfaces/html';
+export type { HtmlStyleAdapter } from './surfaces/html';
 export type {
   MarkdownRenderNodeOptions,
   MarkdownRenderOptions,

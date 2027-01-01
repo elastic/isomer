@@ -16,7 +16,7 @@ import type {
   SurfaceDefinition,
   SurfaceName,
 } from '@elastic/isomer-sdk';
-import type { HTMLStyleAdapter } from '@elastic/isomer-sdk/html';
+import type { HtmlStyleAdapter } from '@elastic/isomer-sdk/html';
 
 import type { RuntimePackTypes } from '../pack_types';
 
@@ -30,7 +30,7 @@ export interface RuntimeSurfaceHost<TRenderContext = PrimitiveRenderContext> {
   >;
   readonly validate: (composition: Composition) => CheckedValidationResult;
   readonly styleAdapter:
-    | HTMLStyleAdapter<PrimitiveNode, PrimitiveStyleCollector, TRenderContext>
+    | HtmlStyleAdapter<PrimitiveNode, PrimitiveStyleCollector, TRenderContext>
     | undefined;
   readonly enhancements: readonly EnhancementDefinition[];
   readonly defaultAriaLabel: string;

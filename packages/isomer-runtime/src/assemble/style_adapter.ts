@@ -13,9 +13,9 @@ import {
 } from '@elastic/isomer-sdk';
 import { createDistillateStyleAdapter } from '@elastic/isomer-sdk/react';
 
-import type { HTMLStyleAdapter } from '../surfaces';
+import type { HtmlStyleAdapter } from '../surfaces';
 
-type ResolvedAdapter<TRenderContext> = HTMLStyleAdapter<
+type ResolvedAdapter<TRenderContext> = HtmlStyleAdapter<
   PrimitiveNode,
   PrimitiveStyleCollector,
   TRenderContext

@@ -45,7 +45,7 @@ const VALIDATION_SURFACE: Readonly<Record<StudioSurface, SurfaceName>> = {
   slack: 'slack',
 };
 
-const COLLECT = { onValidationError: 'collect' } as const;
+const IGNORE = { onValidationError: 'ignore' } as const;
 
 /** Options for {@link renderSurfaceOutput}. */
 export interface SurfaceOutputOptions {
@@ -64,7 +64,7 @@ const render = (
 ): RenderedOutput => {
   const { surfaces } = runtime;
   const lead = heading === false ? { heading } : {};
-  const collect = { ...COLLECT, ...lead };
+  const lenient = { ...IGNORE, ...lead };
   switch (surface) {
     case 'react':
       return {
@@ -92,16 +92,16 @@ const render = (
     }
     case 'markdown':
       return {
-        source: surfaces.markdown.render(composition, collect),
+        source: surfaces.markdown.render(composition, lenient),
         language: 'markdown',
       };
     case 'text':
       return {
-        source: surfaces.text.render(composition, collect),
+        source: surfaces.text.render(composition, lenient),
         language: 'text',
       };
     case 'slack': {
-      const { text, blocks } = surfaces.slack.render(composition, collect);
+      const { text, blocks } = surfaces.slack.render(composition, lenient);
       return {
         source: JSON.stringify({ text, blocks }, null, 2),
         language: 'json',
@@ -121,7 +121,7 @@ const render = (
       }
       const { html, css, width, height, warnings } = surfaces.snapshot.render(
         composition,
-        COLLECT
+        IGNORE
       );
       return {
         source: html,
@@ -154,7 +154,7 @@ const surfaceWarnings = (
   });
 };
 
-/** Renders `composition` on `surface`, collecting findings rather than throwing. */
+/** Renders `composition` on `surface`, rendering past findings rather than throwing. */
 export const renderSurfaceOutput = (
   runtime: StudioRuntime,
   surface: StudioSurface,

@@ -76,7 +76,7 @@ export interface RuntimeAuthoringContext {
    *
    * Throws `UNKNOWN_PRIMITIVE_TYPE` for a type this runtime does not register.
    */
-  schemaFor(types: readonly string[]): JsonSchema;
+  schemaForTypes(types: readonly string[]): JsonSchema;
   /**
    * The catalog entries of `types` and the `$defs` of {@link RuntimeAuthoringContext.schema}
    * they reach, for an agent that reads an index catalog and then looks up what it picks.
@@ -177,8 +177,8 @@ export const createRuntimeAuthoringContextFactory = (
     }
   };
 
-  const schemaFor = (types: readonly string[]): JsonSchema => {
-    assertKnown('schemaFor', types);
+  const schemaForTypes = (types: readonly string[]): JsonSchema => {
+    assertKnown('schemaForTypes', types);
     const wanted = new Set(types);
     return buildAuthoringJsonSchema(
       definitions.filter((definition) => wanted.has(definition.type)),
@@ -204,7 +204,7 @@ export const createRuntimeAuthoringContextFactory = (
   return () => ({
     ...getCached(),
     views: listViews(),
-    schemaFor,
+    schemaForTypes,
     describePrimitives,
   });
 };

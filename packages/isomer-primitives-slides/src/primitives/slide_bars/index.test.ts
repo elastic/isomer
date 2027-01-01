@@ -351,7 +351,7 @@ describe('slideBars', () => {
           ...scaledExample,
           items: [{ ...first!, label }, ...rest],
         } as PrimitiveNode,
-        { onValidationError: 'collect' }
+        { onValidationError: 'ignore' }
       ).blocks[0];
     const cells = (block: SlackBlock | undefined): number =>
       block?.type === 'table'

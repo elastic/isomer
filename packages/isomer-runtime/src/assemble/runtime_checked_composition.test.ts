@@ -103,7 +103,7 @@ describe('the checked composition', () => {
       expect.objectContaining({ name: 'CompositionValidationError' })
     );
     expect(() =>
-      text.renderNode(invalid, { onValidationError: 'collect' })
+      text.renderNode(invalid, { onValidationError: 'ignore' })
     ).toThrow(expect.objectContaining({ name: 'CompositionValidationError' }));
   });
 

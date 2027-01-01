@@ -9,7 +9,6 @@ import type {
   CheckedValidationResult,
   Composition,
   PrimitiveNode,
-  ValidationErrorMode,
 } from '@elastic/isomer-sdk';
 import { compositionToRender } from '@elastic/isomer-sdk';
 import {
@@ -22,8 +21,8 @@ import { checkNode } from './check_node';
 
 /** {@link TextEnvelopeOptions} plus the surface's validation posture. */
 export interface TextRenderOptions extends TextEnvelopeOptions {
-  /** Defaults to `'throw'`: a string has nowhere to carry findings. `'collect'` renders past findings the schema does not raise. */
-  onValidationError?: ValidationErrorMode;
+  /** Defaults to `'throw'`: a string has nowhere to carry findings. `'ignore'` renders past the findings the schema does not raise, and discards them. */
+  onValidationError?: 'ignore' | 'throw';
 }
 
 /** Options for {@link TextSurface.renderNode}: a lone node has no heading to draw. */

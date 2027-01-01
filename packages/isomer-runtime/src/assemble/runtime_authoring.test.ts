@@ -130,18 +130,18 @@ describe('createIsomerRuntime', () => {
     const runtime = createIsomerRuntime({
       packs: [packOf(notePrimitive, boldPrimitive)],
     });
-    const schema = runtime.getAuthoringContext().schemaFor(['note']) as {
+    const schema = runtime.getAuthoringContext().schemaForTypes(['note']) as {
       $defs?: Record<string, unknown>;
     };
     expect(schema.$defs?.note).toBeTypeOf('object');
     expect(schema.$defs?.bold).toBeUndefined();
   });
 
-  it('throws for an unknown type passed to schemaFor', () => {
+  it('throws for an unknown type passed to schemaForTypes', () => {
     const runtime = createIsomerRuntime({ packs: [packOf(notePrimitive)] });
-    expect(() => runtime.getAuthoringContext().schemaFor(['missing'])).toThrow(
-      /unknown primitive type.*"missing"/
-    );
+    expect(() =>
+      runtime.getAuthoringContext().schemaForTypes(['missing'])
+    ).toThrow(/unknown primitive type.*"missing"/);
   });
 
   it("collects every pack's groups in pack order", () => {

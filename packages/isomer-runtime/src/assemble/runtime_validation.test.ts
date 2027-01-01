@@ -151,11 +151,14 @@ describe('createIsomerRuntime', () => {
       },
     ]);
     expect(
-      runtime.surfaces.text.render(invalid, { onValidationError: 'collect' })
+      runtime.surfaces.text.render(invalid, { onValidationError: 'ignore' })
     ).toBe('first\n\nsecond');
+    // A string has nowhere to return findings, so it cannot collect them.
+    // @ts-expect-error 'collect' is for html alone
+    runtime.surfaces.text.render(invalid, { onValidationError: 'collect' });
   });
 
-  describe('collecting', () => {
+  describe('rendering past findings', () => {
     const runtime = drawingRuntime(notePrimitive);
     const hostile =
       'dark;position:fixed;inset:0;background:url(https://evil.example/x)';
@@ -170,18 +173,16 @@ describe('createIsomerRuntime', () => {
       'throws on %s on every surface',
       (_, value) => {
         const composition = value as Composition;
-        const collect = { onValidationError: 'collect' } as const;
+        const ignore = { onValidationError: 'ignore' } as const;
 
         expectInvalid(() => runtime.surfaces.html.render(composition));
-        expectInvalid(() => runtime.surfaces.text.render(composition, collect));
+        expectInvalid(() => runtime.surfaces.text.render(composition, ignore));
         expectInvalid(() =>
-          runtime.surfaces.markdown.render(composition, collect)
+          runtime.surfaces.markdown.render(composition, ignore)
         );
+        expectInvalid(() => runtime.surfaces.slack.render(composition, ignore));
         expectInvalid(() =>
-          runtime.surfaces.slack.render(composition, collect)
-        );
-        expectInvalid(() =>
-          runtime.surfaces.snapshot?.render(composition, collect)
+          runtime.surfaces.snapshot?.render(composition, ignore)
         );
         expect(runtime.validate(composition)).toMatchObject({
           valid: false,

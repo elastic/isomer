@@ -78,8 +78,8 @@ describe('createCoreIsomerRuntime', () => {
     expect(JSON.stringify(core.getAuthoringContext())).toBe(
       JSON.stringify(full.getAuthoringContext())
     );
-    expect(core.getAuthoringContext().schemaFor(['note'])).toEqual(
-      full.getAuthoringContext().schemaFor(['note'])
+    expect(core.getAuthoringContext().schemaForTypes(['note'])).toEqual(
+      full.getAuthoringContext().schemaForTypes(['note'])
     );
     expect(core.surfaces.text.render(spec)).toBe(
       full.surfaces.text.render(spec)

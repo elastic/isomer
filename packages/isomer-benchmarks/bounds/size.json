@@ -27,6 +27,10 @@
     "nodeKb": 280,
     "browserKb": 210
   },
+  "@elastic/isomer-sdk/dom": {
+    "nodeKb": 10,
+    "browserKb": 10
+  },
   "@elastic/isomer-sdk/author": {
     "nodeKb": 80,
     "browserKb": 80
