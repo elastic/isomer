@@ -34,7 +34,11 @@ import type { FrameResolver, NamedFrame } from '../assemble/frames';
 import type { RuntimeSurfaceDefinition } from '../assemble/surface_definition';
 import type { RuntimePackTypes } from '../pack_types';
 
-import { checkNode } from './check_node';
+import {
+  checkNode,
+  type SurfaceValidationErrorMode,
+  surfaceValidationMode,
+} from './check_node';
 import {
   collectSnapshotHeightWarnings,
   type SnapshotHeightWarning,
@@ -54,7 +58,7 @@ export interface SnapshotRenderOptions {
   /** Theme mode; falls back to the composition's own `theme`. `auto` resolves light. */
   theme?: RenderTheme;
   /** Defaults to `'throw'`: an image is all or nothing. `'ignore'` renders past the findings the schema does not raise, and discards them. */
-  onValidationError?: 'ignore' | 'throw';
+  onValidationError?: SurfaceValidationErrorMode;
   /** Renders node anchors, e.g. so `checkLayout` can pair a measured layout with its nodes. */
   anchors?: boolean;
 }
@@ -382,14 +386,12 @@ const createSnapshotSurface = <TRenderContext = unknown>(
   const renderDocument = (
     [head, ...tail]: readonly [Composition, ...Composition[]],
     options: SnapshotRenderOptions,
+    validationMode: SurfaceValidationErrorMode,
     subject: (index: number) => string,
     pagePaths: boolean
   ): SnapshotPagesResult => {
     const check = (composition: Composition): CheckedComposition =>
-      compositionToRender(
-        validate(composition),
-        options.onValidationError ?? 'throw'
-      );
+      compositionToRender(validate(composition), validationMode);
     const first = check(head);
     const rest = tail.map(check);
     const compositions = [first, ...rest];
@@ -438,12 +440,17 @@ const createSnapshotSurface = <TRenderContext = unknown>(
       } = renderDocument(
         [composition],
         options,
+        surfaceValidationMode('snapshot', options.onValidationError),
         () => 'this composition',
         false
       );
       return { ...viewport, ...page! };
     },
     renderPages: (compositions, options = {}) => {
+      const validationMode = surfaceValidationMode(
+        'snapshot',
+        options.onValidationError
+      );
       const [first, ...rest] = compositions;
       if (first === undefined) {
         throw new IsomerError(
@@ -454,6 +461,7 @@ const createSnapshotSurface = <TRenderContext = unknown>(
       return renderDocument(
         [first, ...rest],
         options,
+        validationMode,
         (index) => `page ${index + 1}`,
         true
       );
@@ -462,7 +470,7 @@ const createSnapshotSurface = <TRenderContext = unknown>(
       const { composition, node: checked } = checkNode(
         validate,
         node,
-        options.onValidationError ?? 'throw'
+        surfaceValidationMode('snapshot', options.onValidationError)
       );
       const { frame } = frameFor(options.frame);
       const theme = frame.resolveTheme(options.theme);

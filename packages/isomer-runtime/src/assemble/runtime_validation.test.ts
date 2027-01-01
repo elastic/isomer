@@ -9,6 +9,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { type Composition } from '@elastic/isomer-sdk';
 import { describe, expect, it } from 'vitest';
 
+import type { SurfaceValidationErrorMode } from '../index';
+
 import { createIsomerRuntime } from './index';
 import {
   boldPrimitive,
@@ -153,9 +155,59 @@ describe('createIsomerRuntime', () => {
     expect(
       runtime.surfaces.text.render(invalid, { onValidationError: 'ignore' })
     ).toBe('first\n\nsecond');
-    // A string has nowhere to return findings, so it cannot collect them.
-    // @ts-expect-error 'collect' is for html alone
-    runtime.surfaces.text.render(invalid, { onValidationError: 'collect' });
+    expect(() =>
+      // @ts-expect-error 'collect' is for html alone
+      runtime.surfaces.text.render(invalid, { onValidationError: 'collect' })
+    ).toThrow(
+      expect.objectContaining({ code: 'INVALID_VALIDATION_ERROR_MODE' })
+    );
+  });
+
+  it('rejects unknown validation modes on every string and snapshot entry point', () => {
+    const { text, markdown, slack, snapshot, html } =
+      drawingRuntime(notePrimitive).surfaces;
+    const composition = view('Hi');
+    const node = composition.body[0]!;
+    const calls = [
+      ['text', (options: never) => text.render(composition, options)],
+      ['text', (options: never) => text.renderNode(node, options)],
+      ['markdown', (options: never) => markdown.render(composition, options)],
+      ['markdown', (options: never) => markdown.renderNode(node, options)],
+      ['slack', (options: never) => slack.render(composition, options)],
+      ['slack', (options: never) => slack.renderNode(node, options)],
+      ['snapshot', (options: never) => snapshot.render(composition, options)],
+      ['snapshot', (options: never) => snapshot.renderNode(node, options)],
+      [
+        'snapshot',
+        (options: never) => snapshot.renderPages([composition], options),
+      ],
+      ['snapshot', (options: never) => snapshot.renderPages([], options)],
+    ] as const;
+
+    for (const [surface, render] of calls) {
+      for (const mode of ['collect', 'other', null, false]) {
+        expect(() => render({ onValidationError: mode } as never)).toThrow(
+          expect.objectContaining({
+            name: 'IsomerError',
+            code: 'INVALID_VALIDATION_ERROR_MODE',
+            message: `runtime: ${surface} onValidationError must be 'ignore' or 'throw'`,
+          })
+        );
+      }
+    }
+
+    const modes: SurfaceValidationErrorMode[] = ['ignore', 'throw'];
+    for (const mode of modes) {
+      for (const [, render] of calls.slice(0, -1)) {
+        expect(() =>
+          render({ onValidationError: mode } as never)
+        ).not.toThrow();
+      }
+    }
+    expect(
+      html.render(composition, { onValidationError: 'collect' })
+        .validationErrors
+    ).toEqual([]);
   });
 
   describe('rendering past findings', () => {

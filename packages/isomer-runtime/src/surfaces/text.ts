@@ -17,12 +17,16 @@ import {
   type TextEnvelopeOptions,
 } from '@elastic/isomer-sdk/text';
 
-import { checkNode } from './check_node';
+import {
+  checkNode,
+  type SurfaceValidationErrorMode,
+  surfaceValidationMode,
+} from './check_node';
 
 /** {@link TextEnvelopeOptions} plus the surface's validation posture. */
 export interface TextRenderOptions extends TextEnvelopeOptions {
   /** Defaults to `'throw'`: a string has nowhere to carry findings. `'ignore'` renders past the findings the schema does not raise, and discards them. */
-  onValidationError?: 'ignore' | 'throw';
+  onValidationError?: SurfaceValidationErrorMode;
 }
 
 /** Options for {@link TextSurface.renderNode}: a lone node has no heading to draw. */
@@ -48,14 +52,16 @@ export const createTextSurface = (
 ): TextSurface => ({
   validating: true,
   render: (composition, options = {}) => {
-    const checked = compositionToRender(
-      validate(composition),
-      options.onValidationError ?? 'throw'
-    );
+    const mode = surfaceValidationMode('text', options.onValidationError);
+    const checked = compositionToRender(validate(composition), mode);
     return renderTextEnvelope(checked, dispatcher, options);
   },
   renderNode: (node, options = {}) =>
     dispatcher.renderText(
-      checkNode(validate, node, options.onValidationError ?? 'throw').node
+      checkNode(
+        validate,
+        node,
+        surfaceValidationMode('text', options.onValidationError)
+      ).node
     ),
 });

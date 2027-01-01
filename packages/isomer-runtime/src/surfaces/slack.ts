@@ -18,12 +18,16 @@ import {
   type SlackEnvelopeResult,
 } from '@elastic/isomer-sdk/slack';
 
-import { checkNode } from './check_node';
+import {
+  checkNode,
+  type SurfaceValidationErrorMode,
+  surfaceValidationMode,
+} from './check_node';
 
 /** {@link SlackEnvelopeOptions} plus the surface's validation posture. */
 export interface SlackRenderOptions extends SlackEnvelopeOptions {
   /** Defaults to `'throw'`: a payload about to be posted carries no findings. `'ignore'` renders past the findings the schema does not raise, and discards them. */
-  onValidationError?: 'ignore' | 'throw';
+  onValidationError?: SurfaceValidationErrorMode;
 }
 
 /** Options for {@link SlackSurface.renderNode}: {@link SlackRenderOptions} without a heading, which a lone node lacks. */
@@ -59,16 +63,17 @@ export const createSlackSurface = (
 ): SlackSurface => ({
   validating: true,
   render: (composition, options = {}) => {
-    const checked = compositionToRender(
-      validate(composition),
-      options.onValidationError ?? 'throw'
-    );
+    const mode = surfaceValidationMode('slack', options.onValidationError);
+    const checked = compositionToRender(validate(composition), mode);
     return renderSlackEnvelope(checked, dispatcher, options);
   },
   renderNode: (node, options = {}) =>
     renderSlackEnvelope(
-      checkNode(validate, node, options.onValidationError ?? 'throw')
-        .composition,
+      checkNode(
+        validate,
+        node,
+        surfaceValidationMode('slack', options.onValidationError)
+      ).composition,
       dispatcher,
       options
     ),

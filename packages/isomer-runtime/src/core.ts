@@ -46,6 +46,7 @@ export {
   RegisteredViewInputError,
 } from './registry';
 
+export type { SurfaceValidationErrorMode } from './surfaces/check_node';
 export type { HtmlStyleAdapter } from './surfaces/html';
 export type {
   MarkdownRenderNodeOptions,

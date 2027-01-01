@@ -17,12 +17,16 @@ import {
   renderMarkdownEnvelope,
 } from '@elastic/isomer-sdk/markdown';
 
-import { checkNode } from './check_node';
+import {
+  checkNode,
+  type SurfaceValidationErrorMode,
+  surfaceValidationMode,
+} from './check_node';
 
 /** {@link MarkdownEnvelopeOptions} plus the surface's validation posture. */
 export interface MarkdownRenderOptions extends MarkdownEnvelopeOptions {
   /** Defaults to `'throw'`: a string has nowhere to carry findings. `'ignore'` renders past the findings the schema does not raise, and discards them. */
-  onValidationError?: 'ignore' | 'throw';
+  onValidationError?: SurfaceValidationErrorMode;
 }
 
 /** Options for {@link MarkdownSurface.renderNode}: a lone node has no heading to draw. */
@@ -45,15 +49,17 @@ export const createMarkdownSurface = (
 ): MarkdownSurface => ({
   validating: true,
   render: (composition, options = {}) => {
-    const checked = compositionToRender(
-      validate(composition),
-      options.onValidationError ?? 'throw'
-    );
+    const mode = surfaceValidationMode('markdown', options.onValidationError);
+    const checked = compositionToRender(validate(composition), mode);
     return renderMarkdownEnvelope(checked, dispatcher, options);
   },
-  renderNode: (node, { onValidationError = 'throw', baseUrl } = {}) =>
+  renderNode: (node, { onValidationError, baseUrl } = {}) =>
     dispatcher.renderMarkdown(
-      checkNode(validate, node, onValidationError).node,
+      checkNode(
+        validate,
+        node,
+        surfaceValidationMode('markdown', onValidationError)
+      ).node,
       baseUrl === undefined ? {} : { baseUrl }
     ),
 });

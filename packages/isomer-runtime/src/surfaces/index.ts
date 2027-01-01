@@ -5,6 +5,7 @@
  * 2.0.
  */
 
+export type { SurfaceValidationErrorMode } from './check_node';
 export {
   type HtmlRenderOptions,
   type HtmlRenderResult,
