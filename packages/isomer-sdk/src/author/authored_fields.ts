@@ -180,7 +180,8 @@ const brand = (
  *
  * `options.text` copies leftover text onto that field. `options.toItem` replaces
  * the default prop copy; its props annotation is the child component's props.
- * The returned schema retains its brand through chained Zod methods and
+ * The returned schema retains its brand through Zod clone methods such as
+ * `.min()`, `.describe()`, and `.meta()`, and through
  * `.optional()`, `.nullable()`, `.default()`, and `.readonly()`.
  */
 export function fromChildren<
@@ -266,7 +267,8 @@ export function fromChildren(
  *
  * Whitespace collapses unless `collapseWhitespace` is `false`. `dedent` keeps
  * it and reads the text as source, as {@link textFromChildren} does.
- * The returned schema retains its brand through chained Zod methods.
+ * The returned schema retains its brand through Zod clone methods such as
+ * `.min()`, `.describe()`, and `.meta()`, and supported wrappers.
  */
 export const fromTextChildren = <TSchema extends ZodType>(
   schema: TSchema,
@@ -286,7 +288,8 @@ export const fromTextChildren = <TSchema extends ZodType>(
  * Brands `schema`, a node or an array of nodes, as the primitive elements among
  * the children that no other field claims. Use it for nodes the tree walk does
  * not visit; a walked child slot fills from children already.
- * The returned schema retains its brand through chained Zod methods.
+ * The returned schema retains its brand through Zod clone methods such as
+ * `.min()`, `.describe()`, and `.meta()`, and supported wrappers.
  */
 export const fromNodeChildren = <TSchema extends ZodType>(
   schema: TSchema
