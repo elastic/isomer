@@ -34,10 +34,7 @@ export const schema = z
     'A visible placeholder for something that could not be materialized or rendered, so nothing is dropped or approximated silently.'
   );
 
-/**
- * The `unsupported` node schema as a composition validates it: `type` first, `id`
- * and `surfaces`, and closed to unknown keys.
- */
+/** {@link primitiveNodeSchema} for `unsupported`. */
 export const nodeSchema = primitiveNodeSchema('unsupported', schema);
 
 /** A validated `unsupported` node. */

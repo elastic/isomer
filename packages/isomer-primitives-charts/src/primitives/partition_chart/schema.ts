@@ -244,10 +244,7 @@ export const schema = partitionChartObjectSchema
     )
   );
 
-/**
- * The `partitionChart` node schema as a composition validates it: `type` first, `id`
- * and `surfaces`, and closed to unknown keys.
- */
+/** {@link primitiveNodeSchema} for `partitionChart`. */
 export const nodeSchema = primitiveNodeSchema('partitionChart', schema);
 
 /** A validated `partitionChart` node. */

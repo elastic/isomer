@@ -370,10 +370,7 @@ export const schema = metricObjectSchema.describe(METRIC_DESCRIPTION).check(
   )
 );
 
-/**
- * The `metric` node schema as a composition validates it: `type` first, `id`
- * and `surfaces`, and closed to unknown keys.
- */
+/** {@link primitiveNodeSchema} for `metric`. */
 export const nodeSchema = primitiveNodeSchema('metric', schema);
 
 /** A validated `metric` node. */

@@ -248,10 +248,7 @@ export const schema = dataTableObjectSchema
     )
   );
 
-/**
- * The `dataTable` node schema as a composition validates it: `type` first, `id`
- * and `surfaces`, and closed to unknown keys.
- */
+/** {@link primitiveNodeSchema} for `dataTable`. */
 export const nodeSchema = primitiveNodeSchema('dataTable', schema);
 
 /** A validated `dataTable` node. */

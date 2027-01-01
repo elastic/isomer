@@ -169,10 +169,7 @@ export const schema = legacyMetricObjectSchema
     )
   );
 
-/**
- * The `legacyMetric` node schema as a composition validates it: `type` first, `id`
- * and `surfaces`, and closed to unknown keys.
- */
+/** {@link primitiveNodeSchema} for `legacyMetric`. */
 export const nodeSchema = primitiveNodeSchema('legacyMetric', schema);
 
 /** A validated `legacyMetric` node. */

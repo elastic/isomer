@@ -179,9 +179,8 @@ const gridObject = <TNode extends ZodType>(node: TNode) => {
 export const schema = gridObject(unresolvedBodyNodeSchema);
 
 /**
- * The `grid` node schema as a composition validates it on its own: `type`
- * first, `id` and `surfaces`, and closed to unknown keys. Panel nodes are
- * checked as any node, not against a pack.
+ * {@link primitiveNodeSchema} for `grid`. Panel nodes are checked as any node,
+ * not against a pack.
  */
 export const nodeSchema = primitiveNodeSchema('grid', schema);
 

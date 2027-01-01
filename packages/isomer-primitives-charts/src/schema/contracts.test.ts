@@ -12,10 +12,12 @@ import {
   type PrimitiveCatalogEntry,
   primitiveExamples,
   type PrimitiveNode,
+  z,
 } from '@elastic/isomer-sdk';
 import { describe, expect, it } from 'vitest';
 
 import * as schemaEntry from '../entries/schema';
+import { chartsPrimitives } from '../pack';
 
 import { contractDefinitions } from './schema.fixtures';
 
@@ -35,6 +37,22 @@ const cases = contractDefinitions.flatMap((definition) =>
 );
 
 describe('contract examples', () => {
+  it.each(chartsPrimitives)(
+    '$type: exported schema matches the registered definition',
+    (definition) => {
+      const exported = (schemaEntry as Record<string, unknown>)[
+        `${definition.type}Schema`
+      ] as z.ZodType;
+      expect(exported).toBeDefined();
+      expect(z.toJSONSchema(exported)).toEqual(
+        z.toJSONSchema(definition.schema)
+      );
+      for (const { node } of primitiveExamples(definition)) {
+        expect(exported.parse(node)).toEqual(definition.schema.parse(node));
+      }
+    }
+  );
+
   it('cover every primitive', () => {
     expect(new Set(cases.map(({ type }) => type))).toEqual(
       new Set([
@@ -66,7 +84,6 @@ describe('contract examples', () => {
     }
   );
 
-  // `./schema` exports each entry without its definition, which would complete it.
   it.each(contractDefinitions.map(({ type }) => type))(
     '%s: ./schema exports a complete catalog entry',
     (type) => {

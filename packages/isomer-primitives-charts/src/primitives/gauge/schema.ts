@@ -137,10 +137,7 @@ export const schema = gaugeObjectSchema.describe(GAUGE_DESCRIPTION).check(
   )
 );
 
-/**
- * The `gauge` node schema as a composition validates it: `type` first, `id`
- * and `surfaces`, and closed to unknown keys.
- */
+/** {@link primitiveNodeSchema} for `gauge`. */
 export const nodeSchema = primitiveNodeSchema('gauge', schema);
 
 /** A validated `gauge` node. */

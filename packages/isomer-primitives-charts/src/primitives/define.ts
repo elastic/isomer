@@ -16,10 +16,7 @@ import type { ChartsPackTypes } from '../render';
 
 const defineChartsPrimitive = definePrimitiveFor<ChartsPackTypes>();
 
-/**
- * `definePrimitive` bound to this pack's types. The node type renderers
- * receive is derived from `type` and `schema`, `grid` included.
- */
+/** `definePrimitive` bound to this pack's types. */
 export const definePrimitive = <
   const TType extends string,
   TSchema extends PrimitiveSchema,

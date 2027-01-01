@@ -628,10 +628,7 @@ export const schema = xyChartObjectSchema
   .describe(XY_DESCRIPTION)
   .check(checkXyChart);
 
-/**
- * The `xyChart` node schema as a composition validates it: `type` first, `id`
- * and `surfaces`, and closed to unknown keys.
- */
+/** {@link primitiveNodeSchema} for `xyChart`. */
 export const nodeSchema = primitiveNodeSchema('xyChart', schema);
 
 /** A validated `xyChart` node. */

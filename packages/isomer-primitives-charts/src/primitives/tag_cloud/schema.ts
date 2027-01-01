@@ -149,10 +149,7 @@ export const schema = tagCloudObjectSchema
     )
   );
 
-/**
- * The `tagCloud` node schema as a composition validates it: `type` first, `id`
- * and `surfaces`, and closed to unknown keys.
- */
+/** {@link primitiveNodeSchema} for `tagCloud`. */
 export const nodeSchema = primitiveNodeSchema('tagCloud', schema);
 
 /** A validated `tagCloud` node. */

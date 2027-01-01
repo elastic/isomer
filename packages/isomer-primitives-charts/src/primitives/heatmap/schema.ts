@@ -289,10 +289,7 @@ export const schema = heatmapObjectSchema.describe(HEATMAP_DESCRIPTION).check(
   )
 );
 
-/**
- * The `heatmap` node schema as a composition validates it: `type` first, `id`
- * and `surfaces`, and closed to unknown keys.
- */
+/** {@link primitiveNodeSchema} for `heatmap`. */
 export const nodeSchema = primitiveNodeSchema('heatmap', schema);
 
 /** A validated `heatmap` node. */
