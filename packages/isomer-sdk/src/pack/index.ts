@@ -21,6 +21,7 @@ export {
   type AnyPrimitivePack,
   type PackAuthoringOptions,
   type PackInputBudget,
+  type PackNode,
   type PrimitiveGroup,
   type PrimitivePack,
   type PrimitivePackInput,

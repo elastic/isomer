@@ -6,6 +6,7 @@
  */
 
 import { createElement } from 'react';
+import type { ExampleNode, PackNode } from '@elastic/isomer-sdk';
 import { buildJsxShim } from '@elastic/isomer-sdk/author';
 import { describe, expect, it } from 'vitest';
 
@@ -14,6 +15,20 @@ import { gridExamples } from './primitives/grid';
 import { xyChartExamples } from './primitives/xy_chart';
 
 const shim = buildJsxShim(chartsPrimitives);
+
+// The node union the pack declares is hand-written; the registry's examples
+// are the nodes it defines. Tuple-wrapped so neither side distributes.
+type Registered = ExampleNode<
+  (typeof chartsPrimitives)[number]['examples'][number]
+>;
+type Declared = PackNode<typeof chartsPack>;
+type Assert<T extends true> = T;
+type _RegisteredAreDeclared = Assert<
+  [Registered] extends [Declared] ? true : false
+>;
+type _DeclaredAreRegistered = Assert<
+  [Declared] extends [Registered] ? true : false
+>;
 
 describe('chartsPrimitives', () => {
   it('matches the default pack', () => {

@@ -14,6 +14,7 @@ import {
   SURFACE_NAMES,
 } from '../composition/body_node_base';
 import { IsomerError } from '../composition/error';
+import type { PrimitiveNode } from '../composition/node';
 import type { PrimitiveIcon } from '../define/primitive_icon';
 import {
   type AnyPrimitiveDefinition,
@@ -173,8 +174,17 @@ export interface PrimitivePackInput {
  * `definePrimitivePack<T>(input)`.
  * Bare `PrimitivePack` requires nothing and fits any runtime; a slot that must
  * hold packs of every palette is typed {@link AnyPrimitivePack}.
+ *
+ * `TNode` is the union of the nodes this pack defines, carried by
+ * {@link PrimitivePack.__node} for the same reason and declared the same way,
+ * as `definePrimitivePack<T, TNode>(input)`. {@link PackNode} reads it back, so
+ * a host types the compositions it writes by hand against the pack. The
+ * runtime's own boundaries take `PrimitiveNode`. Omitted, it is `PrimitiveNode`.
  */
-export interface PrimitivePack<TTheme = unknown> {
+export interface PrimitivePack<
+  TTheme = unknown,
+  TNode extends PrimitiveNode = PrimitiveNode,
+> {
   /** Unique among the packs a runtime composes, and used in error messages. */
   readonly id: string;
   /** See {@link PrimitivePackInput.version}. Always set by {@link definePrimitivePack}; absent reads `1`. */
@@ -214,7 +224,22 @@ export interface PrimitivePack<TTheme = unknown> {
    * nothing supplies — the exact failure this marker exists to prevent.
    */
   readonly __theme?: (theme: TTheme) => void;
+  /**
+   * Phantom: never present at runtime, never read.
+   *
+   * Covariant, so a pack declaring its nodes fits a slot typed for
+   * `PrimitiveNode`.
+   */
+  readonly __node?: TNode;
 }
+
+/**
+ * The nodes `TPack` declares, distributed over a union of packs:
+ * `Composition<PackNode<typeof slidesPack | typeof chartsPack>>`.
+ * `PrimitiveNode` for a pack that declares none.
+ */
+export type PackNode<TPack> =
+  TPack extends PrimitivePack<never, infer TNode> ? TNode : never;
 
 /**
  * A pack of any palette, for storage positions: `never` is assignable to every
@@ -228,10 +253,17 @@ export type AnyPrimitivePack = PrimitivePack<never>;
  * `TTheme` is the palette a frame must supply for this pack's nodes to be drawn
  * on the `snapshot` surface: `definePrimitivePack<CoreTokens>(input)`. Omitted, it is
  * `unknown`, which requires nothing.
+ *
+ * `TNode` is the union of the pack's node types, as the pack's hand-written
+ * union names them: `definePrimitivePack<CoreTokens, BodyNode>(input)`. Omitted,
+ * it is `PrimitiveNode`.
  */
-export const definePrimitivePack = <TTheme = unknown>(
+export const definePrimitivePack = <
+  TTheme = unknown,
+  TNode extends PrimitiveNode = PrimitiveNode,
+>(
   input: PrimitivePackInput
-): PrimitivePack<TTheme> => {
+): PrimitivePack<TTheme, TNode> => {
   if (input.primitives.length === 0) {
     throw new IsomerError(
       'EMPTY_PACK',

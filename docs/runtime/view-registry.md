@@ -34,7 +34,7 @@ runtime.viewRegistry.register(serviceHealthView);
 
 Registering the same id twice throws. Registering after construction is expected, not a workaround: a host may build views per request or load them from a store, and [the authoring context](authoring-context.md) reads the list live for exactly that reason.
 
-`defineView` takes `build({ context, input })` and defaults `description` to `title`. Declaring a Zod `input` lets TypeScript derive `build`'s `input` type from the schema, so the two cannot disagree.
+`defineView` takes `build({ context, input })` and defaults `description` to `title`. Declaring a Zod `input` lets TypeScript derive `build`'s `input` type from the schema, so the two cannot disagree. Annotating `build`'s return as `Composition<PackNode<typeof pack>>` has the compiler check every node it writes against the pack; see [The nodes a pack defines](../sdk/packs.md#the-nodes-a-pack-defines).
 
 ## Requesting
 
