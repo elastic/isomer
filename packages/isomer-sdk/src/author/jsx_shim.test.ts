@@ -5,7 +5,12 @@
  * 2.0.
  */
 
-import { createElement, Fragment, type ReactNode } from 'react';
+import {
+  createElement,
+  Fragment,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z } from 'zod';
 
@@ -182,6 +187,30 @@ describe('buildJsxShim', () => {
         right: [{ type: 'note', body: 'C' }],
       },
     ]);
+  });
+
+  it.each([
+    ['one element', (element: ReactElement) => element],
+    ['an array', (element: ReactElement) => [element]],
+    [
+      'a fragment',
+      (element: ReactElement) => createElement(Fragment, null, element),
+    ],
+  ])('rejects an unbranded element in a prop, given as %s', (_name, wrap) => {
+    const Custom = () => createElement(Note, { body: 'x' });
+    const elements = [createElement(Custom), createElement('div')];
+    for (const element of elements) {
+      for (const node of [
+        createElement(Split, { left: wrap(element), right: [] }),
+        createElement(Note, { body: wrap(element) }),
+      ]) {
+        expect(() =>
+          toComposition(createElement(Composition, null, node))
+        ).toThrow(
+          expect.objectContaining({ code: 'EXPECTED_AUTHOR_COMPONENT' })
+        );
+      }
+    }
   });
 
   it('rejects an unregistered type as a body node', () => {

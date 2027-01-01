@@ -33,3 +33,11 @@ export const defineAuthorComponent = <TProps, TType extends string>(
     [authorType]: type,
     displayName: type,
   });
+
+/** Whether `value` is a component {@link defineAuthorComponent} made, in either build. */
+export const isAuthorComponent = (
+  value: unknown
+): value is AuthorComponent<unknown, string> =>
+  typeof value === 'function' &&
+  typeof (value as Partial<AuthorComponent<unknown, string>>)[authorType] ===
+    'string';

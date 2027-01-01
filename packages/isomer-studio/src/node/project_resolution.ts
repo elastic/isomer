@@ -8,7 +8,7 @@
 import { existsSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative } from 'node:path';
 
-/** Packages whose theme context and Emotion cache the Studio shares with apps; a project's copy must be the Studio's version. */
+/** Packages whose theme context and Emotion cache the Studio shares with apps; it runs on the project's copy, at the project's version. */
 export const EUI_PACKAGES = [
   '@elastic/eui',
   '@elastic/eui-theme-borealis',

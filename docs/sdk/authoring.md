@@ -44,6 +44,8 @@ Array-shaped authoring props accept either the array or JSX children:
 </BadgeGroup>
 ```
 
+A prop also takes elements, alone, in an array, or in a fragment, and converts them as it would children. An element that is not one of the shim's components throws `EXPECTED_AUTHOR_COMPONENT` there too.
+
 A child's item schema can brand fields of its own, and those become members of the same primitive too, unless the child field passes `toItem`, which builds each item itself. With `stats: fromChildren('stat', z.array(statSchema), { text: 'label' })` and `delta: fromChildren('delta', deltaSchema, { text: 'label' }).optional()` inside `statSchema`:
 
 ```tsx

@@ -98,7 +98,7 @@ For prose-only changes, follow [Contributing's documentation checks](CONTRIBUTIN
 - Conventional commits. `feat:` and `fix:` are release-driving.
 - License headers are the Elastic License 2.0 block, enforced by ESLint (`license-header/header`). Use `pnpm lint:fix` rather than inserting them by hand. `.yml`/`.yaml` headers are hand-maintained.
 - Brands use `Symbol.for`, never bare `Symbol()`.
-- `IsomerError` is identified by `name` and `code`, never `instanceof`. `CompositionValidationError` is identified by `name`, `code`, and `errors`.
+- Identify errors with `isIsomerError`, `isCompositionValidationError`, or the runtime's `isRegisteredViewInputError`, never `instanceof`; they match on `name` and `code`.
 - Stage barrels (`packages/isomer-sdk/src/<stage>/index.ts`) are hand-maintained. When you add or remove an export from a module, update the barrel in the same commit. TypeScript enforces correctness; keeping them alphabetically sorted keeps diffs readable.
 - `src/entries/*` are hand-curated on purpose: which names reach which subpath is what keeps `react-dom/server` off the root entry.
 - `zod` is a peer dependency. Do not add it to `dependencies`.

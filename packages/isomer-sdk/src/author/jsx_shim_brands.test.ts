@@ -5,7 +5,12 @@
  * 2.0.
  */
 
-import { createElement, type ReactNode } from 'react';
+import {
+  type ComponentType,
+  createElement,
+  Fragment,
+  type ReactNode,
+} from 'react';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z } from 'zod';
 
@@ -102,6 +107,43 @@ describe('buildJsxShim', () => {
     );
 
     expect(spec.body).toEqual([{ type: 'group', items: [{ label: 'Prop' }] }]);
+  });
+
+  it('converts elements in a branded prop, and rejects unbranded ones', () => {
+    const {
+      Composition: Root,
+      Group,
+      toComposition: convert,
+    } = buildJsxShim([
+      brandedGroup(
+        fromChildren('item', z.array(z.object({ label: z.string() })))
+      ),
+    ]);
+    const groupWith = (items: unknown) =>
+      convert(
+        createElement(
+          Root,
+          null,
+          createElement(Group as ComponentType<{ items: unknown }>, { items })
+        )
+      ).body;
+    const item = createElement(Group.Item, { label: 'A' });
+
+    for (const items of [item, [item], createElement(Fragment, null, item)]) {
+      expect(groupWith(items)).toEqual([
+        { type: 'group', items: [{ label: 'A' }] },
+      ]);
+    }
+    const custom = createElement(() => item);
+    for (const items of [
+      custom,
+      [custom],
+      createElement(Fragment, null, custom),
+    ]) {
+      expect(() => groupWith(items)).toThrow(
+        expect.objectContaining({ code: 'EXPECTED_AUTHOR_COMPONENT' })
+      );
+    }
   });
 
   it('maps text children onto a branded string field', () => {

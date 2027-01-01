@@ -35,7 +35,12 @@ import {
   createAuthoringModel,
   memberType,
 } from './authoring_model';
-import { type AuthorComponent, authorType, defineAuthorComponent } from './jsx';
+import {
+  type AuthorComponent,
+  authorType,
+  defineAuthorComponent,
+  isAuthorComponent,
+} from './jsx';
 
 /** A {@link Composition} whose `body` is the pack's own authoring node type. */
 export type AuthorComposition<TNode extends PrimitiveNode = PrimitiveNode> =
@@ -530,18 +535,9 @@ const valueFromChildField = (
   return value;
 };
 
-const isJsxNodes = (value: unknown): value is ReactNode => {
-  if (isAuthorElement(value)) {
-    return true;
-  }
-  if (isValidElement(value) && value.type === Fragment) {
-    return true;
-  }
-  return (
-    Array.isArray(value) &&
-    value.some((item: unknown) => isAuthorElement(item) || isValidElement(item))
-  );
-};
+const isJsxNodes = (value: unknown): value is ReactNode =>
+  isValidElement(value) ||
+  (Array.isArray(value) && value.some((item: unknown) => isValidElement(item)));
 
 /** The field's array of items, or its one item; throws on a second element for a single-item field. */
 const valueFromBrand = (
@@ -679,23 +675,11 @@ const convertPropValue = <TNode extends PrimitiveNode>(
 const nodesFromJsx = <TNode extends PrimitiveNode>(
   value: unknown,
   parseChild: (child: ReactNode) => TNode
-): TNode[] | undefined => {
-  if (isAuthorElement(value)) {
-    return [parseChild(value)];
-  }
-  if (isValidElement(value) && value.type === Fragment) {
-    return elementChildren(value).map(parseChild);
-  }
-  return undefined;
-};
+): TNode[] | undefined =>
+  isValidElement(value) ? elementChildren(value).map(parseChild) : undefined;
 
-const isAuthorElement = (value: unknown): value is ReactElement => {
-  if (!isValidElement(value)) {
-    return false;
-  }
-  const component = value.type as Partial<AuthorComponent<unknown, string>>;
-  return typeof component[authorType] === 'string';
-};
+const isAuthorElement = (value: unknown): value is ReactElement =>
+  isValidElement(value) && isAuthorComponent(value.type);
 
 /** React children as a flat array, with fragments inlined. */
 export const flattenChildren = (children: ReactNode): ReactNode[] =>

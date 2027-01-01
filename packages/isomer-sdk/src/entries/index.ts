@@ -30,6 +30,8 @@ export {
   createChildNodeWalker,
   formatValidationError,
   formatValidationErrors,
+  isCompositionValidationError,
+  isIsomerError,
   IsomerError,
   isVisibleOnSurface,
   mapCompositionNodes,

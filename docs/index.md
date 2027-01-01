@@ -77,7 +77,7 @@ A model owns the composition. The runtime hands it `getAuthoringContext()`: a JS
 
 Every package except the reference pack, evals, the benchmarks, the Studio, and the agent tools publishes together at one version. A host installs the SDK and the runtime. The reference pack is there to copy from or to render slide decks with, the rasterizer is added by a host that draws images, the eval harness is something a pack author runs against their own runtime, the benchmarks run from this repository, and the Studio stays in this repository as a pack's dev dependency. The agent tools stay in the repository until their API settles.
 
-**Peers.** The SDK and the runtime need `react` and `zod`. The runtime also needs `react-dom`, because its single entry constructs the HTML surface and that surface renders through `react-dom/server`; the SDK marks `react-dom` optional and confines it to its `./html` entry.
+**Peers.** The SDK and the runtime need `react` and `zod`. `react-dom` is an optional peer of the runtime: its root, `./html`, `./snapshot`, and `./testing` entries load `react-dom/server`, and `./core` does not.
 
 ## What a consumer can rely on
 
@@ -85,13 +85,12 @@ Every package except the reference pack, evals, the benchmarks, the Studio, and 
 - **Validation has one posture per surface.** `html` renders and reports findings on `validationErrors`, because a partial document is still worth showing. `text`, `markdown`, `slack`, and `svg` throw `CompositionValidationError` on invalid input by default, because a string, a message about to be posted, or an image has nowhere to carry findings. `react` never validates; it is the interactive target where a partial render beats an exception. `onValidationError` flips any of them, except for input refused before parsing or rejected by the schema, which throws on every validating surface.
 - **Untrusted input is parsed, trusted input is validated.** Both first refuse input over the input budget or not plain data and copy what passes. `parse` then runs the schema alone on that copy, for model output. `validate` adds the semantic passes and returns the copy, which is what a validating surface renders, for compositions code built. Node schemas are closed to unknown keys, and a wrong type reports as a wrong type, not a missing field.
 - **One URL policy.** Every URL-bearing field goes through the same two sanitizers, one for navigation links and one for assets, on every surface including Markdown link destinations and Slack.
-- **Errors are matched by name and code, never `instanceof`.** `IsomerError` carries a code that names the condition; construction-time refusals name the offending pack, primitive, or frame.
+- **Identify errors with guards, never `instanceof`:** use `isIsomerError`, `isCompositionValidationError`, or the runtime's `isRegisteredViewInputError`; `IsomerError` codes name the condition, and construction-time refusals name the offending pack, primitive, or frame.
 - **Types track configuration.** A runtime built without frames has `surfaces.svg: undefined` at the type level; a pack that needs a palette says so in its type and cannot be handed a frame that lacks it.
 - **The public surface is tested against its docs.** The SDK and the runtime each have a test that fails when an export is missing from its API reference.
 
 ## Posture and known limits
 
-- **`react-dom` is a required peer of the runtime.** A Slack-only host installs it unused. Removing that would make the HTML and SVG surfaces asynchronous or add a second entry, and neither trade was judged worth it for a host shape that is not expected.
 - **No bundler.** The library build is `tsc` plus specifier rewriting for ESM and a second `tsc` pass for CommonJS. Consumers get plain modules and declaration maps.
 - **Images are two steps.** The `svg` surface stops at an element and a stylesheet; rasterizing is a host-side capability with its own peers, which is what keeps the runtime free of native dependencies.
 
