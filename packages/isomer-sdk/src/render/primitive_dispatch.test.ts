@@ -179,12 +179,10 @@ describe('createPrimitiveDispatcher', () => {
         }),
       },
     });
-    expect(
-      createPrimitiveDispatcher<TaggedNote>([droppedNote]).renderSlack({
-        type: 'note',
-        body: 'Hidden',
-      })
-    ).toEqual([]);
+    const dispatch = createPrimitiveDispatcher<TaggedNote>([droppedNote]);
+    const node: TaggedNote = { type: 'note', body: 'Hidden' };
+    expect(dispatch.renderSlack(node)).toEqual([]);
+    expect(dispatch.renderOn('slack', node, {})).toBeUndefined();
   });
 
   // The envelope only ever sees a container's own output, so a child that
@@ -565,6 +563,56 @@ describe('slack nativeFallback', () => {
       { heading: false, ...(nativeFallback && { nativeFallback }) }
     );
 
+  it('applies nativeFallback to dispatcher.renderOn output', () => {
+    const dispatch = createPrimitiveDispatcher<Drawn>([drawn]);
+    const blocks = dispatch.renderOn(
+      'slack',
+      { type: 'drawn' },
+      { nativeFallback: 'summary' }
+    ) as SlackBlock[];
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]).toEqual(sentence);
+    expect(slackFallbackOf(blocks[1]!)).toEqual([]);
+    const defaults = dispatch.renderOn(
+      'slack',
+      { type: 'drawn' },
+      {}
+    ) as SlackBlock[];
+    expect(slackFallbackOf(defaults[1]!)).toEqual([table]);
+  });
+
+  it('honors child options on a scope created without options', () => {
+    interface Panel {
+      type: 'panel';
+    }
+    const panel = definePrimitive<Panel>({
+      type: 'panel',
+      catalog: linkCatalog('panel'),
+      examples: [],
+      schema: z.object({ type: z.literal('panel') }),
+      renderers: {
+        react: () => null,
+        text: () => '',
+        markdown: () => [],
+        slack: (_, { scope }) =>
+          scope.renderOn(
+            'slack',
+            { type: 'drawn' },
+            {
+              nativeFallback: 'summary',
+            }
+          ) ?? [],
+      },
+    });
+    const blocks = createPrimitiveDispatcher<Panel | Drawn>([
+      drawn,
+      panel,
+    ]).renderSlack({ type: 'panel' });
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]).toEqual(sentence);
+    expect(slackFallbackOf(blocks[1]!)).toEqual([]);
+  });
+
   it.each([
     [undefined, [sentence, table]],
     ['table', [sentence, table]],
@@ -869,12 +917,13 @@ describe('slack asset swap', () => {
 
   it('allocates nothing for a node its sanitizer drops', () => {
     const collector = createSlackAssetCollector();
-    expect(
-      pic(
-        () => null,
-        () => 'alt'
-      ).renderSlack({ type: 'pic', src: 'x' }, collector)
-    ).toEqual([]);
+    const dispatch = pic(
+      () => null,
+      () => 'alt'
+    );
+    const node: PicNode = { type: 'pic', src: 'x' };
+    expect(dispatch.renderSlack(node, collector)).toEqual([]);
+    expect(dispatch.renderOn('slack', node, { collector })).toBeUndefined();
     expect(collector.requests).toEqual([]);
   });
 
