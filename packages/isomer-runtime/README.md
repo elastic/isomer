@@ -45,7 +45,7 @@ Five entry points, each ESM for bundlers and CommonJS for Node:
 - `./html` and `./snapshot` — those surfaces, for a `./core` runtime to register.
 - `./testing` — the conformance harness a pack's tests use.
 
-`react-dom` is needed by `.`, `./html`, `./snapshot`, and `./testing`, and not by `./core`, so it is an optional peer. A host that imports the root entry without `react-dom` installed gets no install warning and fails at load. Every entry but `./testing`, which is Node-only, uses no Node built-ins; on Node it needs 22.13.0 or later.
+`react-dom` is needed by `.`, `./html`, `./snapshot`, and `./testing`, and not by `./core`, so it is an optional peer. A host that imports the root entry without `react-dom` installed gets no install warning and fails at load. Every entry but `./testing`, which is Node-only, uses no Node built-ins. The package needs Node 22.13.0 or later.
 
 ## Docs
 
