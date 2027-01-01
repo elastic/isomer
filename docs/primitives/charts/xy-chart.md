@@ -251,3 +251,39 @@ On a vertical chart with a `temporal` x scale, the x axis draws two rows of labe
 The x column's own date format does not change the axis labels, nor do `dateFormat:scaled` or `dateFormat:dow`: Elastic Charts labels a multi-layer axis with its own `Intl` formats, and Lens passes no `dow`, so weeks start on Monday. The column's format still prints table cells, tooltips, selections and the annotation times in the chart's text. `axes.x.labelOrientation` does not apply either: the labels draw level, as Lens passes its multi-layer axis no `labelsOrientation`.
 
 A chart with a single x value states `axes.x.interval`: without it nothing tells the bucket's width, so the axis draws one row in the x column's format, at `labelOrientation`, as it does when the bucket is more than 5% wider than a decade or the axis spans more than 50 decades, which Elastic Charts' time rasters cannot label.
+
+## Build from series
+
+Data often arrives as named series, each with its own `{ x, y }` points, while an `xyChart` takes a table with one row per x value and one column per series. `xyChartFromSeries`, from `@elastic/isomer-primitives-charts/schema`, does that conversion and returns a node that validates, with a [`losses`](core.md#losses) entry for each thing it leaves out or approximates:
+
+```ts
+import { xyChartFromSeries } from '@elastic/isomer-primitives-charts/schema';
+
+const node = xyChartFromSeries({
+  title: 'Latency',
+  axis: 'time',
+  mark: 'line',
+  format: { kind: 'duration', input: 'milliseconds' },
+  series: [
+    { name: 'p50', points: [{ x: '2026-11-03T00:00:00Z', y: 12 }] },
+    { name: 'p99', points: [{ x: '2026-11-03T00:00:00Z', y: 80 }] },
+  ],
+  annotations: [{ at: '2026-11-03T00:00:00Z', label: 'Deploy' }],
+});
+```
+
+| Option                 | What it is                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `series`               | At least one `{ name, points, color? }`. Each is a `number` y column, `series0`, `series1` and so on, labelled `name`, in order                        |
+| `axis`                 | `time` reads each x as a time; `category` reads it as text                                                                                             |
+| `mark`                 | `line`, `area` or `bar`. Absent means `line`                                                                                                           |
+| `stack`                | `stacked` or `percentage`, for `bar` and `area`. A `line` stays unstacked, with a loss                                                                 |
+| `format`               | The [`PortableFormat`](core.md#portableformat) every y column prints in                                                                                |
+| `xFormat`              | The x column's format                                                                                                                                  |
+| `xLabel`               | The label of the x column, whose id is `x`. Absent means `Time` on a time axis, else `Category`, including when a `time` axis falls back to categories |
+| `annotations`          | `{ at, to?, label?, color?, icon? }`: a `point` at `at`, or a `range` from `at` to `to`, in either order                                               |
+| `title`, `description` | As the [chart core](core.md) states them                                                                                                               |
+
+On a `time` axis, an x is epoch milliseconds or an ISO 8601 date or date-time, read as UTC when it states no offset, and the rows are sorted by time. A point at no time is left out. When no x is a time, the axis draws categories instead, and annotations, which mark times, are left out. On a `category` axis, the rows keep the order their x values first appear in. A series with no point at an x has `null` there; a point that repeats an x in its series replaces the earlier one, and a y that is not a finite number is `null`. A range that does not end at a time is marked as a point at its start.
+
+The node has one `data` layer, an `annotations` layer when there are events, and `axes.x.scale`. Deciding which series a chart holds, and naming the chart and its series, stays with the host, as do the options the helper does not set, such as `legend` or `slack`, which a host spreads onto the node. With no series, it throws a `RangeError`.

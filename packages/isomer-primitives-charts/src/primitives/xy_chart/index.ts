@@ -21,6 +21,13 @@ export { catalog as xyChartCatalog } from './catalog';
 export { chartEventExamples } from './events';
 export { examples as xyChartExamples } from './examples';
 export {
+  type XyFromSeriesAnnotation,
+  type XyFromSeriesOptions,
+  type XyFromSeriesSeries,
+  type XyFromSeriesX,
+  xyChartFromSeries,
+} from './from_series';
+export {
   type AxisId,
   type SceneAnnotation,
   type SceneAxis,
