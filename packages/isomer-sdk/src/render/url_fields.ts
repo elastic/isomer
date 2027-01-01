@@ -202,14 +202,6 @@ interface Frame {
   changes: Map<string | number, unknown> | undefined;
 }
 
-const urlValue = (policy: UrlPolicy, value: unknown): unknown => {
-  const safe = typeof value === 'string' ? SANITIZERS[policy](value) : null;
-  if (safe !== null) {
-    return safe;
-  }
-  return policy === 'navigation' ? BLOCKED_HREF : REMOVE;
-};
-
 // Hands `safe`, the sanitized form of `frame.value`, to the frame's parent.
 const deliver = (frame: Frame, safe: unknown): void => {
   const { parent } = frame;
@@ -249,7 +241,6 @@ const childFrames = (frame: Frame): Frame[] => {
     if (!element || !Array.isArray(value)) {
       return [];
     }
-    // An index loop, so a hole in a sparse array is walked as `undefined`.
     const items = value as unknown[];
     const frames: Frame[] = [];
     for (let index = 0; index < items.length; index += 1) {
@@ -296,7 +287,11 @@ const rebuilt = (frame: Frame): unknown => {
 // Walked with an explicit stack, since an unvalidated node may nest deeper
 // than the call stack allows. Returns `REMOVE` or `DROP` in place of a value
 // when sanitizing calls for it.
-const apply = (plan: UrlFieldPlan, value: unknown): unknown => {
+const apply = (
+  plan: UrlFieldPlan,
+  value: unknown,
+  onBlocked?: (path: readonly (string | number)[]) => void
+): unknown => {
   let result: unknown;
   const root: Frame = {
     plan,
@@ -339,7 +334,21 @@ const apply = (plan: UrlFieldPlan, value: unknown): unknown => {
     }
     if (frame.plan.kind === 'url') {
       stack.pop();
-      finish(frame, urlValue(frame.plan.policy, current));
+      const { policy } = frame.plan;
+      const safe =
+        typeof current === 'string' ? SANITIZERS[policy](current) : null;
+      if (onBlocked && policy === 'navigation' && safe === null) {
+        const path: (string | number)[] = [];
+        for (
+          let cursor: Frame | undefined = frame;
+          cursor?.parent;
+          cursor = cursor.parent
+        ) {
+          path.push(cursor.slot);
+        }
+        onBlocked(path.reverse());
+      }
+      finish(frame, safe ?? (policy === 'navigation' ? BLOCKED_HREF : REMOVE));
       continue;
     }
     if (open.has(current)) {
@@ -351,7 +360,6 @@ const apply = (plan: UrlFieldPlan, value: unknown): unknown => {
     if (typeof current === 'object') {
       open.add(current);
     }
-    // One at a time: spreading a wide array would exceed the argument limit.
     const children = childFrames(frame);
     for (let index = children.length - 1; index >= 0; index -= 1) {
       stack.push(children[index]!);
@@ -415,7 +423,12 @@ const samePlanned = (plan: UrlFieldPlan, a: unknown, b: unknown): boolean => {
  */
 export const urlFieldSanitizer = <TNode>(
   schema: ZodType
-): ((node: TNode) => TNode | null) | undefined => {
+):
+  | ((
+      node: TNode,
+      onBlocked?: (path: readonly (string | number)[]) => void
+    ) => TNode | null)
+  | undefined => {
   const plan = planFor(schema);
   if (!plan) {
     return undefined;
@@ -425,8 +438,8 @@ export const urlFieldSanitizer = <TNode>(
   // same values as before gets the same copy back. Each call still checks
   // the node as it is now.
   const copies = new WeakMap<object, TNode>();
-  return (node) => {
-    const safe = apply(plan, node);
+  return (node, onBlocked) => {
+    const safe = apply(plan, node, onBlocked);
     if (safe === DROP || safe === REMOVE) {
       return null;
     }

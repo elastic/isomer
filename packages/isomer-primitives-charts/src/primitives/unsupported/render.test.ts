@@ -73,4 +73,19 @@ describe('unsupported', () => {
     expect(html).toContain(unsupportedVega.reason);
     expect(html).not.toContain('<a');
   });
+
+  it('keeps an authored fragment link', () => {
+    const node: UnsupportedNode = {
+      ...unsupportedVega,
+      link: { label: 'Open', href: '#' },
+    };
+    const html = renderToStaticMarkup(
+      createElement(
+        'div',
+        null,
+        runtime.surfaces.react.render(view(node), { heading: false })
+      )
+    );
+    expect(html).toContain('href="#"');
+  });
 });

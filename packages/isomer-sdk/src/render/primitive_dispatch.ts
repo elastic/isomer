@@ -20,6 +20,7 @@ import {
   type AnyPrimitiveDefinition,
   type DefaultPackTypes,
   type PackTypes,
+  type PrimitiveDefinition,
   type PrimitiveNode,
   type PrimitiveStyleCollectionContext,
   type Renderer,
@@ -178,7 +179,11 @@ export const createPrimitiveDispatcher = <
 
   const urlSanitizers = new Map<
     AnyPrimitiveDefinition,
-    ((node: TNode) => TNode | null) | undefined
+    | ((
+        node: TNode,
+        onBlocked?: (path: readonly (string | number)[]) => void
+      ) => TNode | null)
+    | undefined
   >();
 
   // The URL fields the schema declares first, then the definition's own hook.
@@ -193,13 +198,23 @@ export const createPrimitiveDispatcher = <
       );
     }
     const urls = urlSanitizers.get(definition);
-    const urlSafe = urls ? urls(node) : node;
+    const sanitize =
+      definition.sanitize as PrimitiveDefinition<TNode>['sanitize'];
+    const blocked = new Set<string>();
+    const urlSafe = urls
+      ? urls(
+          node,
+          sanitize ? (path) => blocked.add(JSON.stringify(path)) : undefined
+        )
+      : node;
     if (urlSafe === null) {
       return null;
     }
-    const sanitize = definition.sanitize as
-      ((node: TNode) => TNode | null) | undefined;
-    return sanitize ? sanitize(urlSafe) : urlSafe;
+    return sanitize
+      ? sanitize(urlSafe, {
+          isNavigationHrefBlocked: (path) => blocked.has(JSON.stringify(path)),
+        })
+      : urlSafe;
   };
 
   // Assigned after helpers that close over this binding.

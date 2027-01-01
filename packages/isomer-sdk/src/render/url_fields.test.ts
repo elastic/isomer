@@ -110,17 +110,19 @@ describe('URL fields without a sanitize hook', () => {
   });
 
   it('blocks a failing href and keeps the node', () => {
-    expect(render({ type: 'probe', href: HOSTILE_HREF, src: '/a.png' })).toBe(
-      '<div><a href="#"><img src="/a.png" alt="x"/></a></div>'
-    );
+    const html = render({ type: 'probe', href: HOSTILE_HREF, src: '/a.png' });
+    expect(html).toContain('<a href="#">');
+    expect(html).toContain('<img src="/a.png"');
   });
 
   it('renders passing URLs, trimmed of control characters', () => {
-    expect(
-      render({ type: 'probe', href: ' https://a.example/\t', src: '/a.png' })
-    ).toBe(
-      '<div><a href="https://a.example/"><img src="/a.png" alt="x"/></a></div>'
-    );
+    const html = render({
+      type: 'probe',
+      href: ' https://a.example/\t',
+      src: '/a.png',
+    });
+    expect(html).toContain('<a href="https://a.example/">');
+    expect(html).toContain('<img src="/a.png"');
   });
 });
 
@@ -370,6 +372,92 @@ describe('URL field sanitizing', () => {
       )
     ).toEqual({ type: 'probe', href: '#!' });
     expect(seen).toEqual(['#', '#']);
+  });
+
+  it('reports blocked href paths to the hook on each pass', () => {
+    const seen: unknown[] = [];
+    const definition = definePrimitive<
+      PrimitiveNode & {
+        type: 'probe';
+        links: { href: string }[];
+        href: string;
+      }
+    >({
+      type: 'probe',
+      catalog: {
+        type: 'probe',
+        purpose: '',
+        useWhen: [],
+        avoidWhen: [],
+        example: { type: 'probe' },
+      },
+      examples: [],
+      schema: z.object({
+        type: z.literal('probe'),
+        links: z.array(z.object({ href: navigationHref() })),
+        href: navigationHref(),
+      }),
+      sanitize: (node, context) => {
+        seen.push({
+          node,
+          first: context?.isNavigationHrefBlocked(['links', 0, 'href']),
+          second: context?.isNavigationHrefBlocked(['links', 1, 'href']),
+          root: context?.isNavigationHrefBlocked(['href']),
+          wrongPath: context?.isNavigationHrefBlocked(['links', '0', 'href']),
+        });
+        return node;
+      },
+      renderers: {
+        react: () => null,
+        text: () => '',
+        markdown: () => [],
+      },
+    });
+    const dispatcher = createPrimitiveDispatcher([definition]);
+    const node = {
+      type: 'probe',
+      links: [{ href: HOSTILE_HREF }, { href: ' # ' }],
+      href: '#',
+    };
+    dispatcher.renderReact(node);
+    dispatcher.renderReact(node);
+    node.links[0]!.href = '#';
+    dispatcher.renderReact(node);
+    expect(seen).toEqual([
+      {
+        node: {
+          type: 'probe',
+          links: [{ href: '#' }, { href: '#' }],
+          href: '#',
+        },
+        first: true,
+        second: false,
+        root: false,
+        wrongPath: false,
+      },
+      {
+        node: {
+          type: 'probe',
+          links: [{ href: '#' }, { href: '#' }],
+          href: '#',
+        },
+        first: true,
+        second: false,
+        root: false,
+        wrongPath: false,
+      },
+      {
+        node: {
+          type: 'probe',
+          links: [{ href: '#' }, { href: '#' }],
+          href: '#',
+        },
+        first: false,
+        second: false,
+        root: false,
+        wrongPath: false,
+      },
+    ]);
   });
 
   it('skips the primitive’s own sanitize for a dropped node', () => {

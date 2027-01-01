@@ -479,8 +479,15 @@ export interface PrimitiveDefinition<
    * The dispatcher sanitizes every field the schema declares with
    * `navigationHref()` or `assetUrl()` before this runs, so it sees a node
    * whose URL fields pass, and is needed only for a policy of the pack's own.
+   * The optional context reports which navigation fields were blocked, by
+   * their path from the node, without exposing their original values.
    */
-  sanitize?: (node: TNode) => TNode | null;
+  sanitize?: (
+    node: TNode,
+    context?: {
+      isNavigationHrefBlocked: (path: readonly (string | number)[]) => boolean;
+    }
+  ) => TNode | null;
   /**
    * Nested nodes, for containers, in the order the `react` renderer draws
    * them; `findNodeElementPairs` relies on it. Absent means a leaf.
