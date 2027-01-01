@@ -7,7 +7,7 @@
 
 import type { ReactNode } from 'react';
 import { useContext, useLayoutEffect, useRef, useState } from 'react';
-import type { PreviewZoom } from '@elastic/isomer-sdk';
+import type { PreviewZoom } from '@elastic/isomer-sdk/studio';
 import { css } from '@emotion/react';
 
 import {

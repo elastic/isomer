@@ -28,7 +28,7 @@ npx @elastic/isomer-studio
 ```ts
 // isomer-studio.config.ts
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
-import type { StudioConfig } from '@elastic/isomer-sdk';
+import type { StudioConfig } from '@elastic/isomer-sdk/studio';
 
 import { myPack } from './src/index';
 

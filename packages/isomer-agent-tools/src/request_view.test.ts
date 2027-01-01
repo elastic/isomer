@@ -12,8 +12,8 @@ import {
   type Composition,
   CompositionValidationError,
   ISOMER_ERROR_CODES,
-  MAX_INPUT_DEPTH,
 } from '@elastic/isomer-sdk';
+import { MAX_INPUT_DEPTH } from '@elastic/isomer-sdk/assembly';
 import { describe, expect, it, vi } from 'vitest';
 
 import {

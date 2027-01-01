@@ -16,6 +16,7 @@ const entries = [
     .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
     .map((name) => resolve(import.meta.dirname, name)),
   resolve(src, 'author/index.ts'),
+  resolve(src, 'studio/index.ts'),
   resolve(src, 'testing/index.ts'),
 ];
 

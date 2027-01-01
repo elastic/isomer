@@ -8,23 +8,25 @@
 import { createElement, Fragment, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
-  type BoundFrame,
-  type CheckedComposition,
-  type CheckedValidationResult,
   type Composition,
-  compositionToRender,
-  createChildNodeWalker,
   type FrameDispatcher,
   type FrameSizing,
   IsomerError,
-  type PrimitiveDispatcher,
   type PrimitiveNode,
   type PrimitiveStyleCollector,
   type RenderTheme,
-  type ValidationErrorMode,
   withLayoutWidth,
   withNodeAnchors,
 } from '@elastic/isomer-sdk';
+import {
+  type BoundFrame,
+  type CheckedComposition,
+  type CheckedValidationResult,
+  compositionToRender,
+  createChildNodeWalker,
+  type PrimitiveDispatcher,
+  type ValidationErrorMode,
+} from '@elastic/isomer-sdk/assembly';
 import {
   collectHTMLStyles,
   type HTMLRenderOptions,

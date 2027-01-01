@@ -19,7 +19,7 @@ To see what your own pack adds, [benchmark it](index.md#benchmarking-a-pack).
 
 ## Importing only what you use
 
-The SDK's root entry loads about 150 modules and bundles to about 190 KB minified for Node. Its subpaths cost less ([Loading each entry](results.md#loading-each-entry), [Bundling each entry](results.md#bundling-each-entry)):
+The SDK's root entry loads about 150 modules in Node, but the whole entry bundles to about 14 KB minified for Node, since the bundle drops the Markdown parser the root's modules import but its exports never reach. `./assembly`, which holds the dispatcher and validator, bundles to about 190 KB, and `./html`, `./slack`, `./markdown` and `./react` to between 135 and 175 KB each. Only `./schema`, `./text` and `./studio` bundle smaller than the root ([Loading each entry](results.md#loading-each-entry), [Bundling each entry](results.md#bundling-each-entry)):
 
 | You need | Import | Loads | Bundles (Node, minified) |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ The SDK's root entry loads about 150 modules and bundles to about 190 KB minifie
 | A pack's schema helpers (`z`, `requiredString`, URL rules), no React | `@elastic/isomer-sdk/schema` | about 110 modules, 3.7 MB heap, most of it zod | about 2 KB, zod aside |
 | Chart contracts for a materializer | `@elastic/isomer-primitives-charts/schema` | about 160 modules | about 135 KB |
 | Scene resolution alone | `@elastic/isomer-primitives-charts/resolve` | about 30 modules | about 50 KB |
-| The composition validator and parser | `@elastic/isomer-sdk` | about 150 modules | about 190 KB |
+| The composition validator and parser | `@elastic/isomer-sdk/assembly` | — | about 190 KB |
 | Every surface but `html` and `snapshot`, with no `react-dom` | `@elastic/isomer-runtime/core` | — | about 230 KB |
 | `html` or `snapshot` added to a `./core` runtime | `@elastic/isomer-runtime/html`, `@elastic/isomer-runtime/snapshot` | — | about 135 KB and 8 KB more |
 | Every surface, assembled from your packs | `@elastic/isomer-runtime` | about 220 modules | about 355 KB |

@@ -18,14 +18,16 @@ import {
 import {
   type Composition,
   contextWith,
-  createChildNodeWalker,
   type EnhancementDefinition,
-  type PrimitiveDispatcher,
   type PrimitiveNode,
   type PrimitiveRenderContext,
   type ReactContextArg,
-  scopeScript,
 } from '@elastic/isomer-sdk';
+import {
+  createChildNodeWalker,
+  type PrimitiveDispatcher,
+  scopeScript,
+} from '@elastic/isomer-sdk/assembly';
 import {
   applyEnhancements,
   type CompositionWrapperOptions,

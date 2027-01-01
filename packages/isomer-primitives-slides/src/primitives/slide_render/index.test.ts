@@ -9,11 +9,8 @@
 
 import { createElement } from 'react';
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
-import {
-  type Composition,
-  createChildNodeWalker,
-  type PrimitiveNode,
-} from '@elastic/isomer-sdk';
+import { type Composition, type PrimitiveNode } from '@elastic/isomer-sdk';
+import { createChildNodeWalker } from '@elastic/isomer-sdk/assembly';
 import { findNodeElementPairs } from '@elastic/isomer-sdk/react';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';

@@ -5,7 +5,8 @@
  * 2.0.
  */
 
-import type { PrimitivePack, StudioPreset } from '@elastic/isomer-sdk';
+import type { PrimitivePack } from '@elastic/isomer-sdk';
+import type { StudioPreset } from '@elastic/isomer-sdk/studio';
 
 import { chartsFrame } from './frame';
 import { chartsPack, chartsStylesheet } from './pack';

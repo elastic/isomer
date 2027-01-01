@@ -7,7 +7,8 @@
 
 import { useState } from 'react';
 import { EuiFlexGroup, EuiFlexItem, useEuiTheme } from '@elastic/eui';
-import type { Composition, ValidationResult } from '@elastic/isomer-sdk';
+import type { Composition } from '@elastic/isomer-sdk';
+import type { ValidationResult } from '@elastic/isomer-sdk/assembly';
 import { css } from '@emotion/react';
 
 import type { StudioSurface } from '../model/describe_runtime';

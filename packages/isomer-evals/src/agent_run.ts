@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import { formatValidationError } from '@elastic/isomer-sdk';
+import { formatValidationError } from '@elastic/isomer-sdk/assembly';
 import { checkComposition } from '@elastic/isomer-sdk/author';
 import { toJSONSchema } from 'zod';
 

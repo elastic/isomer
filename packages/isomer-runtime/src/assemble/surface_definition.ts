@@ -6,16 +6,18 @@
  */
 
 import type {
-  CheckedValidationResult,
   Composition,
   EnhancementDefinition,
-  PrimitiveDispatcher,
   PrimitiveNode,
   PrimitiveRenderContext,
   PrimitiveStyleCollector,
-  SurfaceDefinition,
   SurfaceName,
 } from '@elastic/isomer-sdk';
+import type {
+  CheckedValidationResult,
+  PrimitiveDispatcher,
+  SurfaceDefinition,
+} from '@elastic/isomer-sdk/assembly';
 import type { HTMLStyleAdapter } from '@elastic/isomer-sdk/html';
 
 import type { RuntimePackTypes } from '../pack_types';

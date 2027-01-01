@@ -8,8 +8,9 @@
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import { EuiIcon, EuiText, useEuiTheme } from '@elastic/eui';
-import type { Composition, ValidationResult } from '@elastic/isomer-sdk';
-import { createChildNodeWalker } from '@elastic/isomer-sdk';
+import type { Composition } from '@elastic/isomer-sdk';
+import type { ValidationResult } from '@elastic/isomer-sdk/assembly';
+import { createChildNodeWalker } from '@elastic/isomer-sdk/assembly';
 import { css } from '@emotion/react';
 
 import type { StudioAppSurface } from '../config';

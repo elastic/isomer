@@ -6,13 +6,13 @@
  */
 
 import type { IsomerRuntime } from '@elastic/isomer-runtime';
+import type { StyledRenderContext } from '@elastic/isomer-sdk';
 import type {
   StudioApp as SdkStudioApp,
   StudioAppProps as SdkStudioAppProps,
   StudioConfig as SdkStudioConfig,
   StudioPreset as SdkStudioPreset,
-  StyledRenderContext,
-} from '@elastic/isomer-sdk';
+} from '@elastic/isomer-sdk/studio';
 
 export type {
   StudioAppPage,
@@ -24,7 +24,7 @@ export type {
   StudioStylesheetFile,
   StudioSurfaceProps,
   StudioTheme,
-} from '@elastic/isomer-sdk';
+} from '@elastic/isomer-sdk/studio';
 
 /** A runtime whose React renderers resolve style handles through `resolveClassName`. */
 export type StudioRuntime = IsomerRuntime<unknown, StyledRenderContext>;

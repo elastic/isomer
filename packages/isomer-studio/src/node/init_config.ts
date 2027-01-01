@@ -206,14 +206,16 @@ export const initConfigSource = ({
       close: '});',
     },
     satisfies: {
-      imports: ["import type { StudioConfig } from '@elastic/isomer-sdk';"],
+      imports: [
+        "import type { StudioConfig } from '@elastic/isomer-sdk/studio';",
+      ],
       open: ['export default {'],
       close: '} satisfies StudioConfig;',
     },
     jsdoc: {
       imports: [],
       open: [
-        "/** @type {import('@elastic/isomer-sdk').StudioConfig} */",
+        "/** @type {import('@elastic/isomer-sdk/studio').StudioConfig} */",
         'export default {',
       ],
       close: '};',

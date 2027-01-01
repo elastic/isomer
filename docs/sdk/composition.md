@@ -52,7 +52,7 @@ The runtime's `snapshot` surface reports a missing `metrics.snapshotHeight`, for
 Every warning names the surface it applies to, so a caller narrows before showing:
 
 ```ts
-import { warningsForSurface } from '@elastic/isomer-sdk';
+import { warningsForSurface } from '@elastic/isomer-sdk/assembly';
 warningsForSurface(result, 'snapshot');
 ```
 

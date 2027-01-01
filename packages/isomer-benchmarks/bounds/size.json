@@ -1,11 +1,19 @@
 {
   "@elastic/isomer-sdk": {
-    "nodeKb": 370,
-    "browserKb": 300
+    "nodeKb": 30,
+    "browserKb": 30
   },
   "@elastic/isomer-sdk/schema": {
     "nodeKb": 10,
     "browserKb": 10
+  },
+  "@elastic/isomer-sdk/assembly": {
+    "nodeKb": 370,
+    "browserKb": 300
+  },
+  "@elastic/isomer-sdk/studio": {
+    "nodeKb": 1,
+    "browserKb": 1
   },
   "@elastic/isomer-sdk/html": {
     "nodeKb": 270,

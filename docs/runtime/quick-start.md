@@ -173,7 +173,7 @@ const { view, composition, validation } = await runtime.viewRegistry.request(
 ## 6. Let an agent compose one
 
 ```ts
-import { formatValidationError } from '@elastic/isomer-sdk';
+import { formatValidationError } from '@elastic/isomer-sdk/assembly';
 
 const { schema, primitives, views } = runtime.getAuthoringContext();
 // Hand these to the model, then validate what comes back.

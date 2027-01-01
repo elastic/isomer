@@ -6,12 +6,14 @@
  */
 
 import {
-  buildAuthoringJsonSchema,
   type Composition,
-  createCompositionValidator,
   primitiveExamples,
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
+import {
+  buildAuthoringJsonSchema,
+  createCompositionValidator,
+} from '@elastic/isomer-sdk/assembly';
 import { describe, expect, it } from 'vitest';
 
 import { contractDefinitions } from './schema.fixtures';

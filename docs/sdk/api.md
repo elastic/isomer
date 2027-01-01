@@ -6,7 +6,9 @@ What each entry point exports, and which ones cost you a dependency.
 
 | Entry | Loads | Reach for it when |
 | --- | --- | --- |
-| `.` | zod, React, and the GFM parser and serializer (`mdast-util-from-markdown`, `micromark-extension-gfm`, `mdast-util-to-markdown`, `mdast-util-gfm`) | Defining primitives, packs, frames; validating |
+| `.` | zod and React; in Node also the GFM parser and serializer, which a bundler drops from a build that imports none of `./assembly`'s names | Defining primitives, packs, and frames, and the helpers their renderers call |
+| `./assembly` | zod, React, and the GFM parser and serializer (`mdast-util-from-markdown`, `micromark-extension-gfm`, `mdast-util-to-markdown`, `mdast-util-gfm`) | Building a runtime from packs: the dispatcher, validator, parser, schema builders, and walks over a composition. `@elastic/isomer-runtime` does this for a host |
+| `./studio` | nothing; it holds types alone | Typing an `isomer-studio.config.ts` |
 | `./schema` | zod | A pack's schemas, where React and a DOM cannot load: `z`, `requiredString`, `unresolvedBodyNodeSchema`, `navigationHref`, `assetUrl`, `NAVIGATION_HREF_RULE`, `ASSET_URL_RULE`, and the types `PrimitiveNode`, `ActionEventRef`, `PrimitiveCatalogEntry` and `PrimitiveExample`, each the same as from `.` |
 | `./html` | React, `react-dom/server`, and the JavaScript parser `acorn` | Rendering HTML, writing a style adapter |
 | `./text` | nothing | Text envelopes |
@@ -16,34 +18,33 @@ What each entry point exports, and which ones cost you a dependency.
 | `./author` | React | JSX front end, agent prompts |
 | `./testing` | Node built-ins (`assert`, `fs`, `path`, `url`) | Pack conformance harness |
 
+The error classes and codes and child walker are on both `.` and `./assembly`, since packs and hosts both use them.
+
 ## Root entry — contracts
 
 | Export | What it is |
 | --- | --- |
+| `createChildNodeWalker` | Builds a `ChildNodeWalker`, which yields a `ChildNodeRef` (`{ node, path }`) per nested node across a heterogeneous inventory; also exported from `./assembly` |
 | `definePrimitive` | Builds a `PrimitiveDefinition`; adds `id` and `surfaces` to its schema and closes it to unknown keys |
 | `definePrimitiveFor` | `definePrimitive` bound to one pack's `PackTypes` |
 | `definePrimitivePack` | Builds a `PrimitivePack`; its type argument `TTheme` is the palette its frames must supply |
 | `UNCATEGORIZED_GROUP_TITLE` | `'Uncategorized'`: the index heading for primitives in no group, which a pack cannot use as a group title |
-| `composePacks` | Flattens packs into one frozen inventory; rejects cross-pack duplicates |
-| `bindFrame` | Erases a `Frame<TTheme>` into a `BoundFrame` |
-| `describeCapabilities` | `(packs, { surfaces, formats? })`: reports primitives, the surfaces given, the formats they reach (every surface but `snapshot`, then `formats`), per-primitive support on each surface, and enhancements |
 | `unresolvedBodyNodeSchema` | The child slot in a container's standalone schema |
 | `exampleNodes` | A definition's example nodes, named or bare |
 | `primitiveExamples` | A definition's examples as `{ name?, description?, node }` |
 | `ICON_VARS` | The CSS variables a `PrimitiveIcon` paints with: `--isomer-icon-accent`, `-bg`, `-fg`, `-muted` |
 
-Types: `PrimitiveDefinition`, `AnyPrimitiveDefinition`, `PrimitiveExample` (a named entry of `examples`), `ExampleNode` (the node type an entry holds), `PrimitiveIcon` (a definition's host-facing `{ svg }` glyph), `PrimitiveNode`, `PrimitiveSchema` (a `ZodObject`), `PrimitiveCatalogEntry`, `PrimitiveMetrics`, `PrimitiveChildRef`, `PrimitiveRenderContext`, `StyledRenderContext`, `PrimitiveStyleCollector`, `PrimitiveStyleCollectionContext`, `PackTypes`, `DefaultPackTypes`, `Renderer` (`(node, env)` — `env` is `SurfaceMap<T>[S]['env']`), `Renderers`, `RenderScope`, `ReactContextArg` (the optional-or-required context argument tuple for the dispatcher's and `RenderScope`'s `renderReact`), `SurfaceMap`, `SurfaceName`, `PrimitivePack`, `AnyPrimitivePack`, `PrimitivePackInput`, `PackAuthoringOptions`, `PackInputBudget` (the limits a pack declares in `inputBudget`), `PackDistillery` (the part of a Distillate `Distillery` a pack's `distillery` must have, declared structurally), `DistilleryCollector`, `DistilleryHandle`, `PrimitiveGroup`, `Frame`, `FrameBody`, `BoundFrame`, `FrameDispatcher`, `FrameHeader`, `FrameComposition`, `FrameSizing` (`fixed` or `content`, see `Frame.sizing`), `FrameViewport`, `FrameEstimateViewport` (the `{ width }` page `estimateHeight` measures for), `SnapshotHeightOptions` (the `{ width?, theme? }` a height estimate is told: the layout width and, on the `snapshot` surface, the frame's resolved theme the node draws in), `ThemePair`, `EnhancementDefinition`, `HostCapabilities`, `SurfaceSupport`, `StyleHandle`, `Composition`, `CompositionMeta` (its advisory `meta`), `ActionEventRef` (what a context's `onEvent` receives), `IsomerError`, `IsomerErrorCode`.
+Types: `PrimitiveDefinition`, `AnyPrimitiveDefinition`, `PrimitiveExample` (a named entry of `examples`), `ExampleNode` (the node type an entry holds), `PrimitiveIcon` (a definition's host-facing `{ svg }` glyph), `PrimitiveNode`, `PrimitiveSchema` (a `ZodObject`), `PrimitiveCatalogEntry`, `PrimitiveMetrics`, `PrimitiveChildRef`, `PrimitiveRenderContext`, `StyledRenderContext`, `PrimitiveStyleCollector`, `PrimitiveStyleCollectionContext`, `PackTypes`, `DefaultPackTypes`, `Renderer` (`(node, env)` — `env` is `SurfaceMap<T>[S]['env']`), `Renderers`, `RenderScope`, `ReactContextArg` (the optional-or-required context argument tuple for the dispatcher's and `RenderScope`'s `renderReact`), `SurfaceMap`, `SurfaceName` (`'react' | 'snapshot' | 'text' | 'markdown' | 'slack'`; the runtime's `html` surface wraps `react` and is not a name here), `AnySurfaceName` (a `SurfaceName` or any other string, for a surface a runtime registers), `SurfaceVisibility`, `PrimitivePack`, `AnyPrimitivePack`, `PrimitivePackInput`, `PackAuthoringOptions`, `PackInputBudget` (the limits a pack declares in `inputBudget`), `PackDistillery` (the part of a Distillate `Distillery` a pack's `distillery` must have, declared structurally), `DistilleryCollector`, `DistilleryHandle`, `PrimitiveGroup`, `Frame`, `FrameBody`, `FrameDispatcher`, `FrameHeader`, `FrameComposition`, `FrameSizing` (`fixed` or `content`, see `Frame.sizing`), `FrameViewport`, `FrameEstimateViewport` (the `{ width }` page `estimateHeight` measures for), `SnapshotHeightOptions` (the `{ width?, theme? }` a height estimate is told: the layout width and, on the `snapshot` surface, the frame's resolved theme the node draws in), `ThemePair`, `EnhancementDefinition`, `StyleHandle`, `Composition`, `CompositionMeta` (its advisory `meta`), `ActionEventRef` (what a context's `onEvent` receives).
+
+For a [registered surface](dispatch.md#registered-surfaces)'s renderers: `SurfaceExtensions` (empty and augmentable, typing a registered surface's renderers), `ExtensionSurfaceName` (its keys), and `SurfaceEntry` (a surface's `SurfaceMap` entry, or an open one for a surface no augmentation types). The `SurfaceDefinition` a runtime registers is on `./assembly`.
 
 `react` and `snapshot` renderers receive `env.theme`: the frame's resolved palette (`T['theme']`) when reached through the `snapshot` surface, `undefined` outside one. A pack whose `snapshot` renderers read tokens still declares them as `definePrimitivePack<TTheme>`'s type argument. `PrimitivePackInput.authoring` (a `PackAuthoringOptions`) is this pack's own contribution — `describe` — to the runtime's merged authoring schema, plus `groups` for an index catalog. A primitive's `catalog.description` is copied onto its `$def` (`describe` overrides it).
 
-## Root entry — dispatch
+## Root entry — renderer helpers
 
 | Export | What it is |
 | --- | --- |
-| `createPrimitiveDispatcher` | Builds a `PrimitiveDispatcher` from a definition list; its options carry a `label` and the `surfaces` it registers beyond the built-in ones |
-| `createChildNodeWalker` | Builds a `ChildNodeWalker`, which yields a `ChildNodeRef` (`{ node, path }`) per nested node across a heterogeneous inventory |
-| `mapCompositionNodes` | `(composition, walk, fn)`: rebuilds a composition's body with `fn` applied to every node and every child `walk` yields, without recursion; a node nested in itself throws `CYCLIC_COMPOSITION` |
-| `someBodyNode` | Predicate over a body, following children |
+| `someBodyNode` | `(body, surface, predicate, walk)`: whether any node visible on a surface, or any child `walk` yields, matches; what an `EnhancementDefinition`'s `appliesTo` gates with, passing the `walk` it is handed |
 | `isVisibleOnSurface` | Surface-visibility check from a node's own `surfaces` hint; a `SurfaceVisibility` (`{ name, visibleAs? }`) is admitted by either name |
 | `nodeAnchor`, `NODE_ANCHOR_ATTRIBUTE` | Props a `react` renderer spreads on its root so its element can be found; empty unless the HTML surface, or outside it `context.anchors`, turns anchors on |
 | `layoutRoom`, `LAYOUT_ROOM_ATTRIBUTE` | Props a renderer spreads on an element inside its node, such as a frame's body, so `checkLayout` measures the nodes nested in it against that element; rendered when `nodeAnchor` would be |
@@ -53,13 +54,60 @@ Types: `PrimitiveDefinition`, `AnyPrimitiveDefinition`, `PrimitiveExample` (a na
 | `layoutWidthOf` | The width the nodes drawn with a render context are laid out in: a `snapshot` frame's `contentWidth`, an `html` render's `width`, or the room a container states for a child; `undefined` where none was stated |
 | `withLayoutWidth` | A view of a context that states that width: for a surface, a host's own `react` render, or a container giving a child less room. A context that is not an object carries none |
 | `styleScopeOf` | The token every context one Distillate render makes shares across both HTML passes, or `undefined`; for a renderer that caches output per render |
+
+## Root entry — errors
+
+Also exported from `./assembly`.
+
+| Export | What it is |
+| --- | --- |
+| `IsomerError` | Construction and authoring failures, identified by `name` and `code`. Codes name the condition, not the throwing module. |
+| `isIsomerError` | Whether a thrown value is an `IsomerError` from any copy of the SDK, by `name` and a `code` in `ISOMER_ERROR_CODES`, never `instanceof`; pass a code to also require it |
+| `CompositionValidationError` | Invalid composition, identified by `name`, `code` (`COMPOSITION_INVALID`), and `errors` |
+| `isCompositionValidationError` | Whether a thrown value is a `CompositionValidationError` from any copy of the SDK, by `name`, `code`, and an `errors` array, never `instanceof` |
+| `ISOMER_ERROR_CODES` | Every `IsomerError` code |
+
+Types: `IsomerErrorCode`, `ValidationError` (an entry of `CompositionValidationError.errors`).
+
+## Root entry — values, URLs, helpers
+
+`assetUrl` and `navigationHref` (each taking an optional `max` length), `sanitizeAssetUrl`, `sanitizeNavigationHref`, `sanitizeParsedAssetUrl`, `sanitizeParsedNavigationHref`, `ASSET_URL_RULE`, `NAVIGATION_HREF_RULE`, `ASSET_URL_MESSAGE`, `NAVIGATION_HREF_MESSAGE`, `BLOCKED_HREF` — see [URL trust](url-trust.md).
+
+`displayValueSchema`, `structuredValueSchema`, `namedColorSchema`, `formatDisplayValue`. A pack that accepts a structured value beside its own text schema, such as `z.union([plainText, structuredValueSchema])`, uses `structuredValueSchema` itself, so the authoring JSON Schema names it `structuredValue` and its formats stay the SDK's.
+
+`oneLine` puts a string on one line: each run of whitespace holding a line terminator (`\r`, `\n`, U+2028, U+2029) becomes one space, and other whitespace stays. A renderer passes a one-line authored value through it on the text and Slack surfaces.
+
+Value types: `DisplayValue`, `StructuredValue`, `StructuredValueFormat`, `NamedColor`, `RenderTheme` (`'light' | 'dark' | 'auto'`).
+
+Zod helpers so a pack states constraints the same way everywhere: `z` and `requiredString`. Zod 4's `z.number()` already rejects `NaN` and both infinities, and an enum's error is worded centrally.
+
+## `./assembly` — packs
+
+What builds a runtime from packs. `@elastic/isomer-runtime` does it for a host, so a host rarely imports this entry; a pack does in its tests or host-side utilities.
+
+| Export | What it is |
+| --- | --- |
+| `composePacks` | Flattens packs into one frozen inventory; rejects cross-pack duplicates |
+| `bindFrame` | Erases a `Frame<TTheme>` into a `BoundFrame` |
+| `describeCapabilities` | `(packs, { surfaces, formats? })`: reports primitives, the surfaces given, the formats they reach (every surface but `snapshot`, then `formats`), per-primitive support on each surface, and enhancements |
+| `scopeScript` | Wraps one script body in its own function, for anything that joins bodies, such as a render joining its enhancements' scripts and its style adapter's `getScriptText`. It is here rather than on `./html` because it needs no server renderer. See [Enhancements](rendering.md#enhancements) |
+
+Types: `BoundFrame`, `HostCapabilities`, `SurfaceSupport`.
+
+## `./assembly` — dispatch
+
+| Export | What it is |
+| --- | --- |
+| `createPrimitiveDispatcher` | Builds a `PrimitiveDispatcher` from a definition list; its options carry a `label` and the `surfaces` it registers beyond the built-in ones |
+| `createChildNodeWalker` | Builds a `ChildNodeWalker`, which yields a `ChildNodeRef` (`{ node, path }`) per nested node across a heterogeneous inventory |
+| `mapCompositionNodes` | `(composition, walk, fn)`: rebuilds a composition's body with `fn` applied to every node and every child `walk` yields, without recursion; a node nested in itself throws `CYCLIC_COMPOSITION` |
 | `checkLayout` | Where a measured render's nodes run past their room or onto a sibling, as `LayoutFinding`s over a `LayoutBox` tree |
-| `SURFACE_NAMES` | `['react','snapshot','text','markdown','slack']`, as const; `SurfaceName` is derived from it. The runtime's `html` surface wraps `react` in a document and is not a name here. `AnySurfaceName` is a `SurfaceName` or any other string, for a surface a runtime registers |
+| `SURFACE_NAMES` | `['react','snapshot','text','markdown','slack']`, as const; `SurfaceName` is derived from it |
 | `SURFACE_NAME_PATTERN` | The shape every name in a node's `surfaces`, and every registered surface's name, must have: a letter, then letters, digits, `_`, or `-` |
 
-Types for [registered surfaces](dispatch.md#registered-surfaces): `SurfaceDefinition` (`{ name, renderer?, renderers?, fallback?, visibleAs? }`), `AnySurfaceDefinition` (its erased form), `SurfaceExtensions` (empty and augmentable, typing a registered surface's renderers), `ExtensionSurfaceName` (its keys), `SurfaceEntry` (a surface's `SurfaceMap` entry, or an open one for a surface no augmentation types), and `SurfaceVisibility`.
+Types for [registered surfaces](dispatch.md#registered-surfaces): `SurfaceDefinition` (`{ name, renderer?, renderers?, fallback?, visibleAs? }`) and `AnySurfaceDefinition` (its erased form).
 
-## Root entry — composition and validation
+## `./assembly` — composition and validation
 
 | Export | What it is |
 | --- | --- |
@@ -68,10 +116,6 @@ Types for [registered surfaces](dispatch.md#registered-surfaces): `SurfaceDefini
 | `checkInputBudget` | A plain copy of the input to parse in its place (`InputBudgetCheck`), or the refusal for input past `MAX_INPUT_DEPTH`, `MAX_INPUT_VALUES`, or `MAX_INPUT_CHARACTERS` (`INPUT_OVER_BUDGET`) or not plain data (`INPUT_NOT_PLAIN_DATA`); the validator and parser run it first |
 | `isInputRefusal` | Whether a `ValidationError` is a `checkInputBudget` refusal, which, like a schema failure, no validation mode collects |
 | `compositionToRender` | The validator's checked copy, which a validating render draws in place of its input; throws `CompositionValidationError` on `'throw'`, or in any mode on input refused by `checkInputBudget` |
-| `IsomerError` | Construction and authoring failures, identified by `name` and `code`. Codes name the condition, not the throwing module. |
-| `isIsomerError` | Whether a thrown value is an `IsomerError` from any copy of the SDK, by `name` and a `code` in `ISOMER_ERROR_CODES`, never `instanceof`; pass a code to also require it |
-| `CompositionValidationError` | Invalid composition, identified by `name`, `code` (`COMPOSITION_INVALID`), and `errors` |
-| `isCompositionValidationError` | Whether a thrown value is a `CompositionValidationError` from any copy of the SDK, by `name`, `code`, and an `errors` array, never `instanceof` |
 | `formatValidationError` | A `ValidationError` as one `<path> (in <nodeType>) <message>` string |
 | `formatValidationErrors` | The first `MAX_REPORTED_ERRORS` (20) findings through `formatValidationError`, then one `…and N more errors` line counting the rest |
 | `warningsForSurface` | Narrows warnings to one surface |
@@ -81,23 +125,9 @@ Types for [registered surfaces](dispatch.md#registered-surfaces): `SurfaceDefini
 | `authoringSchemaSubset` | The `$defs` some types reach in an authoring schema, with the body-node union stubbed |
 | `formatZodIssues` | Zod issues as `ValidationError`s |
 
-Types: `ValidationError`, `ValidationResult`, `CheckedValidationResult` (`ValidationResult` plus `composition`), `CheckedComposition`, `ValidationWarning`, `ValidationErrorMode`, `InputBudget`, `InputBudgetCheck`, `ParsedComposition` (`{ valid, errors, composition? }`), `AuthoringJsonSchemaOptions`, `IsomerErrorCode`.
+Types: `ValidationResult`, `CheckedValidationResult` (`ValidationResult` plus `composition`), `CheckedComposition`, `ValidationWarning`, `ValidationErrorMode`, `InputBudget`, `InputBudgetCheck`, `ParsedComposition` (`{ valid, errors, composition? }`), `AuthoringJsonSchemaOptions`, `ChildNodeWalker`, `ChildNodeRef`, `PrimitiveDispatcher`, `LayoutBox`, `LayoutFinding`.
 
-## Root entry — values, URLs, helpers
-
-`assetUrl` and `navigationHref` (each taking an optional `max` length), `sanitizeAssetUrl`, `sanitizeNavigationHref`, `sanitizeParsedAssetUrl`, `sanitizeParsedNavigationHref`, `ASSET_URL_RULE`, `NAVIGATION_HREF_RULE`, `ASSET_URL_MESSAGE`, `NAVIGATION_HREF_MESSAGE`, `BLOCKED_HREF` — see [URL trust](url-trust.md).
-
-`displayValueSchema`, `structuredValueSchema`, `namedColorSchema`, `formatDisplayValue`, `ISOMER_ERROR_CODES`. A pack that accepts a structured value beside its own text schema, such as `z.union([plainText, structuredValueSchema])`, uses `structuredValueSchema` itself, so the authoring JSON Schema names it `structuredValue` and its formats stay the SDK's.
-
-`scopeScript` wraps one script body in its own function, for anything that joins bodies, such as a render joining its enhancements' scripts and its style adapter's `getScriptText`. It lives here rather than on `./html` because it needs no server renderer. See [Enhancements](rendering.md#enhancements).
-
-`oneLine` puts a string on one line: each run of whitespace holding a line terminator (`\r`, `\n`, U+2028, U+2029) becomes one space, and other whitespace stays. A renderer passes a one-line authored value through it on the text and Slack surfaces.
-
-Value types: `DisplayValue`, `StructuredValue`, `StructuredValueFormat`, `NamedColor`, `RenderTheme` (`'light' | 'dark' | 'auto'`).
-
-Zod helpers so a pack states constraints the same way everywhere: `z` and `requiredString`. Zod 4's `z.number()` already rejects `NaN` and both infinities, and an enum's error is worded centrally.
-
-## Root entry — Studio config types
+## `./studio`
 
 The types of an `isomer-studio.config.ts`, so a pack types its config with only the SDK installed while the Studio runs through `npx`: `export default { … } satisfies StudioConfig`. `StudioConfig`, `StudioApp` and `StudioAppProps` take the runtime's type as an argument, defaulting to `StudioConfigRuntime`, the part of what `createIsomerRuntime` returns that the SDK can describe without the runtime; `StudioConfig` also takes the theme its runtime's frames read, which types the `StudioRuntimeInputs` a [`runtime` function](../studio/config.md#a-runtime-of-your-own) is handed. The rest are `StudioCompose`, `StudioPreset` and `StudioPresetFrame`, for a package's [preset](../studio/config.md#presets), `StudioTheme`, `StudioStylesheetFile`, `StudioAppPage`, `StudioAppSurface`, `StudioPreviewProps`, `StudioSurfaceProps`, `PreviewZoom` and `RenderPdf`. `@elastic/isomer-studio` exports the same types with its runtime type filled in; see [The Studio's config](../studio/config.md#typing-the-config).
 
@@ -134,7 +164,7 @@ Block Kit types: `SlackBlock`, the union every Slack renderer returns, and the p
 
 mrkdwn formatters: `escapeMrkdwn`, `bold`, `italic`, `code`, `codeBlock` (each escapes its text, code included), `link`, `slackLinkUrl` (the URL `link` would link, or `null`), `clampSlackText`, `clampMrkdwn` (`clampSlackText` for `mrkdwn`, never cutting inside a `<…>` link or mention or an entity), `clampEscapedMrkdwn` (plain text escaped and clamped to fit, however much escaping grows it), and `markdownContentToSlackBlocks` for content built with `md`, or `markdownContentToEnvelopeBlocks`, which leaves an empty table cell empty for the envelope to fill, as the dispatcher's own fallback does; `link` and `slackLinkUrl` take an optional `baseUrl` last and `markdownContentToSlackBlocks` takes `{ baseUrl }`, which relative links resolve against; wrap GFM a host already has in `md.authored` to translate it.
 
-The root, `./markdown`, and `./slack` load the GFM parser for authored Markdown sanitization.
+`./assembly`, `./markdown`, and `./slack` load the GFM parser for authored Markdown sanitization. The root loads it too when Node loads it directly; a bundle of the root alone leaves it out.
 
 ## `./author`
 
@@ -176,7 +206,7 @@ The cases, one per example: the node validates alone and inside a composition; `
 
 ## Where the code is
 
-Imports flow one direction: `composition/` → `define/` → `pack/` → `validate/` → `render/`. `studio/` holds the Studio config types and may import any stage before it; `author/` and `testing/` may import any stage; stages must not import fronts. ESLint enforces it, and that the SDK never imports the runtime. `check:module-graph` walks each entry's built output and fails when it reaches a dependency the entry must not load: `react-dom` from `.`, `./text`, `./markdown`, `./slack`, or `./author`, `react-dom/server` from `./react`, and React or the GFM packages from `./schema`.
+Imports flow one direction: `composition/` → `define/` → `pack/` → `validate/` → `render/`. `studio/` holds the Studio config types and may import any stage before it; `author/` and `testing/` may import any stage; stages must not import fronts. ESLint enforces it, and that the SDK never imports the runtime. `check:module-graph` walks each entry's built output and fails when it reaches a dependency the entry must not load: `react-dom` from `.`, `./assembly`, `./text`, `./markdown`, `./slack`, or `./author`, `react-dom/server` from `./react`, React or the GFM packages from `./schema`, and React, zod or the GFM packages from `./studio`, which holds types alone.
 
 | Stage | Owns |
 | --- | --- |
@@ -187,7 +217,7 @@ Imports flow one direction: `composition/` → `define/` → `pack/` → `valida
 | `render/` | Dispatcher, envelopes, HTML/text/markdown/Slack, `formatDisplayValue` |
 | `studio/` | `StudioConfig` and the other Studio config types |
 
-Stage barrels and entry barrels are both hand-maintained, because the selection is the point. A subpath gets a file in `src/entries/` when its public surface spans more than one module or needs a package-level name: `.` draws from every core stage, each surface entry combines the shared envelope contract with that surface's formatter, and `./react` holds composition-level React helpers and dispatcher context. `./author` and `./testing` are single-module surfaces and point straight at their barrel.
+Stage barrels and entry barrels are both hand-maintained, because the selection is the point. A subpath gets a file in `src/entries/` when its public surface spans more than one module or needs a package-level name: `.` and `./assembly` draw from every core stage, each surface entry combines the shared envelope contract with that surface's formatter, and `./react` holds composition-level React helpers and dispatcher context. `./author`, `./studio` and `./testing` are single-module surfaces and point straight at their barrel.
 
 | Concern | Path |
 | --- | --- |

@@ -36,12 +36,12 @@ In the interface, **Reference** teaches how and when to use each primitive, whil
 
 ## A first config
 
-`init` writes one like this, registering each pack the package's entry exports. It types the config with `StudioConfig` from the SDK, which the pack already has, so the pack's type checker passes it without the Studio installed; in a project that installs the Studio, it uses `defineStudioConfig` instead:
+`init` writes one like this, registering each pack the package's entry exports. It types the config with `StudioConfig` from the SDK's `./studio` entry, which the pack already has, so the pack's type checker passes it without the Studio installed; in a project that installs the Studio, it uses `defineStudioConfig` instead:
 
 ```ts
 // isomer-studio.config.ts
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
-import type { StudioConfig } from '@elastic/isomer-sdk';
+import type { StudioConfig } from '@elastic/isomer-sdk/studio';
 
 import { myPack } from './src/index';
 

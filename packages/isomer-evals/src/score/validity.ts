@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import { formatValidationError } from '@elastic/isomer-sdk';
+import { formatValidationError } from '@elastic/isomer-sdk/assembly';
 import {
   checkComposition,
   type CompositionCheck,

@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import { createChildNodeWalker } from '@elastic/isomer-sdk';
+import { createChildNodeWalker } from '@elastic/isomer-sdk/assembly';
 
 import type { EvalRuntime } from '../types';
 

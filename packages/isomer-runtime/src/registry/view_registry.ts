@@ -6,18 +6,20 @@
  */
 
 import {
-  type CheckedValidationResult,
-  checkInputBudget,
   type Composition,
-  formatValidationErrors,
-  formatZodIssues,
-  type InputBudget,
   ISOMER_ERROR_CODES,
   IsomerError,
   type PrimitiveNode,
   type ValidationError,
-  type ValidationResult,
 } from '@elastic/isomer-sdk';
+import {
+  type CheckedValidationResult,
+  checkInputBudget,
+  formatValidationErrors,
+  formatZodIssues,
+  type InputBudget,
+  type ValidationResult,
+} from '@elastic/isomer-sdk/assembly';
 import { z, type ZodType } from 'zod';
 
 /** A JSON Schema document, as the authoring schema and a view's `inputSchema` are projected. */

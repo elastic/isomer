@@ -10,7 +10,7 @@ import {
   isInputRefusal,
   MAX_INPUT_DEPTH,
   MAX_INPUT_VALUES,
-} from '@elastic/isomer-sdk';
+} from '@elastic/isomer-sdk/assembly';
 import { describe, expect, it } from 'vitest';
 
 import {

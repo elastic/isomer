@@ -303,7 +303,7 @@ describe('writeInitConfig', () => {
     const configPath = await writeInitConfig(root);
     const source = readFileSync(configPath, 'utf8');
     expect(source).toContain(
-      "import type { StudioConfig } from '@elastic/isomer-sdk';"
+      "import type { StudioConfig } from '@elastic/isomer-sdk/studio';"
     );
     expect(source).toContain('} satisfies StudioConfig;');
     expect(source).not.toContain('@elastic/isomer-studio');
@@ -318,7 +318,7 @@ describe('writeInitConfig', () => {
     const configPath = await writeInitConfig(root);
     const source = readFileSync(configPath, 'utf8');
     expect(source).toContain(
-      "/** @type {import('@elastic/isomer-sdk').StudioConfig} */\nexport default {"
+      "/** @type {import('@elastic/isomer-sdk/studio').StudioConfig} */\nexport default {"
     );
     expect(source).not.toContain('@elastic/isomer-studio');
     const config = await loadStudioConfig(configPath);

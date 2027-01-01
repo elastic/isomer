@@ -8,15 +8,17 @@
 import { createElement } from 'react';
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import {
-  checkLayout,
-  createChildNodeWalker,
   definePrimitive,
   definePrimitivePack,
   type Frame,
-  type LayoutBox as SdkLayoutBox,
   nodeAnchor,
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
+import {
+  checkLayout,
+  createChildNodeWalker,
+  type LayoutBox as SdkLayoutBox,
+} from '@elastic/isomer-sdk/assembly';
 import { md } from '@elastic/isomer-sdk/markdown';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z } from 'zod';

@@ -5,7 +5,8 @@
  * 2.0.
  */
 
-import type { Composition, ValidationResult } from '@elastic/isomer-sdk';
+import type { Composition } from '@elastic/isomer-sdk';
+import type { ValidationResult } from '@elastic/isomer-sdk/assembly';
 
 import type { StudioRuntime } from '../config';
 

@@ -8,12 +8,14 @@
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import {
   type Composition,
-  createChildNodeWalker,
   definePrimitive,
   definePrimitivePack,
-  MAX_INPUT_DEPTH,
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
+import {
+  createChildNodeWalker,
+  MAX_INPUT_DEPTH,
+} from '@elastic/isomer-sdk/assembly';
 import { md } from '@elastic/isomer-sdk/markdown';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';

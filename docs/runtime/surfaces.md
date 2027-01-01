@@ -118,7 +118,7 @@ const { html, css, width, height, warnings } = runtime.surfaces.snapshot.render(
 `validate` returns warnings alongside errors, and each warning names the surface it applies to. An empty surface matters to the host about to render it and is noise to the others, so narrow before showing:
 
 ```ts
-import { warningsForSurface } from '@elastic/isomer-sdk';
+import { warningsForSurface } from '@elastic/isomer-sdk/assembly';
 
 const result = runtime.validate(composition);
 const relevant = warningsForSurface(result, 'snapshot');

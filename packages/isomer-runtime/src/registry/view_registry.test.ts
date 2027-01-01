@@ -5,13 +5,12 @@
  * 2.0.
  */
 
+import { type Composition, type PrimitiveNode } from '@elastic/isomer-sdk';
 import {
   type CheckedComposition,
   type CheckedValidationResult,
-  type Composition,
   MAX_REPORTED_ERRORS,
-  type PrimitiveNode,
-} from '@elastic/isomer-sdk';
+} from '@elastic/isomer-sdk/assembly';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 

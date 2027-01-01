@@ -7,12 +7,11 @@
 
 // Every custom check in the pack states its rule in a description the agent-facing JSON Schema keeps.
 
+import { unresolvedBodyNodeSchema, z } from '@elastic/isomer-sdk';
 import {
   authoringSchemaSubset,
   buildAuthoringJsonSchema,
-  unresolvedBodyNodeSchema,
-  z,
-} from '@elastic/isomer-sdk';
+} from '@elastic/isomer-sdk/assembly';
 import { customChecksOf } from '@elastic/isomer-sdk/testing';
 import { describe, expect, it } from 'vitest';
 

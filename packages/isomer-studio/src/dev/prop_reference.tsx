@@ -9,7 +9,7 @@ import { useMemo, useState } from 'react';
 import { EuiTab, EuiTabs, EuiText, useEuiTheme } from '@elastic/eui';
 import type { PropDescriptor } from '@elastic/isomer-runtime';
 import type { PrimitiveNode } from '@elastic/isomer-sdk';
-import { createChildNodeWalker } from '@elastic/isomer-sdk';
+import { createChildNodeWalker } from '@elastic/isomer-sdk/assembly';
 import { readAuthoredSpec } from '@elastic/isomer-sdk/author';
 import { css } from '@emotion/react';
 import type { ZodType } from 'zod';

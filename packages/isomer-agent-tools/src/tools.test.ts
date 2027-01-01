@@ -16,13 +16,12 @@ import {
   type IsomerRuntime,
 } from '@elastic/isomer-runtime';
 import { createCoreIsomerRuntime } from '@elastic/isomer-runtime/core';
+import { type Composition, ISOMER_ERROR_CODES } from '@elastic/isomer-sdk';
 import {
-  type Composition,
   formatValidationError,
-  ISOMER_ERROR_CODES,
   MAX_INPUT_CHARACTERS,
   MAX_INPUT_DEPTH,
-} from '@elastic/isomer-sdk';
+} from '@elastic/isomer-sdk/assembly';
 import { checkComposition } from '@elastic/isomer-sdk/author';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { z } from 'zod';

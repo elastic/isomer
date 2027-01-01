@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import { buildAuthoringJsonSchema } from '@elastic/isomer-sdk';
+import { buildAuthoringJsonSchema } from '@elastic/isomer-sdk/assembly';
 import { describe, expect, it } from 'vitest';
 
 import { buildSlidesAuthoringPrompt } from './agent_guide';

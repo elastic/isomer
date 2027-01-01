@@ -6,13 +6,15 @@
  */
 
 import type {
-  CheckedValidationResult,
   Composition,
-  PrimitiveDispatcher,
   PrimitiveNode,
   PrimitiveRenderContext,
   PrimitiveStyleCollector,
 } from '@elastic/isomer-sdk';
+import type {
+  CheckedValidationResult,
+  PrimitiveDispatcher,
+} from '@elastic/isomer-sdk/assembly';
 import {
   type EnhancementDefinition,
   type HTMLRenderOptions,

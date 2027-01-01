@@ -7,11 +7,13 @@
 
 import {
   type AnyPrimitiveDefinition,
-  checkInputBudget,
   type Composition,
-  MAX_INPUT_DEPTH,
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
+import {
+  checkInputBudget,
+  MAX_INPUT_DEPTH,
+} from '@elastic/isomer-sdk/assembly';
 import { describe, expect, it } from 'vitest';
 
 import { slideDeckPrimitives } from './registry';

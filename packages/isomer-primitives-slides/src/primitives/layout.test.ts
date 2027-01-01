@@ -7,10 +7,8 @@
 
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import {
-  createPrimitiveDispatcher,
-  type PrimitiveNode,
-} from '@elastic/isomer-sdk';
+import { type PrimitiveNode } from '@elastic/isomer-sdk';
+import { createPrimitiveDispatcher } from '@elastic/isomer-sdk/assembly';
 import { describe, expect, it } from 'vitest';
 
 import { slideDeckPrimitives } from '../registry';

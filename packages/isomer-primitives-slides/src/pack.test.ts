@@ -11,12 +11,14 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import {
-  buildAuthoringJsonSchema,
-  createCompositionValidator,
   definePrimitive,
   definePrimitivePack,
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
+import {
+  buildAuthoringJsonSchema,
+  createCompositionValidator,
+} from '@elastic/isomer-sdk/assembly';
 import { md } from '@elastic/isomer-sdk/markdown';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';

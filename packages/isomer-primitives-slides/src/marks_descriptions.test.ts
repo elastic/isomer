@@ -7,11 +7,11 @@
 
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import {
-  buildAuthoringJsonSchema,
   type Composition,
   exampleNodes,
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
+import { buildAuthoringJsonSchema } from '@elastic/isomer-sdk/assembly';
 import { describe, expect, it } from 'vitest';
 
 import { slideDeckFrame, slidesPack } from './pack';

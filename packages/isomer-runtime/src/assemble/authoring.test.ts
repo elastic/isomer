@@ -6,19 +6,20 @@
  */
 
 import {
-  buildAuthoringJsonSchema,
   definePrimitive,
   definePrimitivePack,
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
+import { buildAuthoringJsonSchema } from '@elastic/isomer-sdk/assembly';
 import { md } from '@elastic/isomer-sdk/markdown';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { createIsomerRuntime } from './index';
 
-vi.mock('@elastic/isomer-sdk', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@elastic/isomer-sdk')>();
+vi.mock('@elastic/isomer-sdk/assembly', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@elastic/isomer-sdk/assembly')>();
   return {
     ...actual,
     buildAuthoringJsonSchema: vi.fn(actual.buildAuthoringJsonSchema),
