@@ -157,51 +157,77 @@ const packageVersion = (dir: string): unknown =>
     }
   ).version;
 
+/** The EUI, theme and Emotion copies the config resolves, beside the Studio's version of each; one the config cannot resolve is left out. */
+const sharedEuiCopies = (configPath: string, studioDir: string) => {
+  const versions = studioVersions(studioDir);
+  return EUI_PACKAGES.flatMap((name) => {
+    const config = packageDirectory(name, configPath);
+    return config === undefined
+      ? []
+      : [
+          {
+            name,
+            config,
+            version: packageVersion(config),
+            studio: versions[name],
+          },
+        ];
+  });
+};
+
 /**
- * Throws when the config resolves EUI, its theme or Emotion at a version other than the Studio's; one it cannot resolve at all is fine.
- * A Studio installed inside the project resolves its own imports there, so it must reach the config's very copy.
+ * Throws when the Studio is installed inside the project and resolves EUI, its theme or Emotion to a copy other than the config's.
+ * Such a Studio resolves its own imports there, so it must reach the config's very copy; one outside the project loads the config's copy in place of its own.
  */
 export const assertSingleEui = (
   configPath: string,
   studioDir: string = PACKAGE_DIR
 ): void => {
-  const versions = studioVersions(studioDir);
+  if (!isInside(projectDirectory(configPath), realpathSync(studioDir))) {
+    return;
+  }
   const studioPackage = join(studioDir, 'package.json');
-  const studioInProject = isInside(
-    projectDirectory(configPath),
-    realpathSync(studioDir)
-  );
-  const mismatched = EUI_PACKAGES.flatMap((name) => {
-    const config = packageDirectory(name, configPath);
-    if (config === undefined) {
-      return [];
-    }
-    const version = packageVersion(config);
-    const studioCopy = studioInProject
-      ? packageDirectory(name, studioPackage)
-      : undefined;
-    return version === versions[name] &&
-      (!studioInProject || studioCopy === config)
-      ? []
-      : [{ name, config, version, studio: versions[name], studioCopy }];
+  const mismatched = sharedEuiCopies(configPath, studioDir).flatMap((copy) => {
+    const studioCopy = packageDirectory(copy.name, studioPackage);
+    return studioCopy === copy.config ? [] : [{ ...copy, studioCopy }];
   });
   if (!mismatched.length) {
     return;
   }
+  const versions = studioVersions(studioDir);
   const wanted = ['@elastic/eui', ...EUI_PEERS].map((name) =>
     versions[name] === undefined ? name : `${name}@${versions[name]}`
   );
   throw new Error(
     [
-      "The Studio config resolves packages the Studio shares with it at a version or copy other than the Studio's:",
+      'The Studio config and the Studio installed beside it resolve different copies of packages they share:',
       ...mismatched.flatMap(({ name, config, version, studio, studioCopy }) => [
         `  ${name}`,
         `    config: ${String(version)} at ${config}`,
         `    studio: ${studio ?? '(not a dependency)'}${studioCopy === undefined ? '' : ` at ${studioCopy}`}`,
       ]),
-      `Install the Studio's versions beside the config, then deduplicate your lockfile: ${wanted.join(', ')}.`,
+      `Install one copy of each for both, for example by deduplicating your lockfile, with EUI's peers resolved alike: ${wanted.join(', ')}.`,
     ].join('\n')
   );
+};
+
+/** Names each of EUI, its theme and Emotion that the config resolves at a version other than the one the Studio was released with, which the Studio then runs on. */
+export const euiVersionWarning = (
+  configPath: string,
+  studioDir: string = PACKAGE_DIR
+): string | undefined => {
+  const differing = sharedEuiCopies(configPath, studioDir).filter(
+    ({ version, studio }) => studio !== undefined && version !== studio
+  );
+  return differing.length
+    ? [
+        "The Studio runs on the config's versions of packages it shares with it, which differ from the versions it was released with:",
+        ...differing.map(
+          ({ name, version, studio }) =>
+            `  ${name}: config ${String(version)}, studio ${String(studio)}`
+        ),
+      ].join('\n')
+    : undefined;
 };
 
 /** The `tsconfig.json` nearest the config, which `tsx` applies to the files it includes. */
@@ -261,7 +287,8 @@ const runtimeFrom = (
 /** The Studio config a module namespace default-exports, or exports as `studioConfig`, or an error naming `configPath`. */
 export const studioConfigFrom = (
   namespace: unknown,
-  configPath: string
+  configPath: string,
+  studioDir: string = PACKAGE_DIR
 ): LoadedStudioConfig => {
   const exported = studioConfigExport(namespace);
   if (!isStudioConfig(exported)) {
@@ -316,7 +343,7 @@ export const studioConfigFrom = (
   } catch (error) {
     throw new Error(`${configPath}: ${errorMessage(error)}`);
   }
-  assertSingleEui(configPath);
+  assertSingleEui(configPath, studioDir);
   return withSnapshotFrame(config);
 };
 
@@ -378,14 +405,20 @@ export const loadStudioConfig = async (
   configPath: string,
   {
     loader,
+    studioDir = PACKAGE_DIR,
     importModule = createStudioImporter(configPath, { loader }),
   }: {
     loader?: ConfigLoader | undefined;
+    studioDir?: string | undefined;
     importModule?: StudioModuleImporter | undefined;
   } = {}
 ): Promise<LoadedStudioConfig> => {
   assertSingleReact(configPath);
-  return studioConfigFrom(await importModule(configPath), configPath);
+  return studioConfigFrom(
+    await importModule(configPath),
+    configPath,
+    studioDir
+  );
 };
 
 const isRenderToString = (
