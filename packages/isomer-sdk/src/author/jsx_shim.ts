@@ -28,7 +28,6 @@ import {
   type AuthoredToItemBrand,
   type ItemSchema,
   readAuthoredSpec,
-  readDroppedBrands,
 } from './authored_fields';
 import {
   capitalize,
@@ -266,12 +265,6 @@ export const buildJsxShim = <
     authoredByType,
     childSlotsByType,
     primitiveTypes,
-    schemaByType: new Map(
-      primitives.map((primitive) => [
-        primitive.type,
-        (primitive as { schema?: unknown }).schema,
-      ])
-    ),
   };
 
   return {
@@ -298,7 +291,6 @@ interface ParseEnv {
   authoredByType: ReadonlyMap<string, AuthoredSpec>;
   childSlotsByType: ReadonlyMap<string, readonly ChildSlot[]>;
   primitiveTypes: ReadonlySet<string>;
-  schemaByType: ReadonlyMap<string, unknown>;
 }
 
 const toAuthorComposition = <TNode extends PrimitiveNode>(
@@ -389,21 +381,13 @@ const bodyNodeFromElement = <TNode extends PrimitiveNode>(
     } else if (!unique && elementChildren(rawChildren).length > 0) {
       throw new IsomerError(
         'UNEXPECTED_CHILDREN',
-        `<${capitalize(type)}> takes no JSX children; set its fields through props.${droppedBrandHint(env.schemaByType.get(type))}`
+        `<${capitalize(type)}> takes no JSX children; set its fields through props.`
       );
     }
   }
 
   return omitUndefined({ ...converted, type }) as TNode;
 };
-
-const droppedBrandHint = (schema: unknown): string =>
-  readDroppedBrands(schema)
-    .map(
-      (field) =>
-        ` "${field}" is a clone of a branded schema, and a clone has no brand: call the Zod method first and brand the result.`
-    )
-    .join('');
 
 /** A required list no child element fills is empty. */
 const emptyRequiredLists = (

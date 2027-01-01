@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-// The one module that reads Zod internals (`_zod`, its `def`, `innerType`, `parent`).
+// The one module that reads Zod internals (`_zod`, its `def`, `innerType`).
 // A Zod upgrade that moves them changes this file alone.
 
 import { z, type ZodType } from 'zod';
@@ -116,25 +116,16 @@ export const unwrapZod = (
   return current;
 };
 
-/**
- * The nearest schema that owns one of the marker `keys`: `schema`, or one it
- * was cloned from by a chained method such as `.min()` or `.describe()`.
- *
- * Follows the `parent` link `z.globalRegistry` inherits metadata through, which
- * a method that builds another schema, such as `.extend()`, does not leave. A
- * clone made before its source was marked finds the marker too, so rely on this
- * only for a marker set on a new schema, or as a hint.
- */
-export const zodMarkerHolder = (
+/** A symbol marker inherited by Zod's definition clones. */
+export const zodDefMarker = (schema: ZodType, key: symbol): unknown =>
+  (zodDef(schema) as unknown as Record<symbol, unknown>)[key];
+
+/** Clone a schema with an isolated, cloneable definition marker. */
+export const cloneZodSchemaWithMarker = (
   schema: ZodType,
-  keys: readonly symbol[]
-): ZodType | undefined => {
-  let current: ZodType | undefined = schema;
-  while (current && !keys.some((key) => Object.hasOwn(current!, key))) {
-    current = current._zod.parent as ZodType | undefined;
-  }
-  return current;
-};
+  key: symbol,
+  value: unknown
+): ZodType => cloneZodSchema(schema, { ...zodDef(schema), [key]: value });
 
 /** The element schema of an array schema, or `undefined`. */
 export const zodArrayElement = (schema: ZodType): ZodType | undefined => {
