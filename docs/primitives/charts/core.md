@@ -113,10 +113,13 @@ A host whose formats have no portable equivalent, such as Kibana's field formats
 type ColorValue =
   | { light: string; dark: string }            // data colors: always concrete
   | { token: 'text' | 'textSubdued' | 'axis' | 'gridLine' | 'background' | 'border' } // chrome only
-  | { palette: 'categorical'; index: number }; // charts authored with no palette of their own
+  | { palette: 'categorical'; index: number }  // charts authored with no palette of their own
+  | { named: NamedColor; opacity?: number };   // a semantic color, such as `accent`, in the drawn scheme
 ```
 
 Colors are `#rgb`, `#rrggbb` or `#rrggbbaa`. The scheme is always chosen explicitly when a node is drawn, so a renderer never relies on CSS `light-dark()` alone.
+
+`{ named }` takes any of the SDK's `NamedColor`s (`neutral`, `primary`, `accent`, `success`, `warning`, `risk`, `danger`) and draws it as EUI Borealis's filled color of that name (`backgroundFilledAccent` and so on) in the drawn scheme, so a host needs no hex values from its own theme. `opacity`, from 0 to 1, draws it translucent, as a range annotation's fill at `0.1`; absent, it is opaque.
 
 `colors.byKey` maps a series or category key to a color; each chart states what its keys are (`metric` by its `breakdown` cell, `xyChart` by series), and each key part is escaped so a missing cell (`\null`) never collides with the string "null". `colors.bands` colors by value range: `from` is inclusive, `to` exclusive except on the last band, and an absent bound is open. Each band with both bounds has `from` below `to`, and bands ascend without overlapping.
 

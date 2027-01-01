@@ -8,7 +8,11 @@
 // What a pack's schemas need, and nothing that renders: it reaches zod alone,
 // so a schema module can load where React and a DOM cannot.
 
-export { type ActionEventRef, type PrimitiveNode } from '../composition';
+export {
+  type ActionEventRef,
+  type NamedColor,
+  type PrimitiveNode,
+} from '../composition';
 export {
   type PrimitiveCatalogEntry,
   type PrimitiveExample,
@@ -22,3 +26,4 @@ export {
   assetUrl,
   navigationHref,
 } from '../validate/url';
+export { namedColorSchema } from '../validate/value_schemas';

@@ -293,16 +293,18 @@ describe('chart data', () => {
 
 describe('a color of the wrong shape', () => {
   const forms =
-    '`{ light, dark }` hex colors (`#rgb`, `#rrggbb` or `#rrggbbaa`), a `{ token }`, or a `{ palette: "categorical", index }`';
+    '`{ light, dark }` hex colors (`#rgb`, `#rrggbb` or `#rrggbbaa`), a `{ token }`, a `{ palette: "categorical", index }`, or a `{ named, opacity? }`';
 
-  it.each(['red', { token: 'series' }, { palette: 'categorical' }])(
-    'names the shapes a color takes for %j',
-    (color) => {
-      expect(
-        issuesOf('metric', metric({ colors: { byKey: { v: color } } }))
-      ).toEqual([{ path: 'colors.byKey.v', message: `must be ${forms}` }]);
-    }
-  );
+  it.each([
+    'red',
+    { token: 'series' },
+    { palette: 'categorical' },
+    { named: 'purple' },
+  ])('names the shapes a color takes for %j', (color) => {
+    expect(
+      issuesOf('metric', metric({ colors: { byKey: { v: color } } }))
+    ).toEqual([{ path: 'colors.byKey.v', message: `must be ${forms}` }]);
+  });
 
   it('names `bands` too where a metric takes it', () => {
     expect(
@@ -324,6 +326,31 @@ describe('a color of the wrong shape', () => {
         message: 'must be a #rgb, #rrggbb or #rrggbbaa color',
       },
     ]);
+  });
+
+  it.each([-0.1, 1.5])(
+    'names the range of a named color opacity %s',
+    (opacity) => {
+      expect(
+        issuesOf(
+          'metric',
+          metric({ colors: { byKey: { v: { named: 'accent', opacity } } } })
+        )
+      ).toEqual([
+        { path: 'colors.byKey.v.opacity', message: 'must be from 0 to 1' },
+      ]);
+    }
+  );
+
+  it('accepts a named color at an opacity', () => {
+    expect(
+      issuesOf(
+        'metric',
+        metric({
+          colors: { byKey: { v: { named: 'accent', opacity: 0.1 } } },
+        })
+      )
+    ).toEqual([]);
   });
 });
 

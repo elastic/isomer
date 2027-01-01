@@ -9,7 +9,13 @@ import { createRequire } from 'node:module';
 
 import { describe, expect, it } from 'vitest';
 
-import { CATEGORICAL_PALETTE, CHART_CHROME, mixLch } from './palette';
+import {
+  CATEGORICAL_PALETTE,
+  CHART_CHROME,
+  mixLch,
+  NAMED_CHART_COLORS,
+  resolveColor,
+} from './palette';
 
 const require = createRequire(import.meta.url);
 const colors = (file: string) =>
@@ -36,6 +42,24 @@ describe('chart theme', () => {
   });
 
   it.each([
+    ['light', colors('_colors_light').background_colors!],
+    ['dark', colors('_colors_dark').dark_background_colors!],
+  ] as const)(
+    '%s named colors are EUI Borealis filled backgrounds',
+    (scheme, background) => {
+      expect(NAMED_CHART_COLORS[scheme]).toEqual({
+        neutral: background.backgroundFilledNeutral,
+        primary: background.backgroundFilledPrimary,
+        accent: background.backgroundFilledAccent,
+        success: background.backgroundFilledSuccess,
+        warning: background.backgroundFilledWarning,
+        risk: background.backgroundFilledRisk,
+        danger: background.backgroundFilledDanger,
+      });
+    }
+  );
+
+  it.each([
     ['light', '_colors_vis_light'],
     ['dark', '_colors_vis_dark'],
   ])('the categorical palette is Borealis euiColorVis0–9 in %s', (_, file) => {
@@ -43,6 +67,24 @@ describe('chart theme', () => {
     expect(CATEGORICAL_PALETTE).toEqual(
       Array.from({ length: 10 }, (__, index) => vis[`euiColorVis${index}`])
     );
+  });
+});
+
+describe('a named color', () => {
+  it.each([
+    [undefined, '#C61E25'],
+    [1, '#C61E25FF'],
+    [0.5, '#C61E2580'],
+    [0, '#C61E2500'],
+  ])('at opacity %s is %s', (opacity, resolved) => {
+    expect(
+      resolveColor(
+        opacity === undefined
+          ? { named: 'danger' }
+          : { named: 'danger', opacity },
+        'light'
+      )
+    ).toBe(resolved);
   });
 });
 

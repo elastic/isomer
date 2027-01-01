@@ -141,6 +141,43 @@ describe('annotation default colors', () => {
   );
 });
 
+describe('named annotation colors', () => {
+  // EUI Borealis `accent`; 0.1 opacity is alpha 0x1A, as Lens fills a range.
+  it.each([
+    ['light', '#BC1E70'],
+    ['dark', '#EE72A6'],
+  ] as const)(
+    'draws accent, and a range at 10% opacity, in the %s scheme',
+    (scheme, accent) => {
+      const scene = resolveChart(
+        xy({
+          layers: [
+            ...xy().layers,
+            {
+              kind: 'annotations',
+              events: [
+                { kind: 'point', at: 1, color: { named: 'accent' } },
+                {
+                  kind: 'range',
+                  from: 0,
+                  to: 1,
+                  color: { named: 'accent', opacity: 0.1 },
+                },
+              ],
+            },
+          ],
+        }),
+        { scheme }
+      );
+      expect(
+        scene.layers.flatMap((layer) =>
+          layer.kind === 'annotation' ? [layer.annotation.color] : []
+        )
+      ).toEqual([accent, `${accent}1A`]);
+    }
+  );
+});
+
 describe('annotations in the legend', () => {
   const red = { light: '#ff0000', dark: '#ff0000' };
   const annotated = (legend?: XyChartNode['legend']): XyChartNode =>
