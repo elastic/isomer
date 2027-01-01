@@ -77,7 +77,7 @@ A model owns the composition. The runtime hands it `getAuthoringContext()`: a JS
 
 Every package except the reference pack, evals, the benchmarks, the Studio, and the agent tools publishes together at one version. A host installs the SDK and the runtime. The reference pack is there to copy from or to render slide decks with, the rasterizer is added by a host that draws images, the eval harness is something a pack author runs against their own runtime, the benchmarks run from this repository, and the Studio stays in this repository as a pack's dev dependency. The agent tools stay in the repository until their API settles.
 
-**Peers.** The SDK and the runtime need `react` and `zod`. The runtime also needs `react-dom`, because its single entry constructs the HTML surface and that surface renders through `react-dom/server`; the SDK marks `react-dom` optional and confines it to its `./html` entry.
+**Peers.** The SDK and the runtime need `react` and `zod`. `react-dom` is an optional peer of the runtime: its root, `./html`, `./snapshot`, and `./testing` entries load `react-dom/server`, and `./core` does not.
 
 ## What a consumer can rely on
 
@@ -91,7 +91,6 @@ Every package except the reference pack, evals, the benchmarks, the Studio, and 
 
 ## Posture and known limits
 
-- **`react-dom` is a required peer of the runtime.** A Slack-only host installs it unused. Removing that would make the HTML and SVG surfaces asynchronous or add a second entry, and neither trade was judged worth it for a host shape that is not expected.
 - **No bundler.** The library build is `tsc` plus specifier rewriting for ESM and a second `tsc` pass for CommonJS. Consumers get plain modules and declaration maps.
 - **Images are two steps.** The `svg` surface stops at an element and a stylesheet; rasterizing is a host-side capability with its own peers, which is what keeps the runtime free of native dependencies.
 
