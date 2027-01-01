@@ -354,7 +354,7 @@ describe('definePrimitivePack nodes', () => {
     // @ts-expect-error a type the pack does not define
     view({ type: 'view', body: [{ type: 'nope' }] });
     // @ts-expect-error a misspelled field
-    view({ type: 'view', body: [{ type: 'note', txt: 'a' }] });
+    view({ type: 'view', body: [{ type: 'note', text: 'a', txt: 'a' }] });
     // @ts-expect-error a field of the wrong type
     view({ type: 'view', body: [{ type: 'note', text: 1 }] });
     // @ts-expect-error a missing required field
