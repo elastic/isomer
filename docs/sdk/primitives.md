@@ -7,8 +7,7 @@ The word names the _definition_, never the instance. An instance in a compositio
 ## A complete primitive
 
 ```tsx
-import { type PrimitiveNode, definePrimitive, requiredString, z } from '@elastic/isomer-sdk';
-import { md } from '@elastic/isomer-sdk/markdown';
+import { type PrimitiveNode, definePrimitive, md, requiredString, z } from '@elastic/isomer-sdk';
 import { type SlackBlock } from '@elastic/isomer-sdk/slack';
 
 export const kpiSchema = z.object({
@@ -105,7 +104,7 @@ slack?(node, { collector, scope }): unknown | readonly unknown[]
 
 There is no `snapshot` renderer. The `snapshot` surface dispatches to `react`: an image backend lays out the pack's DOM tree and stylesheet, so a second tree authored for the image would be the same layout stated twice. Targeting images therefore costs a primitive nothing.
 
-A `markdown` renderer returns content built with `md` from `./markdown`. `md` escapes each value where it lands, so authored `*`, `|`, or a leading `#` stays text, and its links and images apply the [URL policy](url-trust.md). Markdown a pack already has, such as authored source, goes through `md.authored`, which sanitizes it and drops it when it is only whitespace. `md.blockquote` quotes blocks, embedded child content included, `md.break()` breaks a paragraph's line with a backslash and prints as a space inside a heading, strong, emphasis, link label, or table cell, and one at the start or end of any of these is dropped, and a `md.table` cell takes one inline run or an array of them.
+A `markdown` renderer returns content built with `md`, from the root entry. `md` escapes each value where it lands, so authored `*`, `|`, or a leading `#` stays text, and its links and images apply the [URL policy](url-trust.md). Markdown a pack already has, such as authored source, goes through `md.authored`, which sanitizes it and drops it when it is only whitespace. `md.blockquote` quotes blocks, embedded child content included, `md.break()` breaks a paragraph's line with a backslash and prints as a space inside a heading, strong, emphasis, link label, or table cell, and one at the start or end of any of these is dropped, and a `md.table` cell takes one inline run or an array of them.
 
 A `text` renderer returns plain text, and the Slack envelope's default notification `text` is built from it. Markdown a pack holds goes through `markdownContentToText` from `./markdown`, such as `markdownContentToText(md.authored(source))`, rather than printing the source: it drops emphasis and code marks and prints a link as `label (url)`, so `**bold**` never reaches a reader, or Slack, as literal asterisks. A value printed on one line, such as a title, goes through the root entry's `oneLine`, which collapses each whitespace run holding a line break to a space.
 

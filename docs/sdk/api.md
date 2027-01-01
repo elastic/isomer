@@ -89,6 +89,8 @@ Types: `ValidationError`, `ValidationResult`, `CheckedValidationResult` (`Valida
 
 `scopeScript` wraps one script body in its own function, for anything that joins bodies, such as a render joining its enhancements' scripts and its style adapter's `getScriptText`. It lives here rather than on `./html` because it needs no server renderer. See [Enhancements](rendering.md#enhancements).
 
+`md` builds the `MarkdownContent` a `markdown` renderer returns, with the types `MarkdownBlock`, `MarkdownInline`, `MarkdownInlineInput` and `MarkdownContent`, so a primitive needs only the root entry. `./markdown` exports the same builder beside the envelope and the serializer.
+
 `oneLine` puts a string on one line: each run of whitespace holding a line terminator (`\r`, `\n`, U+2028, U+2029) becomes one space, and other whitespace stays. A renderer passes a one-line authored value through it on the text and Slack surfaces.
 
 Value types: `DisplayValue`, `StructuredValue`, `StructuredValueFormat`, `NamedColor`, `RenderTheme` (`'light' | 'dark' | 'auto'`).
