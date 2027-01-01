@@ -71,7 +71,7 @@ export const metricsPack = definePrimitivePack({
 });
 ```
 
-A pack declares no surfaces: `kpi` renders Slack natively because it has a `slack` renderer, and a primitive without one in the same pack renders Slack through its markdown.
+`kpi` renders Slack natively because it has a `slack` renderer; another primitive without one renders Slack through its markdown.
 
 `definePrimitivePack` returns `PrimitivePack<unknown>` — "asks nothing of a frame" — which is correct for this pack. A pack that needs a frame to carry tokens annotates its export with the palette it needs; see [the theme a pack requires](packs.md#the-theme-a-pack-requires).
 
@@ -166,4 +166,4 @@ The [harness contract](api.md#the-harness-contract) lists the required members, 
 
 ## Next
 
-[Primitives](primitives.md) for the rest of the definition — `sanitize`, `children`, `metrics`, `collectStyles`, `schemaFor` · [Packs](packs.md) for declared surfaces and enhancements · [Rendering](rendering.md) for what each renderer is handed
+[Primitives](primitives.md) for the rest of the definition — `sanitize`, `children`, `metrics`, `collectStyles`, `schemaFor` · [Packs](packs.md) for enhancements and picture types · [Rendering](rendering.md) for what each renderer is handed

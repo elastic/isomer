@@ -116,7 +116,6 @@ describe('createIsomerRuntime', () => {
         packOf(columns),
         definePrimitivePack({
           id: 'test.pictures',
-          surfaces: [],
           primitives: [notePrimitive],
           slackAssetTypes: ['note'],
         }),

@@ -355,10 +355,10 @@ export type Renderer<
 /**
  * The built-in surface a primitive may leave without a renderer.
  *
- * Only `slack`: the dispatcher
- * converts the mandatory markdown to Block Kit, so a missing Slack renderer
- * degrades rather than disappearing. `snapshot` is not here because no primitive
- * implements it — the surface reuses `react`.
+ * Slack is the only optional built-in surface: the dispatcher converts the
+ * mandatory markdown to Block Kit, so a missing Slack renderer degrades rather
+ * than disappearing. `snapshot` is not here because no primitive implements it
+ * — the surface reuses `react`.
  */
 export const OPTIONAL_SURFACES = [
   'slack',

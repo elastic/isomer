@@ -32,9 +32,9 @@ What comes back adds `types`, a set for duplicate detection across packs, and `i
 
 ## Optional surfaces are per primitive
 
-A pack declares no surfaces. Whether a primitive draws `slack`, or a [registered surface](dispatch.md#registered-surfaces), natively is its own `renderers` entry, so one pack can mix primitives with and without one. A primitive without a `slack` renderer renders Slack through the dispatcher's conversion of its mandatory markdown, and one without a registered surface's renderer through that surface's `fallback`. `describeCapabilities`, and a runtime's `getCapabilities()`, report each primitive's `support` on each surface as `native` or `fallback`.
+A primitive draws `slack`, or a [registered surface](dispatch.md#registered-surfaces), natively when its own `renderers` entry supplies it, so primitives in one pack can mix those with ones that fall back. A primitive without a `slack` renderer renders Slack through the dispatcher's conversion of its mandatory markdown, and one without a registered surface's renderer through that surface's `fallback`. `describeCapabilities`, and a runtime's `getCapabilities()`, report each primitive's `support` on each surface as `native` or `fallback`.
 
-There is nothing to declare for `snapshot`. Every pack reaches the `snapshot` surface through its `react` renderers, and whether a runtime _has_ that surface depends on a frame, which is a host input rather than a pack's to promise.
+The `snapshot` surface reuses each primitive's `react` renderer. Whether a runtime _has_ that surface depends on a frame, a host input.
 
 A repeated type in `definePrimitivePack` throws `DUPLICATE_PRIMITIVE_TYPE`; `composePacks` reports the cross-pack case, and a pack `id` two packs share throws `DUPLICATE_PACK_ID`. A `slackAssetTypes` entry the pack does not register throws `UNKNOWN_PRIMITIVE_TYPE`, as an unknown type in `authoring.groups` does.
 

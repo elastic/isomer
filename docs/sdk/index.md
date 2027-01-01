@@ -31,7 +31,7 @@ Pack authors, mostly. If you are writing primitives, a theme, or a frame, this i
 | --- | --- |
 | [Quick start](quick-start.md) | A primitive and a pack from scratch, rendering on four of the six surfaces |
 | [Primitives](primitives.md) | The primitive contract: schema, catalog, renderers, and the optional hooks |
-| [Packs](packs.md) | The pack contract: declared surfaces, enhancements, picture types |
+| [Packs](packs.md) | The pack contract: enhancements and picture types |
 | [Composition and validation](composition.md) | `Composition`, schema composition, validate vs parse, JSON Schema |
 | [Dispatch](dispatch.md) | How a node reaches its renderer, and what happens when one is missing |
 | [Rendering](rendering.md) | The envelopes, the HTML renderer, style adapters, enhancements |

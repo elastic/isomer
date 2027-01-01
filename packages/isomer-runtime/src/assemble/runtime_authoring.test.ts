@@ -262,7 +262,7 @@ describe('createIsomerRuntime', () => {
     const runtime = createIsomerRuntime({
       packs: [
         definePrimitivePack({
-          id: 'declares-slack',
+          id: 'slack-fallback',
           primitives: [notePrimitive, wrapPrimitive],
         }),
       ],

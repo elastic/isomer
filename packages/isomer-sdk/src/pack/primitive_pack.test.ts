@@ -72,6 +72,17 @@ describe('definePrimitivePack', () => {
     }
   );
 
+  it('declares optional surfaces per primitive, not per pack', () => {
+    const define = () =>
+      definePrimitivePack({
+        id: 'p',
+        primitives: [leaf('a')],
+        // @ts-expect-error a pack has no surfaces field
+        surfaces: ['slack'],
+      });
+    expect(define).toEqual(expect.any(Function));
+  });
+
   it('rejects an empty inventory', () => {
     expect(() => definePrimitivePack({ id: 'empty', primitives: [] })).toThrow(
       'at least one primitive is required'
