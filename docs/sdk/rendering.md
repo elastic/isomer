@@ -132,6 +132,8 @@ When a `react` renderer returns a single host element, such as `<ol>…</ol>`, t
 react: (node, { context }) => <Steps {...nodeAnchor(context, node)} items={node.items} />,
 ```
 
+`Steps` must forward `data-isomer-node` to its root element.
+
 A renderer that already spreads `nodeAnchor` on its root keeps exactly that anchor.
 
 Anchors render only when something needs them, so a render nobody acts on carries none. During an HTML render the surface decides, for the whole synchronous render and without touching the render context: anchors are on when a resolved enhancement declares `anchors: true`, or when a test passes the `anchors: true` render option, and off otherwise, whatever the context's `anchors` says. `anchors: false` cannot turn off anchors an enhancement needs. Outside an HTML render, on the React and `snapshot` surfaces, the context's own `anchors` decides: a React host turns them on with `withNodeAnchors(context)` or `anchors: true` on the context it passes, or by passing the runtime's React surface an enhancement that declares `anchors: true`; the runtime's `snapshot` surface takes an `anchors: true` render option.
