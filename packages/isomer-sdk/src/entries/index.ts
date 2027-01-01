@@ -11,6 +11,8 @@
 export {
   type ActionEventRef,
   type AnySurfaceName,
+  type ChildNodeRef,
+  type ChildNodeWalker,
   type Composition,
   type CompositionMeta,
   type DisplayValue,
@@ -25,6 +27,7 @@ export {
   type ValidationError,
   ISOMER_ERROR_CODES,
   CompositionValidationError,
+  createChildNodeWalker,
   IsomerError,
   isVisibleOnSurface,
   oneLine,

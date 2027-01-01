@@ -6,8 +6,8 @@ What each entry point exports, and which ones cost you a dependency.
 
 | Entry | Loads | Reach for it when |
 | --- | --- | --- |
-| `.` | zod, React, and the GFM parser and serializer (`mdast-util-from-markdown`, `micromark-extension-gfm`, `mdast-util-to-markdown`, `mdast-util-gfm`) | Defining primitives, packs, and frames, and the helpers their renderers call |
-| `./assembly` | The same as `.` | Building a runtime from packs: the dispatcher, validator, parser, schema builders, and walks over a composition. `@elastic/isomer-runtime` does this for a host |
+| `.` | zod and React | Defining primitives, packs, and frames, and the helpers their renderers call |
+| `./assembly` | zod, React, and the GFM parser and serializer (`mdast-util-from-markdown`, `micromark-extension-gfm`, `mdast-util-to-markdown`, `mdast-util-gfm`) | Building a runtime from packs: the dispatcher, validator, parser, schema builders, and walks over a composition. `@elastic/isomer-runtime` does this for a host |
 | `./studio` | nothing; it holds types alone | Typing an `isomer-studio.config.ts` |
 | `./schema` | zod | A pack's schemas, where React and a DOM cannot load: `z`, `requiredString`, `unresolvedBodyNodeSchema`, `navigationHref`, `assetUrl`, `NAVIGATION_HREF_RULE`, `ASSET_URL_RULE`, and the types `PrimitiveNode`, `ActionEventRef`, `PrimitiveCatalogEntry` and `PrimitiveExample`, each the same as from `.` |
 | `./html` | React, `react-dom/server`, and the JavaScript parser `acorn` | Rendering HTML, writing a style adapter |
@@ -18,12 +18,13 @@ What each entry point exports, and which ones cost you a dependency.
 | `./author` | React | JSX front end, agent prompts |
 | `./testing` | Node built-ins (`assert`, `fs`, `path`, `url`) | Pack conformance harness |
 
-The error classes and codes are on both `.` and `./assembly`, since a pack and a host both catch them. No other name is on both.
+The error classes and codes and child walker are on both `.` and `./assembly`, since packs and hosts both use them.
 
 ## Root entry — contracts
 
 | Export | What it is |
 | --- | --- |
+| `createChildNodeWalker` | Builds a `ChildNodeWalker`, which yields a `ChildNodeRef` (`{ node, path }`) per nested node across a heterogeneous inventory; also exported from `./assembly` |
 | `definePrimitive` | Builds a `PrimitiveDefinition`; adds `id` and `surfaces` to its schema and closes it to unknown keys |
 | `definePrimitiveFor` | `definePrimitive` bound to one pack's `PackTypes` |
 | `definePrimitivePack` | Builds a `PrimitivePack`; its type argument `TTheme` is the palette its frames must supply |
@@ -80,7 +81,7 @@ Zod helpers so a pack states constraints the same way everywhere: `z` and `requi
 
 ## `./assembly` — packs
 
-What builds a runtime from packs. `@elastic/isomer-runtime` does it for a host, so a host rarely imports this entry; a pack does in its tests, or for a walk over its children.
+What builds a runtime from packs. `@elastic/isomer-runtime` does it for a host, so a host rarely imports this entry; a pack does in its tests or host-side utilities.
 
 | Export | What it is |
 | --- | --- |
@@ -161,7 +162,7 @@ Block Kit types: `SlackBlock`, the union every Slack renderer returns, and the p
 
 mrkdwn formatters: `escapeMrkdwn`, `bold`, `italic`, `code`, `codeBlock` (each escapes its text, code included), `link`, `slackLinkUrl` (the URL `link` would link, or `null`), `clampSlackText`, `clampMrkdwn` (`clampSlackText` for `mrkdwn`, never cutting inside a `<…>` link or mention or an entity), `clampEscapedMrkdwn` (plain text escaped and clamped to fit, however much escaping grows it), and `markdownContentToSlackBlocks` for content built with `md`, or `markdownContentToEnvelopeBlocks`, which leaves an empty table cell empty for the envelope to fill, as the dispatcher's own fallback does; `link` and `slackLinkUrl` take an optional `baseUrl` last and `markdownContentToSlackBlocks` takes `{ baseUrl }`, which relative links resolve against; wrap GFM a host already has in `md.authored` to translate it.
 
-The root, `./assembly`, `./markdown`, and `./slack` load the GFM parser for authored Markdown sanitization.
+`./assembly`, `./markdown`, and `./slack` load the GFM parser for authored Markdown sanitization.
 
 ## `./author`
 

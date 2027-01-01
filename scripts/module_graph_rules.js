@@ -55,6 +55,7 @@ export const RULES = {
     // The runtime and `react-dom` are `./testing`'s optional peers alone, and the pack's own entries, `./testing` among them, are external to the check.
     '.': [
       '@elastic/isomer-runtime',
+      '@elastic/isomer-sdk/assembly',
       'react-dom',
       '@elastic/isomer-primitives-charts',
     ],

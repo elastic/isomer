@@ -12,13 +12,11 @@ import {
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 import {
   type Composition,
+  createChildNodeWalker,
   NODE_ANCHOR_ATTRIBUTE,
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
-import {
-  checkLayout,
-  createChildNodeWalker,
-} from '@elastic/isomer-sdk/assembly';
+import { checkLayout } from '@elastic/isomer-sdk/assembly';
 
 import { slideDeckFrame, slidesPack } from '../pack';
 

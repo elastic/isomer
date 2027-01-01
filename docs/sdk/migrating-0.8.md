@@ -30,12 +30,9 @@ A host that builds its runtime with `@elastic/isomer-runtime` rarely imported th
 | `CheckedValidationResult` | `@elastic/isomer-sdk/assembly` |
 | `checkInputBudget` | `@elastic/isomer-sdk/assembly` |
 | `checkLayout` | `@elastic/isomer-sdk/assembly` |
-| `ChildNodeRef` | `@elastic/isomer-sdk/assembly` |
-| `ChildNodeWalker` | `@elastic/isomer-sdk/assembly` |
 | `composePacks` | `@elastic/isomer-sdk/assembly` |
 | `CompositionJsonSchemaOptions` | `@elastic/isomer-sdk/assembly` |
 | `compositionToRender` | `@elastic/isomer-sdk/assembly` |
-| `createChildNodeWalker` | `@elastic/isomer-sdk/assembly` |
 | `createCompositionParser` | `@elastic/isomer-sdk/assembly` |
 | `createCompositionValidator` | `@elastic/isomer-sdk/assembly` |
 | `createPrimitiveDispatcher` | `@elastic/isomer-sdk/assembly` |

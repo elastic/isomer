@@ -8,11 +8,11 @@
 import {
   type AnyPrimitiveDefinition,
   type Composition,
+  createChildNodeWalker,
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
 import {
   checkInputBudget,
-  createChildNodeWalker,
   type InputBudget,
   type InputBudgetCheck,
   mapCompositionNodes,

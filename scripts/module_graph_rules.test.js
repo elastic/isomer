@@ -151,20 +151,18 @@ describe('charts .', () => {
 
   it.each([
     '@elastic/isomer-runtime',
+    '@elastic/isomer-sdk/assembly',
     'react-dom',
     'react-dom/client',
     'react-dom/server',
-  ])(
-    'rejects %s, the testing entry’s peer, directly or through a relative module',
-    async (specifier) => {
-      expect(
-        await forbiddenReachable(entryImporting(specifier), forbidden)
-      ).toEqual([specifier]);
-      expect(
-        await forbiddenReachable(entryReaching(specifier), forbidden)
-      ).toEqual([specifier]);
-    }
-  );
+  ])('rejects %s directly or through a relative module', async (specifier) => {
+    expect(
+      await forbiddenReachable(entryImporting(specifier), forbidden)
+    ).toEqual([specifier]);
+    expect(
+      await forbiddenReachable(entryReaching(specifier), forbidden)
+    ).toEqual([specifier]);
+  });
 
   it('rejects a lazy load of its own testing entry', async () => {
     entries += 1;

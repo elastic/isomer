@@ -50,8 +50,8 @@ Eleven entry points, split by what a consumer is willing to load:
 
 | Entry | Pulls in | Typical consumer |
 | --- | --- | --- |
-| `.` | zod, React, and the GFM parser and serializer | pack authors — primitive and pack contracts, renderer helpers |
-| `./assembly` | the same as `.` | whoever builds a runtime from packs — dispatcher, validator, parser, schema builders |
+| `.` | zod and React | pack authors — primitive and pack contracts, renderer helpers |
+| `./assembly` | zod, React, and the GFM parser and serializer | whoever builds a runtime from packs — dispatcher, validator, parser, schema builders |
 | `./studio` | nothing; types alone | a pack's `isomer-studio.config.ts` |
 | `./schema` | zod | pack schemas without React or a DOM |
 | `./html` | React, `react-dom/server`, and a JavaScript parser | the HTML surface, a pack's HTML entry |
@@ -62,7 +62,7 @@ Eleven entry points, split by what a consumer is willing to load:
 | `./author` | React | JSX front end, agent prompts |
 | `./testing` | Node built-ins | pack conformance harness |
 
-A Slack bot or an MCP server can use the surface-specific subpaths without loading a DOM renderer. The root and `./assembly` load React because the dispatcher owns the mandatory React renderer and the `snapshot` path that reuses it.
+A Slack bot or an MCP server can use the surface-specific subpaths without loading a DOM renderer. Neither the root nor `./assembly` loads a DOM renderer.
 
 ## Package facts
 

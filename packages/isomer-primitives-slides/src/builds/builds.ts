@@ -7,15 +7,13 @@
 
 import {
   type AnyPrimitiveDefinition,
+  type ChildNodeWalker,
   type Composition,
+  createChildNodeWalker,
   type EnhancementDefinition,
   isVisibleOnSurface,
   someBodyNode,
 } from '@elastic/isomer-sdk';
-import {
-  type ChildNodeWalker,
-  createChildNodeWalker,
-} from '@elastic/isomer-sdk/assembly';
 import { findNodeElementPairs } from '@elastic/isomer-sdk/react';
 
 import { slideDeckPrimitives } from '../registry';
