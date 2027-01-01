@@ -7,6 +7,7 @@
 
 import { IsomerError } from '../composition/error';
 import { requiredString } from '../define/zod_helpers';
+import { withZodDefMark, zodDefMark } from '../define/zod_introspect';
 
 // The one URL trust policy every URL-bearing field goes through, as a Zod
 // refinement and again as render-time sanitization. See `docs/url-trust.md`.
@@ -164,19 +165,42 @@ export interface UrlSchemaOptions {
   max?: number;
 }
 
+/** Which of the two policies a URL field declares. */
+export type UrlPolicy = 'navigation' | 'asset';
+
+// `Symbol.for`, so ESM and CommonJS copies of the SDK read one another's marks.
+const URL_POLICY = Symbol.for('elastic.isomer.url_policy');
+
+/**
+ * The policy a {@link navigationHref} or {@link assetUrl} schema declares, or
+ * `undefined`. Reads `schema` itself, not through a wrapper such as
+ * `.optional()`.
+ */
+export const urlPolicyOf = (schema: unknown): UrlPolicy | undefined => {
+  const policy = zodDefMark(schema, URL_POLICY);
+  return policy === 'navigation' || policy === 'asset' ? policy : undefined;
+};
+
 const urlSchema = (
+  policy: UrlPolicy,
   passes: (value: string) => boolean,
   rule: string,
   message: string,
   { max }: UrlSchemaOptions
 ) =>
-  (max === undefined ? requiredString() : requiredString().max(max))
-    .refine(passes, { error: message })
-    .describe(`${rule[0]!.toUpperCase()}${rule.slice(1)}.`);
+  withZodDefMark(
+    (max === undefined ? requiredString() : requiredString().max(max)).refine(
+      passes,
+      { error: message }
+    ),
+    URL_POLICY,
+    policy
+  ).describe(`${rule[0]!.toUpperCase()}${rule.slice(1)}.`);
 
 /**
  * Zod schema for an `href`-like field: the validation layer of the two-layer
- * policy, paired with {@link sanitizeNavigationHref} at render time.
+ * policy. The dispatcher finds the field and applies
+ * {@link sanitizeNavigationHref} to it at render time.
  *
  * Its description states the rule, since a refinement's message does not
  * reach the authoring JSON Schema. A field that describes itself should end
@@ -184,6 +208,7 @@ const urlSchema = (
  */
 export const navigationHref = (options: UrlSchemaOptions = {}) =>
   urlSchema(
+    'navigation',
     (value) => sanitizeNavigationHref(value) !== null,
     NAVIGATION_HREF_RULE,
     NAVIGATION_HREF_MESSAGE,
@@ -191,12 +216,13 @@ export const navigationHref = (options: UrlSchemaOptions = {}) =>
   );
 
 /**
- * Zod schema for a `src`-like field, paired with {@link sanitizeAssetUrl} at
- * render time. Describes itself as {@link navigationHref} does, with
+ * Zod schema for a `src`-like field, which the dispatcher puts through
+ * {@link sanitizeAssetUrl} at render time. Describes itself as {@link navigationHref} does, with
  * {@link ASSET_URL_RULE}.
  */
 export const assetUrl = (options: UrlSchemaOptions = {}) =>
   urlSchema(
+    'asset',
     (value) => sanitizeAssetUrl(value) !== null,
     ASSET_URL_RULE,
     ASSET_URL_MESSAGE,

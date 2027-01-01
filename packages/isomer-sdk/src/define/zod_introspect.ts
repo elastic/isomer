@@ -180,6 +180,36 @@ export const zodNestedSchemas = (schema: ZodType): ZodType[] => {
   return [...nested, ...(lazy ? [lazy()] : [])].filter(isZodSchema);
 };
 
+/**
+ * `schema` cloned with `key` set on its def. Zod copies a def's own properties
+ * into every schema it derives by a method (`.max()`, `.describe()`,
+ * `.refine()`, …), and a wrapper (`.optional()`) holds it as its inner schema,
+ * so the mark survives either.
+ */
+export const withZodDefMark = <T extends ZodType>(
+  schema: T,
+  key: symbol,
+  value: unknown
+): T =>
+  z.clone(
+    schema,
+    Object.defineProperties(
+      {},
+      {
+        ...Object.getOwnPropertyDescriptors(schema._zod.def),
+        [key]: { value, enumerable: true },
+      }
+    ) as ZodDef
+  );
+
+/** The value {@link withZodDefMark} set under `key` on this schema's own def. */
+export const zodDefMark = (schema: unknown, key: symbol): unknown => {
+  const def = looseDef(schema);
+  return def && Object.hasOwn(def, key)
+    ? (def as Record<symbol, unknown>)[key]
+    : undefined;
+};
+
 /** A new schema of `schema`'s class built from `def`. */
 export const cloneZodSchema = (schema: ZodType, def: ZodDef): ZodType =>
   z.clone(schema, def);

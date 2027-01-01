@@ -75,7 +75,7 @@ A schema's `.default()` and `.transform()` values appear only in `parse` and `ch
 | `examples`      | yes       | Conformance nodes, bare or named; prompt shows `catalog.example`.                                    |
 | `renderers`     | yes       | `react`, `text`, `markdown` always; `slack` optionally.                                              |
 | `schemaFor`     | container | The same schema, bound to the composition's body-node union.                                         |
-| `sanitize`      | no        | Last-chance repair or rejection, run before every render.                                            |
+| `sanitize`      | no        | Repair or rejection beyond the built-in URL policies, run before every render.                       |
 | `children`      | container | Nested nodes, each with the field path it lives under.                                               |
 | `hasOwnContent` | hybrid    | Whether the parent still renders when every child is hidden.                                         |
 | `metrics`       | no        | `snapshotHeight`, so a measuring frame can size itself.                                              |
@@ -156,7 +156,11 @@ A container that instead pattern-matches `item.node.type` against its own pack's
 
 ## `sanitize`
 
-Runs before every render, on every surface, and may return `null` to drop the node. It is the render-time half of the [URL trust policy](url-trust.md): the Zod refinement gives an agent a useful validation error, and `sanitize` means a renderer invoked with an unvalidated node still never emits an unsafe URL.
+Runs before every render, on every surface, and may return `null` to drop the node.
+
+The render-time half of the [URL trust policy](url-trust.md) needs no hook: the dispatcher finds every field the schema declares with `navigationHref()` or `assetUrl()`, through wrappers such as `.optional()`, arrays, and nested or recursive objects, and sanitizes it before every render, so a renderer invoked with an unvalidated node still never emits an unsafe URL. The search enters wrappers, arrays and object shapes and nothing else, so a field reached any other way, such as through a union, a `.transform()` or an object's catchall, still needs a hook. Otherwise a hook is for a policy beyond those two, such as a field the pack checks with a stricter rule of its own. It receives the node with its URL fields already sanitized, and does not run for a node they dropped.
+
+The hook's optional second argument reports blocked navigation fields with `isNavigationHrefBlocked(path)`, where `path` is an array of object keys and array indices from the node. This distinguishes a blocked URL from an authored `'#'` without exposing the original unsafe value. The dispatcher supplies this context; callers invoking a hook directly may omit it.
 
 ## `metrics.snapshotHeight`
 

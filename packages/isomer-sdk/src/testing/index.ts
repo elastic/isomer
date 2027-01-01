@@ -10,6 +10,7 @@ export {
   type PrimitiveConformanceHtmlOptions,
   type PrimitiveConformanceSlackResult,
   type PrimitiveConformanceSnapshotResult,
+  type PrimitiveInventoryConformanceOptions,
   CONFORMANCE_FIXTURE_TITLE,
   CONFORMANCE_FOREIGN_MARKER,
   primitiveConformanceRows,

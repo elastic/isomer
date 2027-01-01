@@ -20,6 +20,7 @@ import {
   type AnyPrimitiveDefinition,
   type DefaultPackTypes,
   type PackTypes,
+  type PrimitiveDefinition,
   type PrimitiveNode,
   type PrimitiveStyleCollectionContext,
   type Renderer,
@@ -47,6 +48,7 @@ import {
   withNativeFallback,
 } from './slack/fallback';
 import { markdownContentToEnvelopeBlocks } from './slack/markdown_content';
+import { BlockedHrefs, urlFieldSanitizer } from './url_fields';
 
 /**
  * Renders a node on any surface by looking its `type` up in one flattened
@@ -175,13 +177,35 @@ export const createPrimitiveDispatcher = <
     return definition;
   };
 
+  const urlSanitizers = new Map<
+    AnyPrimitiveDefinition,
+    ((node: TNode, blocked?: BlockedHrefs) => TNode | null) | undefined
+  >();
+
+  // The URL fields the schema declares first, then the definition's own hook.
   const sanitizeNode = (
     definition: AnyPrimitiveDefinition,
     node: TNode
   ): TNode | null => {
-    const sanitize = definition.sanitize as
-      ((node: TNode) => TNode | null) | undefined;
-    return sanitize ? sanitize(node) : node;
+    if (!urlSanitizers.has(definition)) {
+      urlSanitizers.set(
+        definition,
+        urlFieldSanitizer<TNode>(definition.schema)
+      );
+    }
+    const urls = urlSanitizers.get(definition);
+    const sanitize =
+      definition.sanitize as PrimitiveDefinition<TNode>['sanitize'];
+    const blocked = sanitize ? new BlockedHrefs() : undefined;
+    const urlSafe = urls ? urls(node, blocked) : node;
+    if (urlSafe === null) {
+      return null;
+    }
+    return sanitize
+      ? sanitize(urlSafe, {
+          isNavigationHrefBlocked: (path) => blocked?.has(path) ?? false,
+        })
+      : urlSafe;
   };
 
   // Assigned after helpers that close over this binding.

@@ -95,18 +95,26 @@ const chartSlackRenderer =
         )
     );
 
-// An unsafe link is dropped; the chart still draws. A safe link keeps the
-// node, and the dispatcher's repeated calls share one copy, so each pass of a
-// render reads the same node and its cached Scene.
 const sanitizeLink =
   (config: SceneShim) =>
-  <TNode extends ChartNode>(node: TNode): TNode => {
+  <TNode extends ChartNode>(
+    node: TNode,
+    context?: {
+      isNavigationHrefBlocked: (path: readonly (string | number)[]) => boolean;
+    }
+  ): TNode => {
     const { interactions } = node;
     if (!interactions?.link) {
       return node;
     }
     const { link, ...rest } = interactions;
-    const href = sanitizeNavigationHref(link.href);
+    const href = context?.isNavigationHrefBlocked([
+      'interactions',
+      'link',
+      'href',
+    ])
+      ? null
+      : sanitizeNavigationHref(link.href);
     if (href === link.href) {
       return node;
     }

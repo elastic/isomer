@@ -13,6 +13,9 @@
 // second vocabulary costs one package and one test file.
 
 import assert from 'node:assert/strict';
+import { emitWarning } from 'node:process';
+
+import type { ZodType } from 'zod';
 
 import type { ChildNodeWalker } from '../composition/body_node_base';
 import type { Composition } from '../composition/composition';
@@ -22,6 +25,14 @@ import type {
   AnyPrimitiveDefinition,
   PrimitiveNode,
 } from '../define/primitive_module';
+import {
+  isZodCustomCheck,
+  unwrapZod,
+  zodArrayElement,
+  zodChecks,
+  zodDefType,
+  zodObjectShape,
+} from '../define/zod_introspect';
 import {
   anchoredNodes,
   anchorValue,
@@ -35,6 +46,7 @@ import {
   isUnmodeledSlackBlock,
 } from '../render/slack/unmodeled';
 import { checkInputBudget } from '../validate/input_budget';
+import { urlPolicyOf } from '../validate/url';
 import type { ValidationResult } from '../validate/validation';
 
 /**
@@ -200,15 +212,71 @@ export const primitiveConformanceRows = (
     }))
   );
 
+const URL_FIELD_NAME_RE =
+  /^(?:href|url|src|link)$|(?:Href|Url|URL|Src|Link|_href|_url|_src|_link)$/;
+
+// Through wrappers, arrays and nested objects, as `definePrimitive` looks for
+// URL fields.
+const unprotectedUrlFields = (
+  schema: ZodType,
+  path: string,
+  visiting: Set<ZodType>
+): string[] => {
+  const inner = unwrapZod(schema);
+  if (visiting.has(inner) || urlPolicyOf(inner)) {
+    return [];
+  }
+  const element = zodArrayElement(inner);
+  const shape = zodObjectShape(inner);
+  if (!element && !shape) {
+    return [];
+  }
+  visiting.add(inner);
+  try {
+    if (element) {
+      return unprotectedUrlFields(element, `${path}[]`, visiting);
+    }
+    return Object.entries(shape!).flatMap(([key, field]) => {
+      const fieldPath = path === '' ? key : `${path}.${key}`;
+      const value = unwrapZod(field);
+      return URL_FIELD_NAME_RE.test(key) &&
+        zodDefType(value) === 'string' &&
+        !urlPolicyOf(value) &&
+        !zodChecks(value).some(isZodCustomCheck)
+        ? [fieldPath]
+        : unprotectedUrlFields(field, fieldPath, visiting);
+    });
+  } finally {
+    visiting.delete(inner);
+  }
+};
+
+/** Options for {@link runPrimitiveInventoryConformance}. */
+export interface PrimitiveInventoryConformanceOptions {
+  /**
+   * Receives each warning. Absent, warnings go to `process.emitWarning`
+   * as `IsomerConformanceWarning`.
+   */
+  readonly onWarning?: (message: string) => void;
+}
+
 /**
  * Asserts the inventory itself holds up: the pack has examples, every
  * definition contributes one, `catalog.name` and example names are non-empty,
  * example names are unique within their definition, each example's `type` matches its definition, and
  * `catalog.example` is within the input budget and parses or matches a
  * published example.
+ *
+ * Warns, without failing, for each string field named like a URL (`href`,
+ * `url`, `src`, `link`, or a name ending in one) that is neither
+ * `navigationHref()` nor `assetUrl()` and carries no refinement of its own,
+ * since nothing sanitizes it at render time.
  */
 export const runPrimitiveInventoryConformance = (
-  definitions: readonly AnyPrimitiveDefinition[]
+  definitions: readonly AnyPrimitiveDefinition[],
+  {
+    onWarning = (message) => emitWarning(message, 'IsomerConformanceWarning'),
+  }: PrimitiveInventoryConformanceOptions = {}
 ): void => {
   const examples = examplesFromDefinitions(definitions);
   assert.ok(examples.length > 0, 'expected at least one primitive example');
@@ -236,6 +304,11 @@ export const runPrimitiveInventoryConformance = (
         `${definition.type} has two examples named ${JSON.stringify(name)}`
       );
       names.add(name);
+    }
+    for (const path of unprotectedUrlFields(definition.schema, '', new Set())) {
+      onWarning(
+        `${definition.type}.${path} is named like a URL but is a plain string; declare it with navigationHref() or assetUrl() so it is checked and sanitized`
+      );
     }
     const checked = checkInputBudget(definition.catalog.example);
     if (!checked.valid) {

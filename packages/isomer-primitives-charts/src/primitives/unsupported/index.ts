@@ -42,13 +42,14 @@ export const unsupportedPrimitive = definePrimitive({
   examples,
   schema,
   metrics: { snapshotHeight: () => height },
-  // An unsafe link is dropped; the note still draws.
-  sanitize: (node) => {
+  sanitize: (node, context) => {
     if (!node.link) {
       return node;
     }
     const { link, ...rest } = node;
-    const href = sanitizeNavigationHref(link.href);
+    const href = context?.isNavigationHrefBlocked(['link', 'href'])
+      ? null
+      : sanitizeNavigationHref(link.href);
     return href === null ? rest : { ...rest, link: { ...link, href } };
   },
   renderers: {

@@ -654,6 +654,31 @@ describe("a Scene's link and emphasis notes", () => {
     expect(html).toContain(xyInteractiveScene.summary);
   });
 
+  it('keeps an authored fragment link for the resolver', () => {
+    const node: XyChartNode = {
+      ...xyInteractive,
+      interactions: {
+        ...xyInteractive.interactions!,
+        link: { label: 'Open', href: '#' },
+      },
+    };
+    seen.length = 0;
+    renderToStaticMarkup(
+      createElement(
+        'div',
+        null,
+        runtime.surfaces.react.render(view(node), {
+          context: { environment: 'node' },
+          heading: false,
+        })
+      )
+    );
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.map(({ interactions }) => interactions?.link)).toEqual(
+      seen.map(() => ({ label: 'Open', href: '#' }))
+    );
+  });
+
   it('lose an unsafe href a resolver puts in the Scene, in the fallback', () => {
     const resolving = createChartsPack({
       resolveScene: () => ({
