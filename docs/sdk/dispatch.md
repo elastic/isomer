@@ -77,10 +77,7 @@ Both places for a renderer are supported. A `renderers` table supplied with the 
 ```ts
 declare module '@elastic/isomer-sdk' {
   interface SurfaceExtensions<T extends PackTypes> {
-    terminal: {
-      env: { scope: RenderScope<T>; columns: number };
-      output: string;
-    };
+    terminal: { env: { scope: RenderScope<T>; columns: number }; output: string };
   }
 }
 ```
