@@ -8,6 +8,7 @@
 // `z.toJSONSchema` drops refinements, so each one here names the sentence a description in the authoring schema states its rule in; `src/stated_rules.test.ts` checks both.
 
 import { z } from '@elastic/isomer-sdk';
+import type { ZodType } from 'zod';
 
 const always = () => true;
 
@@ -70,4 +71,22 @@ export const crossSuperRefine = <T>(
       { when: always }
     ),
     rules
+  );
+
+const isFrame = (node: unknown): boolean =>
+  typeof node === 'object' &&
+  node !== null &&
+  (node as { type?: unknown }).type === 'slideFrame';
+
+/**
+ * A child slot minus `slideFrame`, which never nests: the runtime's body-node
+ * union in a `schemaFor`, or `childNode()` in a schema, whose check
+ * `definePrimitive` carries to the union.
+ */
+export const contentNode = <TSchema extends ZodType>(slot: TSchema): TSchema =>
+  slot.check(
+    statedRefine<unknown>((node) => !isFrame(node), {
+      error: 'a slideFrame cannot sit inside another node; frames never nest',
+      rule: 'never a slideFrame',
+    })
   );

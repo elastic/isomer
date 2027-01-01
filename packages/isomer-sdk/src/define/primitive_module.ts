@@ -19,6 +19,7 @@ import { ISOMER_ERROR_CODES, IsomerError } from '../composition/error';
 import type { PrimitiveNode } from '../composition/node';
 import type { ValidationError } from '../composition/validation_error';
 
+import { deriveChildSlots, unresolvedBodyNodeSchema } from './child_node';
 import type { MarkdownContent } from './markdown_content';
 import type { PrimitiveExample } from './primitive_example';
 import type { PrimitiveIcon } from './primitive_icon';
@@ -28,6 +29,7 @@ import { requiredString } from './zod_helpers';
 import { unwrapZodOnce, zodObjectHasCatchall } from './zod_introspect';
 
 export type { PrimitiveNode };
+export { unresolvedBodyNodeSchema };
 
 /**
  * A primitive's entry in the catalog the authoring prompt is built from.
@@ -453,9 +455,10 @@ export interface PrimitiveDefinition<
    */
   examples: readonly (TNode | PrimitiveExample<TNode>)[];
   /**
-   * This primitive on its own. A container declares
-   * {@link PrimitiveDefinition.schemaFor} as well, and uses
-   * {@link unresolvedBodyNodeSchema} in the child slot here.
+   * This primitive on its own. A container marks each child slot with
+   * `childNode()`, from which {@link definePrimitive} derives
+   * {@link PrimitiveDefinition.schemaFor} and
+   * {@link PrimitiveDefinition.children}.
    */
   schema: TSchema;
   /**
@@ -465,7 +468,8 @@ export interface PrimitiveDefinition<
    * Declaring the shape and letting each composition supply its own union is
    * what lets one primitive appear in two runtimes with different inventories:
    * `z.lazy` memoizes per instance, and an instance built here belongs to
-   * exactly one union.
+   * exactly one union. Derived from `childNode()` slots when absent; declare
+   * it for a slot the derivation cannot reach.
    */
   schemaFor?: (bodyNodeSchema: ZodType<unknown>) => PrimitiveSchema;
   /** One function per surface; `react` serves `snapshot` as well. */
@@ -481,7 +485,8 @@ export interface PrimitiveDefinition<
   sanitize?: (node: TNode) => TNode | null;
   /**
    * Nested nodes, for containers, in the order the `react` renderer draws
-   * them; `findNodeElementPairs` relies on it. Absent means a leaf.
+   * them; `findNodeElementPairs` relies on it. Derived from `childNode()`
+   * slots, in schema field order, when absent; absent with none means a leaf.
    */
   children?: (node: TNode) => readonly PrimitiveChildRef[];
   /**
@@ -547,24 +552,12 @@ export const bodyNodeSurfacesSchema = z
   .min(1, { error: 'must contain at least one surface' });
 
 /**
- * The child slot in a container's standalone {@link PrimitiveDefinition.schema},
- * where no body-node union is available.
- *
- * Deliberately permissive rather than `z.unknown()`: it still rejects a child
- * that is not a node at all, which is the error worth catching without an
- * inventory. Anything that depends on *which* types are legal — the validator,
- * the parser, the JSON Schema projection — goes through
- * {@link PrimitiveDefinition.schemaFor} and sees the real union.
- */
-export const unresolvedBodyNodeSchema = z.looseObject({
-  type: requiredString('must be a non-empty string'),
-});
-
-/**
  * Declares one primitive, extending its schema with the `id` and `surfaces`
  * fields every node carries, and closing it to unknown keys so a node is held
  * to the same rule as the composition root and the JSON Schema an agent reads.
- * A schema with its own catchall (`z.looseObject`) keeps it.
+ * A schema with its own catchall (`z.looseObject`) keeps it. A container's
+ * `schemaFor` and `children`, when it leaves either out, are derived from its
+ * `childNode()` slots.
  *
  * A pack normally calls the form {@link definePrimitiveFor} binds to its own
  * {@link PackTypes}, so each primitive names only `TNode`.
@@ -576,11 +569,18 @@ export const definePrimitive = <
 >(
   definition: PrimitiveDefinition<TNode, T, TSchema>
 ): PrimitiveDefinition<TNode, T, WithNodeFields<TSchema>> => {
-  const { schemaFor, schema, catalog } = definition;
+  const { type, schema, catalog } = definition;
+  const derived =
+    definition.schemaFor && definition.children
+      ? undefined
+      : deriveChildSlots(type, schema);
+  const schemaFor = definition.schemaFor ?? derived?.schemaFor;
+  const children = definition.children ?? derived?.children;
   const described =
     catalog.description === undefined ? schema.description : undefined;
   return {
     ...definition,
+    ...(children ? { children } : {}),
     ...(described === undefined
       ? {}
       : { catalog: { ...catalog, description: described } }),

@@ -18,8 +18,10 @@ import type { ZodObject, ZodType } from 'zod';
 
 import type { SlidePackTypes } from '../render/context';
 
-import { statedRefine } from './cross_field';
+import { contentNode } from './cross_field';
 import { recordDefinition } from './pack_walk';
+
+export { contentNode };
 
 const defineSlidePrimitive = definePrimitiveFor<SlidePackTypes>();
 
@@ -41,20 +43,6 @@ export const definePrimitive: typeof defineSlidePrimitive = (definition) => {
   recordDefinition(primitive);
   return primitive;
 };
-
-const isFrame = (node: unknown): boolean =>
-  typeof node === 'object' &&
-  node !== null &&
-  (node as { type?: unknown }).type === 'slideFrame';
-
-/** The runtime's body-node union minus `slideFrame`, which never nests. */
-export const contentNode = (bodyNodeSchema: ZodType<unknown>) =>
-  bodyNodeSchema.check(
-    statedRefine((node) => !isFrame(node), {
-      error: 'a slideFrame cannot sit inside another node; frames never nest',
-      rule: 'never a slideFrame',
-    })
-  );
 
 /** {@link contentNode}s in place of `unresolvedBodyNodeSchema`, described as `field` is. */
 export const bodyNodes = (
