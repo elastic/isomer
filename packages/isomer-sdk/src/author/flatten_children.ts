@@ -46,10 +46,6 @@ export const flattenChildren = (children: unknown, level = 1): ReactNode[] => {
     if (!isValidElement(child)) {
       return [child];
     }
-    if (child.type === Fragment) {
-      const { children: nested } = child.props as { children?: ReactNode };
-      return flattenChildren(nested, level);
-    }
     if (isAuthorComponent(child.type)) {
       levels.set(child, level);
       return [child];
@@ -74,7 +70,7 @@ const listChildren = (children: unknown): unknown[] => {
         visit(child);
       }
     } else {
-      silencePromises([value]);
+      silencePromise(value);
       list.push(value);
     }
   };
@@ -101,13 +97,11 @@ const isPromiseLike = (value: unknown): value is PromiseLike<unknown> =>
 
 const ignore = () => {};
 
-/** Whether `values` holds a promise. Handles every rejection, since an unhandled one ends a Node process. */
-const silencePromises = (values: readonly unknown[]): boolean => {
-  const promises = values.filter(isPromiseLike);
-  for (const promise of promises) {
-    promise.then(ignore, ignore);
+/** Handle rejections, since an unhandled one ends a Node process. */
+const silencePromise = (value: unknown): void => {
+  if (isPromiseLike(value)) {
+    value.then(ignore, ignore);
   }
-  return promises.length > 0;
 };
 
 /** What `element`'s function component returns, as a list. */
@@ -134,7 +128,7 @@ const callComponent = (element: ReactElement, level: number): unknown[] => {
     if (isIsomerError(cause)) {
       throw cause;
     }
-    silencePromises([cause]);
+    silencePromise(cause);
     throw new IsomerError(
       'AUTHOR_COMPONENT_FAILED',
       `<${name}> threw: ${messageOf(cause)}. toComposition calls components as plain functions, so hooks and context are unavailable.`,

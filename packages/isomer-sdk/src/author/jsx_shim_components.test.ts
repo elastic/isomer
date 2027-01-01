@@ -136,6 +136,24 @@ const errorOf = (run: () => unknown): IsomerError => {
 };
 
 describe('function components in toComposition', () => {
+  it('checks a function component’s props', () => {
+    const Findings = ({ text }: { text: string }) => note(text);
+    expect(bodyOf(createElement(Findings, { text: 'found' }))).toEqual([
+      noteNode('found'),
+    ]);
+
+    const wrongProps = () =>
+      toComposition(
+        createElement(
+          Composition,
+          null,
+          // @ts-expect-error text must be a string
+          createElement(Findings, { text: 123 })
+        )
+      );
+    expect(wrongProps).toEqual(expect.any(Function));
+  });
+
   it('passes props and children, and flattens what each component returns in order', () => {
     const Findings = ({
       texts,
