@@ -69,7 +69,9 @@ Types for [registered surfaces](dispatch.md#registered-surfaces): `SurfaceDefini
 | `isInputRefusal` | Whether a `ValidationError` is a `checkInputBudget` refusal, which, like a schema failure, no validation mode collects |
 | `compositionToRender` | The validator's checked copy, which a validating render draws in place of its input; throws `CompositionValidationError` on `'throw'`, or in any mode on input refused by `checkInputBudget` |
 | `IsomerError` | Construction and authoring failures, identified by `name` and `code`. Codes name the condition, not the throwing module. |
+| `isIsomerError` | Whether a thrown value is an `IsomerError` from any copy of the SDK, by `name` and a `code` in `ISOMER_ERROR_CODES`, never `instanceof`; pass a code to also require it |
 | `CompositionValidationError` | Invalid composition, identified by `name`, `code` (`COMPOSITION_INVALID`), and `errors` |
+| `isCompositionValidationError` | Whether a thrown value is a `CompositionValidationError` from any copy of the SDK, by `name`, `code`, and an `errors` array, never `instanceof` |
 | `formatValidationError` | A `ValidationError` as one `<path> (in <nodeType>) <message>` string |
 | `formatValidationErrors` | The first `MAX_REPORTED_ERRORS` (20) findings through `formatValidationError`, then one `…and N more errors` line counting the rest |
 | `warningsForSurface` | Narrows warnings to one surface |
