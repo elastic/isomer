@@ -8,7 +8,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z } from 'zod';
 
-import { defineView } from '../registry';
+import { defineView, type ViewBuildArgs, type ViewInput } from '../registry';
 import { htmlSurface, type SnapshotSurface } from '../surfaces';
 
 import {
@@ -184,6 +184,15 @@ describe('a typed host context', () => {
     const runtime = createCoreIsomerRuntime({ packs: [packOf(notePrimitive)] });
     // @ts-expect-error `unknown` does not satisfy the view's `Session`.
     runtime.viewRegistry.register(sessionView);
+    runtime.viewRegistry.register({
+      id: 'test.plain',
+      title: 'Plain',
+      description: 'Plain',
+      answers: [],
+      // @ts-expect-error A plain view's `build` is held to the same context.
+      build: ({ context }: ViewBuildArgs<Session, ViewInput>) =>
+        view(context.userId),
+    });
     runtime.viewRegistry.register(
       defineView({
         id: 'test.any',
@@ -194,6 +203,7 @@ describe('a typed host context', () => {
     );
     expect(runtime.viewRegistry.list().map(({ id }) => id)).toEqual([
       'test.session',
+      'test.plain',
       'test.any',
     ]);
   });

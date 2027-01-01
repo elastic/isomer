@@ -95,9 +95,7 @@ export interface ViewBuildArgs<THostContext, TInput> {
 
 /** A view registered with a {@link ViewRegistry}, as {@link defineView} builds it. */
 export interface RegisteredView<
-  // `in`: `build` is bivariant for `TInput`'s sake, but a view that needs a
-  // `Session` must not pass for one a registry hands `unknown`.
-  in THostContext = unknown,
+  THostContext = unknown,
   TInput = ViewInput,
   TNode extends PrimitiveNode = PrimitiveNode,
 > {
@@ -123,13 +121,13 @@ export interface RegisteredView<
    */
   examples?: readonly ViewExample[];
   /**
-   * Builds the view's composition. Method syntax on purpose: parameter
-   * bivariance lets a view typed for its own input sit in a list typed for
-   * `unknown`, such as `IsomerRuntimeOptions.views`.
+   * Builds the view's composition. A property, not a method, so `context` is
+   * checked strictly: a view that needs a `Session` does not pass for one a
+   * registry hands `unknown`.
    */
-  build(
+  build: (
     args: ViewBuildArgs<THostContext, TInput>
-  ): Composition<TNode> | Promise<Composition<TNode>>;
+  ) => Composition<TNode> | Promise<Composition<TNode>>;
 }
 
 /** Options for {@link defineView}: a {@link RegisteredView} with `description` optional. */
