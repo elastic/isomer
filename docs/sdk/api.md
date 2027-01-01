@@ -22,7 +22,7 @@ What each entry point exports, and which ones cost you a dependency.
 | --- | --- |
 | `definePrimitive` | Builds a `PrimitiveDefinition`; adds `id` and `surfaces` to its schema and closes it to unknown keys |
 | `definePrimitiveFor` | `definePrimitive` bound to one pack's `PackTypes` |
-| `definePrimitivePack` | Builds a `PrimitivePack`; its type argument `TTheme` is the palette its frames must supply |
+| `definePrimitivePack` | Builds a `PrimitivePack`, whose `TTheme`, the palette its frames must supply, is derived from what its primitives read; an explicit type argument must cover it |
 | `UNCATEGORIZED_GROUP_TITLE` | `'Uncategorized'`: the index heading for primitives in no group, which a pack cannot use as a group title |
 | `composePacks` | Flattens packs into one frozen inventory; rejects cross-pack duplicates |
 | `bindFrame` | Erases a `Frame<TTheme>` into a `BoundFrame` |
