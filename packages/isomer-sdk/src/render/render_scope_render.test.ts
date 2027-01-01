@@ -13,8 +13,10 @@ import type { AnySurfaceName } from '../composition/body_node_base';
 import type { MarkdownContent } from '../define/markdown_content';
 import {
   definePrimitive,
+  type PackTypes,
   type PrimitiveNode,
   type RenderScope,
+  type SurfaceMap,
 } from '../define/primitive_module';
 import type { SurfaceDefinition } from '../define/surface_definition';
 import type { InkPackTypes } from '../testing/sdk.fixtures';
@@ -26,6 +28,12 @@ import {
 } from './primitive_dispatch';
 import { createSlackAssetCollector } from './slack/assets';
 import type { SlackBlock } from './slack/blocks';
+
+declare module '../define/primitive_module' {
+  interface RenderScope<T extends PackTypes, TNode extends PrimitiveNode> {
+    readonly testAugmentation?: { pack: T; node: TNode };
+  }
+}
 
 interface ProbeNode {
   type: 'probe';
@@ -47,16 +55,16 @@ const assertOutputs = (
   slack: RenderScope<InkPackTypes, PrimitiveNode, 'slack'>
 ): void => {
   const node = { type: 'probe' };
-  const drawn: ReactNode = react.render(node, { context: {} });
-  const printed: string = text.render(node);
-  const content: MarkdownContent = markdown.render(node, { baseUrl: 'x' });
-  const blocks: readonly SlackBlock[] = slack.render(node, {
+  const drawn: ReactNode = react.render!(node, { context: {} });
+  const printed: string = text.render!(node);
+  const content: MarkdownContent = markdown.render!(node, { baseUrl: 'x' });
+  const blocks: readonly SlackBlock[] = slack.render!(node, {
     nativeFallback: 'summary',
   });
   // @ts-expect-error `text` renders a string
-  const wrong: number = text.render(node);
+  const wrong: number = text.render!(node);
   // @ts-expect-error `markdown` takes no `context`
-  markdown.render(node, { context: {} });
+  markdown.render!(node, { context: {} });
   expect([drawn, printed, content, blocks, wrong]).toBeDefined();
 };
 
@@ -69,6 +77,18 @@ const assertUnboundFits = (
     ...dispatcher,
     render: () => null,
   };
+  const direct: SurfaceMap<InkPackTypes>['react']['env'] = {
+    context: {},
+    scope: handWritten,
+  };
+  const directDispatcher: SurfaceMap<InkPackTypes>['text']['env'] = {
+    scope: dispatcher,
+  };
+  expect([
+    direct,
+    directDispatcher,
+    handWritten.testAugmentation,
+  ]).toBeDefined();
   return [dispatcher, handWritten, bound];
 };
 
@@ -117,14 +137,15 @@ const box = definePrimitive<BoxNode, InkPackTypes>({
     react: ({ items, reset }, { scope }) =>
       items.map((item) =>
         reset
-          ? scope.render(item, { context: { anchors: false } })
-          : scope.render(item)
+          ? scope.render!(item, { context: { anchors: false } })
+          : scope.render!(item)
       ),
     text: ({ items }, { scope }) =>
-      items.map((item) => scope.render(item)).join('|'),
-    markdown: ({ items }, { scope }) => items.map((item) => scope.render(item)),
+      items.map((item) => scope.render!(item)).join('|'),
+    markdown: ({ items }, { scope }) =>
+      items.map((item) => scope.render!(item)),
     slack: ({ items }, { scope }) =>
-      items.flatMap((item) => scope.render(item)),
+      items.flatMap((item) => scope.render!(item)),
   },
 });
 
@@ -244,7 +265,7 @@ describe('RenderScope.render', () => {
       renderer: 'slack',
       renderers: {
         box: (node, { scope }) =>
-          (node as BoxNode).items.map((item) => scope.render(item)),
+          (node as BoxNode).items.map((item) => scope.render!(item)),
         probe: (node) => ({ single: (node as ProbeNode).body }),
       },
     };

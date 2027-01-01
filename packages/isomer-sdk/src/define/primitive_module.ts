@@ -296,25 +296,14 @@ export type ScopeRenderOutput<
  * Erased to {@link PrimitiveNode} by default: a heterogeneous inventory has no
  * single node type to name.
  *
- * `S` is the surface the scope was created for. A scope typed for one, as every
- * renderer's `scope` is, has `render`. A scope typed for any surface, the
- * default, need not have it, so a dispatcher or a hand-written scope still
- * fits; there `render` returns `unknown`.
+ * `S` is the surface the scope was created for. The dispatcher supplies
+ * `render` to renderers, but it is optional so an unbound dispatcher or a
+ * hand-written scope can still be passed to a renderer directly.
  */
-export type RenderScope<
+export interface RenderScope<
   T extends PackTypes = DefaultPackTypes,
   TNode extends PrimitiveNode = PrimitiveNode,
   S extends AnySurfaceName = AnySurfaceName,
-> = RenderScopeMethods<T, TNode> &
-  (string extends S
-    ? Partial<ScopeRender<T, TNode, S>>
-    : ScopeRender<T, TNode, S>);
-
-/** {@link RenderScope.render}, for a scope created for `S`. */
-interface ScopeRender<
-  T extends PackTypes,
-  TNode extends PrimitiveNode,
-  S extends AnySurfaceName,
 > {
   /**
    * Renders `node` on the surface this scope was created for, with what the
@@ -323,14 +312,12 @@ interface ScopeRender<
    * `markdown`, and its extras on a registered surface. `overrides` replaces
    * those it names. Returns what the matching per-surface method returns.
    */
-  render(
+  render?(
     node: TNode,
     overrides?: Partial<Omit<SurfaceEntry<T, S>['env'], 'scope'>>
-  ): ScopeRenderOutput<T, S>;
-}
-
-/** Every {@link RenderScope} method but `render`, which needs the surface. */
-interface RenderScopeMethods<T extends PackTypes, TNode extends PrimitiveNode> {
+    // An unbound scope must remain assignable to scopes for individual surfaces.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ): string extends S ? any : ScopeRenderOutput<T, S>;
   /** Every primitive this dispatcher can reach, across all composed packs. */
   readonly definitions: readonly AnyPrimitiveDefinition[];
   /** Throws for an unknown node type; a missing primitive is a bug, not a degradation. */

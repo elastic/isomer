@@ -44,13 +44,13 @@ Duplicate types throw at construction, with the label in front of the message so
 Container primitives recurse — a `row` renders its children — but a pack cannot import another pack's renderers. Every renderer receives a render scope as `scope` on its env bag, erased to `PrimitiveNode` so a child owned by another pack still type-checks. A container renders its children with `scope.render`, which reads the same on every surface:
 
 ```ts
-react: (node, { scope }) => node.items.map((item) => scope.render(item)),
-text: (node, { scope }) => node.items.map((item) => scope.render(item)).join('\n'),
-markdown: (node, { scope }) => node.items.map((item) => scope.render(item)),
-slack: (node, { scope }) => node.items.flatMap((item) => scope.render(item)),
+react: (node, { scope }) => node.items.map((item) => scope.render!(item)),
+text: (node, { scope }) => node.items.map((item) => scope.render!(item)).join('\n'),
+markdown: (node, { scope }) => node.items.map((item) => scope.render!(item)),
+slack: (node, { scope }) => node.items.flatMap((item) => scope.render!(item)),
 ```
 
-`scope.render(node, overrides?)` renders on the surface the scope was created for, with what the parent was given: `context` and `theme` on `react` and `snapshot`, `collector`, `baseUrl`, and `nativeFallback` on `slack`, `baseUrl` on `markdown`, and the extras of a [registered surface](#registered-surfaces). `overrides` replaces the values it names, as `scope.render(child, { context: childContext })` does. It returns what the matching per-surface method returns: a `ReactNode`, a `string`, `MarkdownContent`, or `readonly SlackBlock[]` with the Markdown fallback and the picture swap. Its types follow the surface: `env.scope` is a `RenderScope<T, PrimitiveNode, S>`, and a scope typed for any surface, `RenderScope<T>`, need not have `render`, so a dispatcher or a hand-written scope still fits it; where it has one, `render` returns `unknown`.
+`scope.render(node, overrides?)` renders on the surface the scope was created for, with what the parent was given: `context` and `theme` on `react` and `snapshot`, `collector`, `baseUrl`, and `nativeFallback` on `slack`, `baseUrl` on `markdown`, and the extras of a [registered surface](#registered-surfaces). `overrides` replaces the values it names, as `scope.render!(child, { context: childContext })` does. It returns what the matching per-surface method returns: a `ReactNode`, a `string`, `MarkdownContent`, or `readonly SlackBlock[]` with the Markdown fallback and the picture swap. Its types follow the surface: `env.scope` is a `RenderScope<T, PrimitiveNode, S>`. The dispatcher supplies `render` to every renderer, but its type is optional so a dispatcher or a hand-written scope can still be passed to a renderer directly. The examples assert its presence with `!`; direct calls to a renderer that uses it must supply it.
 
 The per-surface methods are the cross-surface tool, for a renderer that needs another surface's output, such as Slack alt text from `renderText`. They take what they forward by hand: `scope.renderReact(child, context)` and `scope.renderSlack(child, collector)` pass on only what they are given, so a child rendered through `scope.renderReact(child)` gets `{}`, losing `enhancements`, `anchors`, and `onEvent`, and one rendered through `scope.renderSlack(child)` loses the picture swap. `baseUrl`, `nativeFallback`, and the `snapshot` palette reach children through either.
 

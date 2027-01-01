@@ -273,14 +273,14 @@ const tileGroupPrimitive = definePrimitive<TileGroupNode>({
   children: (node) =>
     node.items.map((item, index) => ({ node: item, path: `items[${index}]` })),
   metrics: { snapshotHeight: () => 48 },
-  // Recurses through `scope.render`, so the conformance cases hold for it.
   renderers: {
-    react: (node, { scope }) => node.items.map((item) => scope.render(item)),
+    react: (node, { scope }) => node.items.map((item) => scope.render!(item)),
     text: (node, { scope }) =>
-      node.items.map((item) => scope.render(item)).join('\n'),
-    markdown: (node, { scope }) => node.items.map((item) => scope.render(item)),
+      node.items.map((item) => scope.render!(item)).join('\n'),
+    markdown: (node, { scope }) =>
+      node.items.map((item) => scope.render!(item)),
     slack: (node, { scope }) =>
-      node.items.flatMap((item) => [...scope.render(item)]),
+      node.items.flatMap((item) => [...scope.render!(item)]),
   },
 });
 

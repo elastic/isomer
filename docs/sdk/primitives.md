@@ -145,11 +145,11 @@ Every renderer recurses through `scope`, never a switch over the pack's own type
 ```tsx
 renderers: {
   react: (node, { scope }) => (
-    <>{node.items.map((item, i) => <Fragment key={i}>{scope.render(item.node)}</Fragment>)}</>
+    <>{node.items.map((item, i) => <Fragment key={i}>{scope.render!(item.node)}</Fragment>)}</>
   ),
-  text: (node, { scope }) => node.items.map((item) => scope.render(item.node)).join('\n'),
-  markdown: (node, { scope }) => node.items.map((item) => scope.render(item.node)),
-  slack: (node, { scope }) => node.items.flatMap((item) => scope.render(item.node)),
+  text: (node, { scope }) => node.items.map((item) => scope.render!(item.node)).join('\n'),
+  markdown: (node, { scope }) => node.items.map((item) => scope.render!(item.node)),
+  slack: (node, { scope }) => node.items.flatMap((item) => scope.render!(item.node)),
 },
 ```
 
