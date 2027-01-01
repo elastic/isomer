@@ -21,6 +21,7 @@ import type {
 } from './authored_fields';
 import { readAuthoredSpec } from './authored_fields';
 import { capitalize, memberType } from './authoring_model';
+import { isAuthorComponent } from './jsx';
 import type { JsxShim } from './jsx_shim';
 import { textFromChildren } from './jsx_shim';
 
@@ -289,16 +290,17 @@ const createPrinter = ({
       .split('.')
       .reduce<unknown>(
         (scope, part) =>
-          typeof scope === 'function' || isJsonObject(scope)
+          (typeof scope === 'function' || isJsonObject(scope)) &&
+          Object.hasOwn(scope, part)
             ? (scope as Record<string, unknown>)[part]
             : undefined,
         components
       );
-    if (typeof component !== 'function' && !isJsonObject(component)) {
+    if (!isAuthorComponent(component)) {
       throw new Error(`No authoring component <${name}>.`);
     }
     return createElement(
-      component as Parameters<typeof createElement>[0],
+      component,
       Object.fromEntries(
         attributes.map(([key, value]) => [key, toReact(value)])
       ),

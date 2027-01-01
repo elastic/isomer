@@ -66,7 +66,7 @@ await runtime.viewRegistry.request('checkout.snapshot', ctx, { range: 42 });
 //   .errors → [{ path, message, code? }]
 ```
 
-Catch it by `name` and `code`, or by import: `RegisteredViewInputError` is exported from the package entry.
+Identify it with `isRegisteredViewInputError`, never `instanceof`.
 
 ## Examples
 

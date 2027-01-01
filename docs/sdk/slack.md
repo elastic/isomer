@@ -87,6 +87,17 @@ The Slack surface renders one `chat.postMessage` payload. A host that sends the 
 
 `slackBlockKitBuilderUrl(blocks)` returns a link that opens the blocks as a message in Slack's Block Kit Builder. The blocks travel in the URL's fragment, so they never reach a server, but the link holds the whole message, so a host logs it only outside production. Studio's Slack source view links to it.
 
+## When a container needs a Slack renderer
+
+A container with no `slack` renderer and no `hasOwnContent` renders its children one by one in `children()` order when `collectAssets` is on and a picture visible on Slack and snapshot sits below it. The picture reaches the upload path, and the other children render as they would on their own, respecting Slack visibility. Without `collectAssets`, the container renders as its whole Markdown instead, so its Slack output depends on that option. Rendering children separately can use a block per child or more, reaching Slack's 50-block message cap sooner.
+
+A container that adds text of its own, such as a title or label, must declare `hasOwnContent` or that text is left out when its children render separately. A container with `hasOwnContent` true keeps its whole Markdown instead, and needs a `slack` renderer for its pictures to be collected. A container that wraps its children in a list, table, or quote also needs a `slack` renderer to preserve that formatting when pictures are collected. The renderer recurses through `scope.renderSlack` and passes the collector on:
+
+```ts
+slack: ({ items }, { collector, scope }) =>
+  items.flatMap((item) => scope.renderSlack(item, collector)),
+```
+
 ## Titled sections on Slack
 
 A primitive that groups its body under a title, such as an "Impact" or "Hypotheses" section, renders on Slack through `slackContainer`, which builds a Block Kit `container`:
