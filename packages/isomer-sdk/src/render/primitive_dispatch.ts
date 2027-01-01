@@ -79,7 +79,7 @@ export interface PrimitiveDispatcher<
    *
    * A node `isSlackAssetType` names, visible on `snapshot`, becomes an `image` block when `collector` can allocate, unless its `slack` renderer returns a block carrying a fallback, such as a native chart: then those blocks win, and the picture becomes each one's fallback.
    *
-   * With such a collector, a container that has no `slack` renderer and whose Markdown is only its children's renders each child here, so a picture inside it is collected.
+   * With such a collector, a container that has no `slack` renderer or own content and holds a picture renders each child here, so the picture is collected.
    */
   renderSlack(
     node: TNode,
@@ -451,43 +451,39 @@ export const createPrimitiveDispatcher = <
   };
 
   // A node with no `slack` renderer: its Markdown as Block Kit or, for a
-  // container that only groups its children and holds a picture, each child.
+  // container without own content that holds a picture, each child.
   const renderSlackDegraded = (
     definition: AnyPrimitiveDefinition,
     node: TNode,
     collector: T['slackCollector'] | undefined,
     options: SlackNodeOptions
   ): readonly T['slackBlock'][] => {
+    const canAllocate = isSlackAssetCollector(collector);
+    const inMarkdown = isVisibleOnSurface(node, 'markdown');
+    if (!canAllocate && !inMarkdown) {
+      return [];
+    }
     const safeNode = sanitizeNode(definition, node);
     if (safeNode === null) {
       return [];
     }
-    const children = isSlackAssetCollector(collector)
-      ? childrenHoldingPicture(safeNode)
-      : [];
-    const inMarkdown = isVisibleOnSurface(node, 'markdown');
-    if (children.length === 0 && !inMarkdown) {
-      return [];
-    }
-    const markdownOptions = markdownNodeOptions(options);
-    const content =
-      renderSanitized('markdown', definition, safeNode, markdownOptions) ?? [];
-    // `hasOwnContent` is optional, so a title may be undeclared: only a
-    // container whose Markdown is its children's loses no text here.
-    if (
-      children.length > 0 &&
-      serializeMarkdown(content) ===
-        serializeMarkdown(
-          children.map((child) => renderMarkdownContent(child, markdownOptions))
-        )
-    ) {
+    const children = canAllocate ? childrenHoldingPicture(safeNode) : [];
+    if (children.length > 0) {
       return children.flatMap((child) =>
         self.renderSlack(child, collector, options)
       );
     }
     return inMarkdown
       ? asSlackPayload<T['slackBlock']>(
-          markdownContentToEnvelopeBlocks(content, options)
+          markdownContentToEnvelopeBlocks(
+            renderSanitized(
+              'markdown',
+              definition,
+              safeNode,
+              markdownNodeOptions(options)
+            ) ?? [],
+            options
+          )
         )
       : [];
   };

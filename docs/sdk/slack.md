@@ -89,13 +89,13 @@ The Slack surface renders one `chat.postMessage` payload. A host that sends the 
 
 ## When a container needs a Slack renderer
 
-A container whose Markdown only joins its children's, in `children()` order, needs no `slack` renderer: with `collectAssets`, a picture inside it reaches the upload path, and its other children render as they would on their own.
+A container with no `slack` renderer and no `hasOwnContent` renders its children one by one in `children()` order when `collectAssets` is on and a picture visible on Slack and snapshot sits below it. The picture reaches the upload path, and the other children render as they would on their own, respecting Slack visibility. Without `collectAssets`, the container renders as its whole Markdown instead, so its Slack output depends on that option. Rendering children separately can use a block per child or more, reaching Slack's 50-block message cap sooner.
 
-Any other container needs one for its pictures to be collected: one that prints a title or a label of its own, declares `hasOwnContent`, or arranges its children in a list, table, or quote. Without one, the whole container is its Markdown, pictures included, since rendering the children alone would drop what the container adds. The renderer recurses through `scope.renderSlack` and passes the collector on:
+A container that adds text of its own, such as a title or label, must declare `hasOwnContent` or that text is left out when its children render separately. A container with `hasOwnContent` true keeps its whole Markdown instead, and needs a `slack` renderer for its pictures to be collected. A container that wraps its children in a list, table, or quote also needs a `slack` renderer to preserve that formatting when pictures are collected. The renderer recurses through `scope.renderSlack` and passes the collector on:
 
 ```ts
-slack: (node, { collector, scope }) =>
-  node.items.flatMap((item) => scope.renderSlack(item, collector)),
+slack: ({ items }, { collector, scope }) =>
+  items.flatMap((item) => scope.renderSlack(item, collector)),
 ```
 
 ## Titled sections on Slack
