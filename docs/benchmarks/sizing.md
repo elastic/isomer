@@ -19,7 +19,7 @@ To see what your own pack adds, [benchmark it](index.md#benchmarking-a-pack).
 
 ## Importing only what you use
 
-The SDK's root entry loads about 150 modules in Node, but bundles to about 14 KB minified for Node, since a bundler keeps only the definition helpers a pack calls; `./assembly`, which holds the dispatcher and validator, bundles to about 190 KB. Its other subpaths cost less ([Loading each entry](results.md#loading-each-entry), [Bundling each entry](results.md#bundling-each-entry)):
+The SDK's root entry loads about 150 modules in Node, but the whole entry bundles to about 14 KB minified for Node, since the bundle drops the Markdown parser the root's modules import but its exports never reach. `./assembly`, which holds the dispatcher and validator, bundles to about 190 KB, and `./html`, `./slack`, `./markdown` and `./react` to between 135 and 175 KB each. Only `./schema`, `./text` and `./studio` bundle smaller than the root ([Loading each entry](results.md#loading-each-entry), [Bundling each entry](results.md#bundling-each-entry)):
 
 | You need | Import | Loads | Bundles (Node, minified) |
 | --- | --- | --- | --- |
