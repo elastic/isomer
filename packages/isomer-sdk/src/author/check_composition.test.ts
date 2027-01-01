@@ -35,24 +35,7 @@ const kpi = definePrimitive({
   renderers: { react: () => null, text: () => '', markdown: () => [] },
 });
 
-const status = definePrimitive({
-  type: 'status',
-  catalog: {
-    type: 'status',
-    purpose: '',
-    useWhen: [],
-    avoidWhen: [],
-    example: { type: 'status' },
-  },
-  examples: [{ type: 'status' }],
-  schema: z.object({
-    type: z.literal('status'),
-    label: z.string().default('Ready'),
-  }),
-  renderers: { react: () => null, text: () => '', markdown: () => [] },
-});
-
-const definitions = [kpi, status];
+const definitions = [kpi];
 const inputBudget = { depth: 4 };
 const validator = createCompositionValidator(definitions, { inputBudget });
 const parser = createCompositionParser(definitions, { inputBudget });
@@ -107,15 +90,13 @@ describe('checkComposition', () => {
     expect(validateBody).not.toHaveBeenCalled();
   });
 
-  it('checks the parsed copy, so schema defaults reach the composition', () => {
+  it('checks the parsed copy, so unknown meta keys are stripped', () => {
     const check = checkComposition(runtime, {
-      type: 'view',
-      body: [{ type: 'status' }],
+      ...oneKpi,
+      meta: { source: 'probe', extra: 1 },
     });
     expect(check.valid).toBe(true);
-    expect(check.composition?.body).toEqual([
-      { type: 'status', label: 'Ready' },
-    ]);
+    expect(check.composition?.meta).toEqual({ source: 'probe' });
   });
 
   it('reports a frame rule with an empty path and keeps the copy', () => {

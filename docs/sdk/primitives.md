@@ -62,7 +62,7 @@ textAlign: z.enum(['left', 'center', 'right']).optional().describe('Absent means
 const textAlign = node.textAlign ?? 'left';
 ```
 
-A schema's `.default()` and `.transform()` values appear only in `parse` and `checkComposition` output, never in the copy `validate` hands a renderer, so a pack declares a default in its renderer, not its schema.
+A renderer receives the node as written: `validate` hands it the input, not what a `parse` would return. So `definePrimitive` throws an `IsomerError` with code `SCHEMA_REWRITES_INPUT`, naming the field, when its schema uses a method that rewrites the input during `parse`: `.default()`, `.prefault()`, `.catch()`, `.transform()`, a `.pipe()` whose input or output schema rewrites, `z.preprocess()`, `z.codec()` (`z.stringbool()` among them), `z.success()`, `z.coerce`, `.overwrite()`, which `.trim()`, `.toLowerCase()`, `.toUpperCase()`, `.normalize()` and `.slugify()` add, and `z.url({ normalize: true })`. A plain `.pipe()` between validation-only schemas is allowed. The walk covers `schema` at definition and a container's `schemaFor` result each time it is called, so `schemaFor` may refer to the primitive it defines, and stops at child slots, which hold other primitives. A `z.lazy` getter that throws during the rewrite walk is skipped, both at definition and by inventory conformance. Conformance still parses catalog examples, so a getter that keeps throwing fails there. [Inventory conformance](api.md#testing) checks the listed rewrite methods for a pack built against an older SDK.
 
 ## The definition
 

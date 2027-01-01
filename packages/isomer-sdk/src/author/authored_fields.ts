@@ -167,9 +167,9 @@ const brand = (
  *
  * `options.text` copies leftover text onto that field. `options.toItem` replaces
  * the default prop copy; its props annotation is the child component's props.
- * The brand is read through `.optional()`, `.nullable()`, `.default()`, and
- * `.readonly()`; any other method clones without it, so call it on `schema`
- * before passing it in.
+ * The brand is read through `.optional()`, `.nullable()`, and `.readonly()`;
+ * any other method clones without it, so call it on `schema` before passing it
+ * in.
  */
 export function fromChildren<
   const TName extends string,
@@ -352,10 +352,8 @@ const optionalThrough = (schema: ZodType): boolean => {
 };
 
 /** `undefined` is a valid value, so children may be omitted. */
-const isOptionalSchema = (schema: ZodType): boolean => {
-  const type = zodDefType(schema);
-  return type === 'optional' || type === 'default';
-};
+const isOptionalSchema = (schema: ZodType): boolean =>
+  zodDefType(schema) === 'optional';
 
 const arrayElement = (schema: ZodType): ZodType | undefined =>
   zodArrayElement(unwrapZod(schema));

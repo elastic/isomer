@@ -14,7 +14,9 @@ import {
   type DefaultPackTypes,
   definePrimitive,
   definePrimitiveFor,
+  primitiveSchemaRewrite,
   type SurfaceMap,
+  unresolvedBodyNodeSchema,
 } from './primitive_module';
 import type { SlackBlock } from './slack_blocks';
 
@@ -159,6 +161,230 @@ describe('definePrimitive node fields', () => {
         code: 'RESERVED_NODE_FIELD',
       })
     );
+  });
+});
+
+describe('definePrimitive schema rewrites', () => {
+  const probe = (shape: z.ZodRawShape) =>
+    z.object({ type: z.literal('probe'), ...shape });
+  const rewriteError = (path: string, method: string): unknown =>
+    expect.objectContaining({
+      name: 'IsomerError',
+      code: 'SCHEMA_REWRITES_INPUT',
+      message: expect.stringContaining(
+        `\`probe\` field \`${path}\` uses \`${method}\``
+      ) as unknown,
+    });
+
+  it.each([
+    ['.default()', z.string().default('a')],
+    ['.default()', z.string().optional().default('a')],
+    ['.prefault()', z.string().prefault('a')],
+    ['.catch()', z.string().catch('a')],
+    ['.transform()', z.string().transform((value) => value)],
+    ['z.preprocess()', z.preprocess((value) => value, z.string())],
+    [
+      '.overwrite()',
+      z
+        .string()
+        .pipe(z.string())
+        .overwrite((value) => value.trim()),
+    ],
+    ['z.codec()', z.stringbool()],
+    ['z.success()', z.success(z.string())],
+    ['z.coerce', z.coerce.number()],
+    ['.overwrite()', z.string().trim()],
+    ['.overwrite()', z.string().overwrite((value) => value)],
+    ['{ normalize: true }', z.url({ normalize: true })],
+    ['{ normalize: true }', z.string().url({ normalize: true })],
+  ])('rejects %s on a field', (method, field) => {
+    expect(() => primitiveWith(probe({ tone: field }))).toThrow(
+      rewriteError('tone', method)
+    );
+  });
+
+  it.each([
+    ['.default()', z.string().default('a'), 'Declare the field `.optional()`'],
+    [
+      '.catch()',
+      z.string().catch('a'),
+      "Use the field's own schema so an invalid value is a validation error.",
+    ],
+    [
+      '.transform()',
+      z.string().transform((value) => value),
+      'Declare the input schema alone and convert in the renderer.',
+    ],
+    [
+      'z.coerce',
+      z.coerce.number(),
+      'Use the plain schema of the type an author writes.',
+    ],
+    [
+      '.overwrite()',
+      z.string().trim(),
+      'Use a refinement to reject the unnormalized value',
+    ],
+  ])('advises how to replace %s', (_method, field, advice) => {
+    expect(() => primitiveWith(probe({ tone: field }))).toThrow(
+      expect.objectContaining({
+        message: expect.stringContaining(advice) as unknown,
+      })
+    );
+  });
+
+  it('names a nested object field and an array element', () => {
+    expect(() =>
+      primitiveWith(
+        probe({ meta: z.object({ tone: z.string().default('a') }).optional() })
+      )
+    ).toThrow(rewriteError('meta.tone', '.default()'));
+    expect(() =>
+      primitiveWith(
+        probe({ items: z.array(z.object({ n: z.coerce.number() })) })
+      )
+    ).toThrow(rewriteError('items[].n', 'z.coerce'));
+    expect(() =>
+      primitiveWith(probe({ tags: z.array(z.string().catch('x')) }))
+    ).toThrow(rewriteError('tags[]', '.catch()'));
+  });
+
+  it('accepts a plain pipe and finds transforms within a pipe', () => {
+    expect(() =>
+      primitiveWith(probe({ tone: z.string().pipe(z.email()) }))
+    ).not.toThrow();
+    expect(() =>
+      primitiveWith(
+        probe({ tone: z.string().pipe(z.string().transform((value) => value)) })
+      )
+    ).toThrow(rewriteError('tone', '.transform()'));
+  });
+
+  it('finds a rewrite inside a union and a lazy schema', () => {
+    expect(() =>
+      primitiveWith(
+        probe({ value: z.union([z.number(), z.string().default('a')]) })
+      )
+    ).toThrow(rewriteError('value', '.default()'));
+    expect(() =>
+      primitiveWith(probe({ value: z.lazy(() => z.string().trim()) }))
+    ).toThrow(rewriteError('value', '.overwrite()'));
+  });
+
+  it('rejects a rewrite on the schema itself', () => {
+    expect(() =>
+      primitiveWith(
+        z
+          .object({ type: z.literal('probe'), label: z.string() })
+          .overwrite((node) => node)
+      )
+    ).toThrow(
+      expect.objectContaining({
+        code: 'SCHEMA_REWRITES_INPUT',
+        message: expect.stringContaining("`probe`'s schema uses") as unknown,
+      })
+    );
+  });
+
+  it('accepts a recursive schema and value-preserving wrappers', () => {
+    interface Tree {
+      label?: string | undefined;
+      children?: Tree[] | undefined;
+    }
+    const tree: z.ZodType<Tree> = z.lazy(() =>
+      z.object({
+        label: z.string().optional(),
+        children: z.array(tree).optional(),
+      })
+    );
+    expect(() =>
+      primitiveWith(
+        probe({
+          tree,
+          tone: z.enum(['a', 'b']).optional().describe('Absent means `a`.'),
+          note: z.string().nullable().readonly(),
+          size: z
+            .number()
+            .min(1)
+            .refine((value) => value < 10),
+        })
+      )
+    ).not.toThrow();
+  });
+
+  const container = (
+    schemaFor: (bodyNode: z.ZodType<unknown>) => z.ZodObject,
+    schema: z.ZodObject = z.object({
+      type: z.literal('probe'),
+      children: z.array(unresolvedBodyNodeSchema),
+    })
+  ) =>
+    definePrimitive({
+      type: 'probe',
+      catalog: {
+        type: 'probe',
+        purpose: '',
+        useWhen: [],
+        avoidWhen: [],
+        example: { type: 'probe' },
+      },
+      examples: [{ type: 'probe' }],
+      schema,
+      schemaFor,
+      renderers: { react: () => null, text: () => '', markdown: () => [] },
+    });
+
+  it('stops at a container child slot that holds a foreign node', () => {
+    const foreign = z.object({
+      type: z.literal('foreign'),
+      n: z.coerce.number(),
+    });
+    const defined = container((bodyNode) =>
+      z.object({ type: z.literal('probe'), children: z.array(bodyNode) })
+    );
+    expect(
+      defined
+        .schemaFor?.(z.discriminatedUnion('type', [foreign]))
+        .safeParse({ type: 'probe', children: [{ type: 'foreign', n: '1' }] })
+        .success
+    ).toBe(true);
+  });
+
+  it('rejects a rewrite in a container schemaFor result when it is called', () => {
+    const defined = container((bodyNode) =>
+      z.object({
+        type: z.literal('probe'),
+        children: z.array(bodyNode),
+        gap: z.number().default(8),
+      })
+    );
+    expect(() => defined.schemaFor?.(z.object({}))).toThrow(
+      expect.objectContaining({
+        name: 'IsomerError',
+        code: 'SCHEMA_REWRITES_INPUT',
+        message: expect.stringContaining(
+          'primitive schemaFor: `probe` field `gap` uses `.default()`'
+        ) as unknown,
+      })
+    );
+    expect(primitiveSchemaRewrite(defined)).toContain(
+      'field `gap` uses `.default()`'
+    );
+  });
+
+  it('lets schemaFor refer to the primitive it defines', () => {
+    const defined: ReturnType<typeof container> = container((bodyNode) =>
+      defined.schema.extend({ children: z.array(bodyNode) })
+    );
+    expect(() => defined.schemaFor?.(z.object({}))).not.toThrow();
+  });
+
+  it('accepts a z.lazy whose target is declared after the primitive', () => {
+    const define = () =>
+      primitiveWith(probe({ details: z.lazy(() => details) }));
+    expect(define).not.toThrow();
+    const details = z.object({ note: z.string() });
+    expect(define).not.toThrow();
   });
 });
 

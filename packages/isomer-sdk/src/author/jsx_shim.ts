@@ -81,8 +81,8 @@ type LooseSchema<TSchema> = string extends keyof ShapeOf<TSchema>
   ? true
   : false;
 
-// The schema a brand is read from: `F`, or one an optional, nullable, default,
-// or readonly wrapper holds.
+// The schema a brand is read from: `F`, or one an optional, nullable, or
+// readonly wrapper holds.
 type Branded<F> = F extends
   AuthoredChildBrand<string, unknown> | AuthoredTextBrand | AuthoredNodesBrand
   ? F

@@ -328,7 +328,6 @@ describe('fromChildren through wrappers', () => {
   it.each([
     ['optional', <T extends z.ZodType>(s: T) => s.optional()],
     ['nullable', <T extends z.ZodType>(s: T) => s.nullable()],
-    ['default', <T extends z.ZodType>(s: T) => s.default([] as never)],
     ['readonly', <T extends z.ZodType>(s: T) => s.readonly()],
   ])('generates the child component past %s', (_name, wrap) => {
     const {

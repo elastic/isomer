@@ -22,6 +22,7 @@ import type { ValidationError } from '../composition/validation_error';
 import type { MarkdownContent } from './markdown_content';
 import type { PrimitiveExample } from './primitive_example';
 import type { PrimitiveIcon } from './primitive_icon';
+import { findSchemaRewrite } from './schema_rewrites';
 import type { SlackAssetCollector } from './slack_assets';
 import type { SlackBlock } from './slack_blocks';
 import { requiredString } from './zod_helpers';
@@ -560,6 +561,101 @@ export const unresolvedBodyNodeSchema = z.looseObject({
   type: requiredString('must be a non-empty string'),
 });
 
+const rewriteMessage = (
+  type: string,
+  schema: ZodType,
+  childSlots: readonly unknown[]
+): string | undefined => {
+  const rewrite = findSchemaRewrite(
+    schema,
+    new Set([unresolvedBodyNodeSchema, ...childSlots])
+  );
+  if (!rewrite) {
+    return undefined;
+  }
+  const subject =
+    rewrite.path === ''
+      ? `\`${type}\`'s schema`
+      : `\`${type}\` field \`${rewrite.path}\``;
+  let advice: string;
+  switch (rewrite.method) {
+    case '.default()':
+    case '.prefault()':
+      advice =
+        'Declare the field `.optional()`, say in `.describe()` what omitting it means, and supply the value in the renderer.';
+      break;
+    case '.catch()':
+      advice =
+        "Use the field's own schema so an invalid value is a validation error.";
+      break;
+    case 'z.coerce':
+      advice = 'Use the plain schema of the type an author writes.';
+      break;
+    case '.overwrite()':
+    case '{ normalize: true }':
+      advice =
+        'Use a refinement to reject the unnormalized value, or normalize it in the renderer.';
+      break;
+    default:
+      advice = 'Declare the input schema alone and convert in the renderer.';
+  }
+  return `${subject} uses \`${rewrite.method}\`, whose value only \`parse\` returns; a renderer receives the node as written. ${advice} See [Defaults](https://github.com/elastic/isomer/blob/main/docs/sdk/primitives.md#defaults).`;
+};
+
+const assertNoRewrite = (
+  type: string,
+  schema: ZodType,
+  childSlots: readonly unknown[] = [],
+  prefix = 'definePrimitive'
+): void => {
+  const message = rewriteMessage(type, schema, childSlots);
+  if (message) {
+    throw new IsomerError(
+      ISOMER_ERROR_CODES.SCHEMA_REWRITES_INPUT,
+      `${prefix}: ${message}`
+    );
+  }
+};
+
+/**
+ * Why `definition`'s schema breaks the rule that a renderer receives the node
+ * as written, or `undefined` when it keeps it: a layer such as `.default()`,
+ * `.transform()`, or `z.coerce` whose value only `parse` would return.
+ *
+ * The walk reads `schema` and a container's `schemaFor` result, and stops at
+ * child slots, which hold other primitives.
+ */
+export const primitiveSchemaRewrite = (
+  definition: Pick<AnyPrimitiveDefinition, 'type' | 'schema' | 'schemaFor'>
+): string | undefined => {
+  const { type, schema, schemaFor } = definition;
+  const schemaRewrite = rewriteMessage(type, schema, []);
+  if (schemaRewrite || !schemaFor) {
+    return schemaRewrite;
+  }
+  const childSlot = z.unknown();
+  let schemaForRewrite: string | undefined;
+  try {
+    schemaForRewrite = rewriteMessage(type, schemaFor(childSlot), [childSlot]);
+  } catch (error) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'name' in error &&
+      error.name === 'IsomerError' &&
+      'code' in error &&
+      error.code === ISOMER_ERROR_CODES.SCHEMA_REWRITES_INPUT &&
+      'message' in error &&
+      typeof error.message === 'string'
+    ) {
+      schemaForRewrite = error.message.replace(/^primitive schemaFor: /, '');
+    } else {
+      throw error;
+    }
+  }
+  return schemaForRewrite;
+};
+
 /**
  * Declares one primitive, extending its schema with the `id` and `surfaces`
  * fields every node carries, and closing it to unknown keys so a node is held
@@ -576,7 +672,10 @@ export const definePrimitive = <
 >(
   definition: PrimitiveDefinition<TNode, T, TSchema>
 ): PrimitiveDefinition<TNode, T, WithNodeFields<TSchema>> => {
-  const { schemaFor, schema, catalog } = definition;
+  const { type, schemaFor, schema, catalog } = definition;
+  // `schemaFor` is checked when called, so it may refer to the primitive it
+  // defines; a lazy getter that throws during inspection is skipped.
+  assertNoRewrite(type, schema);
   const described =
     catalog.description === undefined ? schema.description : undefined;
   return {
@@ -589,8 +688,16 @@ export const definePrimitive = <
     // `surfaces` standalone and reject them inside a composition.
     ...(schemaFor
       ? {
-          schemaFor: (bodyNodeSchema: ZodType<unknown>) =>
-            withNodeFields(schemaFor(bodyNodeSchema)),
+          schemaFor: (bodyNodeSchema: ZodType<unknown>) => {
+            const resolved = schemaFor(bodyNodeSchema);
+            assertNoRewrite(
+              type,
+              resolved,
+              [bodyNodeSchema],
+              'primitive schemaFor'
+            );
+            return withNodeFields(resolved);
+          },
         }
       : {}),
   };
