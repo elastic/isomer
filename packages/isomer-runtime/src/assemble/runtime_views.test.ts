@@ -131,6 +131,17 @@ describe('a typed host context', () => {
     ).toEqualTypeOf<undefined>();
 
     runtime.viewRegistry.register(sessionView);
+    runtime.viewRegistry.register(
+      defineView({
+        id: 'test.inline',
+        title: 'Inline',
+        answers: [],
+        build: ({ context }) => {
+          expectTypeOf(context).toEqualTypeOf<Session>();
+          return view(context.userId);
+        },
+      })
+    );
     expectTypeOf(runtime.viewRegistry.request)
       .parameter(1)
       .toEqualTypeOf<Session>();

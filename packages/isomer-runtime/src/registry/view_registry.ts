@@ -95,7 +95,9 @@ export interface ViewBuildArgs<THostContext, TInput> {
 
 /** A view registered with a {@link ViewRegistry}, as {@link defineView} builds it. */
 export interface RegisteredView<
-  THostContext = unknown,
+  // `in`: `build` is bivariant for `TInput`'s sake, but a view that needs a
+  // `Session` must not pass for one a registry hands `unknown`.
+  in THostContext = unknown,
   TInput = ViewInput,
   TNode extends PrimitiveNode = PrimitiveNode,
 > {
@@ -166,14 +168,6 @@ export interface ViewResponse<TNode extends PrimitiveNode = PrimitiveNode> {
   validation: ValidationResult;
 }
 
-/** What {@link ViewRegistry.register} demands of a view whose context the registry's does not satisfy. */
-interface ViewContextMismatch<THostContext, TViewContext> {
-  'the registry passes this context to build, which the view does not accept; build the runtime with createIsomerRuntimeFor<Context>()': {
-    registry: THostContext;
-    view: TViewContext;
-  };
-}
-
 /** Registry of views, created by {@link createViewRegistry}. */
 export interface ViewRegistry<
   THostContext = unknown,
@@ -181,15 +175,9 @@ export interface ViewRegistry<
 > {
   /**
    * Registers a view. Throws if `view.id` is already registered or an example fails.
-   * Refuses, at compile time, a view whose context the registry's `THostContext`
-   * does not satisfy, such as a typed view on a runtime built without `views`.
+   * A view whose context is narrower than the registry's is refused at compile time.
    */
-  register: <TInput, TViewContext = THostContext>(
-    view: RegisteredView<TViewContext, TInput, TNode> &
-      ([THostContext] extends [TViewContext]
-        ? unknown
-        : ViewContextMismatch<THostContext, TViewContext>)
-  ) => void;
+  register: <TInput>(view: RegisteredView<THostContext, TInput, TNode>) => void;
   /** Lists summaries for all registered views. */
   list: () => RegisteredViewSummary[];
   /** Looks up a view's summary by id, or `undefined` if unregistered. */
