@@ -764,7 +764,7 @@
               "type": "slideCode",
               "file": "checkout-alert.json",
               "language": "json",
-              "text": "{\n  \"type\": \"view\",\n  \"title\": \"Checkout alert\",\n  \"body\": [{ \"type\": \"slideFrame\", \"logo\": false, \"body\": [\n    { \"type\": \"slideHeading\",\n      \"title\": \"Checkout is declining **card payments**\",\n      \"lede\": \"Failures began after the last deploy.\" },\n    { \"type\": \"slideList\", \"items\": [\n      { \"term\": \"service\", \"body\": \"`checkout-api`\" },\n      { \"term\": \"owner\", \"body\": \"Payments on-call\" },\n      { \"term\": \"next\", \"body\": \"Roll back the deploy\" }\n    ] }\n  ] }]\n}",
+              "text": "{\n  \"type\": \"composition\",\n  \"title\": \"Checkout alert\",\n  \"body\": [{ \"type\": \"slideFrame\", \"logo\": false, \"body\": [\n    { \"type\": \"slideHeading\",\n      \"title\": \"Checkout is declining **card payments**\",\n      \"lede\": \"Failures began after the last deploy.\" },\n    { \"type\": \"slideList\", \"items\": [\n      { \"term\": \"service\", \"body\": \"`checkout-api`\" },\n      { \"term\": \"owner\", \"body\": \"Payments on-call\" },\n      { \"term\": \"next\", \"body\": \"Roll back the deploy\" }\n    ] }\n  ] }]\n}",
               "lineNumbers": {
                 "highlight": "5, 8"
               }

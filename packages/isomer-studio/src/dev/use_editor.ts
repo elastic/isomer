@@ -116,6 +116,12 @@ export const parseCompositionJson = (source: string): Draft => {
   if (isNode(value) && value.type === 'composition') {
     return checkedComposition(value);
   }
+  // A pre-0.8 root would otherwise read as one body node of type `view`.
+  if (isNode(value) && value.type === 'view' && 'body' in value) {
+    throw new Error(
+      'The root `type` is "view", which 0.8 renamed; change it to "composition".'
+    );
+  }
   return { root: NO_ROOT, nodes: parseBodyJson(source) };
 };
 

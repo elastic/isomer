@@ -14,6 +14,8 @@ const { readFileSync } = require('node:fs');
 const { createRequire } = require('node:module');
 const { join, resolve } = require('node:path');
 
+const { rootTypeOf } = require('../discriminator.cjs');
+
 const PACKAGE = resolve(__dirname, '../..');
 const HOUR = 3_600_000;
 const PANELS = 40;
@@ -217,6 +219,7 @@ const run = async ({
     frames: { charts: chartsFrame },
     ...(takumi === null ? {} : { formats: takumi.formats }),
   });
+  const rootType = rootTypeOf(runtime);
 
   const xyNode = xyChartExamples[0].node;
   const withRows = (count) => ({
@@ -235,7 +238,7 @@ const run = async ({
       Math.floor((pack.inputBudget.values * share - countValues(build(0))) / 3)
     );
   const grid = (rows) => ({
-    type: 'composition',
+    type: rootType,
     body: [
       {
         type: 'grid',
@@ -257,7 +260,7 @@ const run = async ({
   const xyAt2x = (count) =>
     Array.from({ length: count }, (_, index) => ({
       composition: {
-        type: 'composition',
+        type: rootType,
         body: [
           {
             ...xyChartExamples[index % xyChartExamples.length].node,
@@ -276,7 +279,7 @@ const run = async ({
         .flatMap(({ node }) =>
           ['light', 'dark'].map((theme) => ({
             composition: {
-              type: 'composition',
+              type: rootType,
               body: [{ ...node, id: 'chart' }],
             },
             theme,
@@ -286,7 +289,7 @@ const run = async ({
     'budget-xy': () => [
       {
         composition: atBudget((rows) => ({
-          type: 'composition',
+          type: rootType,
           body: [{ ...withRows(rows), id: 'chart' }],
         })),
         theme: 'light',

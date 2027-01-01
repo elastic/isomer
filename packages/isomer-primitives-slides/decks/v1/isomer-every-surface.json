@@ -754,7 +754,7 @@
                   "language": "json",
                   "lines": [
                     "{",
-                    "  \"type\": \"view\",",
+                    "  \"type\": \"composition\",",
                     "  \"title\": \"Checkout alert\",",
                     "  \"body\": [{ \"type\": \"slideFrame\", \"logo\": false, \"body\": [",
                     "    { \"type\": \"slideHeading\",",
