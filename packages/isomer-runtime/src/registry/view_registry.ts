@@ -32,7 +32,7 @@ export type ViewInput = Record<string, unknown>;
  * input or it fails the view's Zod `input` schema. `errors` are the same
  * `ValidationError`s composition validation returns.
  *
- * Identify it by `name`, `code`, `viewId`, and `errors`, never `instanceof`.
+ * Identify it with {@link isRegisteredViewInputError}, never `instanceof`.
  */
 export class RegisteredViewInputError extends Error {
   readonly code = ISOMER_ERROR_CODES.VIEW_INPUT_INVALID;
@@ -51,6 +51,28 @@ export class RegisteredViewInputError extends Error {
     this.errors = errors;
   }
 }
+
+/**
+ * Whether `error` is a {@link RegisteredViewInputError} from any copy of the
+ * runtime: its `name` is `RegisteredViewInputError`, its `code`
+ * `VIEW_INPUT_INVALID`, its `message` and `viewId` strings, and its `errors`
+ * an array.
+ */
+export const isRegisteredViewInputError = (
+  error: unknown
+): error is RegisteredViewInputError => {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+  const fields = error as Record<string, unknown>;
+  return (
+    fields.name === 'RegisteredViewInputError' &&
+    fields.code === ISOMER_ERROR_CODES.VIEW_INPUT_INVALID &&
+    typeof fields.message === 'string' &&
+    typeof fields.viewId === 'string' &&
+    Array.isArray(fields.errors)
+  );
+};
 
 /**
  * A known-good input for a view, such as a fixture, that a host can list and

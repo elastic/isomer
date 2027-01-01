@@ -17,5 +17,6 @@ export {
   type ViewResponse,
   createViewRegistry,
   defineView,
+  isRegisteredViewInputError,
   RegisteredViewInputError,
 } from './view_registry';

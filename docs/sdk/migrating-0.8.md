@@ -13,7 +13,7 @@ import { createCompositionValidator } from '@elastic/isomer-sdk/assembly';
 import type { StudioConfig } from '@elastic/isomer-sdk/studio';
 ```
 
-A host that builds its runtime with `@elastic/isomer-runtime` rarely imported these names itself. `IsomerError`, `CompositionValidationError`, `ISOMER_ERROR_CODES`, `IsomerErrorCode` and `ValidationError` stay on the root and are on `./assembly` too, so code that catches them changes nothing. `./assembly` loads what the root loads; `./studio` holds types alone. See [Entry points](api.md#entry-points).
+A host that builds its runtime with `@elastic/isomer-runtime` rarely imported these names itself. `IsomerError`, `CompositionValidationError`, their guards `isIsomerError` and `isCompositionValidationError`, `ISOMER_ERROR_CODES`, `IsomerErrorCode` and `ValidationError` stay on the root and are on `./assembly` too, so code that catches them changes nothing. `./assembly` loads what the root loads; `./studio` holds types alone. See [Entry points](api.md#entry-points).
 
 ## Moved to `./assembly`
 

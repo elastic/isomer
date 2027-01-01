@@ -17,6 +17,7 @@ import { z } from 'zod';
 import {
   createViewRegistry,
   defineView,
+  isRegisteredViewInputError,
   RegisteredViewInputError,
   type ViewInput,
 } from './view_registry';
@@ -477,5 +478,58 @@ describe('view examples', () => {
         code: 'DUPLICATE_VIEW_EXAMPLE',
       })
     );
+  });
+});
+
+class SecondCopyRegisteredViewInputError extends Error {
+  readonly code: string;
+  readonly viewId: unknown;
+  readonly errors: unknown;
+
+  constructor(code: string, viewId: unknown, errors: unknown) {
+    super('Invalid input');
+    this.name = 'RegisteredViewInputError';
+    this.code = code;
+    this.viewId = viewId;
+    this.errors = errors;
+  }
+}
+
+describe('isRegisteredViewInputError', () => {
+  it('recognizes one thrown by a second copy of the class', () => {
+    const error = new SecondCopyRegisteredViewInputError(
+      'VIEW_INPUT_INVALID',
+      'test.typed',
+      []
+    );
+    expect(error).not.toBeInstanceOf(RegisteredViewInputError);
+    expect(isRegisteredViewInputError(error)).toBe(true);
+    expect(
+      isRegisteredViewInputError(new RegisteredViewInputError('test.typed', []))
+    ).toBe(true);
+  });
+
+  it.each([
+    ['a plain Error', new Error('boom')],
+    ['null', null],
+    ['a string', 'RegisteredViewInputError'],
+    [
+      'an unknown code',
+      new SecondCopyRegisteredViewInputError('NOT_A_CODE', 'test.typed', []),
+    ],
+    [
+      'a viewId that is not a string',
+      new SecondCopyRegisteredViewInputError('VIEW_INPUT_INVALID', 1, []),
+    ],
+    [
+      'errors that are not an array',
+      new SecondCopyRegisteredViewInputError(
+        'VIEW_INPUT_INVALID',
+        'test.typed',
+        {}
+      ),
+    ],
+  ])('rejects %s', (_, value) => {
+    expect(isRegisteredViewInputError(value)).toBe(false);
   });
 });

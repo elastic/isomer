@@ -28,6 +28,8 @@ export {
   ISOMER_ERROR_CODES,
   CompositionValidationError,
   createChildNodeWalker,
+  isCompositionValidationError,
+  isIsomerError,
   IsomerError,
   isVisibleOnSurface,
   oneLine,

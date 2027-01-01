@@ -62,7 +62,9 @@ Also exported from `./assembly`.
 | Export | What it is |
 | --- | --- |
 | `IsomerError` | Construction and authoring failures, identified by `name` and `code`. Codes name the condition, not the throwing module. |
+| `isIsomerError` | Whether a thrown value is an `IsomerError` from any copy of the SDK, by `name` and a `code` in `ISOMER_ERROR_CODES`, never `instanceof`; pass a code to also require it |
 | `CompositionValidationError` | Invalid composition, identified by `name`, `code` (`COMPOSITION_INVALID`), and `errors` |
+| `isCompositionValidationError` | Whether a thrown value is a `CompositionValidationError` from any copy of the SDK, by `name`, `code`, and an `errors` array, never `instanceof` |
 | `ISOMER_ERROR_CODES` | Every `IsomerError` code |
 
 Types: `IsomerErrorCode`, `ValidationError` (an entry of `CompositionValidationError.errors`).

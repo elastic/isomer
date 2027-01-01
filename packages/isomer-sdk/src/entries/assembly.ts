@@ -21,6 +21,8 @@ export {
   createChildNodeWalker,
   formatValidationError,
   formatValidationErrors,
+  isCompositionValidationError,
+  isIsomerError,
   IsomerError,
   mapCompositionNodes,
 } from '../composition';
