@@ -497,6 +497,15 @@ export interface PrimitiveDefinition<
     node: TNode,
     env: { styles: T['collector']; context: PrimitiveStyleCollectionContext }
   ) => void;
+  /**
+   * Phantom: never present at runtime, never read. Carries `T['theme']`, the
+   * palette this primitive's `react` renderers read as `env.theme`, so
+   * `definePrimitivePack` can derive the pack's requirement from it.
+   *
+   * A property rather than a method so `strictFunctionTypes` checks it
+   * contravariantly, as `PrimitivePack.__theme` is.
+   */
+  readonly __theme?: (theme: T['theme']) => void;
 }
 
 /**
@@ -505,8 +514,13 @@ export interface PrimitiveDefinition<
  *
  * A heterogeneous pack has no single `TNode` to be generic over, so every
  * function over the node degrades to `unknown` here.
+ *
+ * `TTheme` is the palette the definition may read: a slot typed
+ * `AnyPrimitiveDefinition<T>` holds definitions whose renderers read no more
+ * than `T`. The default, `never`, holds every definition and records nothing
+ * about what it reads.
  */
-export interface AnyPrimitiveDefinition extends Pick<
+export interface AnyPrimitiveDefinition<TTheme = never> extends Pick<
   PrimitiveDefinition<PrimitiveNode>,
   'type' | 'catalog' | 'icon' | 'examples' | 'schema' | 'schemaFor'
 > {
@@ -516,6 +530,8 @@ export interface AnyPrimitiveDefinition extends Pick<
   children?: unknown;
   hasOwnContent?: unknown;
   collectStyles?: unknown;
+  /** See {@link PrimitiveDefinition.__theme}. */
+  readonly __theme?: (theme: TTheme) => void;
 }
 
 /** The `id` every node may carry, unique within a composition. */

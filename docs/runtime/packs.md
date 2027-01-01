@@ -20,7 +20,7 @@ Packs are built by `definePrimitivePack` in the SDK, not here — see [the pack 
 | `distillery` | Optional. The Distillate distillery its styles are authored in |
 | `styleAdapter` | Optional. The HTML CSS for a pack styled without Distillate |
 | `styleCollector` | Optional. The collector shape its `collectStyles` hooks expect |
-| `TTheme` | The palette its `snapshot` renderers require, as `definePrimitivePack<T>`'s type argument |
+| `TTheme` | The palette its `snapshot` renderers require, which `definePrimitivePack` derives from its primitives |
 
 The last facts are declared by the pack because they are facts about a vocabulary, and a host composing packs it did not write cannot be expected to know them. The runtime unions `slackAssetTypes` and `enhancements` across packs.
 

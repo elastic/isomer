@@ -142,14 +142,20 @@ A pack's schema version is a positive integer, `1` unless the pack says otherwis
 
 ## The theme a pack requires
 
-A pack's nodes are drawn inside a frame, and `PrimitivePack<TTheme>` is where the pack states the palette that frame must supply. `TTheme` is `definePrimitivePack`'s type argument. Omit it and the pack is `PrimitivePack<unknown>`, which is also what bare `PrimitivePack` means: requires nothing, fits any runtime. A pack that needs a frame to carry tokens names the bound at the definition:
+A pack's nodes are drawn inside a frame, and `PrimitivePack<TTheme>` is where the pack states the palette that frame must supply. `definePrimitivePack` derives it from the primitives: each one carries the `theme` of the `PackTypes` it was defined with, and the pack requires all of them, `A & B` for a pack mixing primitives that read `A` and `B`. A primitive defined with `DefaultPackTypes` reads nothing and adds nothing, so a pack of them is `PrimitivePack<unknown>`, which is also what bare `PrimitivePack` means: requires nothing, fits any runtime.
 
 ```ts
-export const elasticPack = definePrimitivePack<SnapshotTheme>({
+const define = definePrimitiveFor<ElasticPackTypes>(); // theme: SnapshotTheme
+
+export const elasticPack = definePrimitivePack({
   id: 'elastic',
-  primitives: […],
-});
+  primitives: [define({ … }), …],
+}); // PrimitivePack<SnapshotTheme>
 ```
+
+`definePrimitivePack<SnapshotTheme>(input)` states the palette instead, and is a compile error on the primitive that reads more than it. `PrimitivesTheme<typeof primitives>` names the derived palette.
+
+The requirement travels with each definition's type, so it survives an array literal, `as const`, or `satisfies PrimitivePackInput`, but not an annotation as `AnyPrimitiveDefinition[]`: that erases what each one reads, and a pack of erased primitives requires `never`, which no frame supplies. A helper that takes primitives as a parameter types it `AnyPrimitiveDefinition<T>[]`, which admits only primitives that read no more than `T`, and so states `T` for the pack.
 
 A runtime resolves `TTheme` from its packs and requires every frame in its map to supply it, which is why packs wanting different palettes belong in different runtimes. [Frame](frame.md) has the failure mode and the error message it produces. A slot that must hold packs of every palette, such as the runtime's own fields, is `AnyPrimitivePack`.
 
@@ -196,6 +202,8 @@ type _B = Assert<[BodyNode] extends [Registered] ? true : false>;
 **The theme requirement is a phantom property, not a method.** `PrimitivePack<TTheme>` carries `readonly __theme?: (theme: TTheme) => void`, never present at runtime and never read. A property rather than a method, so `strictFunctionTypes` checks it contravariantly. A method signature is bivariant, which would let a pack needing richer tokens sit in a slot supplying fewer and then read a field nothing supplies, the exact failure the marker exists to prevent.
 
 **`AnyPrimitivePack` is `PrimitivePack<never>`.** `never` is assignable to every requirement, so it accepts every pack.
+
+**Each primitive carries its own requirement, the same way.** `PrimitiveDefinition<TNode, T>` carries `readonly __theme?: (theme: T['theme']) => void`, and `AnyPrimitiveDefinition<TTheme>` the same over `TTheme`, `never` by default so the erased form holds every definition. The pack's requirement is derived rather than declared because a declaration nothing checks drifts: a pack that read tokens and forgot, or misnamed, its type argument paired with any frame and read `undefined` at render. TypeScript infers one candidate, not an intersection, from several contravariant positions, so `definePrimitivePack` infers the primitives' type and intersects their requirements with a conditional type; a second overload keeps the explicit `definePrimitivePack<TTheme>` and checks each primitive against it.
 
 **Registration is a check, not a generator.** The registry stays hand-written and readable, there is no config file or build step to learn, and the authoring fronts need no generation either: `buildJsxShim` derives the JSX API from the registry array at runtime. Deriving the union from the registry in _source_ does not compile, since container primitives import the content-node alias and inferring the registry's type closes that cycle (`TS7022`).
 

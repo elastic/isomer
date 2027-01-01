@@ -98,6 +98,7 @@ export {
   type PrimitiveGroup,
   type PrimitivePack,
   type PrimitivePackInput,
+  type PrimitivesTheme,
   type SurfaceSupport,
   UNCATEGORIZED_GROUP_TITLE,
   composePacks,

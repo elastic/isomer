@@ -10,12 +10,15 @@ import { z } from 'zod';
 
 import {
   type AnyPrimitiveDefinition,
+  type DefaultPackTypes,
   definePrimitive,
+  definePrimitiveFor,
   type PrimitiveNode,
 } from '../define/primitive_module';
 
 import type { EnhancementDefinition } from './enhancements';
 import {
+  type AnyPrimitivePack,
   definePrimitivePack,
   type PrimitivePack,
   UNCATEGORIZED_GROUP_TITLE,
@@ -298,13 +301,71 @@ describe('definePrimitivePack theme', () => {
     expectTypeOf(pack).toEqualTypeOf<PrimitivePack<{ ink: string }>>();
   });
 
-  it('stays PrimitivePack<unknown> when theme is omitted', () => {
+  it('stays PrimitivePack<unknown> when no primitive reads a theme', () => {
     const pack = definePrimitivePack({
       id: 'notes',
       surfaces: [],
       primitives: [leaf('note')],
     });
     expectTypeOf(pack).toEqualTypeOf<PrimitivePack<unknown>>();
+  });
+
+  interface Ink {
+    ink: string;
+  }
+  interface Paper {
+    paper: string;
+  }
+  const themed = <TTheme>(type: string) =>
+    definePrimitiveFor<DefaultPackTypes & { theme: TTheme }>()<PrimitiveNode>({
+      type,
+      catalog: { type, purpose: '', useWhen: [], avoidWhen: [], example: {} },
+      examples: [],
+      schema: z.object({ type: z.literal(type) }),
+      renderers,
+    });
+  const inkNote = themed<Ink>('inkNote');
+  const paperNote = themed<Paper>('paperNote');
+
+  it('derives the palette from the primitives', () => {
+    const pack = definePrimitivePack({ id: 'ink', primitives: [inkNote] });
+    expectTypeOf(pack).toEqualTypeOf<PrimitivePack<Ink>>();
+  });
+
+  it('requires every palette a mixed pack reads', () => {
+    const pack = definePrimitivePack({
+      id: 'mixed',
+      primitives: [inkNote, paperNote, leaf('note')],
+    });
+    expectTypeOf(pack).toEqualTypeOf<PrimitivePack<Ink & Paper>>();
+  });
+
+  it('accepts an explicit palette that covers what the primitives read', () => {
+    const pack = definePrimitivePack<Ink>({
+      id: 'ink',
+      primitives: [inkNote, leaf('note')],
+    });
+    expectTypeOf(pack).toEqualTypeOf<PrimitivePack<Ink>>();
+  });
+
+  it('rejects an explicit palette narrower than what the primitives read', () => {
+    definePrimitivePack<Paper>({
+      id: 'ink',
+      // @ts-expect-error inkNote reads Ink, which Paper does not supply.
+      primitives: [inkNote],
+    });
+  });
+
+  it('requires never of erased primitives, whose reads are unknown', () => {
+    const erased: AnyPrimitiveDefinition[] = [inkNote];
+    const pack = definePrimitivePack({ id: 'erased', primitives: erased });
+    expectTypeOf(pack).toEqualTypeOf<PrimitivePack<never>>();
+  });
+
+  it('fits every derived pack in an AnyPrimitivePack slot', () => {
+    expectTypeOf(
+      definePrimitivePack({ id: 'mixed', primitives: [inkNote, paperNote] })
+    ).toExtend<AnyPrimitivePack>();
   });
 });
 

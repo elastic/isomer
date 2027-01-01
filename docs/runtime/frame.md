@@ -85,9 +85,9 @@ What is measured is the root `wrap` returns, so a content frame should not pin i
 
 ## A runtime is homogeneous in its theme
 
-`IsomerRuntimeOptions.frames` is `FrameMap<TTheme>`, and a pack declares the palette its frames must supply through a phantom marker on `PrimitivePack<TTheme>`. `TTheme` is inferred from the packs first, so a mismatch is reported against `frames` and never names the pack that set the bound — pairing charts with a slide frame reads as `Frame<SlideFrameTheme>` is not assignable to `Frame<SvgRenderTheme>`.
+`IsomerRuntimeOptions.frames` is `FrameMap<TTheme>`, and a pack carries the palette its frames must supply through a phantom marker on `PrimitivePack<TTheme>`, derived from what its primitives read. `TTheme` is inferred from the packs first, so a mismatch is reported against `frames` and never names the pack that set the bound — pairing charts with a slide frame reads as `Frame<SlideFrameTheme>` is not assignable to `Frame<SvgRenderTheme>`.
 
-A pack that genuinely reads no theme stays at `PrimitivePack<unknown>`, which bare `PrimitivePack` also means. A pack that needs a frame to carry tokens names them as the type argument, `definePrimitivePack<CoreTokens>(input)`. The runtime's own storage slots are `AnyPrimitivePack`.
+A pack whose primitives read no theme is `PrimitivePack<unknown>`, which bare `PrimitivePack` also means. A pack whose primitives were defined with `PackTypes` whose `theme` is `CoreTokens` is `PrimitivePack<CoreTokens>` ([The theme a pack requires](../sdk/packs.md#the-theme-a-pack-requires)). The runtime's own storage slots are `AnyPrimitivePack`.
 
 Packs wanting different palettes belong in different runtimes. A composition is routed to the runtime that owns its node types before anything else happens to it.
 

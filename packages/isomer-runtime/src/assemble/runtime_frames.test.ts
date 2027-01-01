@@ -9,7 +9,10 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   type Composition,
+  type DefaultPackTypes,
   definePrimitive,
+  definePrimitiveFor,
+  definePrimitivePack,
   type Frame,
   type PrimitiveNode,
 } from '@elastic/isomer-sdk';
@@ -334,6 +337,49 @@ describe('createIsomerRuntime', () => {
     createIsomerRuntime({
       packs: [snapshotPackOf(notePrimitive)],
       frames: { card: numberFrame },
+    });
+  });
+
+  it('rejects a frame lacking the palette a pack derives from its primitives', () => {
+    interface InkNode extends PrimitiveNode {
+      type: 'ink';
+    }
+    const inkPrimitive = definePrimitiveFor<
+      DefaultPackTypes & { theme: { ink: string } }
+    >()<InkNode>({
+      type: 'ink',
+      catalog: {
+        type: 'ink',
+        purpose: 'Draw in the frame ink.',
+        useWhen: [],
+        avoidWhen: [],
+        example: { type: 'ink' },
+      },
+      examples: [{ type: 'ink' }],
+      schema: z.object({ type: z.literal('ink') }),
+      renderers: {
+        react: (_node, { theme }) =>
+          createElement('span', { style: { color: theme?.ink } }),
+        text: () => '',
+        markdown: () => [],
+      },
+    });
+    const pack = definePrimitivePack({ id: 'ink', primitives: [inkPrimitive] });
+    const frameOfTheme = <TTheme>(theme: TTheme): Frame<TTheme> => ({
+      defaultWidth: 1,
+      theme: { light: theme, dark: theme },
+      estimateHeight: () => 1,
+      wrap: () => null,
+    });
+
+    createIsomerRuntime({
+      packs: [pack],
+      frames: { card: frameOfTheme({ ink: 'black' }) },
+    });
+    // @ts-expect-error the pack's primitives read `ink`, which this frame does not supply.
+    createIsomerRuntime({
+      packs: [pack],
+      frames: { card: frameOfTheme({ paper: 'white' }) },
     });
   });
 });

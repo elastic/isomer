@@ -24,6 +24,7 @@ export {
   type PrimitiveGroup,
   type PrimitivePack,
   type PrimitivePackInput,
+  type PrimitivesTheme,
   UNCATEGORIZED_GROUP_TITLE,
   definePrimitivePack,
 } from './primitive_pack';
