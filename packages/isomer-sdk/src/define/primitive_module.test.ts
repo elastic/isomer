@@ -14,6 +14,7 @@ import {
   type DefaultPackTypes,
   definePrimitive,
   definePrimitiveFor,
+  primitiveSchemaRewrite,
   type SurfaceMap,
   unresolvedBodyNodeSchema,
 } from './primitive_module';
@@ -181,8 +182,7 @@ describe('definePrimitive schema rewrites', () => {
     ['.prefault()', z.string().prefault('a')],
     ['.catch()', z.string().catch('a')],
     ['.transform()', z.string().transform((value) => value)],
-    ['z.preprocess()', z.preprocess((value) => value, z.string())],
-    ['.pipe()', z.string().pipe(z.string())],
+    ['.transform()', z.preprocess((value) => value, z.string())],
     ['z.codec()', z.stringbool()],
     ['z.success()', z.success(z.string())],
     ['z.coerce', z.coerce.number()],
@@ -193,6 +193,36 @@ describe('definePrimitive schema rewrites', () => {
   ])('rejects %s on a field', (method, field) => {
     expect(() => primitiveWith(probe({ tone: field }))).toThrow(
       rewriteError('tone', method)
+    );
+  });
+
+  it.each([
+    ['.default()', z.string().default('a'), 'Declare the field `.optional()`'],
+    [
+      '.catch()',
+      z.string().catch('a'),
+      "Use the field's own schema so an invalid value is a validation error.",
+    ],
+    [
+      '.transform()',
+      z.string().transform((value) => value),
+      'Declare the input schema alone and convert in the renderer.',
+    ],
+    [
+      'z.coerce',
+      z.coerce.number(),
+      'Use the plain schema of the type an author writes.',
+    ],
+    [
+      '.overwrite()',
+      z.string().trim(),
+      'Use a refinement to reject the unnormalized value',
+    ],
+  ])('advises how to replace %s', (_method, field, advice) => {
+    expect(() => primitiveWith(probe({ tone: field }))).toThrow(
+      expect.objectContaining({
+        message: expect.stringContaining(advice) as unknown,
+      })
     );
   });
 
@@ -210,6 +240,17 @@ describe('definePrimitive schema rewrites', () => {
     expect(() =>
       primitiveWith(probe({ tags: z.array(z.string().catch('x')) }))
     ).toThrow(rewriteError('tags[]', '.catch()'));
+  });
+
+  it('accepts a plain pipe and finds transforms within a pipe', () => {
+    expect(() =>
+      primitiveWith(probe({ tone: z.string().pipe(z.email()) }))
+    ).not.toThrow();
+    expect(() =>
+      primitiveWith(
+        probe({ tone: z.string().pipe(z.string().transform((value) => value)) })
+      )
+    ).toThrow(rewriteError('tone', '.transform()'));
   });
 
   it('finds a rewrite inside a union and a lazy schema', () => {
@@ -233,7 +274,7 @@ describe('definePrimitive schema rewrites', () => {
     ).toThrow(
       expect.objectContaining({
         code: 'SCHEMA_REWRITES_INPUT',
-        message: expect.stringContaining('`probe` its schema uses') as unknown,
+        message: expect.stringContaining("`probe`'s schema uses") as unknown,
       })
     );
   });
@@ -311,7 +352,16 @@ describe('definePrimitive schema rewrites', () => {
       })
     );
     expect(() => defined.schemaFor?.(z.object({}))).toThrow(
-      rewriteError('gap', '.default()')
+      expect.objectContaining({
+        name: 'IsomerError',
+        code: 'SCHEMA_REWRITES_INPUT',
+        message: expect.stringContaining(
+          'primitive schemaFor: `probe` field `gap` uses `.default()`'
+        ) as unknown,
+      })
+    );
+    expect(primitiveSchemaRewrite(defined)).toContain(
+      'field `gap` uses `.default()`'
     );
   });
 

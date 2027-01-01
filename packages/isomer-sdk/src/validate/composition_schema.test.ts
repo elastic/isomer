@@ -102,6 +102,37 @@ describe('resolveVocabulary', () => {
     expect(members.get('alpha')).toBeDefined();
   });
 
+  it('uses a neutral prefix for a schemaFor rewrite during resolution', () => {
+    const invalidContainer = define({
+      type: 'holder',
+      catalog: {
+        type: 'holder',
+        purpose: '',
+        useWhen: [],
+        avoidWhen: [],
+        example: {},
+      },
+      examples: [],
+      schema: z.object({
+        type: z.literal('holder'),
+        child: unresolvedBodyNodeSchema,
+      }),
+      schemaFor: (bodyNodeSchema: ZodType<unknown>) =>
+        z.object({
+          type: z.literal('holder'),
+          child: bodyNodeSchema,
+          gap: z.number().default(8),
+        }),
+      renderers,
+    });
+
+    expect(() => resolveVocabulary([invalidContainer, leaf('alpha')])).toThrow(
+      expect.objectContaining({
+        message: expect.stringContaining('primitive schemaFor:') as unknown,
+      })
+    );
+  });
+
   it('rejects an empty inventory', () => {
     expect(() => resolveVocabulary([])).toThrow(
       /at least one primitive is required/

@@ -573,25 +573,46 @@ const rewriteMessage = (
   if (!rewrite) {
     return undefined;
   }
-  const field =
-    rewrite.path === '' ? 'its schema' : `field \`${rewrite.path}\``;
-  return (
-    `\`${type}\` ${field} uses \`${rewrite.method}\`, whose value only \`parse\` returns; ` +
-    'a renderer receives the node as written. Declare the field `.optional()`, ' +
-    'say in `.describe()` what omitting it means, and supply the value in the renderer.'
-  );
+  const subject =
+    rewrite.path === ''
+      ? `\`${type}\`'s schema`
+      : `\`${type}\` field \`${rewrite.path}\``;
+  let advice: string;
+  switch (rewrite.method) {
+    case '.default()':
+    case '.prefault()':
+      advice =
+        'Declare the field `.optional()`, say in `.describe()` what omitting it means, and supply the value in the renderer.';
+      break;
+    case '.catch()':
+      advice =
+        "Use the field's own schema so an invalid value is a validation error.";
+      break;
+    case 'z.coerce':
+      advice = 'Use the plain schema of the type an author writes.';
+      break;
+    case '.overwrite()':
+    case '{ normalize: true }':
+      advice =
+        'Use a refinement to reject the unnormalized value, or normalize it in the renderer.';
+      break;
+    default:
+      advice = 'Declare the input schema alone and convert in the renderer.';
+  }
+  return `${subject} uses \`${rewrite.method}\`, whose value only \`parse\` returns; a renderer receives the node as written. ${advice} See [Defaults](https://github.com/elastic/isomer/blob/main/docs/sdk/primitives.md#defaults).`;
 };
 
 const assertNoRewrite = (
   type: string,
   schema: ZodType,
-  childSlots: readonly unknown[] = []
+  childSlots: readonly unknown[] = [],
+  prefix = 'definePrimitive'
 ): void => {
   const message = rewriteMessage(type, schema, childSlots);
   if (message) {
     throw new IsomerError(
       ISOMER_ERROR_CODES.SCHEMA_REWRITES_INPUT,
-      `definePrimitive: ${message}`
+      `${prefix}: ${message}`
     );
   }
 };
@@ -608,13 +629,31 @@ export const primitiveSchemaRewrite = (
   definition: Pick<AnyPrimitiveDefinition, 'type' | 'schema' | 'schemaFor'>
 ): string | undefined => {
   const { type, schema, schemaFor } = definition;
+  const schemaRewrite = rewriteMessage(type, schema, []);
+  if (schemaRewrite || !schemaFor) {
+    return schemaRewrite;
+  }
   const childSlot = z.unknown();
-  return (
-    rewriteMessage(type, schema, []) ??
-    (schemaFor
-      ? rewriteMessage(type, schemaFor(childSlot), [childSlot])
-      : undefined)
-  );
+  let schemaForRewrite: string | undefined;
+  try {
+    schemaForRewrite = rewriteMessage(type, schemaFor(childSlot), [childSlot]);
+  } catch (error) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'name' in error &&
+      error.name === 'IsomerError' &&
+      'code' in error &&
+      error.code === ISOMER_ERROR_CODES.SCHEMA_REWRITES_INPUT &&
+      'message' in error &&
+      typeof error.message === 'string'
+    ) {
+      schemaForRewrite = error.message.replace(/^primitive schemaFor: /, '');
+    } else {
+      throw error;
+    }
+  }
+  return schemaForRewrite;
 };
 
 /**
@@ -635,7 +674,7 @@ export const definePrimitive = <
 ): PrimitiveDefinition<TNode, T, WithNodeFields<TSchema>> => {
   const { type, schemaFor, schema, catalog } = definition;
   // `schemaFor` is checked when called, so it may refer to the primitive it
-  // defines; a `z.lazy` that cannot resolve yet is left to conformance.
+  // defines; a lazy getter that throws during inspection is skipped.
   assertNoRewrite(type, schema);
   const described =
     catalog.description === undefined ? schema.description : undefined;
@@ -651,7 +690,12 @@ export const definePrimitive = <
       ? {
           schemaFor: (bodyNodeSchema: ZodType<unknown>) => {
             const resolved = schemaFor(bodyNodeSchema);
-            assertNoRewrite(type, resolved, [bodyNodeSchema]);
+            assertNoRewrite(
+              type,
+              resolved,
+              [bodyNodeSchema],
+              'primitive schemaFor'
+            );
             return withNodeFields(resolved);
           },
         }

@@ -170,15 +170,8 @@ const REWRITING_TYPES: Readonly<Record<string, string>> = {
   transform: '.transform()',
 };
 
-const pipeMethod = (def: LooseDef): string => {
-  if (def.reverseTransform !== undefined) {
-    return 'z.codec()';
-  }
-  if (zodDefType(def.out) === 'transform') {
-    return '.transform()';
-  }
-  return zodDefType(def.in) === 'transform' ? 'z.preprocess()' : '.pipe()';
-};
+const pipeMethod = (def: LooseDef): string | undefined =>
+  def.reverseTransform !== undefined ? 'z.codec()' : undefined;
 
 /**
  * The method by which `schema` itself can parse to a value other than its
