@@ -48,7 +48,7 @@ import {
   withNativeFallback,
 } from './slack/fallback';
 import { markdownContentToEnvelopeBlocks } from './slack/markdown_content';
-import { urlFieldSanitizer } from './url_fields';
+import { BlockedHrefs, urlFieldSanitizer } from './url_fields';
 
 /**
  * Renders a node on any surface by looking its `type` up in one flattened
@@ -179,11 +179,7 @@ export const createPrimitiveDispatcher = <
 
   const urlSanitizers = new Map<
     AnyPrimitiveDefinition,
-    | ((
-        node: TNode,
-        onBlocked?: (path: readonly (string | number)[]) => void
-      ) => TNode | null)
-    | undefined
+    ((node: TNode, blocked?: BlockedHrefs) => TNode | null) | undefined
   >();
 
   // The URL fields the schema declares first, then the definition's own hook.
@@ -200,19 +196,14 @@ export const createPrimitiveDispatcher = <
     const urls = urlSanitizers.get(definition);
     const sanitize =
       definition.sanitize as PrimitiveDefinition<TNode>['sanitize'];
-    const blocked = new Set<string>();
-    const urlSafe = urls
-      ? urls(
-          node,
-          sanitize ? (path) => blocked.add(JSON.stringify(path)) : undefined
-        )
-      : node;
+    const blocked = sanitize ? new BlockedHrefs() : undefined;
+    const urlSafe = urls ? urls(node, blocked) : node;
     if (urlSafe === null) {
       return null;
     }
     return sanitize
       ? sanitize(urlSafe, {
-          isNavigationHrefBlocked: (path) => blocked.has(JSON.stringify(path)),
+          isNavigationHrefBlocked: (path) => blocked?.has(path) ?? false,
         })
       : urlSafe;
   };

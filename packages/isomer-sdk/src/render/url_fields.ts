@@ -200,7 +200,63 @@ interface Frame {
   entered: boolean;
   dropped: boolean;
   changes: Map<string | number, unknown> | undefined;
+  // This frame's node in a `BlockedHrefs` tree, once one is needed.
+  blockedNode?: BlockedNode;
 }
+
+interface BlockedNode {
+  blocked: boolean;
+  children: Map<string | number, BlockedNode> | undefined;
+}
+
+/**
+ * The navigation hrefs one sanitizing pass blocked, by their path from the
+ * node. Paths share their prefixes, so recording and looking one up cost its
+ * own depth, not the depth of every href above it.
+ */
+export class BlockedHrefs {
+  /** @internal */
+  readonly root: BlockedNode = { blocked: false, children: undefined };
+
+  has(path: readonly (string | number)[]): boolean {
+    let node: BlockedNode | undefined = this.root;
+    for (const slot of path) {
+      node = node.children?.get(slot);
+      if (!node) {
+        return false;
+      }
+    }
+    return node.blocked;
+  }
+}
+
+const childNode = (parent: BlockedNode, slot: string | number): BlockedNode => {
+  parent.children ??= new Map();
+  let node = parent.children.get(slot);
+  if (!node) {
+    node = { blocked: false, children: undefined };
+    parent.children.set(slot, node);
+  }
+  return node;
+};
+
+// `frame`'s node under `root`, built upward from the nearest ancestor that
+// already has one, without recursion, so each frame gets a node at most once.
+const blockedNodeOf = (frame: Frame, root: BlockedNode): BlockedNode => {
+  const missing: Frame[] = [];
+  let cursor: Frame | undefined = frame;
+  while (cursor?.parent && !cursor.blockedNode) {
+    missing.push(cursor);
+    cursor = cursor.parent;
+  }
+  let node = cursor?.blockedNode ?? root;
+  for (let index = missing.length - 1; index >= 0; index -= 1) {
+    const current = missing[index]!;
+    node = childNode(node, current.slot);
+    current.blockedNode = node;
+  }
+  return node;
+};
 
 // Hands `safe`, the sanitized form of `frame.value`, to the frame's parent.
 const deliver = (frame: Frame, safe: unknown): void => {
@@ -290,7 +346,7 @@ const rebuilt = (frame: Frame): unknown => {
 const apply = (
   plan: UrlFieldPlan,
   value: unknown,
-  onBlocked?: (path: readonly (string | number)[]) => void
+  blocked?: BlockedHrefs
 ): unknown => {
   let result: unknown;
   const root: Frame = {
@@ -337,16 +393,8 @@ const apply = (
       const { policy } = frame.plan;
       const safe =
         typeof current === 'string' ? SANITIZERS[policy](current) : null;
-      if (onBlocked && policy === 'navigation' && safe === null) {
-        const path: (string | number)[] = [];
-        for (
-          let cursor: Frame | undefined = frame;
-          cursor?.parent;
-          cursor = cursor.parent
-        ) {
-          path.push(cursor.slot);
-        }
-        onBlocked(path.reverse());
+      if (blocked && policy === 'navigation' && safe === null) {
+        blockedNodeOf(frame, blocked.root).blocked = true;
       }
       finish(frame, safe ?? (policy === 'navigation' ? BLOCKED_HREF : REMOVE));
       continue;
@@ -423,12 +471,7 @@ const samePlanned = (plan: UrlFieldPlan, a: unknown, b: unknown): boolean => {
  */
 export const urlFieldSanitizer = <TNode>(
   schema: ZodType
-):
-  | ((
-      node: TNode,
-      onBlocked?: (path: readonly (string | number)[]) => void
-    ) => TNode | null)
-  | undefined => {
+): ((node: TNode, blocked?: BlockedHrefs) => TNode | null) | undefined => {
   const plan = planFor(schema);
   if (!plan) {
     return undefined;
@@ -438,8 +481,8 @@ export const urlFieldSanitizer = <TNode>(
   // same values as before gets the same copy back. Each call still checks
   // the node as it is now.
   const copies = new WeakMap<object, TNode>();
-  return (node, onBlocked) => {
-    const safe = apply(plan, node, onBlocked);
+  return (node, blocked) => {
+    const safe = apply(plan, node, blocked);
     if (safe === DROP || safe === REMOVE) {
       return null;
     }

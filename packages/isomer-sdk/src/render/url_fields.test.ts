@@ -12,6 +12,7 @@ import { z } from 'zod';
 
 import {
   definePrimitive,
+  type PrimitiveDefinition,
   type PrimitiveNode,
 } from '../define/primitive_module';
 import { assetUrl, navigationHref, urlPolicyOf } from '../validate/url';
@@ -27,7 +28,7 @@ const HOSTILE_SRC = 'blob:https://evil.example/x';
 const renderedNode = (
   schema: z.ZodObject,
   node: object,
-  sanitize?: (node: PrimitiveNode) => PrimitiveNode | null
+  sanitize?: PrimitiveDefinition<PrimitiveNode>['sanitize']
 ) => {
   let seen: PrimitiveNode | null = null;
   const dispatcher = createPrimitiveDispatcher([
@@ -332,6 +333,38 @@ describe('URL field sanitizing', () => {
     ).links;
     expect(links).toHaveLength(200_001);
     expect(links.at(-1)).toBe('#');
+  });
+
+  it('reports blocked hrefs in a deep chain to a hook in linear time', () => {
+    const item = z.object({
+      href: navigationHref(),
+      get items() {
+        return z.array(item).optional();
+      },
+    });
+    const depth = 20_000;
+    let deep: Record<string, unknown> = { href: HOSTILE_HREF };
+    for (let level = 0; level < depth; level += 1) {
+      deep = { href: HOSTILE_HREF, items: [deep] };
+    }
+    const bottom: (string | number)[] = ['items', 0];
+    for (let level = 0; level < depth; level += 1) {
+      bottom.push('items', 0);
+    }
+    let answers: boolean[] = [];
+    renderedNode(
+      z.object({ type: z.literal('probe'), items: z.array(item) }),
+      { type: 'probe', items: [deep] },
+      (node, context) => {
+        answers = [
+          context!.isNavigationHrefBlocked(['items', 0, 'href']),
+          context!.isNavigationHrefBlocked([...bottom, 'href']),
+          context!.isNavigationHrefBlocked([...bottom, 'items']),
+        ];
+        return node;
+      }
+    );
+    expect(answers).toEqual([true, true, false]);
   });
 
   it('checks a node again after it changes', () => {
