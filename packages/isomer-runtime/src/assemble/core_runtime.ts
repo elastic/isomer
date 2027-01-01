@@ -98,7 +98,7 @@ export interface CoreIsomerRuntimeOptions<
    */
   formats?: readonly string[];
   /** Views to pre-register on the runtime's view registry. */
-  views?: readonly RegisteredView<THostContext, unknown, PrimitiveNode>[];
+  views?: readonly RegisteredView<THostContext>[];
   /** Per-primitive-type renderer replacements. */
   rendererOverrides?: RuntimeRendererOverrides;
   /**
@@ -381,6 +381,39 @@ export const createCoreIsomerRuntime = <
     ...(registered as RegisteredSurfaces<TSurfaces>),
   });
 };
+
+/** {@link createCoreIsomerRuntime} with `THostContext` fixed, as {@link createCoreIsomerRuntimeFor} returns it. */
+export type CreateCoreIsomerRuntimeFor<THostContext> = <
+  TRenderContext = PrimitiveRenderContext,
+  TTheme = never,
+  const TSurfaces extends readonly RuntimeSurfaceDefinition[] = readonly [],
+>(
+  options: CoreIsomerRuntimeOptions<
+    THostContext,
+    TRenderContext,
+    TTheme,
+    TSurfaces
+  >
+) => CoreIsomerRuntime<
+  THostContext,
+  TRenderContext,
+  TTheme,
+  RegisteredSurfaces<TSurfaces>
+>;
+
+/**
+ * {@link createCoreIsomerRuntime} bound to the host context views build with,
+ * leaving the theme and registered surfaces inferred from the options.
+ *
+ * ```ts
+ * const createRuntime = createCoreIsomerRuntimeFor<Session>();
+ * const runtime = createRuntime({ packs, surfaces: [htmlSurface] });
+ * ```
+ */
+export const createCoreIsomerRuntimeFor =
+  <THostContext>(): CreateCoreIsomerRuntimeFor<THostContext> =>
+  (options) =>
+    createCoreIsomerRuntime(options);
 
 /** Builds each definition's surface, refusing a name the runtime already has. */
 const createRegisteredSurfaces = <TRenderContext>(

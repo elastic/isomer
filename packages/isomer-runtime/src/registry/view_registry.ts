@@ -93,10 +93,15 @@ export interface ViewBuildArgs<THostContext, TInput> {
   input: TInput;
 }
 
-/** A view registered with a {@link ViewRegistry}, as {@link defineView} builds it. */
+/**
+ * A view registered with a {@link ViewRegistry}, as {@link defineView} builds it.
+ * `TInput` defaults to `any` so `RegisteredView<Context>[]` holds views whose
+ * inputs differ; `build` checks its arguments strictly.
+ */
 export interface RegisteredView<
   THostContext = unknown,
-  TInput = ViewInput,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  TInput = any,
   TNode extends PrimitiveNode = PrimitiveNode,
 > {
   /** Unique key within the registry. */
@@ -121,13 +126,13 @@ export interface RegisteredView<
    */
   examples?: readonly ViewExample[];
   /**
-   * Builds the view's composition. Method syntax on purpose: parameter
-   * bivariance lets a view typed for its own input sit in a list typed for
-   * `unknown`, such as `IsomerRuntimeOptions.views`.
+   * Builds the view's composition. A property, not a method, so `context` is
+   * checked strictly: a view that needs a `Session` does not pass for one a
+   * registry hands `unknown`.
    */
-  build(
+  build: (
     args: ViewBuildArgs<THostContext, TInput>
-  ): Composition<TNode> | Promise<Composition<TNode>>;
+  ) => Composition<TNode> | Promise<Composition<TNode>>;
 }
 
 /** Options for {@link defineView}: a {@link RegisteredView} with `description` optional. */
@@ -171,7 +176,10 @@ export interface ViewRegistry<
   THostContext = unknown,
   TNode extends PrimitiveNode = PrimitiveNode,
 > {
-  /** Registers a view. Throws if `view.id` is already registered or an example fails. */
+  /**
+   * Registers a view. Throws if `view.id` is already registered or an example fails.
+   * A view whose context is narrower than the registry's is refused at compile time.
+   */
   register: <TInput>(view: RegisteredView<THostContext, TInput, TNode>) => void;
   /** Lists summaries for all registered views. */
   list: () => RegisteredViewSummary[];

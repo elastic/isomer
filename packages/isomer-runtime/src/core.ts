@@ -18,7 +18,9 @@ export {
   type CoreIsomerRuntime,
   type CoreIsomerRuntimeOptions,
   type CoreRuntimeSurfaces,
+  type CreateCoreIsomerRuntimeFor,
   createCoreIsomerRuntime,
+  createCoreIsomerRuntimeFor,
 } from './assemble/core_runtime';
 export {
   type FrameMap,

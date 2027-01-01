@@ -69,7 +69,7 @@ const runtime = createIsomerRuntime<unknown, ChartsRenderContext, ChartsFrameThe
 runtime.surfaces.react.render(composition, { context: { scheme: 'dark' } });
 ```
 
-The first parameter is the host context views build with, the second the render context, the third the theme; [Runtime](runtime.md#typing-the-render-context) covers when each is worth naming.
+The first parameter is the host context views build with, the second the render context, the third the theme; [Runtime](runtime.md#typing-the-host-and-render-contexts) covers when each is worth naming.
 
 The React surface imports `@elastic/isomer-sdk/react`, not `./html`, so that module does not load `react-dom/server`. The package entry still does: `createIsomerRuntime` always constructs both `react` and `html`, so it needs `react-dom`. `createCoreIsomerRuntime`, from `@elastic/isomer-runtime/core`, constructs `react`, `text`, `markdown`, and `slack` alone, and that entry loads no `react-dom`; a server adds `html` and `snapshot` to it from the `./html` and `./snapshot` entries ([API](api.md#adding-html-and-snapshot)). `react` is a required peer of this package and `react-dom` an optional one.
 

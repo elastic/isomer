@@ -17,16 +17,20 @@ export {
   type CoreIsomerRuntime,
   type CoreIsomerRuntimeOptions,
   type CoreRuntimeSurfaces,
+  type CreateCoreIsomerRuntimeFor,
   createCoreIsomerRuntime,
+  createCoreIsomerRuntimeFor,
 } from './core_runtime';
 export { type FrameMap, type FrameResolver, type NamedFrame } from './frames';
 export { type RuntimeRendererOverrides } from './overrides';
 export {
   type CreateIsomerRuntime,
+  type CreateIsomerRuntimeFor,
   type IsomerRuntime,
   type IsomerRuntimeOptions,
   type RuntimeSurfaces,
   createIsomerRuntime,
+  createIsomerRuntimeFor,
 } from './runtime';
 export {
   type RegisteredSurfaces,

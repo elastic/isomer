@@ -132,3 +132,39 @@ export const createIsomerRuntime: CreateIsomerRuntime = (<
     snapshot: registered.snapshot as SnapshotSurface | undefined,
   });
 }) as CreateIsomerRuntime;
+
+/**
+ * {@link CreateIsomerRuntime} with `THostContext` fixed, as
+ * {@link createIsomerRuntimeFor} returns it: the same three overloads, so
+ * `frames` still decides whether `surfaces.snapshot` is present.
+ */
+export interface CreateIsomerRuntimeFor<THostContext> {
+  <TRenderContext = PrimitiveRenderContext, TTheme = never>(
+    options: IsomerRuntimeOptions<THostContext, TRenderContext, TTheme> & {
+      frames: FrameMap<TTheme>;
+    }
+  ): IsomerRuntime<THostContext, TRenderContext, TTheme, SnapshotSurface>;
+  <TRenderContext = PrimitiveRenderContext, TTheme = never>(
+    options: IsomerRuntimeOptions<THostContext, TRenderContext, TTheme> & {
+      frames?: undefined;
+    }
+  ): IsomerRuntime<THostContext, TRenderContext, TTheme, undefined>;
+  <TRenderContext = PrimitiveRenderContext, TTheme = never>(
+    options: IsomerRuntimeOptions<THostContext, TRenderContext, TTheme>
+  ): IsomerRuntime<THostContext, TRenderContext, TTheme>;
+}
+
+/**
+ * {@link createIsomerRuntime} bound to the host context views build with.
+ * TypeScript infers all of a call's type arguments or none, so naming
+ * `THostContext` on `createIsomerRuntime` itself resets `TTheme` to `never`
+ * and refuses every frame; this form leaves the rest inferred.
+ *
+ * ```ts
+ * const createRuntime = createIsomerRuntimeFor<Session>();
+ * const runtime = createRuntime({ packs, frames: { card: cardFrame } });
+ * ```
+ */
+export const createIsomerRuntimeFor = <
+  THostContext,
+>(): CreateIsomerRuntimeFor<THostContext> => createIsomerRuntime;
