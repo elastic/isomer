@@ -124,7 +124,7 @@ const corpus = [
   {
     id: 'queue-health',
     prompt: 'How many items are open right now?',
-    golden: { type: 'view', title: 'Queue health', body: [{ type: 'stat', … }] },
+    golden: { type: 'composition', title: 'Queue health', body: [{ type: 'stat', … }] },
     expected: ['stat', 'statGroup'],
   },
 ];
@@ -154,7 +154,7 @@ pnpm exec vitest run packages/isomer-evals/src/slides_corpus.test.ts -u
 
 ### Provenance
 
-The requests, goldens, answers, and verdicts were all written by Claude (model id `claude-opus-5-5`) through Claude Code on 2026-10-29, not by a production model, and are for replay only. Each answer was written from `prompt.txt` followed by `## Request` and the case prompt, the way the example `generate` above assembles it; the one retry also had `## Previous errors` and the first attempt's errors. No answer was edited after it was scored. Because one model wrote the goldens and the answers, selection and expected-primitive scores share its priors: treat the baseline as a regression signal for the scorer and the pack, not as a measurement of any model.
+The requests, goldens, answers, and verdicts were all written by Claude (model id `claude-opus-5-5`) through Claude Code on 2026-10-29, not by a production model, and are for replay only. Each answer was written from `prompt.txt` followed by `## Request` and the case prompt, the way the example `generate` above assembles it; the one retry also had `## Previous errors` and the first attempt's errors. No answer was edited after it was scored, except that 0.8 rewrote each answer's root `"type": "view"` to `"type": "composition"` when the discriminator was renamed. Because one model wrote the goldens and the answers, selection and expected-primitive scores share its priors: treat the baseline as a regression signal for the scorer and the pack, not as a measurement of any model.
 
 ### Replacing it with a production model's output
 

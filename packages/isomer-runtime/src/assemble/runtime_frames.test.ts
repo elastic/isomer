@@ -97,7 +97,7 @@ describe('createIsomerRuntime', () => {
       defaultFrame: 'card',
     });
     const mixed: Composition = {
-      type: 'view',
+      type: 'composition',
       body: [
         { type: 'note', text: 'narrow' } as NoteNode,
         { type: 'bold', text: 'wide' } as BoldNode,
@@ -194,7 +194,7 @@ describe('createIsomerRuntime', () => {
 
     expect(() =>
       runtime.surfaces.snapshot?.render({
-        type: 'view',
+        type: 'composition',
         body: [
           { type: 'note', text: 'one' } as NoteNode,
           { type: 'note', text: 'two' } as NoteNode,
@@ -216,7 +216,7 @@ describe('createIsomerRuntime', () => {
       defaultFrame: 'card',
     });
     const composition: Composition = {
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'note', text: 'one' } as NoteNode],
     };
 

@@ -17,7 +17,7 @@ import { unsupportedVega } from './examples';
 import type { UnsupportedNode } from './schema';
 
 const view = (node: PrimitiveNode): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [node],
 });
 

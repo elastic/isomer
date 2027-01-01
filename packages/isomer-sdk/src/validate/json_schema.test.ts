@@ -128,7 +128,7 @@ describe('buildCompositionJsonSchema', () => {
     };
     // `meta.extra` is a key `Composition` does not declare.
     const composition = {
-      type: 'view',
+      type: 'composition',
       meta: { extra: true },
       body: [{ type: 'alpha' }],
     } as Composition;
@@ -218,7 +218,7 @@ describe('buildCompositionJsonSchema', () => {
       Record<string, { const?: unknown }> | undefined;
     const required = projected.required as string[] | undefined;
 
-    expect(projected.title).toBe('View');
+    expect(projected.title).toBe('Composition');
     expect(properties?.version?.const).toBe(1);
     expect(required ?? []).not.toContain('version');
   });
@@ -268,7 +268,7 @@ describe('buildAuthoringJsonSchema', () => {
       properties: { meta: { additionalProperties?: boolean } };
     };
     const parsed = createCompositionParser([leaf('alpha')])({
-      type: 'view',
+      type: 'composition',
       meta: { extra: true },
       body: [{ type: 'alpha' }],
     });

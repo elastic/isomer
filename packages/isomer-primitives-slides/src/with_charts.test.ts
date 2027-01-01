@@ -30,7 +30,7 @@ describe('slides and charts in one runtime', () => {
       const runtime = createIsomerRuntime({ packs });
 
       const { body, css } = runtime.surfaces.html.render({
-        type: 'view',
+        type: 'composition',
         body: [
           {
             type: 'slideFrame',

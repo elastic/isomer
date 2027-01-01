@@ -45,17 +45,17 @@ The wrapper differs in one place. `html` renders the body to a string first and 
 
 CSS is not the SDK's. A pack supplies an `HTMLStyleAdapter`, and the SDK calls it at fixed points in the pass:
 
-| Hook                       | When                                                                                |
-| -------------------------- | ----------------------------------------------------------------------------------- |
-| `resolveOptions?`          | First — settles composition-dependent options, before anything reads them           |
-| `createCollector`          | Once per render                                                                     |
-| `collectWrapperStyles?`    | The `.isomer` / `.isomer.framed` / `.isomer.fluid` rules around the wrapper         |
-| `collectViewStyles?`       | Per composition, with the dispatcher and the enhancement scope                      |
-| `createRenderContext`      | Builds the context every `react` renderer is handed                                 |
-| `collectAfterRender?`      | After the tree is rendered                                                          |
-| `renderStyles`             | Emits the stylesheet                                                                |
-| `createLiveRenderContext?` | Outside the pass: the context for live React renders into a document or shadow root |
-| `getScriptText?`           | Emits the adapter's own script, a function body over `root`                         |
+| Hook                        | When                                                                                |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| `resolveOptions?`           | First — settles composition-dependent options, before anything reads them           |
+| `createCollector`           | Once per render                                                                     |
+| `collectWrapperStyles?`     | The `.isomer` / `.isomer.framed` / `.isomer.fluid` rules around the wrapper         |
+| `collectCompositionStyles?` | Per composition, with the dispatcher and the enhancement scope                      |
+| `createRenderContext`       | Builds the context every `react` renderer is handed                                 |
+| `collectAfterRender?`       | After the tree is rendered                                                          |
+| `renderStyles`              | Emits the stylesheet                                                                |
+| `createLiveRenderContext?`  | Outside the pass: the context for live React renders into a document or shadow root |
+| `getScriptText?`            | Emits the adapter's own script, a function body over `root`                         |
 
 `createRenderContext` must return a complete context, because `TContext` is the pack's own type. The HTML surface never writes to it and hands renderers a view of it rather than a copy, so a frozen or class-instance context keeps its methods and private state. Whether renderers emit [node anchors](#node-anchors) during an HTML render is the surface's decision, whatever the context's `anchors` says. The HTML adapter's default `TContext` is `StyledRenderContext` (`resolveClassName`, `cssVarRef`). `PrimitiveRenderContext` itself is `enhancements`, `anchors`, and `onEvent`.
 
@@ -65,7 +65,7 @@ A pack authored in [Distillate](https://elastic.github.io/distillate/) declares 
 
 A pack styled any other way puts its adapter on `definePrimitivePack({ styleAdapter })` so a host gets it without asking.
 
-A primitive contributes CSS through `collectStyles(node, { styles, context })`. The adapter's `collectViewStyles` still walks the body via the dispatcher's positional `collectStyles(node, styles, context)`.
+A primitive contributes CSS through `collectStyles(node, { styles, context })`. The adapter's `collectCompositionStyles` still walks the body via the dispatcher's positional `collectStyles(node, styles, context)`.
 
 The wrapper hook is named for the wrapper rather than the frame. The document a snapshot is drawn inside is a [Frame](frame.md).
 

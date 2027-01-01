@@ -18,7 +18,7 @@ import {
 } from './content';
 
 const composition: Composition = {
-  type: 'view',
+  type: 'composition',
   title: 'Checkout',
   body: [{ type: 'note' }],
 };
@@ -60,9 +60,11 @@ describe('wrapCompositionContent', () => {
     expect(
       render({ ...composition, meta: { ariaLabel: 'Cart health' } })
     ).toContain('aria-label="Cart health"');
-    expect(render({ type: 'view', body: [] })).toContain('aria-label="View"');
+    expect(render({ type: 'composition', body: [] })).toContain(
+      'aria-label="Composition"'
+    );
     expect(
-      render({ type: 'view', body: [] }, { defaultAriaLabel: 'Panel' })
+      render({ type: 'composition', body: [] }, { defaultAriaLabel: 'Panel' })
     ).toContain('aria-label="Panel"');
   });
 

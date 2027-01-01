@@ -68,7 +68,10 @@ const render = (
   options: SlackEnvelopeOptions = {}
 ) =>
   renderPostable(
-    { type: 'view', body: blocks.map((_, index) => ({ type: `n${index}` })) },
+    {
+      type: 'composition',
+      body: blocks.map((_, index) => ({ type: `n${index}` })),
+    },
     dispatcherFor(blocks),
     { heading: false, ...options }
   );
@@ -417,7 +420,7 @@ describe('layout in the Slack envelope', () => {
 
   it('asks for the upload of a picture only a layout fallback shows', () => {
     const result = renderPostable(
-      { type: 'view', body: [{ type: 'chart' }] },
+      { type: 'composition', body: [{ type: 'chart' }] },
       {
         ...dispatcherFor([]),
         renderSlack: (_node, collector) => {

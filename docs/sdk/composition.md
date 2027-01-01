@@ -3,10 +3,10 @@
 A `Composition` is the resolved JSON document that travels: a title, an optional subtitle and theme, an optional `version` and `packVersions`, and a body of at least one node. The SDK owns its schema, and everything downstream, the validator, the parser, and the JSON Schema an agent reads, is built from the same composition.
 
 ```ts
-{ type: 'view', version?: 1, title?, subtitle?, theme?, body: [PrimitiveNode, ...], meta? }
+{ type: 'composition', version?: 1, title?, subtitle?, theme?, body: [PrimitiveNode, ...], meta? }
 ```
 
-`meta` is a `CompositionMeta`: advisory context a host may show beside the render, which nothing in the SDK reads. The discriminator is `'view'` and does not change. `version` is an optional literal `1`; absent means v1. The schema uses `z.literal(1).optional()` with no default, so parse does not rewrite stored documents. The object is `.strict()`, so an unrecognized top-level key is an error rather than silently ignored, and `definePrimitive` closes every node schema the same way, including the one a container's `schemaFor` returns, so the validator agrees with the `additionalProperties: false` the JSON Schema projection emits. A schema with its own catchall (`z.looseObject`) keeps it, in the validator and the projection alike. `body` must hold at least one node.
+`meta` is a `CompositionMeta`: advisory context a host may show beside the render, which nothing in the SDK reads. The discriminator is `'composition'`; before 0.8 it was `'view'` ([Migrating from 0.7](migrating-0.8.md)). `version` is an optional literal `1`; absent means v1. The schema uses `z.literal(1).optional()` with no default, so parse does not rewrite stored documents. The object is `.strict()`, so an unrecognized top-level key is an error rather than silently ignored, and `definePrimitive` closes every node schema the same way, including the one a container's `schemaFor` returns, so the validator agrees with the `additionalProperties: false` the JSON Schema projection emits. A schema with its own catchall (`z.looseObject`) keeps it, in the validator and the projection alike. `body` must hold at least one node.
 
 ## Pack versions
 

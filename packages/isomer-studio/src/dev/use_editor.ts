@@ -79,7 +79,7 @@ export const printDraft = (
     });
   }
   if (scope === 'composition') {
-    return JSON.stringify({ type: 'view', ...root, body }, null, 2);
+    return JSON.stringify({ type: 'composition', ...root, body }, null, 2);
   }
   return JSON.stringify(body.length === 1 ? body[0] : body, null, 2);
 };
@@ -113,7 +113,7 @@ const checkedComposition = (value: object): Draft => {
 
 export const parseCompositionJson = (source: string): Draft => {
   const value: unknown = JSON.parse(source);
-  if (isNode(value) && value.type === 'view') {
+  if (isNode(value) && value.type === 'composition') {
     return checkedComposition(value);
   }
   return { root: NO_ROOT, nodes: parseBodyJson(source) };
@@ -322,7 +322,7 @@ export const useEditor = (
   const composition = useMemo(
     (): Composition =>
       scope === 'composition'
-        ? { type: 'view', ...draft.root, body: draft.nodes }
+        ? { type: 'composition', ...draft.root, body: draft.nodes }
         : compose(draft.nodes),
     [compose, draft, scope]
   );

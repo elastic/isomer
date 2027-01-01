@@ -19,7 +19,7 @@ import { contractDefinitions } from './schema.fixtures';
 const validate = createCompositionValidator(contractDefinitions);
 
 const view = (node: PrimitiveNode): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [node],
 });
 

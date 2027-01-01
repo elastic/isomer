@@ -25,7 +25,7 @@ const markdown = (node: SlideHeadingNode): string =>
 const stepOf = (node: object): string | undefined =>
   /heading-titleSize-(\w+)/.exec(
     runtime.surfaces.html.render({
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'slideFrame', body: [node] } as PrimitiveNode],
     }).html
   )?.[1];

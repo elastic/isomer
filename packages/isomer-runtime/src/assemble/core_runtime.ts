@@ -127,7 +127,7 @@ export interface CoreIsomerRuntimeOptions<
   /**
    * Fallback `aria-label` for the `html` wrapper, and the `react` one when
    * `wrapper` is set, when the composition has neither `meta.ariaLabel` nor a
-   * `title`. Defaults to `'View'`.
+   * `title`. Defaults to `'Composition'`.
    */
   defaultAriaLabel?: string;
   /** Options for the authoring schema and declarations `getAuthoringContext` returns. */
@@ -299,7 +299,7 @@ export const assembleCoreRuntime = <THostContext, TRenderContext, TTheme>(
       ? undefined
       : [...SURFACE_NAMES, ...nodeSurfaces.map(({ name }) => name)]
   );
-  const defaultAriaLabel = options.defaultAriaLabel ?? 'View';
+  const defaultAriaLabel = options.defaultAriaLabel ?? 'Composition';
   const surfaces: CoreRuntimeSurfaces<TRenderContext> = {
     react: createReactSurface(dispatcher, enhancements, defaultAriaLabel, {
       styleAdapter,

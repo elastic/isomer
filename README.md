@@ -98,7 +98,7 @@ const runtime = createIsomerRuntime({
 });
 
 const composition = {
-  type: 'view',
+  type: 'composition',
   title: 'Checkout',
   body: [
     { type: 'metric', label: 'Error rate', value: '0.4%' },

@@ -39,7 +39,7 @@ import type { GridNode } from './schema';
 import { gridModule } from './styles';
 
 const view = (node: PrimitiveNode): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [node],
 });
 

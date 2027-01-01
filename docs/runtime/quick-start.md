@@ -33,7 +33,7 @@ The pack declares its Distillate distillery, so the runtime has CSS without bein
 
 ## 3. Write a composition
 
-A `Composition` says what the answer is, not how it looks. The wire discriminator stays `type: 'view'`. `slideJsx` authors it, and `toComposition` is the value every surface renders. This one is the reference pack's title slide: `TitleSlide.Aside` holds the bullet list, each `SlideBulletList.Item` is one point, and `SlideFrame.Footer` fills the footer.
+A `Composition` says what the answer is, not how it looks. The wire discriminator stays `type: 'composition'`. `slideJsx` authors it, and `toComposition` is the value every surface renders. This one is the reference pack's title slide: `TitleSlide.Aside` holds the bullet list, each `SlideBulletList.Item` is one point, and `SlideFrame.Footer` fills the footer.
 
 ```tsx
 import { slideJsx } from '@elastic/isomer-primitives-slides';

@@ -161,7 +161,7 @@ describe('checkInputBudget', () => {
       /accessor/,
     ],
   ])('refuses %s as not plain data', (_label, build, reason) => {
-    const found = refusal({ type: 'view', items: [build()] });
+    const found = refusal({ type: 'composition', items: [build()] });
     expect(found?.code).toBe('INPUT_NOT_PLAIN_DATA');
     expect(found?.message).toMatch(reason);
   });
@@ -204,7 +204,10 @@ describe('the plain copy', () => {
 
   it('copies every container and keeps leaves and null prototypes', () => {
     const bare = Object.assign(Object.create(null) as object, { a: 1 });
-    const input = { type: 'view', body: [{ type: 'x', bare, list: [1, 'a'] }] };
+    const input = {
+      type: 'composition',
+      body: [{ type: 'x', bare, list: [1, 'a'] }],
+    };
     const copy = copyOf(input) as typeof input;
     expect(copy).toEqual(input);
     expect(copy).not.toBe(input);

@@ -3,7 +3,7 @@
   "title": "Isomer: one composition, every surface",
   "slides": [
     {
-      "type": "view",
+      "type": "composition",
       "title": "Isomer",
       "body": [
         {
@@ -59,7 +59,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Agenda",
       "body": [
         {
@@ -110,7 +110,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "The problem",
       "body": [
         {
@@ -148,7 +148,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Alerts escape per connector",
       "body": [
         {
@@ -194,7 +194,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Email carries two templates",
       "body": [
         {
@@ -242,7 +242,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Mobile has been asked for since 2015",
       "body": [
         {
@@ -286,7 +286,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Nightshift must work outside Kibana",
       "body": [
         {
@@ -309,7 +309,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Who owns rendering?",
       "body": [
         {
@@ -332,7 +332,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Write the answer once",
       "body": [
         {
@@ -353,7 +353,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "The model",
       "body": [
         {
@@ -389,7 +389,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Six terms carry the design",
       "body": [
         {
@@ -404,7 +404,7 @@
               "items": [
                 {
                   "term": "Composition",
-                  "body": "The wire document, `{ type: 'view', title?, body: Node[] }`. It says **what** the answer is, never how it looks."
+                  "body": "The wire document, `{ type: 'composition', title?, body: Node[] }`. It says **what** the answer is, never how it looks."
                 },
                 {
                   "term": "Primitive",
@@ -439,7 +439,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Isomer owns layout, not consequences",
       "body": [
         {
@@ -476,7 +476,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "A primitive is schema + catalog + renderers",
       "body": [
         {
@@ -535,7 +535,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Views arrive by two paths",
       "body": [
         {
@@ -592,7 +592,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Hosts install two packages",
       "body": [
         {
@@ -650,7 +650,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Inside a render",
       "body": [
         {
@@ -690,7 +690,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Four stages per render",
       "body": [
         {
@@ -735,7 +735,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "An alert, composed once",
       "body": [
         {
@@ -786,7 +786,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Markdown and text from one document",
       "body": [
         {
@@ -857,7 +857,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Slack gets real Block Kit",
       "body": [
         {
@@ -904,7 +904,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "One validation posture per surface",
       "body": [
         {
@@ -952,7 +952,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Only the CSS a render reached",
       "body": [
         {
@@ -1018,7 +1018,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Images take two steps",
       "body": [
         {
@@ -1055,7 +1055,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Agents",
       "body": [
         {
@@ -1089,7 +1089,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Written by an agent",
       "body": [
         {
@@ -1110,7 +1110,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "The loop that built this deck",
       "body": [
         {
@@ -1198,7 +1198,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Errors a model can repair from",
       "body": [
         {
@@ -1247,7 +1247,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Evals score the pack, not just the model",
       "body": [
         {
@@ -1304,7 +1304,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Why it matters",
       "body": [
         {
@@ -1336,7 +1336,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "What’s new is the contract",
       "body": [
         {
@@ -1383,7 +1383,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Where portable views pay off",
       "body": [
         {
@@ -1436,7 +1436,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Where it stands today",
       "body": [
         {
@@ -1495,7 +1495,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Start here",
       "body": [
         {

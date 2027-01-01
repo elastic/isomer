@@ -69,7 +69,7 @@ const exampleScenes = (): { example: string; scene: Scene }[] => {
   for (const definition of pack.primitives) {
     for (const { name, node } of primitiveExamples(definition)) {
       example = `${definition.type}: ${name ?? '(unnamed)'}`;
-      const composition: Composition = { type: 'view', body: [node] };
+      const composition: Composition = { type: 'composition', body: [node] };
       renderToStaticMarkup(
         createElement(
           'div',

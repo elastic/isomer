@@ -143,7 +143,7 @@ const examplesIn = (page: string, marker: string): Example[] =>
 
 const errorsOf = (node: unknown) =>
   runtime
-    .validate({ type: 'view', body: [node as never] })
+    .validate({ type: 'composition', body: [node as never] })
     .errors.map(({ path, message }) => `${path}: ${message}`);
 
 describe('docs examples', () => {

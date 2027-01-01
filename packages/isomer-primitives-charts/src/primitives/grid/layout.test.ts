@@ -63,7 +63,7 @@ describe('a grid on its columns', () => {
     const { html } = createIsomerRuntime({
       packs: [chartsPack],
     }).surfaces.html.render(
-      { type: 'view', body: [floating] },
+      { type: 'composition', body: [floating] },
       { css: 'separate' }
     );
     expect(html).not.toContain('10 / span 4');
@@ -82,7 +82,7 @@ describe('a grid that fails its schema', () => {
       ],
     };
     const { errors } = createIsomerRuntime({ packs: [chartsPack] }).validate({
-      type: 'view',
+      type: 'composition',
       body: [invalid],
     });
     expect(errors.length).toBeGreaterThan(0);

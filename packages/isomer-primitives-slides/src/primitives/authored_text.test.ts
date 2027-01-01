@@ -108,6 +108,8 @@ describe('authored text', () => {
   );
 
   it.each(cases)('$name refuses more than the input-size guard', ({ node }) => {
-    expect(runtime.validate({ type: 'view', body: [node] }).valid).toBe(false);
+    expect(runtime.validate({ type: 'composition', body: [node] }).valid).toBe(
+      false
+    );
   });
 });

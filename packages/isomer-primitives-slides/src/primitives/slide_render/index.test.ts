@@ -44,7 +44,7 @@ const runtime = createIsomerRuntime({
 });
 
 const compose = (...body: object[]): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [
     {
       type: 'slideFrame',

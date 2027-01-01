@@ -57,7 +57,7 @@ const ok = defineView({
   description: 'Builds a callout.',
   answers: [],
   build: () => ({
-    type: 'view',
+    type: 'composition',
     body: [{ type: 'callout', title: 'All good', body: 'Built fine.' }],
   }),
 });
@@ -73,7 +73,7 @@ const fixtures = defineView({
     { name: 'Second run', group: 'Active', input: { run: 'second' } },
   ],
   build: ({ input: { run } }) => ({
-    type: 'view',
+    type: 'composition',
     body: [{ type: 'callout', title: `Run ${run}`, body: 'Built.' }],
   }),
 });
@@ -83,7 +83,7 @@ const themed = defineView({
   title: 'Themed view',
   answers: [],
   build: () => ({
-    type: 'view',
+    type: 'composition',
     theme: 'light',
     body: [{ type: 'callout', title: 'Lit', body: 'Always light.' }],
   }),
@@ -101,7 +101,7 @@ const value: StudioContextValue = {
   shim: createShim(runtime.primitives),
   schemaFor: () => undefined,
   theme: 'light',
-  compose: (nodes) => ({ type: 'view', body: [...nodes] }),
+  compose: (nodes) => ({ type: 'composition', body: [...nodes] }),
 };
 
 const renderPage = (id: string, theme: StudioContextValue['theme'] = 'light') =>

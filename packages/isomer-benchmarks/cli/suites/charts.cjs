@@ -235,7 +235,7 @@ const run = async ({
       Math.floor((pack.inputBudget.values * share - countValues(build(0))) / 3)
     );
   const grid = (rows) => ({
-    type: 'view',
+    type: 'composition',
     body: [
       {
         type: 'grid',
@@ -257,7 +257,7 @@ const run = async ({
   const xyAt2x = (count) =>
     Array.from({ length: count }, (_, index) => ({
       composition: {
-        type: 'view',
+        type: 'composition',
         body: [
           {
             ...xyChartExamples[index % xyChartExamples.length].node,
@@ -275,7 +275,10 @@ const run = async ({
         .flatMap((definition) => primitiveExamples(definition))
         .flatMap(({ node }) =>
           ['light', 'dark'].map((theme) => ({
-            composition: { type: 'view', body: [{ ...node, id: 'chart' }] },
+            composition: {
+              type: 'composition',
+              body: [{ ...node, id: 'chart' }],
+            },
             theme,
             scale: 1,
           }))
@@ -283,7 +286,7 @@ const run = async ({
     'budget-xy': () => [
       {
         composition: atBudget((rows) => ({
-          type: 'view',
+          type: 'composition',
           body: [{ ...withRows(rows), id: 'chart' }],
         })),
         theme: 'light',

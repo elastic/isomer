@@ -94,7 +94,7 @@ describe('createRuntimeConformanceHarness', () => {
     const harness = createRuntimeConformanceHarness(plain);
 
     expect(harness.wrapComposition(note)).toEqual({
-      type: 'view',
+      type: 'composition',
       title: CONFORMANCE_FIXTURE_TITLE,
       body: [note],
     });
@@ -109,7 +109,7 @@ describe('createRuntimeConformanceHarness', () => {
   });
 
   it('lets overrides replace a derived member and add one', () => {
-    const wrapComposition = () => ({ type: 'view' as const, body: [] });
+    const wrapComposition = () => ({ type: 'composition' as const, body: [] });
     const harness = createRuntimeConformanceHarness(plain, {
       wrapComposition,
       sizesFromNodeHeights: false,

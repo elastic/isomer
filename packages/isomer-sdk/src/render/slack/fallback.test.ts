@@ -98,7 +98,7 @@ describe('renderSlackEnvelope with nativeBlocks: false', () => {
     options: SlackEnvelopeOptions = {}
   ) =>
     renderSlackEnvelope(
-      { type: 'view', body: [{ type: 'n' }] },
+      { type: 'composition', body: [{ type: 'n' }] },
       {
         renderText: () => 'n',
         renderMarkdown: () => 'n',

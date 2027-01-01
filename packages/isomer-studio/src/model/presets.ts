@@ -266,7 +266,7 @@ export const applyPresets = (
     ...(!config.previewExample && previews.length
       ? {
           previewExample: (node: PrimitiveNode): Composition =>
-            previewOf(node) ?? { type: 'view', body: [node] },
+            previewOf(node) ?? { type: 'composition', body: [node] },
         }
       : {}),
     ...(!config.snapshotFrame && frames.length

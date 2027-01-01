@@ -231,7 +231,7 @@ describe('checkStudio', () => {
           if (nodes.some(({ type }) => type === 'callout')) {
             throw new Error('No callouts here.');
           }
-          return { type: 'view', body: [...nodes], theme };
+          return { type: 'composition', body: [...nodes], theme };
         },
       },
       { renderToString, surfaces: ['html'] }
@@ -312,7 +312,7 @@ describe('checkStudio', () => {
           throw new Error('No run "missing".');
         }
         return {
-          type: 'view',
+          type: 'composition',
           body: [
             run === 'invalid'
               ? emptyCallout

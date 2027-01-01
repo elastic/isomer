@@ -76,7 +76,7 @@ const invalid = <TNode extends PrimitiveNode>(
 });
 
 const view = (html: string, extra: Partial<Composition<RawNode>> = {}) => ({
-  type: 'view' as const,
+  type: 'composition' as const,
   title: 'Checkout',
   body: [{ type: 'raw' as const, html }],
   ...extra,
@@ -172,7 +172,7 @@ describe('renderHTMLWithDispatcher enhancements', () => {
   };
   const renderProbe = (options: HTMLRenderOptions) =>
     renderHTMLWithDispatcher<ProbeNode>(
-      { type: 'view', body: [{ type: 'probe' }] },
+      { type: 'composition', body: [{ type: 'probe' }] },
       {
         dispatcher: createPrimitiveDispatcher<ProbeNode>([probe]),
         validate: valid,
@@ -223,7 +223,7 @@ describe('renderHTMLWithDispatcher scheme', () => {
   const renderScheme = (options: HTMLRenderOptions, theme?: 'light' | 'dark') =>
     renderHTMLWithDispatcher<SchemeNode>(
       {
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'scheme-probe' }],
         ...(theme && { theme }),
       },
@@ -391,7 +391,7 @@ describe('renderHTMLWithDispatcher', () => {
         .validationErrors
     ).toEqual([]);
     const broken = {
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'raw', html: 1 }],
     } as unknown as Composition<RawNode>;
     expect(() => renderHTMLWithDispatcher(broken, { dispatcher })).toThrow(
@@ -656,8 +656,8 @@ describe('collectHTMLStyles', () => {
         calls.push('collectWrapperStyles');
         collector.rules.push('.isomer{}');
       },
-      collectViewStyles: (composition, _dispatcher, collector) => {
-        calls.push(`collectViewStyles ${composition.title}`);
+      collectCompositionStyles: (composition, _dispatcher, collector) => {
+        calls.push(`collectCompositionStyles ${composition.title}`);
         collector.rules.push(`.view-${composition.title}{}`);
       },
       collectAfterRender: (composition, collector) => {
@@ -684,8 +684,8 @@ describe('collectHTMLStyles', () => {
     expect(calls).toEqual([
       'createCollector',
       'collectWrapperStyles',
-      'collectViewStyles a',
-      'collectViewStyles b',
+      'collectCompositionStyles a',
+      'collectCompositionStyles b',
       'createRenderContext',
       'render 3',
       'collectAfterRender a',
@@ -696,12 +696,12 @@ describe('collectHTMLStyles', () => {
     expect(css).toBe('.isomer{}.view-a{}.view-b{}.after-a{}.after-b{}');
   });
 
-  it('hands collectViewStyles the scope it is given', () => {
+  it('hands collectCompositionStyles the scope it is given', () => {
     const seen = vi.fn();
     const definitions = [{ id: 'sort', appliesTo: () => true, script: '' }];
     collectHTMLStyles({
       dispatcher,
-      styleAdapter: { ...adapter, collectViewStyles: seen },
+      styleAdapter: { ...adapter, collectCompositionStyles: seen },
       options: { fluid: true },
       compositions: [view('<p>x</p>')],
       scope: { ...scope, definitions },

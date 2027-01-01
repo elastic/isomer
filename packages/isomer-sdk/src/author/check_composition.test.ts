@@ -58,9 +58,9 @@ const validator = createCompositionValidator(definitions, { inputBudget });
 const parser = createCompositionParser(definitions, { inputBudget });
 const runtime = { parse: parser, validate: validator };
 
-const oneKpi = { type: 'view', body: [{ type: 'kpi', label: 'a' }] };
+const oneKpi = { type: 'composition', body: [{ type: 'kpi', label: 'a' }] };
 const twoKpis = {
-  type: 'view',
+  type: 'composition',
   body: [
     { type: 'kpi', label: 'a' },
     { type: 'kpi', label: 'b' },
@@ -95,7 +95,7 @@ describe('checkComposition', () => {
     const validateBody = vi.fn(() => ['never']);
     const check = checkComposition(
       runtime,
-      { type: 'view', body: [{ type: 'kpi' }, { type: 'kpi' }] },
+      { type: 'composition', body: [{ type: 'kpi' }, { type: 'kpi' }] },
       { validateBody }
     );
     expect(check.valid).toBe(false);
@@ -109,7 +109,7 @@ describe('checkComposition', () => {
 
   it('checks the parsed copy, so schema defaults reach the composition', () => {
     const check = checkComposition(runtime, {
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'status' }],
     });
     expect(check.valid).toBe(true);
@@ -133,7 +133,7 @@ describe('checkComposition', () => {
 
   it('keeps the code of an input budget refusal', () => {
     const check = checkComposition(runtime, {
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'kpi', label: [[[['deep']]]] }],
     });
     expect(check).toMatchObject({

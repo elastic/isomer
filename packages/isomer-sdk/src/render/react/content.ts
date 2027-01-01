@@ -97,7 +97,7 @@ export interface CompositionWrapperOptions {
   fluid?: boolean;
   /** Sets `data-theme` and `color-scheme`, which `light-dark()` resolves against; defaults to the composition's `theme`, and anything but `light` or `dark` sets nothing so the page's scheme applies. */
   theme?: RenderTheme;
-  /** Used only when the composition has neither `meta.ariaLabel` nor a `title`. Defaults to `'View'`. */
+  /** Used only when the composition has neither `meta.ariaLabel` nor a `title`. Defaults to `'Composition'`. */
   defaultAriaLabel?: string;
 }
 
@@ -112,7 +112,7 @@ export const wrapCompositionContent = <TNode extends PrimitiveNode>(
     framed = true,
     fluid = false,
     theme = composition.theme ?? 'auto',
-    defaultAriaLabel = 'View',
+    defaultAriaLabel = 'Composition',
   }: CompositionWrapperOptions = {}
 ): ReactElement =>
   createElement(

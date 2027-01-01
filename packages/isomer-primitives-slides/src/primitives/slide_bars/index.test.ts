@@ -41,7 +41,7 @@ const runtime = createIsomerRuntime({
 });
 
 const compose = (node: object): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [{ type: 'slideFrame', body: [node] } as PrimitiveNode],
 });
 
@@ -569,7 +569,7 @@ describe('slideBars', () => {
     });
     const later = 'x'.repeat(5000);
     const { blocks } = runtime.surfaces.slack.render({
-      type: 'view',
+      type: 'composition',
       body: [
         {
           type: 'slideFrame',

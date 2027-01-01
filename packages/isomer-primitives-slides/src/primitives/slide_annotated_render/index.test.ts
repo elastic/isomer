@@ -92,7 +92,7 @@ describe('slideAnnotatedRender', () => {
   it('takes `id` and `surfaces` on its render, as on any node', () => {
     const render = { ...node.render, id: 'shot', surfaces: ['snapshot'] };
     const view = (annotated: object): Composition => ({
-      type: 'view',
+      type: 'composition',
       body: [annotated as PrimitiveNode],
     });
     expect(
@@ -141,7 +141,7 @@ describe('slideAnnotatedRender', () => {
     const renderAnchors = (annotated: object) => {
       const sibling = { type: 'slideRender', slide: 'other', surface: 'text' };
       const composition: Composition = {
-        type: 'view',
+        type: 'composition',
         body: [
           {
             type: 'slideFrame',
@@ -258,7 +258,7 @@ describe('slideAnnotatedRender', () => {
 
   it('places pins against the drawn slide when height limits its scale', () => {
     const { html } = runtime.surfaces.html.render({
-      type: 'view',
+      type: 'composition',
       body: [
         {
           type: 'slideFrame',

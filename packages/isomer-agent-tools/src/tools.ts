@@ -69,7 +69,7 @@ const MAX_INPUT_STRING_LENGTH = 200;
 const compositionInput = z
   .looseObject({})
   .describe(
-    `A composition: \`{ "type": "view", "body": [...] }\`. Read \`${ISOMER_TOOL_NAMES.authoringGuide}\` for the primitives, and \`${ISOMER_TOOL_NAMES.describePrimitives}\` for the schema of each one you use, before writing one.`
+    `A composition: \`{ "type": "composition", "body": [...] }\`. Read \`${ISOMER_TOOL_NAMES.authoringGuide}\` for the primitives, and \`${ISOMER_TOOL_NAMES.describePrimitives}\` for the schema of each one you use, before writing one.`
   );
 
 /** `definition` with a handler that resolves to a failed call rather than rejecting. */

@@ -88,7 +88,7 @@ test.describe('snapshot frames', () => {
             'const FramesApp = ({ Surface }: { Surface: (props: object) => unknown }) =>',
             "  createElement('div', null, ...previews.map(([label, node]) =>",
             "    createElement('section', { key: label, 'aria-label': label },",
-            "      createElement(Surface, { surface: 'snapshot', composition: { type: 'view', body: [node] } }))));",
+            "      createElement(Surface, { surface: 'snapshot', composition: { type: 'composition', body: [node] } }))));",
             '',
             'export default FramesApp;',
             '',

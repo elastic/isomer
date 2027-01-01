@@ -87,7 +87,7 @@ const runtime = createIsomerRuntime({
 });
 
 const step: StepNode = { type: 'step', text: 'twice' };
-const composition: Composition = { type: 'view', body: [step, step] };
+const composition: Composition = { type: 'composition', body: [step, step] };
 
 let container: HTMLElement;
 let root: Root | undefined;
@@ -210,7 +210,7 @@ describe('react surface enhancements', () => {
   it('leaves out an enhancement with nothing to act on', () => {
     const section = mount(
       runtime.surfaces.react.render(
-        { type: 'view', body: [] },
+        { type: 'composition', body: [] },
         { wrapper: true, enhancements: ['counted'] }
       )
     ).querySelector('section')!;

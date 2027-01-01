@@ -1,6 +1,6 @@
 ```json
 {
-  "type": "view",
+  "type": "composition",
   "title": "Index a document",
   "body": [
     {

@@ -33,9 +33,12 @@ const autoHtml = (rows: unknown[]): string =>
       createChartsPack({ sceneRenderers: [createElasticChartsNodeRenderer()] }),
     ],
     frames: { charts: chartsFrame },
-  }).surfaces.html.render({ type: 'view', body: [chart(rows)] } as never, {
-    theme: 'auto',
-  }).html;
+  }).surfaces.html.render(
+    { type: 'composition', body: [chart(rows)] } as never,
+    {
+      theme: 'auto',
+    }
+  ).html;
 
 const DARK = {
   background: 'rgb(17, 28, 44)',

@@ -38,12 +38,12 @@ export const createRuntimeConformanceHarness = (
   const { html, markdown, react, slack, snapshot, text } = surfaces;
   const harness: PrimitiveConformanceHarness = {
     wrapComposition: (node) => ({
-      type: 'view',
+      type: 'composition',
       title: CONFORMANCE_FIXTURE_TITLE,
       body: [node],
     }),
     validateNode: (node) =>
-      runtime.validate({ type: 'view', body: [node] }).errors,
+      runtime.validate({ type: 'composition', body: [node] }).errors,
     validateComposition: (composition) => runtime.validate(composition),
     renderReact: (node) => renderToStaticMarkup(react.renderNode(node)),
     collectStyles: (node) => {

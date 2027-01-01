@@ -68,7 +68,7 @@ describe('createCoreIsomerRuntime', () => {
     const core = createCoreIsomerRuntime(options);
     const full = createIsomerRuntime(options);
     const spec = { ...view('Shared'), title: 'Both' };
-    const invalid = { type: 'view', body: [{ type: 'note' }] };
+    const invalid = { type: 'composition', body: [{ type: 'note' }] };
 
     expect(core.validate(spec)).toEqual(full.validate(spec));
     expect(core.validate(invalid as never)).toEqual(
@@ -237,7 +237,7 @@ describe('pack versions', () => {
     definePrimitivePack({ id: 'unused', primitives: [plainPrimitive] }),
   ];
   const nested = {
-    type: 'view' as const,
+    type: 'composition' as const,
     body: [{ type: 'wrap', items: [{ type: 'bold', text: 'In' }] }],
   };
 
@@ -293,7 +293,7 @@ describe('pack versions', () => {
 
     expect(
       runtime.stampPackVersions({
-        type: 'view',
+        type: 'composition',
         body: [
           {
             type: 'holder',
@@ -329,7 +329,7 @@ describe('pack versions', () => {
     }
     visited.mockClear();
 
-    runtime.stampPackVersions({ type: 'view', body: [chain] });
+    runtime.stampPackVersions({ type: 'composition', body: [chain] });
     expect(visited.mock.calls.length).toBeLessThanOrEqual(26);
   });
 

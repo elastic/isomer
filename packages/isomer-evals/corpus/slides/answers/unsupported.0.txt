@@ -1,6 +1,6 @@
 ```json
 {
-  "type": "view",
+  "type": "composition",
   "title": "Checkout latency, live",
   "body": [
     {

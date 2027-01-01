@@ -246,7 +246,7 @@ describe('surface parity', () => {
         .body[0] as PrimitiveNode;
       const shown = { ...metric, title: 'Shown' };
       const composition: Composition = {
-        type: 'view',
+        type: 'composition',
         body: [
           {
             type: 'grid',

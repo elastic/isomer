@@ -48,7 +48,7 @@ describe('createIsomerResources', () => {
         id: 'late-view',
         title: 'Late view',
         answers: ['show a late view'],
-        build: () => ({ type: 'view', body: [] }),
+        build: () => ({ type: 'composition', body: [] }),
       })
     );
     expect(guide!.read()).toContain('`late-view`');
@@ -85,7 +85,7 @@ describe('createIsomerPrompts', () => {
 });
 
 describe('host options', () => {
-  const example = { type: 'view', title: 'Host example', body: [] };
+  const example = { type: 'composition', title: 'Host example', body: [] };
   const options = {
     runtime,
     guide: 'Write for the finance team.',

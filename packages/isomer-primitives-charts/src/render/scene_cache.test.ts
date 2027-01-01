@@ -64,7 +64,7 @@ const runtime = createIsomerRuntime({
 });
 
 const view = (node: PrimitiveNode): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [node],
 });
 

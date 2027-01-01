@@ -54,7 +54,7 @@ const show = async (
   width: number,
   context: ChartsRenderContext = {}
 ): Promise<void> => {
-  const composition: Composition = { type: 'view', body: [grid] };
+  const composition: Composition = { type: 'composition', body: [grid] };
   const html = renderToStaticMarkup(
     createElement(
       'main',

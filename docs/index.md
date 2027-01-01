@@ -11,7 +11,7 @@ The line it draws is deliberate. Isomer owns the composition contract, the primi
 
 ## The vocabulary
 
-- **Composition.** The wire document: `{ type: 'view', title?, subtitle?, body: Node[] }`. It says what the answer is, never how it looks. The discriminator stays `type: 'view'` on the wire; the TypeScript name is `Composition`.
+- **Composition.** The wire document: `{ type: 'composition', title?, subtitle?, body: Node[] }`. It says what the answer is, never how it looks. The discriminator stays `type: 'composition'` on the wire; the TypeScript name is `Composition`.
 - **Primitive.** One node type: a Zod schema, a catalog entry an agent reads (purpose, when to use, when not to, an example), examples, and one renderer per surface. `react`, `text`, and `markdown` are mandatory; `slack` is optional and falls back through Markdown; there is no `svg` renderer because the image surface reuses `react`.
 - **Pack.** A vocabulary as a value: an id, primitives, optionally a stylesheet adapter and a theme requirement. Packs compose; duplicate types are rejected by name.
 - **Runtime.** Packs and optional frames assembled into one validator, one parser, a surface per output format, a view registry, and the payload an agent authors against.

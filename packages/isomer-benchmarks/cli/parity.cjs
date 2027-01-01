@@ -82,7 +82,10 @@ const run = async ({ base, engine }) => {
         asked = 0;
         drew = 0;
         try {
-          const validation = runtime.validate({ type: 'view', body: [node] });
+          const validation = runtime.validate({
+            type: 'composition',
+            body: [node],
+          });
           if (!validation.valid) {
             throw new Error(
               `invalid: ${validation.errors.map(({ path, message }) => `${path} ${message}`).join('; ')}`

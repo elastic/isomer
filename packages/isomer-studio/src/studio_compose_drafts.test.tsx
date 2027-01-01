@@ -74,14 +74,14 @@ describe('IsomerStudio', () => {
     it('keeps the latest draft, not the opening link, across Home', async () => {
       await openLink(
         JSON.stringify({
-          type: 'view',
+          type: 'composition',
           body: [{ type: 'callout', body: 'Old.' }],
         }),
         'json'
       );
       render(<IsomerStudio {...{ runtime }} />);
       const draft = JSON.stringify({
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'callout', body: 'New.' }],
       });
       const editor = await findComposer();
@@ -114,7 +114,7 @@ describe('IsomerStudio', () => {
         timeout: 5_000,
       });
       const draft = JSON.stringify({
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'callout', body: 'Quick.' }],
       });
       fireEvent.change(await findComposer(), { target: { value: draft } });
@@ -139,7 +139,7 @@ describe('IsomerStudio', () => {
       window.location.hash = '#/compose';
       render(<IsomerStudio {...{ runtime }} />);
       const draft = JSON.stringify({
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'callout', body: 'x'.repeat(1_000_001) }],
       });
       fireEvent.change(await findComposer(), { target: { value: draft } });
@@ -184,7 +184,7 @@ describe('IsomerStudio', () => {
         fireEvent.change(await findComposer(), {
           target: {
             value: JSON.stringify({
-              type: 'view',
+              type: 'composition',
               body: [{ type: 'callout', body: 'x'.repeat(1_000_001) }],
             }),
           },
@@ -227,11 +227,11 @@ describe('IsomerStudio', () => {
         release = resolve;
       });
       const stale = JSON.stringify({
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'callout', body: 'Stale.' }],
       });
       const fresh = JSON.stringify({
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'callout', body: 'Fresh.' }],
       });
       try {
@@ -278,7 +278,7 @@ describe('IsomerStudio', () => {
       window.location.hash = '#/compose';
       render(<IsomerStudio {...{ runtime }} />);
       const draft = JSON.stringify({
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'callout', body: 'Kept.' }],
       });
       fireEvent.change(await findComposer(), { target: { value: draft } });

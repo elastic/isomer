@@ -43,7 +43,7 @@ const show = async (
   node: LegacyMetricNode,
   { width, font }: { width: number; font: string }
 ): Promise<void> => {
-  const composition: Composition = { type: 'view', body: [node] };
+  const composition: Composition = { type: 'composition', body: [node] };
   const html = renderToStaticMarkup(
     createElement(
       'main',

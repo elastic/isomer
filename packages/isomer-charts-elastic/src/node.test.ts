@@ -172,7 +172,7 @@ describe('createElasticChartsNodeRenderer', () => {
     createIsomerRuntime({
       packs: [createChartsPack({ sceneRenderers: [renderer] })],
       frames: { charts: chartsFrame },
-    }).surfaces.snapshot.render({ type: 'view', body }).html;
+    }).surfaces.snapshot.render({ type: 'composition', body }).html;
 
   it('keeps the ids of roots with distinct React id prefixes apart', () => {
     const { scene } = identified[0]!;
@@ -205,7 +205,7 @@ describe('createElasticChartsNodeRenderer', () => {
         ],
         frames: { charts: chartsFrame },
       }).surfaces.snapshot.render({
-        type: 'view',
+        type: 'composition',
         body: [first!.node, second!.node],
       }));
     } finally {
@@ -239,7 +239,7 @@ describe('createElasticChartsNodeRenderer', () => {
       createIsomerRuntime({
         packs: [createChartsPack({ sceneRenderers: [renderer] })],
         frames: { charts: chartsFrame },
-      }).surfaces.html.render({ type: 'view', body: [bars] } as never, {
+      }).surfaces.html.render({ type: 'composition', body: [bars] } as never, {
         theme,
       }).body;
 
@@ -257,7 +257,7 @@ describe('createElasticChartsNodeRenderer', () => {
         frames: { charts: chartsFrame },
       }).surfaces.html.render(
         {
-          type: 'view',
+          type: 'composition',
           body: [{ ...bars, data: { ...bars.data, rows: [] } }],
         } as never,
         { theme: 'auto' }

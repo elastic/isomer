@@ -21,7 +21,7 @@ describe('chartsStudio', () => {
 
   it('previews a chart on its own and leaves other nodes to the next preset', () => {
     expect(chartsStudio.previewExample?.(chart)).toEqual({
-      type: 'view',
+      type: 'composition',
       body: [chart],
     });
     expect(chartsStudio.previewExample?.(slide)).toBeUndefined();
@@ -29,7 +29,7 @@ describe('chartsStudio', () => {
 
   it('draws a composition of charts alone in chartsFrame', () => {
     const frameOf = (body: { type: string }[]) =>
-      chartsStudio.snapshotFrame?.({ type: 'view', body });
+      chartsStudio.snapshotFrame?.({ type: 'composition', body });
     expect(frameOf([chart, { type: 'grid' }])).toBe('charts');
     expect(frameOf([chart, slide])).toBeUndefined();
     expect(frameOf([])).toBeUndefined();

@@ -101,9 +101,15 @@ export const createAuthoringModel = (
     authoredByType.set(type, spec);
     collectMembers(type, spec);
   }
-  const typeByName = new Map([['Composition', 'view']]);
+  const typeByName = new Map<string, string>();
   for (const { type } of primitives) {
     const name = capitalize(type);
+    if (name === 'Composition') {
+      throw new IsomerError(
+        'DUPLICATE_PRIMITIVE_TYPE',
+        `buildJsxShim: "${type}" becomes the component Composition, the root element`
+      );
+    }
     const earlier = typeByName.get(name);
     if (earlier !== undefined && earlier !== type) {
       throw new IsomerError(

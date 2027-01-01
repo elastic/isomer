@@ -79,12 +79,12 @@ const tagging = (
 });
 
 const composition: Composition = Object.freeze({
-  type: 'view',
+  type: 'composition',
   body: [{ ...metricSingleValue, id: 'requests' }, xyTimeSeries],
 });
 
 const view = (node: PrimitiveNode): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [node],
 });
 
@@ -283,7 +283,7 @@ describe('the charts pack', () => {
                 ],
               })
             ).surfaces.react.render(
-              { type: 'view', body: [legacyMetricSingleValue] },
+              { type: 'composition', body: [legacyMetricSingleValue] },
               {
                 context:
                   layoutWidth === undefined
@@ -360,7 +360,7 @@ describe('the charts pack', () => {
           createIsomerRuntime<unknown, ChartsRenderContext>({
             packs: [tables],
           }).surfaces.react.render(
-            { type: 'view', body: [dataTableTopHosts] },
+            { type: 'composition', body: [dataTableTopHosts] },
             { context: { environment: 'browser' }, heading: false }
           )
         )
@@ -403,7 +403,7 @@ describe('the charts pack', () => {
               packs: [fluidPack],
             }).surfaces.react.render(
               {
-                type: 'view',
+                type: 'composition',
                 body: [{ ...xyTimeSeries, size } as XyChartNode],
               },
               { context: { environment: 'browser' }, heading: false }
@@ -455,7 +455,7 @@ describe('the charts pack', () => {
     const runtime = runtimeFor(pack);
     expect(
       runtime.surfaces.text.render(
-        { type: 'view', body: [metricSingleValue] },
+        { type: 'composition', body: [metricSingleValue] },
         { heading: false }
       )
     ).toBe('Requests: Count of records is 14,074.\n\nCount of records\n14,074');
@@ -507,7 +507,10 @@ describe("a Scene's link and emphasis notes", () => {
   };
   const pack = createChartsPack({ resolveScene: resolveInteractive });
   const runtime = runtimeFor(pack);
-  const interactive: Composition = { type: 'view', body: [xyInteractive] };
+  const interactive: Composition = {
+    type: 'composition',
+    body: [xyInteractive],
+  };
   const react = (
     drawing: ReturnType<typeof createChartsPack>,
     context: ChartsRenderContext
@@ -635,7 +638,7 @@ describe("a Scene's link and emphasis notes", () => {
         link: { label: 'Open', href: 'javascript:alert(1)' },
       },
     };
-    const unsafe: Composition = { type: 'view', body: [node] };
+    const unsafe: Composition = { type: 'composition', body: [node] };
     seen.length = 0;
     const html = renderToStaticMarkup(
       createElement(

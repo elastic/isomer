@@ -58,9 +58,9 @@ describe('annotations and reference lines below a chart Slack draws', () => {
   });
 
   it('are a bulleted list, then the reference lines, between the chart and its link by default', () => {
-    expect(runtime.validate({ type: 'view', body: [helpers] }).errors).toEqual(
-      []
-    );
+    expect(
+      runtime.validate({ type: 'composition', body: [helpers] }).errors
+    ).toEqual([]);
     const { blocks } = slackOf([helpers]);
     const chart = chartIndex(blocks);
     expect(itemsAfter(blocks, chart)).toEqual([
@@ -192,7 +192,9 @@ describe('the summary of a chart Slack draws', () => {
       ...nightshiftEvidence,
       slack: { summary: 'below', annotations: 'above' },
     };
-    expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+    expect(
+      runtime.validate({ type: 'composition', body: [node] }).errors
+    ).toEqual([]);
     const { blocks, chart, above } = placed(node);
     expect(blocks[chart + 1]).toEqual({
       type: 'context',
@@ -214,7 +216,7 @@ describe('the summary of a chart Slack draws', () => {
     expect(fallback.blocks[fallback.chart]!.type).toBe('table');
     expect(fallback.above).toContain(SUMMARY);
     expect(
-      runtime.surfaces.slack.render({ type: 'view', body: [node] }).text
+      runtime.surfaces.slack.render({ type: 'composition', body: [node] }).text
     ).toContain(SUMMARY);
   });
 

@@ -44,7 +44,7 @@ const validateComposition = (
 };
 
 const textComposition = (body: string): Composition<TestTextNode> => ({
-  type: 'view',
+  type: 'composition',
   body: [{ type: 'text', body }],
 });
 

@@ -206,7 +206,7 @@ test.describe('charts', () => {
       expect(drawn.layout, type).toBeLessThanOrEqual(drawn.host);
       const [example] = examples;
       const markup = node.surfaces.html.render(
-        { type: 'view', body: [example!.node], theme: 'light' },
+        { type: 'composition', body: [example!.node], theme: 'light' },
         { width, minify: false }
       ).html;
       expect(wordsOfMarkup(drawn.html), type).toEqual(wordsOfMarkup(markup));

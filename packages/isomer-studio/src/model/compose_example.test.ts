@@ -31,7 +31,7 @@ const callout: CalloutNode = {
 describe('composeExample', () => {
   it('wraps nodes in a view by default', () => {
     expect(composeExample(undefined, [callout], 'dark')).toEqual({
-      type: 'view',
+      type: 'composition',
       body: [callout],
       theme: 'dark',
     });
@@ -40,7 +40,7 @@ describe('composeExample', () => {
   it('renders the default envelope as a hand-written view composition', () => {
     const composed = composeExample(undefined, [callout], 'light');
     const handWritten: Composition = {
-      type: 'view',
+      type: 'composition',
       body: [callout],
       theme: 'light',
     };
@@ -52,7 +52,7 @@ describe('composeExample', () => {
 
   it('hands the nodes and theme to the config’s compose', () => {
     const compose = vi.fn<StudioCompose>((nodes, { theme }) => ({
-      type: 'view',
+      type: 'composition',
       title: 'Composed',
       body: [...nodes],
       theme,
@@ -67,7 +67,7 @@ describe('composeExample', () => {
 
 describe('composeOf', () => {
   const slide = (node: PrimitiveNode): Composition => ({
-    type: 'view',
+    type: 'composition',
     title: 'Slide',
     body: [node],
   });
@@ -75,7 +75,12 @@ describe('composeOf', () => {
   it('shows a lone node through previewExample, with the theme', () => {
     expect(
       composeExample(composeOf({ previewExample: slide }), [callout], 'dark')
-    ).toEqual({ type: 'view', title: 'Slide', body: [callout], theme: 'dark' });
+    ).toEqual({
+      type: 'composition',
+      title: 'Slide',
+      body: [callout],
+      theme: 'dark',
+    });
   });
 
   it('puts several nodes in a view', () => {
@@ -85,12 +90,16 @@ describe('composeOf', () => {
         [callout, callout],
         'light'
       )
-    ).toEqual({ type: 'view', body: [callout, callout], theme: 'light' });
+    ).toEqual({
+      type: 'composition',
+      body: [callout, callout],
+      theme: 'light',
+    });
   });
 
   it('lets compose win over previewExample', () => {
     const compose: StudioCompose = (nodes, { theme }) => ({
-      type: 'view',
+      type: 'composition',
       title: 'Composed',
       body: [...nodes],
       theme,

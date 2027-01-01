@@ -1,6 +1,6 @@
 ```json
 {
-  "type": "view",
+  "type": "composition",
   "title": "Self-managed vs. Serverless",
   "body": [
     {

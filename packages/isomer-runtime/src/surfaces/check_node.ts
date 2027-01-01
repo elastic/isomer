@@ -15,14 +15,14 @@ import {
   type ValidationErrorMode,
 } from '@elastic/isomer-sdk';
 
-/** Validates `node` as the sole node of a view, for a validating surface's `renderNode`. */
+/** Validates `node` as the sole node of a composition, for a validating surface's `renderNode`. */
 export const checkNode = (
   validate: (composition: Composition) => CheckedValidationResult,
   node: PrimitiveNode,
   mode: ValidationErrorMode
 ): { composition: CheckedComposition; node: PrimitiveNode } => {
   const composition = compositionToRender(
-    validate({ type: 'view', body: [node] }),
+    validate({ type: 'composition', body: [node] }),
     mode
   );
   const [checked] = composition.body;

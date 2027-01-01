@@ -66,13 +66,13 @@ const runtime = createIsomerRuntime({
   packs: [definePrimitivePack({ id: 'test', primitives: [note, group] })],
 });
 const golden = {
-  type: 'view' as const,
+  type: 'composition' as const,
   body: [{ type: 'note', text: 'Ready' }],
 };
 const corpus: EvalCase[] = [{ id: 'notes', prompt: 'Is it ready?', golden }];
 const valid = JSON.stringify(golden);
 const duplicateIds = JSON.stringify({
-  type: 'view',
+  type: 'composition',
   body: [
     { type: 'note', text: 'One', id: 'dup' },
     { type: 'note', text: 'Two', id: 'dup' },
@@ -85,7 +85,7 @@ describe('runEvals with a real runtime', () => {
     'reports a malformed container with items %j even when its retry succeeds',
     async (items) => {
       const raw = JSON.stringify({
-        type: 'view',
+        type: 'composition',
         body: [
           { type: 'group', items },
           { type: 'invented' },
@@ -180,7 +180,7 @@ describe('runEvals with a real runtime', () => {
 describe('scorePrimitiveSelection over a tree', () => {
   const wrapped = (...items: unknown[]) =>
     ({
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'group', items }],
     }) as unknown as Composition;
 
@@ -206,7 +206,7 @@ describe('scorePrimitiveSelection over a tree', () => {
       scorePrimitiveSelection(
         runtime,
         {
-          type: 'view',
+          type: 'composition',
           body: [{ type: 'note', text: 'a', meta: { type: 'group' } }],
         } as unknown as Composition,
         golden
@@ -218,7 +218,7 @@ describe('scorePrimitiveSelection over a tree', () => {
 describe('raw payload traversal', () => {
   it('does not recurse on the call stack after the input budget refuses a deep tree', () => {
     const depth = 10_000;
-    const raw = `{"type":"view","body":[${'{"type":"group","items":['.repeat(depth)}{"type":"invented"}${']}'.repeat(depth)}]}`;
+    const raw = `{"type":"composition","body":[${'{"type":"group","items":['.repeat(depth)}{"type":"invented"}${']}'.repeat(depth)}]}`;
     const attempt = checkAttempt(runtime, parseGenerated(raw));
     expect(attempt.parsed && attempt.check.valid).toBe(false);
     expect(scorePayload(runtime, attempt, knownTypes).unknownTypes).toEqual([

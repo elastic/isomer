@@ -80,7 +80,7 @@ const fitted = (block: SlackBlock): string => {
     renderSlack: () => [block],
   };
   const result = renderSlackEnvelope(
-    { type: 'view', body: [{ type: 'n' }] },
+    { type: 'composition', body: [{ type: 'n' }] },
     dispatcher,
     { heading: false, text: 't' }
   );
@@ -462,7 +462,7 @@ describe('Slack envelope initial options', () => {
     ],
   ])('keeps a clamped %s initial option equal to its option', (_, element) => {
     const { blocks } = renderPostable(
-      { type: 'view', body: [{ type: 'a' }] },
+      { type: 'composition', body: [{ type: 'a' }] },
       dispatcherFor([[actions(element)]])
     );
     const [block] = blocks;
@@ -726,7 +726,7 @@ describe('Slack envelope count limits', () => {
   const mrkdwn = (text: string) => ({ type: 'mrkdwn' as const, text });
   const render = (blocks: SlackBlock[]) =>
     renderPostable(
-      { type: 'view', body: [{ type: 'n' }] },
+      { type: 'composition', body: [{ type: 'n' }] },
       dispatcherFor([blocks])
     ).blocks;
 

@@ -38,7 +38,7 @@ if (!xyExample || !tagCloudExample) {
   throw new Error('The charts pack has xy and tag cloud examples.');
 }
 const view = (node: PrimitiveNode): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [node],
 });
 

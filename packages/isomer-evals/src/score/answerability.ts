@@ -17,7 +17,7 @@ import type {
 /**
  * Whether the composition still answers the prompt once rendered as plain text.
  *
- * Text is the floor every surface degrades to, so a view that stops answering
+ * Text is the floor every surface degrades to, so a composition that stops answering
  * here has put its content somewhere only a richer surface shows.
  */
 export const scoreAnswerability = async (

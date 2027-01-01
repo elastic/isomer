@@ -23,7 +23,12 @@ describe('renderMarkdownEnvelope', () => {
   it('emits the title as an h1 and the subtitle in italics', () => {
     expect(
       renderMarkdownEnvelope(
-        { type: 'view', title: 'Checkout', subtitle: 'last 15m', body: [] },
+        {
+          type: 'composition',
+          title: 'Checkout',
+          subtitle: 'last 15m',
+          body: [],
+        },
         dispatcher
       )
     ).toBe('# Checkout\n\n_last 15m_');
@@ -32,7 +37,7 @@ describe('renderMarkdownEnvelope', () => {
   it('prints the title and subtitle as text', () => {
     const rendered = renderMarkdownEnvelope(
       {
-        type: 'view',
+        type: 'composition',
         title: 'Q3\n# results *bold* [x](javascript:alert(1))',
         subtitle: 'snake_case_name\nline',
         body: [],
@@ -49,7 +54,7 @@ describe('renderMarkdownEnvelope', () => {
     expect(
       renderMarkdownEnvelope(
         {
-          type: 'view',
+          type: 'composition',
           title: 'Checkout',
           subtitle: 'last 15m',
           body: [{ type: 'note' }],
@@ -62,7 +67,7 @@ describe('renderMarkdownEnvelope', () => {
 
   it('keeps a node opening indented from continuing a list above it', () => {
     const rendered = renderMarkdownEnvelope(
-      { type: 'view', body: [{ type: 'list' }, { type: 'code' }] },
+      { type: 'composition', body: [{ type: 'list' }, { type: 'code' }] },
       {
         renderText: () => '',
         renderMarkdown: ({ type }) =>

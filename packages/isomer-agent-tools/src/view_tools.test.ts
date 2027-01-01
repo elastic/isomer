@@ -336,7 +336,9 @@ describe.each([
 
   it('reports an invalid built composition with its findings', async () => {
     const result = await request(
-      builtBy(() => ({ type: 'view', body: [slide, slide] }) as Composition),
+      builtBy(
+        () => ({ type: 'composition', body: [slide, slide] }) as Composition
+      ),
       {}
     );
     expect(result.isError).toBe(invalidIsError);

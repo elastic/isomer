@@ -89,7 +89,7 @@ const node: MetricNode = {
   value: { column: 'count' },
 };
 
-const { valid, errors } = runtime.validate({ type: 'view', body: [node] });
+const { valid, errors } = runtime.validate({ type: 'composition', body: [node] });
 
 if (!valid) {
   for (const { path, message } of errors) {

@@ -28,7 +28,7 @@ export const renderedStep = (
 ): string | undefined =>
   new RegExp(`${variant}-(\\w+)`).exec(
     runtime.surfaces.html.render({
-      type: 'view',
+      type: 'composition',
       body: [
         {
           type: 'slideFrame',

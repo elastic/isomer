@@ -36,7 +36,10 @@ const dispatcherFor = (
 
 const render = (blocks: ReadonlyArray<readonly SlackBlock[]>) =>
   renderPostable(
-    { type: 'view', body: blocks.map((_, index) => ({ type: `n${index}` })) },
+    {
+      type: 'composition',
+      body: blocks.map((_, index) => ({ type: `n${index}` })),
+    },
     dispatcherFor(blocks),
     { heading: false }
   ).blocks;

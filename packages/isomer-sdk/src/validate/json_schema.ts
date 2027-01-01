@@ -24,7 +24,7 @@ type JsonSchema = Record<string, unknown>;
 export interface CompositionJsonSchemaOptions {
   /** Base URI for the emitted schema, which `$ref`s resolve against. */
   $id?: string;
-  /** Reaches the model, so it keeps the word "view". Defaults to `'View'`. */
+  /** Reaches the model. Defaults to `'Composition'`. */
   title?: string;
   /** Reaches the model too, so write it as guidance rather than as a type note. */
   description?: string;
@@ -132,10 +132,10 @@ export const projectCompositionJsonSchema = (
         unrepresentable: 'any',
       }),
       ...(options.$id ? { $id: options.$id } : {}),
-      title: options.title ?? 'View',
+      title: options.title ?? 'Composition',
       description:
         options.description ??
-        'A compact view that may include registered primitives.',
+        'A compact composition that may include registered primitives.',
     };
   } finally {
     for (const [schema, entry] of previous) {

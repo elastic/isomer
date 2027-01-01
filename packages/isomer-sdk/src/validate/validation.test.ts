@@ -87,14 +87,16 @@ const parse = createCompositionParser(definitions);
 
 describe('validation messages', () => {
   it('names a missing required field', () => {
-    expect(validate({ type: 'view', body: [{ type: 'kpi' }] }).errors).toEqual([
+    expect(
+      validate({ type: 'composition', body: [{ type: 'kpi' }] }).errors
+    ).toEqual([
       { path: 'body[0].label', message: 'is required', nodeType: 'kpi' },
     ]);
   });
 
   it('reports a wrong type as a type error, not a missing field', () => {
     const { errors } = validate({
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'kpi', label: 'a', delta: 'x' } as never],
     });
     expect(errors).toHaveLength(1);
@@ -116,7 +118,8 @@ describe('validation messages', () => {
     });
     const check = createCompositionParser([strict]);
     expect(
-      check({ type: 'view', body: [{ type: 'strict', label: '' }] }).errors
+      check({ type: 'composition', body: [{ type: 'strict', label: '' }] })
+        .errors
     ).toEqual([
       {
         path: 'body[0].label',
@@ -124,20 +127,23 @@ describe('validation messages', () => {
         nodeType: 'strict',
       },
     ]);
-    expect(check({ type: 'view', body: [{ type: 'nope' }] }).errors).toEqual([
-      { path: 'body[0].type', message: 'must be one of: strict' },
-    ]);
+    expect(
+      check({ type: 'composition', body: [{ type: 'nope' }] }).errors
+    ).toEqual([{ path: 'body[0].type', message: 'must be one of: strict' }]);
   });
 
   it('always reports warnings, empty when there are none', () => {
     const body = [{ type: 'kpi', label: 'a' }];
-    expect(validate({ type: 'view', body }).warnings).toEqual([]);
+    expect(validate({ type: 'composition', body }).warnings).toEqual([]);
   });
 });
 
 describe('error node types', () => {
   it('prints the primitive an error lands in', () => {
-    const [error] = validate({ type: 'view', body: [{ type: 'kpi' }] }).errors;
+    const [error] = validate({
+      type: 'composition',
+      body: [{ type: 'kpi' }],
+    }).errors;
     expect(error && formatValidationError(error)).toBe(
       'body[0].label (in kpi) is required'
     );
@@ -145,7 +151,7 @@ describe('error node types', () => {
 
   it('names the innermost primitive, not its container', () => {
     const { errors } = parse({
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'holder', items: [{ type: 'kpi', label: 'a', x: 1 }] }],
     });
     expect(errors.map(formatValidationError)).toEqual([
@@ -155,7 +161,7 @@ describe('error node types', () => {
 
   it('names the container for an error in its own fields', () => {
     const { errors } = parse({
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'holder', items: 'none' }],
     });
     expect(errors).toHaveLength(1);
@@ -166,7 +172,10 @@ describe('error node types', () => {
   });
 
   it('leaves an unknown type unnamed', () => {
-    const [error] = validate({ type: 'view', body: [{ type: 'nope' }] }).errors;
+    const [error] = validate({
+      type: 'composition',
+      body: [{ type: 'nope' }],
+    }).errors;
     expect(error?.nodeType).toBeUndefined();
   });
 
@@ -174,7 +183,7 @@ describe('error node types', () => {
     'leaves a nested child of unknown type %j unnamed, not its container',
     (child) => {
       const { errors } = parse({
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'holder', items: [child] }],
       });
       expect(errors).not.toHaveLength(0);
@@ -187,7 +196,7 @@ describe('error node types', () => {
 
   it('names the container for a child slot that holds no node', () => {
     const [error] = parse({
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'holder', items: [5] }],
     }).errors;
     expect(error).toMatchObject({
@@ -204,7 +213,7 @@ describe('error node types', () => {
 
   it('names the primitive a duplicate id lands on', () => {
     const { errors } = validate({
-      type: 'view',
+      type: 'composition',
       body: [
         { type: 'kpi', id: 'a', label: 'a' } as never,
         {
@@ -239,7 +248,7 @@ describe('error node types', () => {
     });
     const check = createCompositionValidator([odd]);
     const { errors } = check({
-      type: 'view',
+      type: 'composition',
       body: [
         { type: 'odd\u2028type', 'key\u2029x': 1 } as never,
         { type: 'odd\u2028type', id: 'a\u2028' },
@@ -250,7 +259,7 @@ describe('error node types', () => {
       'body[0] (in "odd\\u2028type") has unrecognized key(s): "key\\u2029x"; its fields are "line\\nfield"',
     ]);
     const [duplicate] = check({
-      type: 'view',
+      type: 'composition',
       body: [
         { type: 'odd\u2028type', id: 'a\u2028' },
         { type: 'odd\u2028type', id: 'a\u2028' },
@@ -265,7 +274,7 @@ describe('error node types', () => {
 describe('unknown node keys', () => {
   it('rejects an unknown key on a node, matching the root and the JSON Schema', () => {
     const { valid, errors } = parse({
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'kpi', label: 'a', hallucinated: true }],
     });
     expect(valid).toBe(false);
@@ -286,7 +295,7 @@ describe('unknown node keys', () => {
       schema: z.object({ type: z.literal('bare') }),
     });
     const { errors } = createCompositionParser([bare])({
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'bare', extra: 1 }],
     });
     expect(errors.map(formatValidationError)).toEqual([
@@ -296,7 +305,7 @@ describe('unknown node keys', () => {
 
   it('keeps an explicitly loose schema loose', () => {
     const result = parse({
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'loose', extra: 1 }],
     });
     expect(result.valid).toBe(true);
@@ -310,10 +319,10 @@ describe('packVersions', () => {
   });
   const body = [{ type: 'kpi', label: 'a' }];
   const stamped = (packVersions: unknown) =>
-    versioned({ type: 'view', body, packVersions } as never);
+    versioned({ type: 'composition', body, packVersions } as never);
 
   it('accepts a composition stamped at or below each pack, or not at all', () => {
-    expect(versioned({ type: 'view', body } as never).valid).toBe(true);
+    expect(versioned({ type: 'composition', body } as never).valid).toBe(true);
     expect(stamped({ kpis: 1 }).valid).toBe(true);
     expect(stamped({ kpis: 2, elsewhere: 9 }).valid).toBe(true);
   });
@@ -358,7 +367,7 @@ describe('the input budget', () => {
     for (let level = 0; level < depth; level += 1) {
       node = { type: 'holder', items: [node] };
     }
-    return { type: 'view', body: [node] };
+    return { type: 'composition', body: [node] };
   };
   const refusal = {
     valid: false,
@@ -381,13 +390,16 @@ describe('the input budget', () => {
 
   it('refuses a container inherited past the walk', () => {
     const [node] = deep(100_000).body;
-    const smuggled = { type: 'view', body: [Object.create(node as object)] };
+    const smuggled = {
+      type: 'composition',
+      body: [Object.create(node as object)],
+    };
     expect(parse(smuggled).errors[0]?.code).toBe('INPUT_NOT_PLAIN_DATA');
   });
 
   it('parses the checked copy, never the input', () => {
     const node = { type: 'loose', extra: { a: 1 } };
-    const { composition } = parse({ type: 'view', body: [node] });
+    const { composition } = parse({ type: 'composition', body: [node] });
     const [parsed] = (composition?.body ?? []) as (typeof node)[];
     expect(parsed).toEqual(node);
     expect(parsed?.extra).not.toBe(node.extra);
@@ -399,18 +411,21 @@ describe('the input budget', () => {
           key === 'items' ? [deepNode] : target[key as 'type'],
       }
     );
-    expect(parse({ type: 'view', body: [shifty] }).valid).toBe(true);
+    expect(parse({ type: 'composition', body: [shifty] }).valid).toBe(true);
   });
 
   it('returns the checked copy, which compositionToRender hands a render', () => {
-    const input = { type: 'view', body: [{ type: 'loose', extra: { a: 1 } }] };
+    const input = {
+      type: 'composition',
+      body: [{ type: 'loose', extra: { a: 1 } }],
+    };
     const result = validate(input as never);
     expect(result.composition).toEqual(input);
     expect(result.composition).not.toBe(input);
     expect(result.composition?.body[0]).not.toBe(input.body[0]);
     expect(compositionToRender(result)).toBe(result.composition);
     const duplicate = {
-      type: 'view',
+      type: 'composition',
       body: [
         { type: 'loose', id: 'a' },
         { type: 'loose', id: 'a' },
@@ -421,7 +436,7 @@ describe('the input budget', () => {
     expect(invalid.composition).toEqual(duplicate);
     expect(compositionToRender(invalid, 'collect')).toBe(invalid.composition);
     for (const rejected of [
-      { type: 'view', body: [{ type: 'kpi' }] },
+      { type: 'composition', body: [{ type: 'kpi' }] },
       deep(100),
     ]) {
       const result = validate(rejected as never);
@@ -457,7 +472,7 @@ describe('the input budget', () => {
       })
     );
     const invalid = validate({
-      type: 'view',
+      type: 'composition',
       body: [{ type: 'kpi' }],
     } as never);
     expect(() => enforceValidationMode(invalid, 'collect')).not.toThrow();

@@ -4,7 +4,7 @@
   "updatedAt": "2026-09-30T02:46:59.028Z",
   "slides": [
     {
-      "type": "view",
+      "type": "composition",
       "title": "Distillate",
       "body": [
         {
@@ -54,7 +54,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "The problem",
       "body": [
         {
@@ -88,7 +88,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Components render outside the app",
       "body": [
         {
@@ -147,7 +147,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "One source, two outputs",
       "body": [
         {
@@ -170,7 +170,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "How it works",
       "body": [
         {
@@ -212,7 +212,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Bind, author, collect, emit",
       "body": [
         {
@@ -259,7 +259,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Tokens are typed paths",
       "body": [
         {
@@ -304,7 +304,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Two targets, two name modes",
       "body": [
         {
@@ -345,7 +345,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Artifacts ship only what renders",
       "body": [
         {
@@ -386,7 +386,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "When it fits",
       "body": [
         {
@@ -424,7 +424,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Distillate vs Emotion",
       "body": [
         {
@@ -484,7 +484,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "When to reach for it",
       "body": [
         {
@@ -546,7 +546,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Guardrails keep payloads honest",
       "body": [
         {
@@ -591,7 +591,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Start here",
       "body": [
         {

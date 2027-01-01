@@ -26,7 +26,7 @@ const runtime = createIsomerRuntime({
 });
 
 const onSlide = (node: PrimitiveNode): Composition => ({
-  type: 'view',
+  type: 'composition',
   title: 'Composition title',
   body: [
     node.type === 'slideFrame'

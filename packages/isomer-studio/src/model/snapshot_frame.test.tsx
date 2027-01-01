@@ -36,13 +36,16 @@ const runtime = createIsomerRuntime<unknown, StyledRenderContext, unknown>({
   defaultFrame: 'card',
 });
 
-const divider: Composition = { type: 'view', body: [{ type: 'divider' }] };
+const divider: Composition = {
+  type: 'composition',
+  body: [{ type: 'divider' }],
+};
 const calloutNode: CalloutNode = {
   type: 'callout',
   title: 'Heads up',
   body: 'Check this.',
 };
-const callout: Composition = { type: 'view', body: [calloutNode] };
+const callout: Composition = { type: 'composition', body: [calloutNode] };
 
 const wideDividers = withSnapshotFrame({
   runtime,

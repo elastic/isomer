@@ -22,7 +22,7 @@ const parse = createCompositionParser(fixtureDefinitions);
 const dispatcher = createPrimitiveDispatcher(fixtureDefinitions);
 
 const view = (body: Array<NoteNode | CaptionNode | StackNode>) => ({
-  type: 'view' as const,
+  type: 'composition' as const,
   body,
 });
 

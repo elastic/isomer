@@ -92,7 +92,10 @@ describe('the synthetic pack', () => {
 
   it('refuses a node that is not one of its types', () => {
     const outside: SyntheticNode = { type: 'box2', label: 'x' };
-    const validation = runtimeOf(2).validate({ type: 'view', body: [outside] });
+    const validation = runtimeOf(2).validate({
+      type: 'composition',
+      body: [outside],
+    });
     expect(validation.valid).toBe(false);
   });
 });

@@ -110,7 +110,7 @@ const tools: AgentEvalTool[] = [
 ];
 
 const answer = (body: unknown[]): string =>
-  JSON.stringify({ type: 'view', body });
+  JSON.stringify({ type: 'composition', body });
 
 const call = (name: string, args: Record<string, unknown> = {}, id = name) => ({
   id,
@@ -461,7 +461,7 @@ describe('runAgentEvals', () => {
 
   it('scores an arbitrarily deep answer without overflowing', async () => {
     const depth = 20_000;
-    const text = `{"type":"view","body":[${'{"type":"frame","body":['.repeat(depth)}{"type":"stat"}${']}'.repeat(depth)}]}`;
+    const text = `{"type":"composition","body":[${'{"type":"frame","body":['.repeat(depth)}{"type":"stat"}${']}'.repeat(depth)}]}`;
     const report = await runAgentEvals({
       runtime: {
         ...stubRuntime,

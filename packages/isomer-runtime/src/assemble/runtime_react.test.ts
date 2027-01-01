@@ -42,7 +42,7 @@ describe('createIsomerRuntime', () => {
       ],
     });
     const mixed: Composition = {
-      type: 'view',
+      type: 'composition',
       body: [
         {
           type: 'wrap',

@@ -16,7 +16,7 @@ import type { GridNode } from '../grid/schema';
 import { dataTableTopHosts, examples as dataTableExamples } from './examples';
 
 const view = (node: PrimitiveNode): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [node],
 });
 

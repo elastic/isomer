@@ -35,7 +35,7 @@ export const slackOf = (
   options: SlackEnvelopeOptions = {}
 ) => {
   const { blocks, assets } = runtime.surfaces.slack.render(
-    { type: 'view', body },
+    { type: 'composition', body },
     { heading: false, ...options }
   );
   return {
@@ -56,7 +56,7 @@ export const withoutSlackRenderer = (node: PrimitiveNode) =>
   JSON.parse(
     JSON.stringify(
       renderSlackEnvelope(
-        { type: 'view', body: [node] },
+        { type: 'composition', body: [node] },
         createPrimitiveDispatcher(
           chartsPack.primitives.map(
             ({
@@ -199,7 +199,9 @@ export interface DrawnChart {
 
 /** The chart Slack draws for `node`, which must validate; `undefined` when it draws none. */
 export const nativeChart = (node: PrimitiveNode): DrawnChart | undefined => {
-  expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+  expect(
+    runtime.validate({ type: 'composition', body: [node] }).errors
+  ).toEqual([]);
   const [block] = charts(node) as { chart?: DrawnChart }[];
   return block?.chart;
 };
@@ -212,7 +214,9 @@ export const categoriesOf = (node: XyChartNode) =>
 
 // A native chart's values and the line under it; `undefined` when Slack does not draw it.
 export const drawn = (node: XyChartNode) => {
-  expect(runtime.validate({ type: 'view', body: [node] }).errors).toEqual([]);
+  expect(
+    runtime.validate({ type: 'composition', body: [node] }).errors
+  ).toEqual([]);
   const { blocks } = slackOf([node]);
   const index = chartIndex(blocks);
   if (index === -1) {

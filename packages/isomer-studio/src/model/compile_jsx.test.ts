@@ -74,7 +74,7 @@ describe('compileCompositionJsx', () => {
     await expect(
       compileCompositionDocumentJsx(source, shim, transformJsx, { evaluate })
     ).resolves.toEqual({
-      type: 'view',
+      type: 'composition',
       title: 'Hosts',
       theme: 'dark',
       body: [{ type: 'label', label: 'a' }],

@@ -4,7 +4,7 @@
   "updatedAt": "2026-09-30T13:39:28.063Z",
   "slides": [
     {
-      "type": "view",
+      "type": "composition",
       "title": "Distillate",
       "body": [
         {
@@ -54,7 +54,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Why",
       "body": [
         {
@@ -88,7 +88,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "One component, two kinds of CSS",
       "body": [
         {
@@ -147,7 +147,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "A slide needs 6% of the pack’s CSS",
       "body": [
         {
@@ -188,7 +188,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "How it works",
       "body": [
         {
@@ -238,7 +238,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Bind, author, collect, emit",
       "body": [
         {
@@ -285,7 +285,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Tokens are typed paths",
       "body": [
         {
@@ -330,7 +330,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "A module returns handles",
       "body": [
         {
@@ -363,7 +363,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "The render decides what ships",
       "body": [
         {
@@ -412,7 +412,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Two targets, two name modes",
       "body": [
         {
@@ -457,7 +457,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Compact names take two passes",
       "body": [
         {
@@ -490,7 +490,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "In practice",
       "body": [
         {
@@ -532,7 +532,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Guardrails for payloads",
       "body": [
         {
@@ -581,7 +581,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Migrate from Emotion in place",
       "body": [
         {
@@ -618,7 +618,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Trading zero-runtime for accuracy",
       "body": [
         {
@@ -675,7 +675,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "When to reach for it",
       "body": [
         {
@@ -736,7 +736,7 @@
       ]
     },
     {
-      "type": "view",
+      "type": "composition",
       "title": "Start here",
       "body": [
         {

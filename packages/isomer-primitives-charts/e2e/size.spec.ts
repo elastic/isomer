@@ -36,7 +36,7 @@ const filling: ReactSceneRenderer = {
 };
 
 const composition: Composition = {
-  type: 'view',
+  type: 'composition',
   body: [metricSingleValue, xyTimeSeries],
 };
 

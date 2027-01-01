@@ -24,7 +24,7 @@ const runtime = createIsomerRuntime({
 });
 
 const compose = (node: object): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [{ type: 'slideFrame', body: [node] } as PrimitiveNode],
 });
 
@@ -166,7 +166,7 @@ describe('slideFanout counts and tones', () => {
     expect(JSON.stringify(slack(toned))).toContain(glyph);
     expect(
       runtime.surfaces.html.render({
-        type: 'view',
+        type: 'composition',
         body: [{ type: 'slideFrame', body: [toned] } as PrimitiveNode],
       }).html
     ).toContain(`aria-label="${label}"`);

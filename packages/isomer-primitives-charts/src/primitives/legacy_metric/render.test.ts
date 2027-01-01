@@ -20,7 +20,7 @@ import type { ChartNode } from '../../render/context';
 import { resolveChart } from '../resolve_chart';
 
 const view = (node: PrimitiveNode): Composition => ({
-  type: 'view',
+  type: 'composition',
   body: [node],
 });
 
