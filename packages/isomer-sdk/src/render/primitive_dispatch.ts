@@ -54,12 +54,13 @@ import { markdownContentToEnvelopeBlocks } from './slack/markdown_content';
  *
  * The seam that makes packs composable: a container recurses through the
  * {@link RenderScope} it is passed rather than through its own pack, so a node
- * owned by another pack still renders.
+ * owned by another pack still renders. It has no {@link RenderScope.render}:
+ * that needs the surface a render is on, which only a renderer's scope knows.
  */
 export interface PrimitiveDispatcher<
   TNode extends PrimitiveNode,
   T extends PackTypes = DefaultPackTypes,
-> extends RenderScope<T, TNode> {
+> extends Omit<RenderScope<T, TNode>, 'render'> {
   /**
    * The node's `react` renderer, gated on `snapshot` visibility and keyed for a
    * frame's sibling list. `key` must be unique among those siblings.
@@ -134,6 +135,9 @@ const isBuiltInSurface = (surface: string): surface is SurfaceName =>
 /** A renderer as the dispatcher calls it, every type erased. */
 type ErasedRenderer = (node: unknown, env: object) => unknown;
 
+/** A {@link RenderScope} before {@link RenderScope.render} binds it to a surface. */
+type UnboundScope<T extends PackTypes> = Omit<RenderScope<T>, 'render'>;
+
 /**
  * Flattens `definitions` into one type-keyed inventory.
  *
@@ -190,9 +194,9 @@ export const createPrimitiveDispatcher = <
 
   // `parent` with `options` carried to every Markdown render reached through it.
   const withMarkdownOptions = (
-    parent: RenderScope<T>,
+    parent: UnboundScope<T>,
     options: MarkdownNodeOptions
-  ): RenderScope<T> =>
+  ): UnboundScope<T> =>
     options.baseUrl === undefined
       ? parent
       : {
@@ -210,10 +214,49 @@ export const createPrimitiveDispatcher = <
             self.renderMarkdownContent(node as TNode, options),
         };
 
+  // What `scope.render` does on a built-in surface: the matching per-surface
+  // method, with the parent's extras under `overrides`.
+  const renderHere =
+    <S extends SurfaceName>(
+      surface: S,
+      extras: Omit<SurfaceMap<T>[S]['env'], 'scope'>
+    ) =>
+    (node: PrimitiveNode, overrides: object = {}): unknown => {
+      const env = { ...extras, ...overrides };
+      switch (surface) {
+        case 'text':
+          return renderOn('text', node as TNode, env) ?? '';
+        case 'markdown':
+          return self.renderMarkdownContent(node as TNode, env);
+        case 'slack': {
+          const { collector, ...options } = env as Omit<
+            SurfaceMap<T>['slack']['env'],
+            'scope'
+          >;
+          return self.renderSlack(
+            node as TNode,
+            collector,
+            slackNodeOptions(options)
+          );
+        }
+        default:
+          return renderOn(surface, node as TNode, env as never);
+      }
+    };
+
   const scopeFor = <S extends SurfaceName>(
     surface: S,
     extras: Omit<SurfaceMap<T>[S]['env'], 'scope'>
-  ): RenderScope<T> => {
+  ): RenderScope<T, PrimitiveNode, S> =>
+    ({
+      ...unboundScopeFor(surface, extras),
+      render: renderHere(surface, extras),
+    }) as RenderScope<T, PrimitiveNode, S>;
+
+  const unboundScopeFor = <S extends SurfaceName>(
+    surface: S,
+    extras: Omit<SurfaceMap<T>[S]['env'], 'scope'>
+  ): UnboundScope<T> => {
     if (surface === 'markdown') {
       return withMarkdownOptions(self, markdownNodeOptions(extras));
     }
@@ -245,7 +288,7 @@ export const createPrimitiveDispatcher = <
               self.renderSlack(node as TNode, collector, options),
           };
     }
-    const parent: RenderScope<T> = self;
+    const parent: UnboundScope<T> = self;
     if (surface !== 'snapshot') {
       return parent;
     }
@@ -286,10 +329,11 @@ export const createPrimitiveDispatcher = <
   ): SurfaceMap<T>[S]['output'] | undefined => {
     const renderer = definition.renderers[RENDERER_FOR_SURFACE[surface]] as
       Renderer<TNode, S, T> | undefined;
+    // `S` is generic here, so TypeScript cannot pair the scope with its entry.
     return renderer?.(safeNode, {
       ...extras,
       scope: scopeFor(surface, extras),
-    });
+    } as SurfaceMap<T>[S]['env']);
   };
 
   // `renderOn` for a surface that is not built in: one path for every
@@ -309,9 +353,14 @@ export const createPrimitiveDispatcher = <
     }
     const renderer = (surfaceRendererOf(definition, surface) ??
       surface.fallback) as ErasedRenderer | undefined;
+    const reusing =
+      renderer !== undefined &&
+      surface.renderer !== undefined &&
+      renderer ===
+        (definition.renderers as Record<string, unknown>)[surface.renderer];
     return renderer?.(safeNode, {
       ...extras,
-      scope: registeredScopeFor(surface, extras),
+      scope: registeredScopeFor(surface, extras, reusing),
     });
   };
 
@@ -330,18 +379,26 @@ export const createPrimitiveDispatcher = <
 
   // Inside a reused renderer, what it asks of its own surface comes back to
   // this one, as `snapshot`'s scope keeps a child on `snapshot`.
+  // `reusing` says the reused renderer is the one drawing, so `render` returns
+  // what its surface's method would; any other renderer gets the raw output.
   const registeredScopeFor = (
     surface: AnySurfaceDefinition,
-    extras: object
+    extras: object,
+    reusing: boolean
   ): RenderScope<T> => {
     const { name, renderer: reused } = surface;
-    if (reused === undefined) {
-      return self;
-    }
     const here = (node: PrimitiveNode, childExtras: object = extras) =>
       renderAnyOn(name, node as TNode, childExtras);
+    const render = (node: PrimitiveNode, overrides: object = {}): unknown => {
+      const rendered = here(node, { ...extras, ...overrides });
+      return reusing ? normalizeReused(reused, rendered) : rendered;
+    };
+    if (reused === undefined) {
+      return { ...self, render };
+    }
     return {
       ...self,
+      render,
       // A child on this surface keeps what the render was given, as
       // `baseUrl` reaches a built-in surface's children through its scope.
       renderOn: ((target, node, targetExtras) =>
@@ -384,7 +441,7 @@ export const createPrimitiveDispatcher = <
             },
           }
         : {}),
-    } satisfies Partial<RenderScope<T>>;
+    } satisfies RenderScope<T>;
   };
 
   const renderMarkdownContent = (
@@ -538,6 +595,30 @@ const markdownNodeOptions = ({
   baseUrl,
 }: MarkdownNodeOptions): MarkdownNodeOptions =>
   baseUrl === undefined ? {} : { baseUrl };
+
+/**
+ * A registered surface's output, as the reused surface's per-surface method
+ * returns it: `''` for `text`, `[]` for `markdown`, and an array for `slack`.
+ */
+const normalizeReused = (
+  reused: AnySurfaceName | undefined,
+  rendered: unknown
+): unknown => {
+  switch (reused) {
+    case 'text':
+      return rendered ?? '';
+    case 'markdown':
+      return rendered ?? [];
+    case 'slack':
+      return rendered === undefined
+        ? []
+        : isReadonlyArray(rendered)
+          ? rendered
+          : [rendered];
+    default:
+      return rendered;
+  }
+};
 
 const isReadonlyArray = <T>(value: T | readonly T[]): value is readonly T[] =>
   Array.isArray(value);

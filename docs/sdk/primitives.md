@@ -144,13 +144,16 @@ Every renderer recurses through `scope`, never a switch over the pack's own type
 
 ```tsx
 renderers: {
-  react: (node, { context, scope }) => (
-    <>{node.items.map((item, i) => <Fragment key={i}>{scope.renderReact(item.node, context)}</Fragment>)}</>
+  react: (node, { scope }) => (
+    <>{node.items.map((item, i) => <Fragment key={i}>{scope.render!(item.node)}</Fragment>)}</>
   ),
-  text: (node, { scope }) => node.items.map((item) => scope.renderText(item.node)).join('\n'),
-  markdown: (node, { scope }) => node.items.map((item) => scope.renderMarkdownContent(item.node)),
+  text: (node, { scope }) => node.items.map((item) => scope.render!(item.node)).join('\n'),
+  markdown: (node, { scope }) => node.items.map((item) => scope.render!(item.node)),
+  slack: (node, { scope }) => node.items.flatMap((item) => scope.render!(item.node)),
 },
 ```
+
+`scope.render(child)` renders on the surface the container is on, with what the container was given: its `context` on `react` and `snapshot`, and its `collector` on `slack`, so a child keeps the enhancements, anchors, `onEvent`, and picture swap. `scope.render(child, { context })` replaces what it names. The per-surface methods (`scope.renderReact`, `scope.renderText`, `scope.renderSlack`, …) are for output from another surface, such as Slack alt text from `renderText`; they forward nothing by hand, so a container that uses one for its own surface must pass `context` or `collector` itself ([RenderScope](dispatch.md#renderscope)).
 
 A container that instead pattern-matches `item.node.type` against its own pack's types renders correctly until a host nests a node from a different pack, then throws `UNKNOWN_PRIMITIVE_TYPE`. `scope` is erased to `PrimitiveNode` precisely so that mistake cannot compile. `./testing`'s conformance harness has a case for this: implement `PrimitiveConformanceHarness.nestForeignChild` and it runs automatically.
 
