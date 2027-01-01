@@ -50,6 +50,7 @@ const {
   Closing,
   Composition,
   Embed,
+  Group,
   Note,
   Split,
   Stack,
@@ -77,6 +78,13 @@ const {
         ),
         { text: 'label' }
       ),
+    }),
+  },
+  {
+    type: 'group' as const,
+    schema: z.object({
+      type: z.literal('group'),
+      items: fromChildren('item', z.array(label), { text: 'label' }),
     }),
   },
   {
@@ -247,6 +255,49 @@ describe('function components in toComposition', () => {
     expect(render).not.toHaveBeenCalled();
   });
 
+  it('ignores item children when their text and nested fields are overridden', () => {
+    const render = vi.fn(() => {
+      throw new Error('unused');
+    });
+    const child = createElement(render);
+
+    expect(
+      bodyOf(
+        createElement(
+          Group,
+          null,
+          createElement(Group.Item, { label: 'x' }, child)
+        )
+      )
+    ).toEqual([{ type: 'group', items: [{ label: 'x' }] }]);
+    expect(
+      bodyOf(
+        createElement(
+          Closing,
+          null,
+          createElement(Closing.Link, { label: 'x', tags: [] }, child)
+        )
+      )
+    ).toEqual([{ type: 'closing', links: [{ label: 'x', tags: [] }] }]);
+    expect(render).not.toHaveBeenCalled();
+  });
+
+  it('still reads item children when a nested field is unset', () => {
+    const render = vi.fn(() => createElement(Closing.Tag, { label: 'new' }));
+    expect(
+      bodyOf(
+        createElement(
+          Closing,
+          null,
+          createElement(Closing.Link, { label: 'x' }, createElement(render))
+        )
+      )
+    ).toEqual([
+      { type: 'closing', links: [{ label: 'x', tags: [{ label: 'new' }] }] },
+    ]);
+    expect(render).toHaveBeenCalledOnce();
+  });
+
   it('is called once per element', () => {
     const render = vi.fn(() => null);
     const child = createElement(render);
@@ -320,7 +371,16 @@ describe('what a function component returns', () => {
       for (const value of [
         reject,
         () => [note('a'), reject(), reject()],
+        () => createElement(Fragment, null, reject() as unknown as ReactNode),
+        () => [
+          reject(),
+          createElement(Fragment, null, reject() as unknown as ReactNode),
+        ],
         () => new Set([reject()]),
+        function* () {
+          yield reject();
+          throw new Error('mid-way');
+        },
         () => {
           // eslint-disable-next-line @typescript-eslint/only-throw-error
           throw reject();
@@ -334,6 +394,13 @@ describe('what a function component returns', () => {
       expect(
         errorOf(() => bodyOf([reject()] as unknown as ReactNode))
       ).toMatchObject({ name: 'IsomerError', code: 'EXPECTED_JSX_ELEMENT' });
+      expect(
+        errorOf(() =>
+          bodyOf(
+            createElement(Fragment, null, reject() as unknown as ReactNode)
+          )
+        )
+      ).toMatchObject({ name: 'IsomerError', code: 'EXPECTED_JSX_ELEMENT' });
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(unhandled).not.toHaveBeenCalled();
     } finally {
@@ -341,6 +408,21 @@ describe('what a function component returns', () => {
     }
     expect(
       errorOf(() => bodyOf(call(() => Promise.resolve(null)))).message
+    ).toBe(
+      '<Findings> returned a promise. toComposition is synchronous; await its data first and pass it as props.'
+    );
+    expect(
+      errorOf(() =>
+        bodyOf(
+          call(() =>
+            createElement(
+              Fragment,
+              null,
+              Promise.resolve(null) as unknown as ReactNode
+            )
+          )
+        )
+      ).message
     ).toBe(
       '<Findings> returned a promise. toComposition is synchronous; await its data first and pass it as props.'
     );

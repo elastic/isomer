@@ -36,7 +36,7 @@ export const isAuthorElement = (value: unknown): value is ReactElement =>
  */
 export const flattenChildren = (children: unknown, level = 1): ReactNode[] => {
   const list = listChildren(children);
-  if (silencePromises(list)) {
+  if (list.some(isPromiseLike)) {
     throw new IsomerError(
       'EXPECTED_JSX_ELEMENT',
       'Expected an Isomer JSX element but received a promise. toComposition is synchronous; await the data first.'
@@ -58,13 +58,29 @@ export const flattenChildren = (children: unknown, level = 1): ReactNode[] => {
   });
 };
 
-/** Nested arrays and other iterables as one list, reading a one-shot iterator once. */
-const listChildren = (children: unknown): unknown[] =>
-  typeof children === 'object' &&
-  children !== null &&
-  Symbol.iterator in children
-    ? Array.from(children as Iterable<unknown>).flatMap(listChildren)
-    : [children];
+/** Nested arrays, fragments and other iterables, reading a one-shot iterator once. */
+const listChildren = (children: unknown): unknown[] => {
+  const list: unknown[] = [];
+  const visit = (value: unknown): void => {
+    if (isValidElement(value) && value.type === Fragment) {
+      visit((value.props as { children?: ReactNode }).children);
+    } else if (
+      typeof value === 'object' &&
+      value !== null &&
+      Symbol.iterator in value &&
+      !isPromiseLike(value)
+    ) {
+      for (const child of value as Iterable<unknown>) {
+        visit(child);
+      }
+    } else {
+      silencePromises([value]);
+      list.push(value);
+    }
+  };
+  visit(children);
+  return list;
+};
 
 const toReactNodes = (list: readonly unknown[]): ReactNode[] => {
   try {
@@ -125,7 +141,7 @@ const callComponent = (element: ReactElement, level: number): unknown[] => {
       { cause }
     );
   }
-  if (silencePromises(returned)) {
+  if (returned.some(isPromiseLike)) {
     throw new IsomerError(
       'AUTHOR_COMPONENT_FAILED',
       `<${name}> returned a promise. toComposition is synchronous; await its data first and pass it as props.`

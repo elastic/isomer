@@ -592,6 +592,15 @@ const itemFromElement = (
     });
   }
   const props = withoutChildren<Record<string, unknown>>(element);
+  if (
+    field.textField !== undefined &&
+    props[field.textField] !== undefined &&
+    readAuthoredSpec(field.itemSchema).children.every(
+      (nested) => props[nested.field] !== undefined
+    )
+  ) {
+    return props;
+  }
   const nested = flattenChildren(element.props.children, level);
   const elements = nested.filter(isAuthorElement);
   const text = nested.filter((child) => !isAuthorElement(child));
