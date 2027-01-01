@@ -31,7 +31,8 @@ export const isModeledSlackBlockType = (
 ): type is SlackBlock['type'] =>
   Object.prototype.hasOwnProperty.call(MODELED_BLOCK_TYPES, type);
 
-interface UnmodeledSlackBlock {
+/** The type of {@link unmodeledSlackBlock}. */
+export interface UnmodeledSlackBlock {
   /** @deprecated Isomer models this block type: return it without `unmodeledSlackBlock`, so the envelope fits it. */
   <const TBlock extends { readonly type: SlackBlock['type'] }>(
     block: TBlock

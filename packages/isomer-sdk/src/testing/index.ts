@@ -6,6 +6,8 @@
  */
 
 export {
+  type PrimitiveConformanceCase,
+  type PrimitiveConformanceExample,
   type PrimitiveConformanceHarness,
   type PrimitiveConformanceHtmlOptions,
   type PrimitiveConformanceSlackResult,
@@ -17,4 +19,7 @@ export {
 } from './conformance';
 export { type CustomChecksOptions, customChecksOf } from './custom_checks';
 export { assertPackIconsValid } from './icon';
-export { assertPackRegistrationComplete } from './registration';
+export {
+  type PackRegistrationOptions,
+  assertPackRegistrationComplete,
+} from './registration';

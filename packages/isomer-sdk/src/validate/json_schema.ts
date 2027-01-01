@@ -18,7 +18,8 @@ import {
 } from './composition_schema';
 import { isJsonObject } from './json_helpers';
 
-type JsonSchema = Record<string, unknown>;
+/** A JSON Schema document, as the schema builders emit it. */
+export type JsonSchema = Record<string, unknown>;
 
 /** Options for {@link buildCompositionJsonSchema}. */
 export interface CompositionJsonSchemaOptions {

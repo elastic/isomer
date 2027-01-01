@@ -9,12 +9,25 @@ export { type SlackAssetCollector, type SlackAssetRequest } from './assets';
 export { slackBlockKitBuilderUrl } from './block_kit_builder';
 export {
   type SlackBlock,
+  type SlackContainerChildBlock,
   type SlackDataTableCell,
   type SlackDataVisualizationChart,
   type SlackDataVisualizationDatum,
+  type SlackDataVisualizationSeries,
+  type SlackHeaderLevel,
+  type SlackLayoutChildBlock,
+  type SlackLayoutItem,
+  type SlackRawNumberElement,
+  type SlackRawTextElement,
   type SlackRichTextBlockElement,
   type SlackRichTextInline,
+  type SlackRichTextLink,
+  type SlackRichTextList,
+  type SlackRichTextPreformatted,
+  type SlackRichTextQuote,
   type SlackRichTextSection,
+  type SlackRichTextStyle,
+  type SlackRichTextTag,
   type SlackRichTextText,
   type SlackTableCell,
   type SlackTagColor,
@@ -34,6 +47,7 @@ export {
 } from './fallback';
 
 export {
+  type SlackLinkOptions,
   bold,
   clampEscapedMrkdwn,
   clampMrkdwn,
@@ -62,6 +76,7 @@ export {
 
 export { type SlackBlockOf, type SlackElementOf } from './narrow';
 export {
+  type UnmodeledSlackBlock,
   isModeledSlackBlockType,
   isUnmodeledSlackBlock,
   unmodeledSlackBlock,

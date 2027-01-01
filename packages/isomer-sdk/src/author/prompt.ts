@@ -12,8 +12,7 @@ import {
   UNCATEGORIZED_GROUP_TITLE,
 } from '../pack/primitive_pack';
 import { isJsonObject } from '../validate/json_helpers';
-
-type JsonSchema = Record<string, unknown>;
+import type { JsonSchema } from '../validate/json_schema';
 
 /** Which authoring job the prompt frames for the model. */
 export type AuthoringProfileId =

@@ -17,6 +17,7 @@ export {
   z,
 } from '../define';
 export {
+  type UrlSchemaOptions,
   ASSET_URL_RULE,
   NAVIGATION_HREF_RULE,
   assetUrl,

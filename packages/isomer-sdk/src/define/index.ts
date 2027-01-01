@@ -26,6 +26,7 @@ export {
 } from './markdown_content';
 export {
   type ExampleNode,
+  type NormalizedPrimitiveExample,
   type PrimitiveExample,
   exampleNodes,
   primitiveExamples,
@@ -35,6 +36,7 @@ export {
   type AnyPrimitiveDefinition,
   type DefaultPackTypes,
   type ExtensionSurfaceName,
+  type OptionalSurface,
   type PackTypes,
   type PrimitiveCatalogEntry,
   type PrimitiveChildRef,
@@ -55,6 +57,7 @@ export {
   type SurfaceEntry,
   type SurfaceExtensions,
   type SurfaceMap,
+  type ThemeTokenPath,
   type WithNodeFields,
   bodyNodeIdSchema,
   bodyNodeSurfacesSchema,
@@ -79,6 +82,7 @@ export {
 export {
   type AnySurfaceDefinition,
   type SurfaceDefinition,
+  type SurfaceNodeRenderer,
 } from './surface_definition';
 export { declaredFieldsNote, formatZodIssues } from './zod_format';
 export { requiredString, z } from './zod_helpers';
