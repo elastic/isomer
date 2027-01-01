@@ -271,6 +271,27 @@ describe('printCompositionJsx', () => {
     );
   });
 
+  it('builds no element from a property a component inherits', () => {
+    const converted: unknown[] = [];
+    const spied: JsxShim = {
+      ...shim,
+      toComposition: (element) => {
+        converted.push(element.props.children);
+        return shim.toComposition(element);
+      },
+    };
+    const node = {
+      type: 'callout.constructor',
+      body: 'Hi.',
+    } as unknown as PrimitiveNode;
+
+    printNodeJsx(node, { schemaFor: () => calloutSchema, shim: spied });
+    expect(converted).toEqual([]);
+
+    printNodeJsx({ ...node, type: 'callout' }, { schemaFor, shim: spied });
+    expect(converted).not.toEqual([]);
+  });
+
   it('prints a key that is not an attribute name as a quoted spread', () => {
     const node = {
       type: 'callout',
