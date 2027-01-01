@@ -5,12 +5,7 @@
  * 2.0.
  */
 
-import type {
-  AnyPrimitivePack,
-  PackNode,
-  PrimitiveNode,
-  PrimitiveRenderContext,
-} from '@elastic/isomer-sdk';
+import type { PrimitiveRenderContext } from '@elastic/isomer-sdk';
 
 import { type HtmlSurface, htmlSurface } from '../surfaces/html';
 import { type SnapshotSurface, snapshotSurface } from '../surfaces/snapshot';
@@ -26,21 +21,14 @@ import type { FrameMap } from './frames';
 /**
  * Options for {@link createIsomerRuntime}: the {@link CoreIsomerRuntimeOptions}
  * but `surfaces`, which this runtime fills itself. `TTheme` is the palette every
- * pack and frame agree on, and `TNode` the union of the nodes the packs declare.
+ * pack and frame agree on.
  */
 export interface IsomerRuntimeOptions<
   THostContext = unknown,
   TRenderContext = PrimitiveRenderContext,
   TTheme = never,
-  TNode extends PrimitiveNode = PrimitiveNode,
 > extends Omit<
-  CoreIsomerRuntimeOptions<
-    THostContext,
-    TRenderContext,
-    TTheme,
-    readonly [],
-    TNode
-  >,
+  CoreIsomerRuntimeOptions<THostContext, TRenderContext, TTheme>,
   'surfaces'
 > {
   /**
@@ -62,38 +50,25 @@ export interface IsomerRuntimeOptions<
  */
 export interface RuntimeSurfaces<
   TRenderContext = PrimitiveRenderContext,
-  TSnapshot extends SnapshotSurface<TNode> | undefined =
-    | SnapshotSurface<PrimitiveNode>
-    | undefined,
-  TNode extends PrimitiveNode = PrimitiveNode,
-> extends CoreRuntimeSurfaces<TRenderContext, TNode> {
-  html: HtmlSurface<TNode>;
+  TSnapshot extends SnapshotSurface | undefined = SnapshotSurface | undefined,
+> extends CoreRuntimeSurfaces<TRenderContext> {
+  html: HtmlSurface;
   /** A fixed-size render inside a frame, or `undefined` when the host supplied no frame. */
   snapshot: TSnapshot;
 }
 
 /**
  * What {@link createIsomerRuntime} returns: a {@link CoreIsomerRuntime} whose
- * surfaces add `html` and, with `frames`, `snapshot`. `TNode` is as on
- * {@link CoreIsomerRuntime}.
+ * surfaces add `html` and, with `frames`, `snapshot`.
  */
 export interface IsomerRuntime<
   THostContext = unknown,
   TRenderContext = PrimitiveRenderContext,
   TTheme = never,
-  TSnapshot extends SnapshotSurface<TNode> | undefined =
-    | SnapshotSurface<PrimitiveNode>
-    | undefined,
-  TNode extends PrimitiveNode = PrimitiveNode,
-> extends CoreIsomerRuntime<
-  THostContext,
-  TRenderContext,
-  TTheme,
-  Record<never, never>,
-  TNode
-> {
+  TSnapshot extends SnapshotSurface | undefined = SnapshotSurface | undefined,
+> extends CoreIsomerRuntime<THostContext, TRenderContext, TTheme> {
   /** One render surface per output format; `snapshot` is `undefined` without `frames`. */
-  readonly surfaces: RuntimeSurfaces<TRenderContext, TSnapshot, TNode>;
+  readonly surfaces: RuntimeSurfaces<TRenderContext, TSnapshot>;
 }
 
 /**
@@ -102,73 +77,33 @@ export interface IsomerRuntime<
  * format. Passing `frames` is what makes `surfaces.snapshot` present, and the
  * signature says so: with `frames` it is `SnapshotSurface`, without it is
  * `undefined`, and a call whose options are not a literal gets the union.
- * Its compositions are typed with the union of the nodes `packs` declare.
  */
 export interface CreateIsomerRuntime {
   <
     THostContext = unknown,
     TRenderContext = PrimitiveRenderContext,
     TTheme = never,
-    TPacks extends readonly AnyPrimitivePack[] = readonly AnyPrimitivePack[],
   >(
-    options: IsomerRuntimeOptions<
-      THostContext,
-      TRenderContext,
-      TTheme,
-      PackNode<TPacks[number]>
-    > & {
-      packs: TPacks;
+    options: IsomerRuntimeOptions<THostContext, TRenderContext, TTheme> & {
       frames: FrameMap<TTheme>;
     }
-  ): IsomerRuntime<
-    THostContext,
-    TRenderContext,
-    TTheme,
-    SnapshotSurface<PackNode<TPacks[number]>>,
-    PackNode<TPacks[number]>
-  >;
+  ): IsomerRuntime<THostContext, TRenderContext, TTheme, SnapshotSurface>;
   <
     THostContext = unknown,
     TRenderContext = PrimitiveRenderContext,
     TTheme = never,
-    TPacks extends readonly AnyPrimitivePack[] = readonly AnyPrimitivePack[],
   >(
-    options: IsomerRuntimeOptions<
-      THostContext,
-      TRenderContext,
-      TTheme,
-      PackNode<TPacks[number]>
-    > & {
-      packs: TPacks;
+    options: IsomerRuntimeOptions<THostContext, TRenderContext, TTheme> & {
       frames?: undefined;
     }
-  ): IsomerRuntime<
-    THostContext,
-    TRenderContext,
-    TTheme,
-    undefined,
-    PackNode<TPacks[number]>
-  >;
+  ): IsomerRuntime<THostContext, TRenderContext, TTheme, undefined>;
   <
     THostContext = unknown,
     TRenderContext = PrimitiveRenderContext,
     TTheme = never,
-    TPacks extends readonly AnyPrimitivePack[] = readonly AnyPrimitivePack[],
   >(
-    options: IsomerRuntimeOptions<
-      THostContext,
-      TRenderContext,
-      TTheme,
-      PackNode<TPacks[number]>
-    > & { packs: TPacks }
-  ): IsomerRuntime<
-    THostContext,
-    TRenderContext,
-    TTheme,
-    | SnapshotSurface<PackNode<TPacks[number]>>
-    | undefined,
-    PackNode<TPacks[number]>
-  >;
+    options: IsomerRuntimeOptions<THostContext, TRenderContext, TTheme>
+  ): IsomerRuntime<THostContext, TRenderContext, TTheme>;
 }
 
 // One implementation serves every overload; the cast is what lets the

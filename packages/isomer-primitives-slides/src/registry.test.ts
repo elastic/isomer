@@ -9,11 +9,12 @@
 // build graph forces them to agree; `body_node.ts` says why the union cannot be
 // derived. A test file sits outside that cycle, so it can relate the two.
 
-import type { ExampleNode } from '@elastic/isomer-sdk';
+import type { ExampleNode, PackNode } from '@elastic/isomer-sdk';
 import { assertPackRegistrationComplete } from '@elastic/isomer-sdk/testing';
 import { describe, expect, it } from 'vitest';
 
 import type { BodyNode } from './body_node';
+import { slidesPack } from './pack';
 import { slidePrimitiveGroups } from './pack_authoring';
 import { slideDeckPrimitives, slidePrimitiveTypes } from './registry';
 
@@ -29,6 +30,13 @@ type _RegisteredAreDeclared = Assert<
 >;
 type _DeclaredAreRegistered = Assert<
   [BodyNode] extends [Registered] ? true : false
+>;
+type _PackDeclaresBodyNode = Assert<
+  [PackNode<typeof slidesPack>] extends [BodyNode]
+    ? [BodyNode] extends [PackNode<typeof slidesPack>]
+      ? true
+      : false
+    : false
 >;
 
 describe('registry', () => {

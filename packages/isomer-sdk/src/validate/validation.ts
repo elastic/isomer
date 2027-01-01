@@ -214,16 +214,14 @@ export const createCompositionValidator = <
   };
 };
 
-/** The outcome of `parse`. `TNode` is the node type a runtime's packs declare. */
-export interface ParsedComposition<
-  TNode extends PrimitiveNode = PrimitiveNode,
-> {
+/** The outcome of `parse`. */
+export interface ParsedComposition {
   /** True when the value matched the schema. Says nothing about id uniqueness. */
   valid: boolean;
   /** Schema failures. Empty when `valid`. */
   errors: ValidationError[];
   /** The parsed document, present only when `valid`. */
-  composition?: Composition<TNode>;
+  composition?: Composition;
 }
 
 /**

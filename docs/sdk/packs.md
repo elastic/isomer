@@ -153,6 +153,35 @@ export const elasticPack = definePrimitivePack<SnapshotTheme>({
 
 A runtime resolves `TTheme` from its packs and requires every frame in its map to supply it, which is why packs wanting different palettes belong in different runtimes. [Frame](frame.md) has the failure mode and the error message it produces. A slot that must hold packs of every palette, such as the runtime's own fields, is `AnyPrimitivePack`.
 
+## The nodes a pack defines
+
+`PrimitivePack`'s second type argument is the union of the nodes the pack defines. Declare it beside the theme, as the hand-written union the pack already keeps:
+
+```ts
+export const elasticPack = definePrimitivePack<SnapshotTheme, ElasticNode>({
+  id: 'elastic',
+  primitives: […],
+});
+```
+
+`PackNode<typeof elasticPack>` reads it back, and over a union of packs it is the union of their nodes. A pack that declares none reads `PrimitiveNode`. A host uses it to type the compositions it writes by hand, such as a view's `build`, an example, or a fixture, so the compiler checks each node literal against its primitive: an unknown `type`, a misspelled or missing field, or a field of the wrong type is an error at the field.
+
+```ts
+type HostNode = PackNode<typeof slidesPack | typeof chartsPack>;
+
+defineView({
+  id: 'service.health',
+  title: 'Service health',
+  answers: ['How is the service doing?'],
+  build: async ({ context }): Promise<Composition<HostNode>> =>
+    buildHealth(await load(context)),
+});
+```
+
+Annotate `build`'s return type. Without it, `defineView` infers the node type from what `build` returns, which accepts anything.
+
+The runtime's own boundaries, `validate`, `parse`, each surface's `render` and `renderNode`, and the view registry, take `PrimitiveNode`. Any `Composition` a host holds can be rendered, and a typed one fits them as it is.
+
 ## What a pack does not decide
 
 Not the document. [Frame](frame.md) is a separate value a host passes to the runtime, so a pack is purely additive: composing two packs composes their node types and nothing else.
@@ -178,15 +207,16 @@ it('registers every primitive directory', async () => {
 
 It reports the folder, the export to import, and the reminder to extend the union, so the failure carries its own fix. Pass `ignore` for subdirectories that hold no primitive.
 
-Pair it with a type-level assertion that the two lists agree, which belongs in a test file because a test is outside the build graph:
+Pair it with a type-level assertion that the two lists agree, which belongs in a test file because a test is outside the build graph. Assert against the union the pack declares, so the declaration is checked too:
 
 ```ts
 type Registered = ExampleNode<
   (typeof myPackPrimitives)[number]['examples'][number]
 >;
+type Declared = PackNode<typeof myPack>;
 type Assert<T extends true> = T;
-type _A = Assert<[Registered] extends [BodyNode] ? true : false>;
-type _B = Assert<[BodyNode] extends [Registered] ? true : false>;
+type _A = Assert<[Registered] extends [Declared] ? true : false>;
+type _B = Assert<[Declared] extends [Registered] ? true : false>;
 ```
 
 `ExampleNode` unwraps a named example to its node. Tuple-wrap both sides so neither distributes over the union. Between the two checks, a primitive cannot be half-registered: the directory check catches what is absent from both lists, the type assertion catches what is in one but not the other.
@@ -195,7 +225,9 @@ type _B = Assert<[BodyNode] extends [Registered] ? true : false>;
 
 **The theme requirement is a phantom property, not a method.** `PrimitivePack<TTheme>` carries `readonly __theme?: (theme: TTheme) => void`, never present at runtime and never read. A property rather than a method, so `strictFunctionTypes` checks it contravariantly. A method signature is bivariant, which would let a pack needing richer tokens sit in a slot supplying fewer and then read a field nothing supplies, the exact failure the marker exists to prevent.
 
-**`AnyPrimitivePack` is `PrimitivePack<never>`.** `never` is assignable to every requirement, so it accepts every pack.
+**`AnyPrimitivePack` is `PrimitivePack<never>`.** `never` is assignable to every requirement, so it accepts every pack. The node marker, `readonly __node?: TNode`, is covariant, so a pack that declares its nodes fits there too.
+
+**The runtime does not type its compositions with the packs' nodes.** Typing every surface, `validate`, `parse` and the view registry with the union compiles, but no `Composition` typed `PrimitiveNode` fits it: what `parse`, `toComposition`, `exampleNodes`, a store or a JSON file hands a host is that type, so each would need a cast or a second `parse`. A container may also type its children with its own pack's nodes while its schema admits any registered node, as `slideFrame` does, so a chart inside a slide frame validates but would not compile. A host opts in where it writes compositions itself, through `PackNode`.
 
 **Registration is a check, not a generator.** The registry stays hand-written and readable, there is no config file or build step to learn, and the authoring fronts need no generation either: `buildJsxShim` derives the JSX API from the registry array at runtime. Deriving the union from the registry in _source_ does not compile, since container primitives import the content-node alias and inferring the registry's type closes that cycle (`TS7022`).
 

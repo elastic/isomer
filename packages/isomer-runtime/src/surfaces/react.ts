@@ -105,20 +105,17 @@ export type ReactRenderArgs<
  * is given, reading it as it draws; a host that wants the other behaviour
  * calls `validate` itself and renders the result's `composition`.
  */
-export interface ReactSurface<
-  TRenderContext = PrimitiveRenderContext,
-  TNode extends PrimitiveNode = PrimitiveNode,
-> {
+export interface ReactSurface<TRenderContext = PrimitiveRenderContext> {
   /** Always `false`: see the note above. */
   readonly validating: false;
   /** Renders a full composition to a React tree, bare unless `wrapper` is set. */
   render(
-    composition: Composition<TNode>,
+    composition: Composition,
     ...args: ReactRenderArgs<TRenderContext>
   ): ReactNode;
   /** Renders a single primitive node to a React tree; a lone node has no heading to draw. */
   renderNode(
-    node: TNode,
+    node: PrimitiveNode,
     ...args: ReactRenderArgs<
       TRenderContext,
       ReactRenderNodeOptions<TRenderContext>

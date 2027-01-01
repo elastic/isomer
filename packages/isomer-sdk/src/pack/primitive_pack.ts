@@ -176,10 +176,10 @@ export interface PrimitivePackInput {
  * hold packs of every palette is typed {@link AnyPrimitivePack}.
  *
  * `TNode` is the union of the nodes this pack defines, carried by
- * {@link PrimitivePack.__node} for the same reason. A runtime types its
- * compositions with the union of its packs' `TNode`s. It is declared too, as
- * `definePrimitivePack<T, TNode>(input)`; omitted, it is `PrimitiveNode`, and
- * a runtime holding the pack checks no node's fields at compile time.
+ * {@link PrimitivePack.__node} for the same reason and declared the same way,
+ * as `definePrimitivePack<T, TNode>(input)`. {@link PackNode} reads it back, so
+ * a host types the compositions it writes by hand against the pack. The
+ * runtime's own boundaries take `PrimitiveNode`. Omitted, it is `PrimitiveNode`.
  */
 export interface PrimitivePack<
   TTheme = unknown,
@@ -234,8 +234,9 @@ export interface PrimitivePack<
 }
 
 /**
- * The nodes `TPack` declares, distributed over a union of packs: a runtime's
- * node type is `PackNode<TPacks[number]>`.
+ * The nodes `TPack` declares, distributed over a union of packs:
+ * `Composition<PackNode<typeof slidesPack | typeof chartsPack>>`.
+ * `PrimitiveNode` for a pack that declares none.
  */
 export type PackNode<TPack> =
   TPack extends PrimitivePack<never, infer TNode> ? TNode : never;

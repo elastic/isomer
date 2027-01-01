@@ -8,6 +8,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z } from 'zod';
 
+import type { Composition } from '../composition/composition';
 import {
   type AnyPrimitiveDefinition,
   definePrimitive,
@@ -16,7 +17,9 @@ import {
 
 import type { EnhancementDefinition } from './enhancements';
 import {
+  type AnyPrimitivePack,
   definePrimitivePack,
+  type PackNode,
   type PrimitivePack,
   UNCATEGORIZED_GROUP_TITLE,
 } from './primitive_pack';
@@ -305,6 +308,57 @@ describe('definePrimitivePack theme', () => {
       primitives: [leaf('note')],
     });
     expectTypeOf(pack).toEqualTypeOf<PrimitivePack<unknown>>();
+  });
+});
+
+describe('definePrimitivePack nodes', () => {
+  interface NoteNode extends PrimitiveNode {
+    type: 'note';
+    text: string;
+  }
+  interface RuleNode extends PrimitiveNode {
+    type: 'rule';
+  }
+  const notes = definePrimitivePack<unknown, NoteNode>({
+    id: 'notes',
+    primitives: [leaf('note')],
+  });
+  const rules = definePrimitivePack<unknown, RuleNode>({
+    id: 'rules',
+    primitives: [leaf('rule')],
+  });
+  const undeclared = definePrimitivePack({
+    id: 'other',
+    primitives: [leaf('other')],
+  });
+
+  it('reads the declared union back, across a union of packs', () => {
+    expectTypeOf<PackNode<typeof notes>>().toEqualTypeOf<NoteNode>();
+    expectTypeOf<PackNode<typeof notes | typeof rules>>().toEqualTypeOf<
+      NoteNode | RuleNode
+    >();
+    expectTypeOf<PackNode<typeof undeclared>>().toEqualTypeOf<PrimitiveNode>();
+  });
+
+  it('fits a slot that holds every pack', () => {
+    const held: readonly AnyPrimitivePack[] = [notes, rules, undeclared];
+    expect(held).toHaveLength(3);
+  });
+
+  it('checks a composition written against it', () => {
+    const view = (composition: Composition<PackNode<typeof notes>>) =>
+      composition;
+    expect(view({ type: 'view', body: [{ type: 'note', text: 'a' }] })).toEqual(
+      { type: 'view', body: [{ type: 'note', text: 'a' }] }
+    );
+    // @ts-expect-error a type the pack does not define
+    view({ type: 'view', body: [{ type: 'nope' }] });
+    // @ts-expect-error a misspelled field
+    view({ type: 'view', body: [{ type: 'note', txt: 'a' }] });
+    // @ts-expect-error a field of the wrong type
+    view({ type: 'view', body: [{ type: 'note', text: 1 }] });
+    // @ts-expect-error a missing required field
+    view({ type: 'view', body: [{ type: 'note' }] });
   });
 });
 

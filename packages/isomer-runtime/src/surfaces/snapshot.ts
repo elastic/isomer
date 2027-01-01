@@ -137,14 +137,12 @@ export interface SnapshotPagesResult {
  * Rasterizing a snapshot to PNG, SVG, or PDF is a separate capability a host
  * opts into.
  */
-export interface SnapshotSurface<
-  TNode extends PrimitiveNode = PrimitiveNode,
-> {
+export interface SnapshotSurface {
   /** Always `true`: this surface validates the composition and renders the copy it checked, never the caller's value. */
   readonly validating: true;
   /** Renders a full composition inside the chosen frame. */
   render(
-    composition: Composition<TNode>,
+    composition: Composition,
     options?: SnapshotRenderOptions
   ): SnapshotRenderResult;
   /**
@@ -159,7 +157,7 @@ export interface SnapshotSurface<
    * order as {@link SnapshotSurface.render} does.
    */
   renderPages(
-    compositions: readonly Composition<TNode>[],
+    compositions: readonly Composition[],
     options?: SnapshotRenderOptions
   ): SnapshotPagesResult;
   /**
@@ -168,7 +166,7 @@ export interface SnapshotSurface<
    * one-node body, and its `heightMode` the frame's `sizing`.
    */
   renderNode(
-    node: TNode,
+    node: PrimitiveNode,
     options?: SnapshotRenderNodeOptions
   ): SnapshotRenderResult;
 }

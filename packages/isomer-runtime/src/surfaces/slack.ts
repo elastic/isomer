@@ -34,12 +34,12 @@ export type SlackRenderNodeOptions = Omit<SlackRenderOptions, 'heading'>;
 export type SlackRenderResult = SlackEnvelopeResult;
 
 /** Renders a composition or node to Slack Block Kit blocks. */
-export interface SlackSurface<TNode extends PrimitiveNode = PrimitiveNode> {
+export interface SlackSurface {
   /** Always `true`: this surface validates the composition and renders the copy it checked, never the caller's value. */
   readonly validating: true;
   /** Renders a full composition to a Slack message (blocks, fallback text, assets). */
   render(
-    composition: Composition<TNode>,
+    composition: Composition,
     options?: SlackRenderOptions
   ): SlackRenderResult;
   /**
@@ -48,7 +48,7 @@ export interface SlackSurface<TNode extends PrimitiveNode = PrimitiveNode> {
    * as an upload request when `collectAssets` is set.
    */
   renderNode(
-    node: TNode,
+    node: PrimitiveNode,
     options?: SlackRenderNodeOptions
   ): SlackRenderResult;
 }
