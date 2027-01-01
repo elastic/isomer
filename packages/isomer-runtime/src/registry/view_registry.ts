@@ -93,10 +93,15 @@ export interface ViewBuildArgs<THostContext, TInput> {
   input: TInput;
 }
 
-/** A view registered with a {@link ViewRegistry}, as {@link defineView} builds it. */
+/**
+ * A view registered with a {@link ViewRegistry}, as {@link defineView} builds it.
+ * `TInput` defaults to `any` so `RegisteredView<Context>[]` holds views whose
+ * inputs differ; `build` checks its arguments strictly.
+ */
 export interface RegisteredView<
   THostContext = unknown,
-  TInput = ViewInput,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  TInput = any,
   TNode extends PrimitiveNode = PrimitiveNode,
 > {
   /** Unique key within the registry. */

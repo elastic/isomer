@@ -8,7 +8,12 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z } from 'zod';
 
-import { defineView, type ViewBuildArgs, type ViewInput } from '../registry';
+import {
+  defineView,
+  type RegisteredView,
+  type ViewBuildArgs,
+  type ViewInput,
+} from '../registry';
 import { htmlSurface, type SnapshotSurface } from '../surfaces';
 
 import {
@@ -167,6 +172,22 @@ describe('a typed host context', () => {
       .parameter(1)
       .toEqualTypeOf<Session>();
     expect(Object.keys(runtime.surfaces)).toContain('html');
+  });
+
+  it('fits views with different inputs in one list', () => {
+    const byId = defineView<Session, { id: string }>({
+      id: 'test.by-id',
+      title: 'By id',
+      answers: [],
+      input: z.object({ id: z.string() }),
+      build: ({ context, input }) => view(`${context.userId}:${input.id}`),
+    });
+    const views: RegisteredView<Session>[] = [sessionView, byId];
+    const runtime = createIsomerRuntimeFor<Session>()({
+      packs: [packOf(notePrimitive)],
+      views,
+    });
+    expect(runtime.viewRegistry.list()).toHaveLength(2);
   });
 
   it('is fixed by views passed in options', () => {

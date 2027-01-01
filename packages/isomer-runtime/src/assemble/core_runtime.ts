@@ -98,9 +98,7 @@ export interface CoreIsomerRuntimeOptions<
    */
   formats?: readonly string[];
   /** Views to pre-register on the runtime's view registry. */
-  // `any`: each view's input is its own, and `build` is checked strictly.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  views?: readonly RegisteredView<THostContext, any, PrimitiveNode>[];
+  views?: readonly RegisteredView<THostContext>[];
   /** Per-primitive-type renderer replacements. */
   rendererOverrides?: RuntimeRendererOverrides;
   /**
