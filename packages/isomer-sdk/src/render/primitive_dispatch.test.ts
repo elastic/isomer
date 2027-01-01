@@ -1028,10 +1028,7 @@ describe('slack pictures inside a container with no slack renderer', () => {
       ['misdeclared', { hasOwnContent: () => false }],
     ])('drops a %s title and collects pictures', (_, options) => {
       const dispatch = panel(options);
-      for (const node of [
-        titled,
-        { type: 'stack', items: [titled as unknown as FixtureNode] } as const,
-      ]) {
+      for (const node of [titled, stack([titled as unknown as FixtureNode])]) {
         const collector = createSlackAssetCollector();
         expect(dispatch.renderSlack(node, collector)).toEqual([
           noteBlock,
