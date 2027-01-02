@@ -13,6 +13,7 @@ import {
 } from '../define/primitive_module';
 
 import { SURFACE_NAMES, type SurfaceName } from './body_node_base';
+import type { PrimitiveNode } from './node';
 
 describe('surface name lists', () => {
   it('derives the types from the lists', () => {
@@ -20,6 +21,15 @@ describe('surface name lists', () => {
       'react' | 'snapshot' | 'text' | 'markdown' | 'slack'
     >();
     expectTypeOf<OptionalSurface>().toEqualTypeOf<'slack'>();
+  });
+
+  it('accepts schema-inferred optional fields under exactOptionalPropertyTypes', () => {
+    const nested: PrimitiveNode = {
+      type: 'outer',
+      id: undefined,
+      surfaces: undefined,
+    };
+    expectTypeOf(nested).toExtend<PrimitiveNode>();
   });
 
   it('lists every optional surface among the surface names', () => {

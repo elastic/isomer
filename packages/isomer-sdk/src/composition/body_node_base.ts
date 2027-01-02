@@ -61,9 +61,9 @@ export interface SurfaceVisibility {
 /** The two fields every primitive node carries, whatever its pack. */
 export interface BodyNodeBase {
   /** Unique within a composition, which `validate` enforces and `parse` does not. */
-  id?: string;
+  id?: string | undefined;
   /** Surfaces this node appears on. Absent means every surface. */
-  surfaces?: AnySurfaceName[];
+  surfaces?: AnySurfaceName[] | undefined;
 }
 
 /**
