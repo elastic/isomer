@@ -5,21 +5,24 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk/schema';
+import { catalogEntry } from '../../schema';
 
-import { unsupportedVega } from './examples';
+import { examples } from './examples';
+import { nodeSchema } from './schema';
 
 /** What an agent reads to choose `unsupported`: purpose, when to use it, and an example. */
-export const catalog: PrimitiveCatalogEntry = {
-  type: 'unsupported',
-  name: 'Unsupported',
-  purpose:
-    'Say visibly that something could not be shown, why, and where to see it instead.',
-  useWhen: [
-    'A requested chart, panel or object cannot be materialized or rendered.',
-  ],
-  avoidWhen: [
-    'The content can be shown, even partly: show it and record what was lost in `losses`.',
-  ],
-  example: unsupportedVega,
-};
+export const catalog = catalogEntry(
+  nodeSchema,
+  {
+    name: 'Unsupported',
+    purpose:
+      'Say visibly that something could not be shown, why, and where to see it instead.',
+    useWhen: [
+      'A requested chart, panel or object cannot be materialized or rendered.',
+    ],
+    avoidWhen: [
+      'The content can be shown, even partly: show it and record what was lost in `losses`.',
+    ],
+  },
+  examples
+);

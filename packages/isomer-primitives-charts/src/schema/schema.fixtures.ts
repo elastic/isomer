@@ -23,11 +23,7 @@ import { examples as gaugeExamples } from '../primitives/gauge/examples';
 import { schema as gaugeSchema } from '../primitives/gauge/schema';
 import { catalog as gridCatalog } from '../primitives/grid/catalog';
 import { examples as gridExamples } from '../primitives/grid/examples';
-import {
-  type GridNode,
-  gridSchemaFor,
-  schema as gridSchema,
-} from '../primitives/grid/schema';
+import { gridFieldsFor, schema as gridSchema } from '../primitives/grid/schema';
 import { catalog as heatmapCatalog } from '../primitives/heatmap/catalog';
 import { examples as heatmapExamples } from '../primitives/heatmap/examples';
 import { schema as heatmapSchema } from '../primitives/heatmap/schema';
@@ -114,10 +110,10 @@ export const contractDefinitions: readonly AnyPrimitiveDefinition[] = [
     examples: tagCloudExamples,
     renderers,
   }),
-  definePrimitive<GridNode>({
+  definePrimitive({
     type: 'grid',
     schema: gridSchema,
-    schemaFor: (bodyNode: z.ZodType<unknown>) => gridSchemaFor(bodyNode),
+    schemaFor: (bodyNode: z.ZodType<unknown>) => gridFieldsFor(bodyNode),
     catalog: gridCatalog,
     examples: gridExamples,
     children: (node) => [

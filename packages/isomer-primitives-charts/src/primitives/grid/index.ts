@@ -36,13 +36,13 @@ import {
   GRID_PANELS_DESCRIPTION,
   GRID_SECTION_PANELS_DESCRIPTION,
   gridCheck,
+  gridFieldsFor,
   type GridNode,
   gridObjectWith,
   type GridPanel,
   gridPanelSchema,
   type GridReadingEntry,
   gridReadingOrder,
-  gridSchemaFor,
   gridSectionSchema,
 } from './schema';
 
@@ -58,7 +58,7 @@ export {
   GRID_RULES,
   GRID_SINGLE_COLUMN_BELOW,
   gridReadingOrder,
-  schema as gridSchema,
+  nodeSchema as gridSchema,
   gridSchemaFor,
 } from './schema';
 
@@ -227,9 +227,7 @@ const panelItem = (
 };
 
 const authoredSchema = (() => {
-  const panel = gridPanelSchema<z.ZodType<PrimitiveNode>>(
-    unresolvedBodyNodeSchema
-  );
+  const panel = gridPanelSchema(unresolvedBodyNodeSchema);
   // Sections share one `Panel` member, so both lists share its brand.
   const propsSchema = panel.partial({ node: true });
   const panels = (description: string) =>
@@ -247,13 +245,13 @@ const authoredSchema = (() => {
 })();
 
 /** Panels on a 48-column grid; one column, in reading order, below the threshold width. */
-export const gridPrimitive = definePrimitive<GridNode, typeof authoredSchema>({
+export const gridPrimitive = definePrimitive({
   type: 'grid',
   catalog,
   icon,
   examples,
   schema: authoredSchema,
-  schemaFor: (bodyNode: z.ZodType<unknown>) => gridSchemaFor(bodyNode),
+  schemaFor: (bodyNode: z.ZodType<unknown>) => gridFieldsFor(bodyNode),
   children: (node) =>
     gridReadingOrder(node).map(({ panel, path }) => ({
       node: panel.node,

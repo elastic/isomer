@@ -5,7 +5,11 @@
  * 2.0.
  */
 
-import { type PrimitiveNode, z } from '@elastic/isomer-sdk/schema';
+import {
+  type PrimitiveNodeOf,
+  primitiveNodeSchema,
+  z,
+} from '@elastic/isomer-sdk/schema';
 
 import {
   chartCoreShape,
@@ -63,7 +67,6 @@ const PARTITION_DESCRIPTION = [
 ].join(' ');
 
 const partitionChartObjectSchema = z.object({
-  type: z.literal('partitionChart'),
   ...chartCoreShape,
   ...interactionsCoreShape,
   interactions: interactionsSchemaFor(['slice'])
@@ -241,5 +244,11 @@ export const schema = partitionChartObjectSchema
     )
   );
 
+/** {@link primitiveNodeSchema} for `partitionChart`. */
+export const nodeSchema = primitiveNodeSchema('partitionChart', schema);
+
 /** A validated `partitionChart` node. */
-export type PartitionChartNode = z.infer<typeof schema> & PrimitiveNode;
+export type PartitionChartNode = PrimitiveNodeOf<
+  'partitionChart',
+  typeof schema
+>;

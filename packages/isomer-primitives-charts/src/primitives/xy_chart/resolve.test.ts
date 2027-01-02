@@ -21,7 +21,7 @@ import {
   xyRows,
 } from './resolve.fixtures';
 import type { XyScene } from './scene';
-import { schema, type XyChartNode } from './schema';
+import { nodeSchema, type XyChartNode } from './schema';
 
 describe('xy series and categories', () => {
   it('uses the exact y entry color on each axis', () => {
@@ -58,7 +58,7 @@ describe('xy series and categories', () => {
       ['(null)', 's', 4],
     ]);
     node.data.display = { x: ['same', 'same', '(null)', '(null)'] };
-    expect(schema.safeParse(node).success).toBe(true);
+    expect(nodeSchema.safeParse(node).success).toBe(true);
     const scene = resolveChart(node, { scheme: 'light' });
     expect(scene.categories.map(({ label }) => label)).toEqual([
       'same',

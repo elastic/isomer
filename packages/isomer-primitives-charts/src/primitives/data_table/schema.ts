@@ -5,7 +5,11 @@
  * 2.0.
  */
 
-import { type PrimitiveNode, z } from '@elastic/isomer-sdk/schema';
+import {
+  type PrimitiveNodeOf,
+  primitiveNodeSchema,
+  z,
+} from '@elastic/isomer-sdk/schema';
 
 import {
   chartColorsSchema,
@@ -133,7 +137,6 @@ const DATA_TABLE_DESCRIPTION = [
 ].join(' ');
 
 const dataTableObjectSchema = z.object({
-  type: z.literal('dataTable'),
   ...chartCoreShape,
   title: z
     .string()
@@ -245,5 +248,8 @@ export const schema = dataTableObjectSchema
     )
   );
 
+/** {@link primitiveNodeSchema} for `dataTable`. */
+export const nodeSchema = primitiveNodeSchema('dataTable', schema);
+
 /** A validated `dataTable` node. */
-export type DataTableNode = z.infer<typeof schema> & PrimitiveNode;
+export type DataTableNode = PrimitiveNodeOf<'dataTable', typeof schema>;

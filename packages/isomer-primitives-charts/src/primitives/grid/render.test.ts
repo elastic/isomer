@@ -35,7 +35,7 @@ import { CHARTS_THEME } from '../../theme/theme';
 
 import { examples as gridExamples } from './examples';
 import { note, sectioned } from './grid.fixtures';
-import type { GridNode } from './schema';
+import type { GridNode, GridPanel } from './schema';
 import { gridModule } from './styles';
 
 const view = (node: PrimitiveNode): Composition => ({
@@ -166,7 +166,7 @@ CLOSED`);
 
   describe('nested in a narrow panel', () => {
     const chart = gridExamples[0]!.node.panels[0]!.node;
-    const narrow = (node: PrimitiveNode): GridNode => ({
+    const narrow = (node: GridPanel['node']): GridNode => ({
       type: 'grid',
       panels: [{ x: 0, y: 0, w: 12, h: 8, node }],
     });
@@ -530,7 +530,7 @@ CLOSED`);
     const { node: metric } = primitiveExamples(
       chartsPack.primitives.find(({ type }) => type === 'metric')!
     )[0]!;
-    const grid = (collapsedNode: PrimitiveNode): GridNode => ({
+    const grid = (collapsedNode: GridPanel['node']): GridNode => ({
       type: 'grid',
       panels: [{ x: 0, y: 0, w: 48, h: 4, node: { ...metric, id: 'm' } }],
       sections: [
@@ -544,7 +544,7 @@ CLOSED`);
     });
     const validator = createIsomerRuntime({ packs: [chartsPack] });
     const [invalid] = validator.validate(
-      view(grid({ ...metric, title: 42 } as unknown as PrimitiveNode))
+      view(grid({ ...metric, title: 42 }))
     ).errors;
     expect(invalid?.nodeType).toBe('metric');
     const [duplicate] = validator.validate(

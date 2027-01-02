@@ -5,7 +5,11 @@
  * 2.0.
  */
 
-import { type PrimitiveNode, z } from '@elastic/isomer-sdk/schema';
+import {
+  type PrimitiveNodeOf,
+  primitiveNodeSchema,
+  z,
+} from '@elastic/isomer-sdk/schema';
 
 import {
   BANDS_RANGE_RULE,
@@ -120,7 +124,6 @@ const METRIC_DESCRIPTION = [
 ].join(' ');
 
 const metricObjectSchema = z.object({
-  type: z.literal('metric'),
   ...chartCoreShape,
   ...interactionsCoreShape,
   interactions: interactionsSchemaFor(['tile']).optional(),
@@ -367,5 +370,8 @@ export const schema = metricObjectSchema.describe(METRIC_DESCRIPTION).check(
   )
 );
 
+/** {@link primitiveNodeSchema} for `metric`. */
+export const nodeSchema = primitiveNodeSchema('metric', schema);
+
 /** A validated `metric` node. */
-export type MetricNode = z.infer<typeof schema> & PrimitiveNode;
+export type MetricNode = PrimitiveNodeOf<'metric', typeof schema>;

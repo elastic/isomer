@@ -5,7 +5,11 @@
  * 2.0.
  */
 
-import { type PrimitiveNode, z } from '@elastic/isomer-sdk/schema';
+import {
+  type PrimitiveNodeOf,
+  primitiveNodeSchema,
+  z,
+} from '@elastic/isomer-sdk/schema';
 
 import {
   chartCoreShape,
@@ -39,7 +43,6 @@ const TAG_CLOUD_DESCRIPTION = [
 ].join(' ');
 
 const tagCloudObjectSchema = z.object({
-  type: z.literal('tagCloud'),
   ...chartCoreShape,
   ...interactionsCoreShape,
   interactions: interactionsSchemaFor(['tag'])
@@ -146,5 +149,8 @@ export const schema = tagCloudObjectSchema
     )
   );
 
+/** {@link primitiveNodeSchema} for `tagCloud`. */
+export const nodeSchema = primitiveNodeSchema('tagCloud', schema);
+
 /** A validated `tagCloud` node. */
-export type TagCloudNode = z.infer<typeof schema> & PrimitiveNode;
+export type TagCloudNode = PrimitiveNodeOf<'tagCloud', typeof schema>;

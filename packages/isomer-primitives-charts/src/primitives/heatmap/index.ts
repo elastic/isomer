@@ -26,7 +26,7 @@ export {
 export {
   type HeatmapNode,
   HEATMAP_RULES,
-  schema as heatmapSchema,
+  nodeSchema as heatmapSchema,
 } from './schema';
 
 /** The `heatmap` primitive, drawing through `config`. */

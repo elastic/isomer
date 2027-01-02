@@ -9,10 +9,15 @@ import {
   buildAuthoringJsonSchema,
   type Composition,
   createCompositionValidator,
+  type PrimitiveCatalogEntry,
   primitiveExamples,
   type PrimitiveNode,
+  z,
 } from '@elastic/isomer-sdk';
 import { describe, expect, it } from 'vitest';
+
+import * as schemaEntry from '../entries/schema';
+import { chartsPrimitives } from '../pack';
 
 import { contractDefinitions } from './schema.fixtures';
 
@@ -32,6 +37,22 @@ const cases = contractDefinitions.flatMap((definition) =>
 );
 
 describe('contract examples', () => {
+  it.each(chartsPrimitives)(
+    '$type: exported schema matches the registered definition',
+    (definition) => {
+      const exported = (schemaEntry as Record<string, unknown>)[
+        `${definition.type}Schema`
+      ] as z.ZodType;
+      expect(exported).toBeDefined();
+      expect(z.toJSONSchema(exported)).toEqual(
+        z.toJSONSchema(definition.schema)
+      );
+      for (const { node } of primitiveExamples(definition)) {
+        expect(exported.parse(node)).toEqual(definition.schema.parse(node));
+      }
+    }
+  );
+
   it('cover every primitive', () => {
     expect(new Set(cases.map(({ type }) => type))).toEqual(
       new Set([
@@ -57,6 +78,20 @@ describe('contract examples', () => {
   it.each(contractDefinitions.map((definition) => definition))(
     '$type: the catalog example validates',
     ({ catalog }) => {
+      expect(validate(view(catalog.example as PrimitiveNode)).errors).toEqual(
+        []
+      );
+    }
+  );
+
+  it.each(contractDefinitions.map(({ type }) => type))(
+    '%s: ./schema exports a complete catalog entry',
+    (type) => {
+      const catalog = (schemaEntry as Record<string, unknown>)[
+        `${type}Catalog`
+      ] as PrimitiveCatalogEntry;
+      expect(catalog.type).toBe(type);
+      expect(catalog.example).toMatchObject({ type });
       expect(validate(view(catalog.example as PrimitiveNode)).errors).toEqual(
         []
       );

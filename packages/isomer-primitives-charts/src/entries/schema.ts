@@ -16,7 +16,7 @@ export {
   DATA_TABLE_KEY_RULE,
   DATA_TABLE_RULES,
   DATA_TABLE_SUMMARIES,
-  schema as dataTableSchema,
+  nodeSchema as dataTableSchema,
 } from '../primitives/data_table/schema';
 export { catalog as gaugeCatalog } from '../primitives/gauge/catalog';
 export { examples as gaugeExamples } from '../primitives/gauge/examples';
@@ -25,7 +25,7 @@ export {
   type GaugeShape,
   GAUGE_RULES,
   GAUGE_SHAPES,
-  schema as gaugeSchema,
+  nodeSchema as gaugeSchema,
 } from '../primitives/gauge/schema';
 export { catalog as gridCatalog } from '../primitives/grid/catalog';
 export { examples as gridExamples } from '../primitives/grid/examples';
@@ -39,7 +39,7 @@ export {
   GRID_RULES,
   GRID_SINGLE_COLUMN_BELOW,
   gridReadingOrder,
-  schema as gridSchema,
+  nodeSchema as gridSchema,
   gridSchemaFor,
 } from '../primitives/grid/schema';
 export { catalog as heatmapCatalog } from '../primitives/heatmap/catalog';
@@ -47,7 +47,7 @@ export { examples as heatmapExamples } from '../primitives/heatmap/examples';
 export {
   type HeatmapNode,
   HEATMAP_RULES,
-  schema as heatmapSchema,
+  nodeSchema as heatmapSchema,
 } from '../primitives/heatmap/schema';
 export { catalog as legacyMetricCatalog } from '../primitives/legacy_metric/catalog';
 export { examples as legacyMetricExamples } from '../primitives/legacy_metric/examples';
@@ -55,14 +55,14 @@ export {
   type LegacyMetricNode,
   LEGACY_METRIC_RULES,
   LEGACY_METRIC_SIZES,
-  schema as legacyMetricSchema,
+  nodeSchema as legacyMetricSchema,
 } from '../primitives/legacy_metric/schema';
 export { catalog as metricCatalog } from '../primitives/metric/catalog';
 export { examples as metricExamples } from '../primitives/metric/examples';
 export {
   type MetricNode,
   METRIC_RULES,
-  schema as metricSchema,
+  nodeSchema as metricSchema,
 } from '../primitives/metric/schema';
 export { catalog as partitionChartCatalog } from '../primitives/partition_chart/catalog';
 export { examples as partitionChartExamples } from '../primitives/partition_chart/examples';
@@ -73,7 +73,7 @@ export {
   PARTITION_MAX_GROUPS,
   PARTITION_RULES,
   PARTITION_SHAPES,
-  schema as partitionChartSchema,
+  nodeSchema as partitionChartSchema,
 } from '../primitives/partition_chart/schema';
 export { catalog as tagCloudCatalog } from '../primitives/tag_cloud/catalog';
 export { examples as tagCloudExamples } from '../primitives/tag_cloud/examples';
@@ -81,13 +81,13 @@ export {
   type TagCloudNode,
   TAG_CLOUD_KEY_RULE,
   TAG_CLOUD_RULES,
-  schema as tagCloudSchema,
+  nodeSchema as tagCloudSchema,
 } from '../primitives/tag_cloud/schema';
 export { catalog as unsupportedCatalog } from '../primitives/unsupported/catalog';
 export { examples as unsupportedExamples } from '../primitives/unsupported/examples';
 export {
   type UnsupportedNode,
-  schema as unsupportedSchema,
+  nodeSchema as unsupportedSchema,
 } from '../primitives/unsupported/schema';
 export { catalog as xyChartCatalog } from '../primitives/xy_chart/catalog';
 export { chartEventExamples } from '../primitives/xy_chart/events';
@@ -95,7 +95,7 @@ export { examples as xyChartExamples } from '../primitives/xy_chart/examples';
 export {
   type XyChartNode,
   XY_RULES,
-  schema as xyChartSchema,
+  nodeSchema as xyChartSchema,
 } from '../primitives/xy_chart/schema';
 export {
   type Cell,

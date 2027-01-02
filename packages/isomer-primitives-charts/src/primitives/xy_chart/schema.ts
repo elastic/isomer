@@ -5,7 +5,11 @@
  * 2.0.
  */
 
-import { type PrimitiveNode, z } from '@elastic/isomer-sdk/schema';
+import {
+  type PrimitiveNodeOf,
+  primitiveNodeSchema,
+  z,
+} from '@elastic/isomer-sdk/schema';
 
 import { MAX_EPOCH } from '../../coordinates';
 import { isoDateTimeEpoch } from '../../iso_date_time';
@@ -396,7 +400,6 @@ const XY_DESCRIPTION = [
 ].join(' ');
 
 const xyChartObjectSchema = z.object({
-  type: z.literal('xyChart'),
   ...chartCoreShape,
   ...interactionsCoreShape,
   interactions: brushingInteractionsSchemaFor(
@@ -625,5 +628,8 @@ export const schema = xyChartObjectSchema
   .describe(XY_DESCRIPTION)
   .check(checkXyChart);
 
+/** {@link primitiveNodeSchema} for `xyChart`. */
+export const nodeSchema = primitiveNodeSchema('xyChart', schema);
+
 /** A validated `xyChart` node. */
-export type XyChartNode = z.infer<typeof schema> & PrimitiveNode;
+export type XyChartNode = PrimitiveNodeOf<'xyChart', typeof schema>;

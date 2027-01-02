@@ -21,7 +21,7 @@ export {
   type TagCloudNode,
   TAG_CLOUD_KEY_RULE,
   TAG_CLOUD_RULES,
-  schema as tagCloudSchema,
+  nodeSchema as tagCloudSchema,
 } from './schema';
 
 /** The `tagCloud` primitive, drawing through `config`. */

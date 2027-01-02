@@ -5,25 +5,28 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk/schema';
+import { catalogEntry } from '../../schema';
 
-import { partitionPie } from './examples';
+import { examples } from './examples';
+import { nodeSchema } from './schema';
 
 /** What an agent reads to choose `partitionChart`: purpose, when to use it, and an example. */
-export const catalog: PrimitiveCatalogEntry = {
-  type: 'partitionChart',
-  name: 'Partition chart',
-  purpose:
-    'Show how a whole divides into parts, as a pie, donut, treemap, mosaic or waffle, with up to three nested layers.',
-  useWhen: [
-    'The point is each category’s share of a total.',
-    'A total breaks down by one category, then by another within it.',
-    'A Lens pie, donut, treemap, mosaic or waffle chart is shown.',
-  ],
-  avoidWhen: [
-    'Values change over time, or are compared by size rather than share: use `xyChart`.',
-    'There are more than a handful of slices, or values can be negative: use `xyChart` bars or `dataTable`.',
-    'There is one number to report: use `metric`.',
-  ],
-  example: partitionPie,
-};
+export const catalog = catalogEntry(
+  nodeSchema,
+  {
+    name: 'Partition chart',
+    purpose:
+      'Show how a whole divides into parts, as a pie, donut, treemap, mosaic or waffle, with up to three nested layers.',
+    useWhen: [
+      'The point is each category’s share of a total.',
+      'A total breaks down by one category, then by another within it.',
+      'A Lens pie, donut, treemap, mosaic or waffle chart is shown.',
+    ],
+    avoidWhen: [
+      'Values change over time, or are compared by size rather than share: use `xyChart`.',
+      'There are more than a handful of slices, or values can be negative: use `xyChart` bars or `dataTable`.',
+      'There is one number to report: use `metric`.',
+    ],
+  },
+  examples
+);

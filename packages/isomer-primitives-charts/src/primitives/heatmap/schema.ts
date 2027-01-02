@@ -5,7 +5,11 @@
  * 2.0.
  */
 
-import { type PrimitiveNode, z } from '@elastic/isomer-sdk/schema';
+import {
+  type PrimitiveNodeOf,
+  primitiveNodeSchema,
+  z,
+} from '@elastic/isomer-sdk/schema';
 
 import {
   BANDS_RANGE_RULE,
@@ -62,7 +66,6 @@ const axisShape = {
 };
 
 const heatmapObjectSchema = z.object({
-  type: z.literal('heatmap'),
   ...chartCoreShape,
   ...interactionsCoreShape,
   interactions: brushInteractionsSchemaFor(
@@ -286,5 +289,8 @@ export const schema = heatmapObjectSchema.describe(HEATMAP_DESCRIPTION).check(
   )
 );
 
+/** {@link primitiveNodeSchema} for `heatmap`. */
+export const nodeSchema = primitiveNodeSchema('heatmap', schema);
+
 /** A validated `heatmap` node. */
-export type HeatmapNode = z.infer<typeof schema> & PrimitiveNode;
+export type HeatmapNode = PrimitiveNodeOf<'heatmap', typeof schema>;

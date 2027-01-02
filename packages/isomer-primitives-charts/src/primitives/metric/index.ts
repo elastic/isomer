@@ -25,7 +25,7 @@ export {
 export {
   type MetricNode,
   METRIC_RULES,
-  schema as metricSchema,
+  nodeSchema as metricSchema,
 } from './schema';
 
 /** The `metric` primitive, drawing through `config`. */

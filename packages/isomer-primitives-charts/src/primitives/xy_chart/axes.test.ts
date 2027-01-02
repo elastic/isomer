@@ -20,7 +20,7 @@ import {
   xyRows,
 } from './resolve.fixtures';
 import type { XyScene } from './scene';
-import { schema } from './schema';
+import { nodeSchema } from './schema';
 
 describe('xy axes', () => {
   const timed = (rows: Cell[][], interval?: number) =>
@@ -225,7 +225,8 @@ describe('xy axes', () => {
       ),
     ],
   ])('keeps %s finite', (_, node) => {
-    const scene = resolve(schema.parse(node));
+    expect(nodeSchema.safeParse(node).success).toBe(true);
+    const scene = resolve(node);
     expect(JSON.parse(JSON.stringify(scene))).toEqual(scene);
   });
 
@@ -257,7 +258,7 @@ describe('xy axes', () => {
             rows: [[epoch, 1]],
           },
         });
-        expect(schema.safeParse(node).success).toBe(true);
+        expect(nodeSchema.safeParse(node).success).toBe(true);
         const scene = resolveChart(node, { scheme: 'light', timeZone });
         expect(seriesIn(scene)[0]?.marks[0]?.x).toBe(epoch);
         expect(scene.axes.x.timeZone).toBe(timeZone);

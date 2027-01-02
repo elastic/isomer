@@ -21,7 +21,7 @@ export {
   type LegacyMetricNode,
   LEGACY_METRIC_RULES,
   LEGACY_METRIC_SIZES,
-  schema as legacyMetricSchema,
+  nodeSchema as legacyMetricSchema,
 } from './schema';
 
 /** The `legacyMetric` primitive, drawing through `config`. */
