@@ -16,7 +16,7 @@ import {
   definePrimitive,
   definePrimitivePack,
   type Frame,
-  type PrimitiveNode,
+  type PrimitiveNodeOf,
   type PrimitivePack,
   unresolvedBodyNodeSchema,
 } from '@elastic/isomer-sdk';
@@ -26,25 +26,22 @@ import { z } from 'zod';
 
 import { createIsomerRuntime } from './index';
 
-export interface NoteNode extends PrimitiveNode {
-  type: 'note';
-  text: string;
-}
+export const noteSchema = z.object({ text: z.string().min(1) });
 
-export const notePrimitive = definePrimitive<NoteNode>({
+export type NoteNode = PrimitiveNodeOf<'note', typeof noteSchema>;
+
+/** {@link notePrimitive}'s catalog entry, for a test that redefines `note`. */
+export const noteCatalog = {
+  purpose: 'Render a compact note.',
+  useWhen: ['A runtime needs a minimal text node.'],
+  avoidWhen: ['The official primitive pack is available.'],
+};
+
+export const notePrimitive = definePrimitive({
   type: 'note',
-  catalog: {
-    type: 'note',
-    purpose: 'Render a compact note.',
-    useWhen: ['A runtime needs a minimal text node.'],
-    avoidWhen: ['The official primitive pack is available.'],
-    example: { type: 'note', text: 'Hello' },
-  },
-  examples: [{ type: 'note', text: 'Hello' }],
-  schema: z.object({
-    type: z.literal('note'),
-    text: z.string().min(1),
-  }),
+  catalog: noteCatalog,
+  examples: [{ text: 'Hello' }],
+  schema: noteSchema,
   renderers: {
     react: (node) => createElement('span', null, node.text),
     text: (node) => node.text,
@@ -64,28 +61,24 @@ export const view = (text: string) => ({
   body: [{ type: 'note' as const, text }],
 });
 
-export interface WrapNode extends PrimitiveNode {
-  type: 'wrap';
-  // Loosely typed on purpose: the point of this fixture is holding *another*
-  // pack's node, which this package cannot name.
-  items: (PrimitiveNode & Record<string, unknown>)[];
-}
+// Loosely typed on purpose: the point of this fixture is holding *another*
+// pack's node, which this package cannot name.
+const wrapSchema = z.object({
+  items: z.array(z.looseObject({ type: z.string() })),
+});
+
+export type WrapNode = PrimitiveNodeOf<'wrap', typeof wrapSchema>;
 
 /** A container, so tests can nest one pack's node inside another's. */
-export const wrapPrimitive = definePrimitive<WrapNode>({
+export const wrapPrimitive = definePrimitive({
   type: 'wrap',
   catalog: {
-    type: 'wrap',
     purpose: 'Group child nodes.',
     useWhen: ['A runtime needs a container for tree-walk fixtures.'],
     avoidWhen: ['The official primitive pack is available.'],
-    example: { type: 'wrap', items: [] },
   },
-  examples: [{ type: 'wrap', items: [] }],
-  schema: z.object({
-    type: z.literal('wrap'),
-    items: z.array(z.looseObject({ type: z.string() })),
-  }),
+  examples: [{ items: [] }],
+  schema: wrapSchema,
   children: (node) =>
     node.items.map((item, index) => ({
       node: item,
@@ -110,28 +103,22 @@ export const wrapPrimitive = definePrimitive<WrapNode>({
   },
 });
 
-export interface HolderNode extends PrimitiveNode {
-  type: 'holder';
-  child: PrimitiveNode;
-}
+const holderSchema = z.object({ child: unresolvedBodyNodeSchema });
+
+export type HolderNode = PrimitiveNodeOf<'holder', typeof holderSchema>;
 
 /** A `schemaFor` container, so authoring projection can name the composed member. */
-export const holderPrimitive = definePrimitive<HolderNode>({
+export const holderPrimitive = definePrimitive({
   type: 'holder',
   catalog: {
-    type: 'holder',
     purpose: 'Nest a child node.',
     useWhen: ['A runtime needs a recursive container for schema fixtures.'],
     avoidWhen: ['The official primitive pack is available.'],
-    example: { type: 'holder', child: { type: 'note', text: 'Hello' } },
+    example: { child: { type: 'note', text: 'Hello' } },
   },
   examples: [],
-  schema: z.object({
-    type: z.literal('holder'),
-    child: unresolvedBodyNodeSchema,
-  }),
-  schemaFor: (bodyNodeSchema) =>
-    z.object({ type: z.literal('holder'), child: bodyNodeSchema }),
+  schema: holderSchema,
+  schemaFor: (bodyNodeSchema) => z.object({ child: bodyNodeSchema }),
   children: (node) => [{ node: node.child, path: 'child' }],
   renderers: {
     react: () => createElement('div'),
@@ -140,25 +127,22 @@ export const holderPrimitive = definePrimitive<HolderNode>({
   },
 });
 
-export interface BoldNode extends PrimitiveNode {
-  type: 'bold';
-  text: string;
-}
+const boldSchema = z.object({ text: z.string().min(1) });
 
-export const boldPrimitive = definePrimitive<BoldNode>({
+export type BoldNode = PrimitiveNodeOf<'bold', typeof boldSchema>;
+
+/** {@link boldPrimitive}'s catalog entry, for a test that redefines `bold`. */
+export const boldCatalog = {
+  purpose: 'Render bold text.',
+  useWhen: ['A runtime needs a second minimal text node for fixtures.'],
+  avoidWhen: ['The official primitive pack is available.'],
+};
+
+export const boldPrimitive = definePrimitive({
   type: 'bold',
-  catalog: {
-    type: 'bold',
-    purpose: 'Render bold text.',
-    useWhen: ['A runtime needs a second minimal text node for fixtures.'],
-    avoidWhen: ['The official primitive pack is available.'],
-    example: { type: 'bold', text: 'Hello' },
-  },
-  examples: [{ type: 'bold', text: 'Hello' }],
-  schema: z.object({
-    type: z.literal('bold'),
-    text: z.string().min(1),
-  }),
+  catalog: boldCatalog,
+  examples: [{ text: 'Hello' }],
+  schema: boldSchema,
   renderers: {
     react: (node) => createElement('strong', null, node.text),
     text: (node) => node.text,
@@ -166,26 +150,23 @@ export const boldPrimitive = definePrimitive<BoldNode>({
   },
 });
 
-export interface PlainNode extends PrimitiveNode {
-  type: 'plain';
-  text: string;
-}
+const plainSchema = z.object({ text: z.string().min(1) });
+
+export type PlainNode = PrimitiveNodeOf<'plain', typeof plainSchema>;
+
+/** {@link plainPrimitive}'s catalog entry, for a test that redefines `plain`. */
+export const plainCatalog = {
+  purpose: 'Render text on the non-image surfaces only.',
+  useWhen: ['A pack does not target SVG or PNG output.'],
+  avoidWhen: ['The view must be rasterizable.'],
+};
 
 // A primitive from a pack that does not target images: no `snapshot` renderer.
-export const plainPrimitive = definePrimitive<PlainNode>({
+export const plainPrimitive = definePrimitive({
   type: 'plain',
-  catalog: {
-    type: 'plain',
-    purpose: 'Render text on the non-image surfaces only.',
-    useWhen: ['A pack does not target SVG or PNG output.'],
-    avoidWhen: ['The view must be rasterizable.'],
-    example: { type: 'plain', text: 'Hello' },
-  },
-  examples: [{ type: 'plain', text: 'Hello' }],
-  schema: z.object({
-    type: z.literal('plain'),
-    text: z.string().min(1),
-  }),
+  catalog: plainCatalog,
+  examples: [{ text: 'Hello' }],
+  schema: plainSchema,
   renderers: {
     react: (node) => createElement('span', null, node.text),
     text: (node) => node.text,

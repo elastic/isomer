@@ -15,7 +15,9 @@ import { exampleNodes } from '../define/primitive_example';
 import {
   definePrimitive,
   type PrimitiveNode,
+  type PrimitiveNodeOf,
   type PrimitiveRenderContext,
+  unresolvedBodyNodeSchema,
 } from '../define/primitive_module';
 import type { EnhancementDefinition } from '../pack/enhancements';
 import {
@@ -40,32 +42,34 @@ import {
 import { md } from './markdown/builder';
 import { createPrimitiveDispatcher } from './primitive_dispatch';
 
-interface LeafNode extends PrimitiveNode {
-  type: 'leaf';
-  text: string;
-}
+const leafSchema = z.object({ text: z.string() });
+const boxSchema = z.object({ items: z.array(unresolvedBodyNodeSchema) });
 
-interface BoxNode extends PrimitiveNode {
-  type: 'box';
-  items: (LeafNode | BoxNode)[];
-}
+type LeafNode = PrimitiveNodeOf<'leaf', typeof leafSchema>;
+type BoxNode = PrimitiveNodeOf<'box', typeof boxSchema>;
 
-const catalog = <TNode extends PrimitiveNode>(
-  type: string,
-  example: TNode
-) => ({
-  type,
+const catalog = (type: string) => ({
   purpose: type,
   useWhen: [],
   avoidWhen: [],
-  example,
 });
 
-const leaf = definePrimitive<LeafNode>({
-  type: 'leaf',
-  catalog: catalog('leaf', { type: 'leaf', text: 'a' }),
-  examples: [{ type: 'leaf', text: 'a' }],
-  schema: z.object({ type: z.literal('leaf'), text: z.string() }),
+const leafFields = {
+  type: 'leaf' as const,
+  catalog: catalog('leaf'),
+  examples: [{ text: 'a' }],
+  schema: leafSchema,
+};
+
+const boxFields = {
+  type: 'box' as const,
+  catalog: catalog('box'),
+  examples: [{ items: [] }],
+  schema: boxSchema,
+};
+
+const leaf = definePrimitive({
+  ...leafFields,
   renderers: {
     react: (node, { context }) =>
       createElement('p', nodeAnchor(context, node), node.text),
@@ -74,11 +78,8 @@ const leaf = definePrimitive<LeafNode>({
   },
 });
 
-const box = definePrimitive<BoxNode>({
-  type: 'box',
-  catalog: catalog('box', { type: 'box', items: [] }),
-  examples: [{ type: 'box', items: [] }],
-  schema: z.object({ type: z.literal('box'), items: z.array(z.unknown()) }),
+const box = definePrimitive({
+  ...boxFields,
   children: (node) =>
     node.items.map((item, index) => ({ node: item, path: `items[${index}]` })),
   renderers: {
@@ -160,11 +161,8 @@ class InstanceContext {
   }
 }
 
-const describing = definePrimitive<LeafNode>({
-  type: 'leaf',
-  catalog: catalog('leaf', { type: 'leaf', text: 'a' }),
-  examples: [{ type: 'leaf', text: 'a' }],
-  schema: z.object({ type: z.literal('leaf'), text: z.string() }),
+const describing = definePrimitive({
+  ...leafFields,
   renderers: {
     react: (node, { context }) =>
       createElement(
@@ -287,26 +285,16 @@ describe('withoutAnchors', () => {
   });
 
   it('beats an HTML render that asks for anchors, for a non-child a container draws', () => {
-    interface HostNode extends PrimitiveNode {
-      type: 'host';
-      items: LeafNode[];
-      extra: LeafNode;
-    }
-    const host = definePrimitive<HostNode>({
+    const hostSchema = z.object({
+      items: z.array(unresolvedBodyNodeSchema),
+      extra: unresolvedBodyNodeSchema,
+    });
+    type HostNode = PrimitiveNodeOf<'host', typeof hostSchema>;
+    const host = definePrimitive({
       type: 'host',
-      catalog: catalog('host', {
-        type: 'host',
-        items: [],
-        extra: { type: 'leaf', text: 'x' },
-      }),
-      examples: [
-        { type: 'host', items: [], extra: { type: 'leaf', text: 'x' } },
-      ],
-      schema: z.object({
-        type: z.literal('host'),
-        items: z.array(z.unknown()),
-        extra: z.unknown(),
-      }),
+      catalog: catalog('host'),
+      examples: [{ items: [], extra: { type: 'leaf', text: 'x' } }],
+      schema: hostSchema,
       children: (node) =>
         node.items.map((item, index) => ({
           node: item,
@@ -386,8 +374,8 @@ describe('html anchors', () => {
   it('hands renderers a view of the adapter context, not a copy', () => {
     const built = new InstanceContext();
     const seen: unknown[] = [];
-    const recording = definePrimitive<LeafNode>({
-      ...leaf,
+    const recording = definePrimitive({
+      ...leafFields,
       renderers: {
         ...leaf.renderers,
         react: (node, { context }) => {
@@ -440,8 +428,8 @@ describe('html anchors', () => {
 
   it('gives a class-instance adapter context the resolved enhancements in place of its own', () => {
     const seen: string[] = [];
-    const recording = definePrimitive<LeafNode>({
-      ...leaf,
+    const recording = definePrimitive({
+      ...leafFields,
       renderers: {
         ...leaf.renderers,
         react: (node, { context }) => {
@@ -499,8 +487,8 @@ describe('html anchors', () => {
 
   it('gives a callable adapter context the resolved enhancements, and keeps it callable', () => {
     const seen: string[] = [];
-    const recording = definePrimitive<LeafNode>({
-      ...leaf,
+    const recording = definePrimitive({
+      ...leafFields,
       renderers: {
         ...leaf.renderers,
         react: (node, { context }) => {
@@ -662,15 +650,15 @@ describe('findNodeElementPairs', () => {
 /** A valid type that is neither selector-safe nor HTML-safe. */
 const oddType = `a"b&<c>'d\r\n\0e\uD800f`;
 
-interface OddNode extends PrimitiveNode {
-  text: string;
-}
+const oddSchema = z.object({ text: z.string() });
 
-const odd = definePrimitive<OddNode>({
+type OddNode = PrimitiveNodeOf<typeof oddType, typeof oddSchema>;
+
+const odd = definePrimitive({
   type: oddType,
-  catalog: catalog(oddType, { type: oddType, text: 'odd' }),
-  examples: [{ type: oddType, text: 'odd' }],
-  schema: z.object({ type: z.literal(oddType), text: z.string() }),
+  catalog: catalog(oddType),
+  examples: [{ text: 'odd' }],
+  schema: oddSchema,
   renderers: {
     react: (node, { context }) =>
       createElement('p', nodeAnchor(context, node), node.text),
@@ -809,8 +797,8 @@ describe('anchor conformance case', () => {
   });
 
   it('fails for a container that draws its children out of walker order', () => {
-    const reversed = definePrimitive<BoxNode>({
-      ...box,
+    const reversed = definePrimitive({
+      ...boxFields,
       renderers: {
         ...box.renderers,
         react: (node, { context, scope }) =>

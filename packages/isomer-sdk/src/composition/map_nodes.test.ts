@@ -200,7 +200,7 @@ describe('mapCompositionNodes', () => {
     let node = result.body[0] as FixtureNode;
     let levels = 0;
     while (node.type === 'stack') {
-      node = node.items[0]!;
+      node = node.items[0] as FixtureNode;
       levels += 1;
     }
     expect(levels).toBe(depth);

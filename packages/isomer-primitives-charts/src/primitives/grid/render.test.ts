@@ -294,17 +294,11 @@ CLOSED`);
       onEvent() {}
     }
     const seen: ChartsRenderContext[] = [];
-    const probe = definePrimitive<{ type: 'probe' }>({
+    const probe = definePrimitive({
       type: 'probe',
-      catalog: {
-        type: 'probe',
-        purpose: 'Records its context.',
-        useWhen: [],
-        avoidWhen: [],
-        example: { type: 'probe' },
-      },
-      examples: [{ type: 'probe' }],
-      schema: z.object({ type: z.literal('probe') }),
+      catalog: { purpose: 'Records its context.', useWhen: [], avoidWhen: [] },
+      examples: [{}],
+      schema: z.object({}),
       renderers: {
         react: (_, { context }) => {
           seen.push(context);

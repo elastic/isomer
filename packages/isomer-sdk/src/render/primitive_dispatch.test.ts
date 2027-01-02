@@ -9,7 +9,12 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import type { ValidationError } from '../composition/validation_error';
-import { definePrimitive } from '../define/primitive_module';
+import {
+  definePrimitive,
+  definePrimitiveFor,
+  type PrimitiveNodeOf,
+  unresolvedBodyNodeSchema,
+} from '../define/primitive_module';
 import { md } from '../render/markdown/builder';
 import { renderMarkdownEnvelope } from '../render/markdown/envelope';
 import { createSlackAssetCollector } from '../render/slack/assets';
@@ -121,17 +126,8 @@ describe('createPrimitiveDispatcher', () => {
   });
 
   it('degrades builder content through its tree, not the string translator', () => {
-    const builtNote = definePrimitive<TaggedNote>({
-      type: 'note',
-      catalog: {
-        type: 'note',
-        purpose: '',
-        useWhen: [],
-        avoidWhen: [],
-        example: {},
-      },
-      examples: [],
-      schema: z.object({ type: z.literal('note'), body: z.string() }),
+    const builtNote = definePrimitive({
+      ...taggedNoteFields,
       renderers: {
         react: (node) => node.body,
         text: (node) => node.body,
@@ -157,17 +153,8 @@ describe('createPrimitiveDispatcher', () => {
   });
 
   it('renders nothing, not its markdown, when sanitize drops a node with a slack renderer', () => {
-    const droppedNote = definePrimitive<TaggedNote>({
-      type: 'note',
-      catalog: {
-        type: 'note',
-        purpose: '',
-        useWhen: [],
-        avoidWhen: [],
-        example: {},
-      },
-      examples: [],
-      schema: z.object({ type: z.literal('note'), body: z.string() }),
+    const droppedNote = definePrimitive({
+      ...taggedNoteFields,
       sanitize: () => null,
       renderers: {
         react: (node) => node.body,
@@ -216,28 +203,33 @@ describe('createPrimitiveDispatcher', () => {
   });
 });
 
-interface TaggedNote {
-  type: 'note';
-  body: string;
-}
+const catalog = { purpose: '', useWhen: [], avoidWhen: [] };
 
-interface TaggedStack {
-  type: 'stack';
-  items: TaggedNote[];
-}
+const taggedNoteSchema = z.object({ body: z.string() });
+const taggedStackSchema = z.object({
+  items: z.array(unresolvedBodyNodeSchema),
+});
+
+type TaggedNote = PrimitiveNodeOf<'note', typeof taggedNoteSchema>;
+type TaggedStack = PrimitiveNodeOf<'stack', typeof taggedStackSchema>;
+
+const taggedNoteFields = {
+  type: 'note' as const,
+  catalog,
+  examples: [{ body: 'Hello' }],
+  schema: taggedNoteSchema,
+};
+
+const taggedStackFields = {
+  type: 'stack' as const,
+  catalog,
+  examples: [{ items: [] }],
+  schema: taggedStackSchema,
+};
 
 const taggedNote = (tag: string) =>
-  definePrimitive<TaggedNote>({
-    type: 'note',
-    catalog: {
-      type: 'note',
-      purpose: '',
-      useWhen: [],
-      avoidWhen: [],
-      example: {},
-    },
-    examples: [],
-    schema: z.object({ type: z.literal('note'), body: z.string() }),
+  definePrimitive({
+    ...taggedNoteFields,
     renderers: {
       react: (node) => node.body,
       text: (node) => `${tag}:${node.body}`,
@@ -245,17 +237,8 @@ const taggedNote = (tag: string) =>
     },
   });
 
-const taggedStack = definePrimitive<TaggedStack>({
-  type: 'stack',
-  catalog: {
-    type: 'stack',
-    purpose: '',
-    useWhen: [],
-    avoidWhen: [],
-    example: {},
-  },
-  examples: [],
-  schema: z.object({ type: z.literal('stack') }),
+const taggedStack = definePrimitive({
+  ...taggedStackFields,
   renderers: {
     react: () => null,
     text: (node, { scope }) =>
@@ -264,34 +247,25 @@ const taggedStack = definePrimitive<TaggedStack>({
   },
 });
 
-interface LinkCard {
-  type: 'linkCard';
-  href: string;
-}
+const hrefSchema = z.object({ href: z.string() });
+const viaRenderOnSchema = z.object({ child: unresolvedBodyNodeSchema });
 
-interface LinkNote {
-  type: 'linkNote';
-  href: string;
-}
+type LinkCard = PrimitiveNodeOf<'linkCard', typeof hrefSchema>;
+type LinkNote = PrimitiveNodeOf<'linkNote', typeof hrefSchema>;
+type ViaRenderOn = PrimitiveNodeOf<'viaRenderOn', typeof viaRenderOnSchema>;
 
-interface ViaRenderOn {
-  type: 'viaRenderOn';
-  child: LinkCard;
-}
+const viaRenderOnFields = {
+  type: 'viaRenderOn' as const,
+  catalog,
+  examples: [{ child: { type: 'linkCard', href: '/app/a' } }],
+  schema: viaRenderOnSchema,
+};
 
-const linkCatalog = (type: string) => ({
-  type,
-  purpose: '',
-  useWhen: [],
-  avoidWhen: [],
-  example: {},
-});
-
-const linkCard = definePrimitive<LinkCard>({
+const linkCard = definePrimitive({
   type: 'linkCard',
-  catalog: linkCatalog('linkCard'),
-  examples: [],
-  schema: z.object({ type: z.literal('linkCard'), href: z.string() }),
+  catalog,
+  examples: [{ href: '/app/a' }],
+  schema: hrefSchema,
   renderers: {
     react: () => null,
     text: () => '',
@@ -303,11 +277,11 @@ const linkCard = definePrimitive<LinkCard>({
   },
 });
 
-const linkNote = definePrimitive<LinkNote>({
+const linkNote = definePrimitive({
   type: 'linkNote',
-  catalog: linkCatalog('linkNote'),
-  examples: [],
-  schema: z.object({ type: z.literal('linkNote'), href: z.string() }),
+  catalog,
+  examples: [{ href: '/app/b' }],
+  schema: hrefSchema,
   renderers: {
     react: () => null,
     text: () => '',
@@ -340,11 +314,8 @@ describe('slack baseUrl', () => {
   });
 
   it('reaches a child rendered through scope.renderOn', () => {
-    const viaRenderOn = definePrimitive<ViaRenderOn>({
-      type: 'viaRenderOn',
-      catalog: linkCatalog('viaRenderOn'),
-      examples: [],
-      schema: z.object({ type: z.literal('viaRenderOn') }),
+    const viaRenderOn = definePrimitive({
+      ...viaRenderOnFields,
       renderers: {
         react: () => null,
         text: () => '',
@@ -368,16 +339,14 @@ describe('slack baseUrl', () => {
 });
 
 describe('markdown baseUrl', () => {
-  interface AppLink {
-    type: 'appLink';
-    app: string;
-  }
+  const appLinkSchema = z.object({ app: z.string() });
+  type AppLink = PrimitiveNodeOf<'appLink', typeof appLinkSchema>;
   // As a host pack resolves an app route: only against a base, else dropped.
-  const appLink = definePrimitive<AppLink>({
+  const appLink = definePrimitive({
     type: 'appLink',
-    catalog: linkCatalog('appLink'),
-    examples: [],
-    schema: z.object({ type: z.literal('appLink'), app: z.string() }),
+    catalog,
+    examples: [{ app: 'security' }],
+    schema: appLinkSchema,
     renderers: {
       react: () => null,
       text: () => '',
@@ -387,11 +356,8 @@ describe('markdown baseUrl', () => {
           : md.paragraph(md.link(app, new URL(`app/${app}`, baseUrl).href)),
     },
   });
-  const viaRenderOn = definePrimitive<ViaRenderOn>({
-    type: 'viaRenderOn',
-    catalog: linkCatalog('viaRenderOn'),
-    examples: [],
-    schema: z.object({ type: z.literal('viaRenderOn') }),
+  const viaRenderOn = definePrimitive({
+    ...viaRenderOnFields,
     renderers: {
       react: () => null,
       text: () => '',
@@ -449,9 +415,8 @@ describe('markdown baseUrl', () => {
 });
 
 describe('slack nativeFallback', () => {
-  interface Drawn {
-    type: 'drawn';
-  }
+  const drawnSchema = z.object({});
+  type Drawn = PrimitiveNodeOf<'drawn', typeof drawnSchema>;
   const sentence = {
     type: 'section',
     text: { type: 'mrkdwn', text: 'Sales rose.' },
@@ -460,11 +425,11 @@ describe('slack nativeFallback', () => {
     type: 'section',
     text: { type: 'mrkdwn', text: 'Mon | 1' },
   } as const;
-  const drawn = definePrimitive<Drawn>({
+  const drawn = definePrimitive({
     type: 'drawn',
-    catalog: linkCatalog('drawn'),
-    examples: [],
-    schema: z.object({ type: z.literal('drawn') }),
+    catalog,
+    examples: [{}],
+    schema: drawnSchema,
     renderers: {
       react: () => null,
       text: () => '',
@@ -550,14 +515,13 @@ describe('slack nativeFallback', () => {
   );
 
   it('applies to a child rendered through scope.renderOn into a container', () => {
-    interface Panel {
-      type: 'panel';
-    }
-    const panel = definePrimitive<Panel>({
+    const panelSchema = z.object({});
+    type Panel = PrimitiveNodeOf<'panel', typeof panelSchema>;
+    const panel = definePrimitive({
       type: 'panel',
-      catalog: linkCatalog('panel'),
-      examples: [],
-      schema: z.object({ type: z.literal('panel') }),
+      catalog,
+      examples: [{}],
+      schema: panelSchema,
       renderers: {
         react: () => null,
         text: () => '',
@@ -598,17 +562,8 @@ describe('RenderScope', () => {
   });
 
   it('embeds a child as content, printing authored source as written', () => {
-    const catalog = {
-      purpose: '',
-      useWhen: [],
-      avoidWhen: [],
-      example: {},
-    };
-    const listStack = definePrimitive<TaggedStack>({
-      type: 'stack',
-      catalog: { type: 'stack', ...catalog },
-      examples: [],
-      schema: z.object({ type: z.literal('stack') }),
+    const listStack = definePrimitive({
+      ...taggedStackFields,
       renderers: {
         react: () => null,
         text: () => '',
@@ -616,19 +571,16 @@ describe('RenderScope', () => {
           md.list(node.items.map((item) => scope.renderMarkdownContent(item))),
       },
     });
-    const builtNote = definePrimitive<TaggedNote>({
-      type: 'note',
-      catalog: { type: 'note', ...catalog },
-      examples: [],
-      schema: z.object({ type: z.literal('note'), body: z.string() }),
+    const builtNote = definePrimitive({
+      ...taggedNoteFields,
       renderers: {
         react: (node) => node.body,
         text: (node) => node.body,
         markdown: (node) => md.paragraph(node.body),
       },
     });
-    const authoredNote = definePrimitive<TaggedNote>({
-      ...builtNote,
+    const authoredNote = definePrimitive({
+      ...taggedNoteFields,
       renderers: {
         ...builtNote.renderers,
         markdown: (node) => md.authored(node.body),
@@ -665,17 +617,8 @@ describe('RenderScope', () => {
   it('does not leak a nested dispatcher into the outer render', () => {
     let nested = '';
     const inner = createPrimitiveDispatcher<TaggedNote>([taggedNote('inner')]);
-    const probingNote = definePrimitive<TaggedNote>({
-      type: 'note',
-      catalog: {
-        type: 'note',
-        purpose: '',
-        useWhen: [],
-        avoidWhen: [],
-        example: {},
-      },
-      examples: [],
-      schema: z.object({ type: z.literal('note'), body: z.string() }),
+    const probingNote = definePrimitive({
+      ...taggedNoteFields,
       renderers: {
         react: (node) => node.body,
         text: (node) => {
@@ -702,20 +645,13 @@ describe('RenderScope', () => {
   });
 
   it('threads the frame theme through renderSnapshot as env.theme', () => {
-    interface SwatchNode {
-      type: 'swatch';
-    }
-    const swatch = definePrimitive<SwatchNode, InkPackTypes>({
+    const swatchSchema = z.object({});
+    type SwatchNode = PrimitiveNodeOf<'swatch', typeof swatchSchema>;
+    const swatch = definePrimitiveFor<InkPackTypes>()({
       type: 'swatch',
-      catalog: {
-        type: 'swatch',
-        purpose: '',
-        useWhen: [],
-        avoidWhen: [],
-        example: { type: 'swatch' },
-      },
-      examples: [{ type: 'swatch' }],
-      schema: z.object({ type: z.literal('swatch') }),
+      catalog,
+      examples: [{}],
+      schema: swatchSchema,
       renderers: {
         react: (_node, { theme }) => theme?.ink ?? 'none',
         text: () => '',
@@ -742,27 +678,19 @@ describe('RenderScope', () => {
 });
 
 describe('slack asset swap', () => {
-  interface PicNode {
-    type: 'pic';
-    src: string;
-  }
+  const picSchema = z.object({ src: z.string() });
+  type PicNode = PrimitiveNodeOf<'pic', typeof picSchema>;
   const pic = (
     sanitize: (node: PicNode) => PicNode | null,
     text: () => string
   ) =>
     createPrimitiveDispatcher<PicNode>(
       [
-        definePrimitive<PicNode>({
+        definePrimitive({
           type: 'pic',
-          catalog: {
-            type: 'pic',
-            purpose: '',
-            useWhen: [],
-            avoidWhen: [],
-            example: { type: 'pic', src: '/a.png' },
-          },
-          examples: [{ type: 'pic', src: '/a.png' }],
-          schema: z.object({ type: z.literal('pic'), src: z.string() }),
+          catalog,
+          examples: [{ src: '/a.png' }],
+          schema: picSchema,
           sanitize,
           renderers: { react: () => null, text, markdown: () => [] },
         }),
@@ -807,7 +735,7 @@ describe('slack asset swap', () => {
       (node) => node,
       () => 'alt'
     ).renderSlack(
-      { type: 'pic', src: 'x', surfaces: ['slack', 'markdown'] } as PicNode,
+      { type: 'pic', src: 'x', surfaces: ['slack', 'markdown'] },
       collector
     );
     expect(collector.requests).toEqual([]);
@@ -819,17 +747,11 @@ describe('slack asset swap', () => {
       let sanitized = 0;
       const dispatch = createPrimitiveDispatcher<PicNode>(
         [
-          definePrimitive<PicNode>({
+          definePrimitive({
             type: 'pic',
-            catalog: {
-              type: 'pic',
-              purpose: '',
-              useWhen: [],
-              avoidWhen: [],
-              example: { type: 'pic', src: '/a.png' },
-            },
-            examples: [{ type: 'pic', src: '/a.png' }],
-            schema: z.object({ type: z.literal('pic'), src: z.string() }),
+            catalog,
+            examples: [{ src: '/a.png' }],
+            schema: picSchema,
             sanitize: (node) => {
               sanitized += 1;
               return node;
@@ -968,12 +890,11 @@ describe('slack pictures inside a container with no slack renderer', () => {
   });
 
   describe('that has a title or a sanitizer', () => {
-    interface PanelNode {
-      type: 'panel';
-      title?: string;
-      items: FixtureNode[];
-      surfaces?: NonNullable<StackNode['surfaces']>;
-    }
+    const panelSchema = z.object({
+      title: z.string().optional(),
+      items: z.array(unresolvedBodyNodeSchema),
+    });
+    type PanelNode = PrimitiveNodeOf<'panel', typeof panelSchema>;
     const panel = (
       options: {
         hasOwnContent?: (node: PanelNode) => boolean;
@@ -983,11 +904,11 @@ describe('slack pictures inside a container with no slack renderer', () => {
       createPrimitiveDispatcher<FixtureNode | PanelNode>(
         [
           ...fixtureDefinitions,
-          definePrimitive<PanelNode>({
+          definePrimitive({
             type: 'panel',
-            catalog: linkCatalog('panel'),
-            examples: [],
-            schema: z.object({ type: z.literal('panel') }),
+            catalog,
+            examples: [{ items: [] }],
+            schema: panelSchema,
             children: ({ items }) =>
               items.map((node, index) => ({ node, path: `items[${index}]` })),
             ...options,
@@ -1088,11 +1009,8 @@ describe('slack pictures inside a container with no slack renderer', () => {
 
     it('collects pictures from a container that wraps its children in a Markdown list', () => {
       let markdownCalls = 0;
-      const list = definePrimitive<StackNode>({
-        type: 'stack',
-        catalog: linkCatalog('stack'),
-        examples: [],
-        schema: z.object({ type: z.literal('stack') }),
+      const list = definePrimitive({
+        ...taggedStackFields,
         children: ({ items }) =>
           items.map((node, index) => ({ node, path: `items[${index}]` })),
         renderers: {
@@ -1152,15 +1070,12 @@ describe('slack pictures inside a container with no slack renderer', () => {
   });
 
   it('carries baseUrl and nativeFallback to each child', () => {
-    interface EnvNode {
-      type: 'env';
-    }
     const seen: unknown[] = [];
-    const env = definePrimitive<EnvNode>({
+    const env = definePrimitive({
       type: 'env',
-      catalog: linkCatalog('env'),
-      examples: [],
-      schema: z.object({ type: z.literal('env') }),
+      catalog,
+      examples: [{}],
+      schema: z.object({}),
       renderers: {
         react: () => null,
         text: () => '',

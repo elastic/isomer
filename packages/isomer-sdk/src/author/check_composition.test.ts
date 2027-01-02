@@ -24,29 +24,24 @@ import {
 const kpi = definePrimitive({
   type: 'kpi',
   catalog: {
-    type: 'kpi',
     purpose: '',
     useWhen: [],
     avoidWhen: [],
-    example: { type: 'kpi', label: 'a' },
   },
-  examples: [{ type: 'kpi', label: 'a' }],
-  schema: z.object({ type: z.literal('kpi'), label: z.string() }),
+  examples: [{ label: 'a' }],
+  schema: z.object({ label: z.string() }),
   renderers: { react: () => null, text: () => '', markdown: () => [] },
 });
 
 const status = definePrimitive({
   type: 'status',
   catalog: {
-    type: 'status',
     purpose: '',
     useWhen: [],
     avoidWhen: [],
-    example: { type: 'status' },
   },
-  examples: [{ type: 'status' }],
+  examples: [{}],
   schema: z.object({
-    type: z.literal('status'),
     label: z.string().default('Ready'),
   }),
   renderers: { react: () => null, text: () => '', markdown: () => [] },

@@ -9,7 +9,6 @@ import {
   buildAuthoringJsonSchema,
   definePrimitive,
   definePrimitivePack,
-  type PrimitiveNode,
 } from '@elastic/isomer-sdk';
 import { md } from '@elastic/isomer-sdk/markdown';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,26 +24,19 @@ vi.mock('@elastic/isomer-sdk', async (importOriginal) => {
   };
 });
 
-interface NoteNode extends PrimitiveNode {
-  type: 'note';
-  text: string;
-}
-
 const pack = definePrimitivePack({
   id: 'test',
   surfaces: [],
   primitives: [
-    definePrimitive<NoteNode>({
+    definePrimitive({
       type: 'note',
       catalog: {
-        type: 'note',
         purpose: 'Render a compact note.',
         useWhen: ['A runtime needs a minimal text node.'],
         avoidWhen: [],
-        example: { type: 'note', text: 'Hello' },
       },
-      examples: [{ type: 'note', text: 'Hello' }],
-      schema: z.object({ type: z.literal('note'), text: z.string().min(1) }),
+      examples: [{ text: 'Hello' }],
+      schema: z.object({ text: z.string().min(1) }),
       renderers: {
         react: (node) => node.text,
         text: (node) => node.text,

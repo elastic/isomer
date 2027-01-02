@@ -64,21 +64,15 @@ describe('SurfaceMap slack payload', () => {
 const primitiveWith = (schema: z.ZodObject) =>
   definePrimitive({
     type: 'probe',
-    catalog: {
-      type: 'probe',
-      purpose: '',
-      useWhen: [],
-      avoidWhen: [],
-      example: { type: 'probe' },
-    },
-    examples: [{ type: 'probe' }],
+    catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+    examples: [{}],
     schema,
     renderers: { react: () => null, text: () => '', markdown: () => [] },
   });
 
 describe('definePrimitive node fields', () => {
   it('adds an optional id and surfaces to a closed schema', () => {
-    const { schema } = primitiveWith(z.object({ type: z.literal('probe') }));
+    const { schema } = primitiveWith(z.object({}));
     expect(
       schema.safeParse({ type: 'probe', id: 'a', surfaces: ['text'] }).success
     ).toBe(true);
@@ -86,9 +80,7 @@ describe('definePrimitive node fields', () => {
   });
 
   it('keeps a loose schema loose', () => {
-    const { schema } = primitiveWith(
-      z.looseObject({ type: z.literal('probe') })
-    );
+    const { schema } = primitiveWith(z.looseObject({}));
     expect(schema.safeParse({ type: 'probe', extra: 1 }).success).toBe(true);
   });
 
@@ -96,17 +88,10 @@ describe('definePrimitive node fields', () => {
     for (const field of ['id', 'surfaces']) {
       const container = definePrimitive({
         type: 'probe',
-        catalog: {
-          type: 'probe',
-          purpose: '',
-          useWhen: [],
-          avoidWhen: [],
-          example: { type: 'probe' },
-        },
-        examples: [{ type: 'probe' }],
-        schema: z.object({ type: z.literal('probe') }),
-        schemaFor: () =>
-          z.object({ type: z.literal('probe'), [field]: z.number() }),
+        catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+        examples: [{}],
+        schema: z.object({}),
+        schemaFor: () => z.object({ [field]: z.number() }),
         renderers: { react: () => null, text: () => '', markdown: () => [] },
       });
       expect(() => container.schemaFor?.(z.object({}))).toThrow(
@@ -122,7 +107,6 @@ describe('definePrimitive node fields', () => {
       });
     const fromOtherCopy = z
       .object({
-        type: z.literal('probe'),
         id: mark(z.string().optional()),
         surfaces: mark(z.array(z.string()).optional()),
       })
@@ -139,26 +123,24 @@ describe('definePrimitive node fields', () => {
     ['pick', (s: z.ZodObject) => s.pick({ type: true, id: true })],
     ['omit', (s: z.ZodObject) => s.omit({ surfaces: true })],
   ])('accepts a schema derived from a defined one with %s', (_name, derive) => {
-    const { schema } = primitiveWith(z.object({ type: z.literal('probe') }));
+    const { schema } = primitiveWith(z.object({}));
     expect(() => primitiveWith(derive(schema))).not.toThrow();
   });
 
   it('rejects a derived schema that redeclares a node field', () => {
-    const { schema } = primitiveWith(z.object({ type: z.literal('probe') }));
+    const { schema } = primitiveWith(z.object({}));
     expect(() => primitiveWith(schema.extend({ id: z.number() }))).toThrow(
       expect.objectContaining({ code: 'RESERVED_NODE_FIELD' })
     );
   });
 
   it('accepts the schema of a primitive it already defined', () => {
-    const { schema } = primitiveWith(z.object({ type: z.literal('probe') }));
+    const { schema } = primitiveWith(z.object({}));
     expect(() => primitiveWith(schema)).not.toThrow();
   });
 
   it.each(['id', 'surfaces'])('rejects a schema declaring %s', (field) => {
-    expect(() =>
-      primitiveWith(z.object({ type: z.literal('probe'), [field]: z.number() }))
-    ).toThrow(
+    expect(() => primitiveWith(z.object({ [field]: z.number() }))).toThrow(
       expect.objectContaining({
         name: 'IsomerError',
         code: 'RESERVED_NODE_FIELD',
@@ -173,16 +155,9 @@ describe('definePrimitive icon', () => {
   };
   const base = {
     type: 'probe',
-    catalog: {
-      type: 'probe',
-      name: 'Probe',
-      purpose: '',
-      useWhen: [],
-      avoidWhen: [],
-      example: { type: 'probe' },
-    },
-    examples: [{ type: 'probe' }],
-    schema: z.object({ type: z.literal('probe') }),
+    catalog: { name: 'Probe', purpose: '', useWhen: [], avoidWhen: [] },
+    examples: [{}],
+    schema: z.object({}),
     renderers: { react: () => null, text: () => '', markdown: () => [] },
   };
 
@@ -206,23 +181,15 @@ describe('definePrimitive icon', () => {
 describe('definePrimitive description', () => {
   const base = {
     type: 'probe',
-    catalog: {
-      type: 'probe',
-      purpose: '',
-      useWhen: [],
-      avoidWhen: [],
-      example: { type: 'probe' },
-    },
-    examples: [{ type: 'probe' }],
+    catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+    examples: [{}],
     renderers: { react: () => null, text: () => '', markdown: () => [] },
   };
 
   it('copies a root schema description onto the catalog', () => {
     const defined = definePrimitive({
       ...base,
-      schema: z
-        .object({ type: z.literal('probe') })
-        .describe('From the schema.'),
+      schema: z.object({}).describe('From the schema.'),
     });
     expect(defined.catalog.description).toBe('From the schema.');
   });
@@ -232,19 +199,22 @@ describe('definePrimitive description', () => {
     const defined = definePrimitive({
       ...base,
       catalog,
-      schema: z
-        .object({ type: z.literal('probe') })
-        .describe('From the schema.'),
+      schema: z.object({}).describe('From the schema.'),
     });
-    expect(defined.catalog).toBe(catalog);
+    expect(defined.catalog.description).toBe('From the catalog.');
   });
 
   it('adds no catalog description when none is declared', () => {
     const defined = definePrimitive({
       ...base,
-      schema: z.object({ type: z.literal('probe') }),
+      schema: z.object({}),
     });
-    expect(defined.catalog).toBe(base.catalog);
+    expect(defined.catalog).not.toBe(base.catalog);
+    expect(defined.catalog).toEqual({
+      ...base.catalog,
+      type: 'probe',
+      example: { type: 'probe' },
+    });
     expect(Object.hasOwn(defined.catalog, 'description')).toBe(false);
   });
 });
@@ -466,11 +436,12 @@ describe('definePrimitive from a schema', () => {
 
   it('rejects a mismatched literal at compile time', () => {
     const define = () =>
-      // @ts-expect-error the schema's type literal must be the primitive's
       definePrimitive({
         type: 'probe',
+        // @ts-expect-error the schema's type literal must be the primitive's
         schema: z.object({ type: z.literal('other') }),
         catalog: { purpose: 'p', useWhen: [], avoidWhen: [] },
+        // @ts-expect-error nothing can match a schema of the wrong type
         examples: [{}],
         renderers: leaf,
       });
@@ -511,6 +482,24 @@ describe('definePrimitive from a schema', () => {
         renderers: leaf,
       })
     ).toThrow(expect.objectContaining({ code: 'MISSING_PRIMITIVE_EXAMPLE' }));
+  });
+
+  it("rejects a node type that is not the schema's", () => {
+    interface KpiNode {
+      type: 'kpi';
+      label: string;
+      value: number;
+    }
+    const define = () =>
+      // @ts-expect-error the node type comes from the schema alone
+      definePrimitive<KpiNode>({
+        type: 'kpi',
+        schema: z.object({ totally: z.boolean() }),
+        catalog: { purpose: 'p', useWhen: [], avoidWhen: [] },
+        examples: [{ totally: true }],
+        renderers: leaf,
+      });
+    expect(define).toEqual(expect.any(Function));
   });
 
   it('rejects examples and renderers that disagree with the schema', () => {
@@ -585,6 +574,20 @@ describe('definePrimitive from a schema', () => {
       'surfaces',
     ]);
     expect(bound?.safeParse({ type: 'wrap', items: [] }).success).toBe(true);
+  });
+
+  it('rejects a container schemaFor result with a different type', () => {
+    const holder = definePrimitive({
+      type: 'wrap',
+      schema: z.object({}),
+      schemaFor: () => z.object({ type: z.literal('other') }),
+      catalog: { purpose: 'p', useWhen: [], avoidWhen: [] },
+      examples: [{}],
+      renderers: leaf,
+    });
+    expect(() => holder.schemaFor?.(z.object({}))).toThrow(
+      expect.objectContaining({ code: 'PRIMITIVE_TYPE_MISMATCH' })
+    );
   });
 
   it('builds the same schema through primitiveNodeSchema', () => {

@@ -12,38 +12,37 @@ import { z } from 'zod';
 
 import type { SurfaceName } from '../composition/body_node_base';
 import {
-  definePrimitive,
-  type PrimitiveNode,
+  definePrimitiveFor,
+  type PrimitiveNodeOf,
   type RenderScope,
 } from '../define/primitive_module';
 import type { InkPackTypes } from '../testing/sdk.fixtures';
 
 import { createPrimitiveDispatcher } from './primitive_dispatch';
 
-interface SwatchNode extends PrimitiveNode {
-  type: 'swatch';
-}
+const definePrimitive = definePrimitiveFor<InkPackTypes>();
 
-interface GroupNode extends PrimitiveNode {
-  type: 'group';
-  items: PrimitiveNode[];
-  deferred?: boolean;
-}
+const swatchSchema = z.object({});
+const groupSchema = z.object({
+  items: z.array(z.looseObject({ type: z.string() })),
+  deferred: z.boolean().optional(),
+});
+
+type SwatchNode = PrimitiveNodeOf<'swatch', typeof swatchSchema>;
+type GroupNode = PrimitiveNodeOf<'group', typeof groupSchema>;
 
 const LIGHT = '#E3E8F2';
 const DARK = '#2B394F';
 const catalog = (type: string) => ({
-  type,
   purpose: type,
   useWhen: [],
   avoidWhen: [],
-  example: { type },
 });
-const swatch = definePrimitive<SwatchNode, InkPackTypes>({
+const swatch = definePrimitive({
   type: 'swatch',
   catalog: catalog('swatch'),
-  examples: [],
-  schema: z.object({ type: z.literal('swatch') }),
+  examples: [{}],
+  schema: swatchSchema,
   renderers: {
     text: () => '',
     markdown: () => [],
@@ -63,15 +62,11 @@ const swatch = definePrimitive<SwatchNode, InkPackTypes>({
       ),
   },
 });
-const group = definePrimitive<GroupNode, InkPackTypes>({
+const group = definePrimitive({
   type: 'group',
   catalog: catalog('group'),
-  examples: [],
-  schema: z.object({
-    type: z.literal('group'),
-    items: z.array(z.looseObject({ type: z.string() })),
-    deferred: z.boolean().optional(),
-  }),
+  examples: [{ items: [] }],
+  schema: groupSchema,
   renderers: {
     text: () => '',
     markdown: () => [],
@@ -93,7 +88,10 @@ const dispatcher = () =>
     group,
     swatch,
   ]);
-const nested = (node: PrimitiveNode, deferred = false): GroupNode => {
+const nested = (
+  node: GroupNode['items'][number],
+  deferred = false
+): GroupNode => {
   const inner: GroupNode = { type: 'group', items: [node], deferred };
   return { type: 'group', items: [inner], deferred };
 };
@@ -148,8 +146,11 @@ describe('snapshot render scope', () => {
 
   it('allows an explicit renderOn to select another surface', () => {
     let captured: RenderScope<InkPackTypes> | undefined;
-    const capture = definePrimitive<GroupNode, InkPackTypes>({
-      ...group,
+    const capture = definePrimitive({
+      type: 'group',
+      catalog: catalog('group'),
+      examples: [{ items: [] }],
+      schema: groupSchema,
       renderers: {
         ...group.renderers,
         react: (_node, { scope }) => {

@@ -11,6 +11,7 @@ import { z } from 'zod';
 import {
   type DefaultPackTypes,
   definePrimitiveFor,
+  type PrimitiveNodeOf,
 } from '../../define/primitive_module';
 import { md } from '../markdown/builder';
 import { createPrimitiveDispatcher } from '../primitive_dispatch';
@@ -295,21 +296,13 @@ describe('the message-wide table cell budget', () => {
     cell.type === 'raw_text' ? [cell.text] : cell.elements.map(elementText);
 
   it('prints a blank heading as nothing in a markdown table it turns into rich text', () => {
-    interface SheetNode {
-      type: 'sheet';
-      filler: boolean;
-    }
-    const sheet = definePrimitiveFor<SlackPackTypes>()<SheetNode>({
+    const sheetSchema = z.object({ filler: z.boolean() });
+    type SheetNode = PrimitiveNodeOf<'sheet', typeof sheetSchema>;
+    const sheet = definePrimitiveFor<SlackPackTypes>()({
       type: 'sheet',
-      catalog: {
-        type: 'sheet',
-        purpose: 'sheet',
-        useWhen: [],
-        avoidWhen: [],
-        example: { type: 'sheet', filler: false },
-      },
-      examples: [{ type: 'sheet', filler: false }],
-      schema: z.object({ type: z.literal('sheet'), filler: z.boolean() }),
+      catalog: { purpose: 'sheet', useWhen: [], avoidWhen: [] },
+      examples: [{ filler: false }],
+      schema: sheetSchema,
       renderers: {
         react: () => null,
         text: () => 'sheet',

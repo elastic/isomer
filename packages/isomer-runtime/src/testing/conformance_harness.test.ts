@@ -11,7 +11,7 @@ import {
   definePrimitivePack,
   type Frame,
   nodeAnchor,
-  type PrimitiveNode,
+  type PrimitiveNodeOf,
 } from '@elastic/isomer-sdk';
 import { md } from '@elastic/isomer-sdk/markdown';
 import type { SlackBlock } from '@elastic/isomer-sdk/slack';
@@ -27,24 +27,21 @@ import { createIsomerRuntime } from '../assemble';
 
 import { createRuntimeConformanceHarness } from './conformance_harness';
 
-interface NoteNode extends PrimitiveNode {
-  type: 'note';
-  text: string;
-}
+const noteSchema = z.object({ text: z.string().min(1) });
+
+type NoteNode = PrimitiveNodeOf<'note', typeof noteSchema>;
 
 const note: NoteNode = { type: 'note', text: 'Hello' };
 
-const notePrimitive = definePrimitive<NoteNode>({
+const notePrimitive = definePrimitive({
   type: 'note',
   catalog: {
-    type: 'note',
     purpose: 'Render a compact note.',
     useWhen: ['A runtime needs a minimal text node.'],
     avoidWhen: ['The official primitive pack is available.'],
-    example: note,
   },
   examples: [note],
-  schema: z.object({ type: z.literal('note'), text: z.string().min(1) }),
+  schema: noteSchema,
   renderers: {
     react: (node, { context }) =>
       createElement('span', nodeAnchor(context, node), node.text),

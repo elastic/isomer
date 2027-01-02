@@ -39,17 +39,15 @@ describe('createIsomerRuntime', () => {
   });
 
   it('applies a markdown override built with md to markdown and the Slack fallback', () => {
-    const fallbackNote = definePrimitive<NoteNode>({
+    const fallbackNote = definePrimitive({
       type: 'note',
       catalog: {
-        type: 'note',
         purpose: 'Render a note through the markdown fallback.',
         useWhen: [],
         avoidWhen: [],
-        example: { type: 'note', text: 'Hello' },
       },
-      examples: [{ type: 'note', text: 'Hello' }],
-      schema: z.object({ type: z.literal('note'), text: z.string().min(1) }),
+      examples: [{ text: 'Hello' }],
+      schema: z.object({ text: z.string().min(1) }),
       renderers: {
         react: () => null,
         text: (node) => node.text,

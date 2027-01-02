@@ -13,7 +13,7 @@ import {
   definePrimitive,
   definePrimitivePack,
   type PackDistillery,
-  type PrimitiveNode,
+  type PrimitiveNodeOf,
   type StyledRenderContext,
   type StyleHandle,
 } from '@elastic/isomer-sdk';
@@ -27,10 +27,9 @@ import {
   createIsomerRuntime,
 } from '../assemble';
 
-interface BoxNode extends PrimitiveNode {
-  type: 'box';
-  text: string;
-}
+const boxSchema = z.object({ text: z.string() });
+
+type BoxNode = PrimitiveNodeOf<'box', typeof boxSchema>;
 
 const handle = { key: 'root', readableName: 'box-root', moduleName: 'box' };
 
@@ -55,17 +54,15 @@ const distillery: PackDistillery = {
       .join(''),
 };
 
-const boxPrimitive = definePrimitive<BoxNode>({
+const boxPrimitive = definePrimitive({
   type: 'box',
   catalog: {
-    type: 'box',
     purpose: 'A styled box.',
     useWhen: ['A test needs a styled node.'],
     avoidWhen: ['Always, outside tests.'],
-    example: { type: 'box', text: 'Box' },
   },
-  examples: [{ type: 'box', text: 'Box' }],
-  schema: z.object({ type: z.literal('box'), text: z.string() }),
+  examples: [{ text: 'Box' }],
+  schema: boxSchema,
   renderers: {
     react: (node, { context }) => {
       const { resolveClassName, onEvent } = context as {

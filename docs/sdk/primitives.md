@@ -7,17 +7,26 @@ The word names the _definition_, never the instance. An instance in a compositio
 ## A complete primitive
 
 ```tsx
-import { definePrimitive, requiredString, z } from '@elastic/isomer-sdk';
+import {
+  definePrimitive,
+  type PrimitiveNodeOf,
+  requiredString,
+  z,
+} from '@elastic/isomer-sdk';
 import { md } from '@elastic/isomer-sdk/markdown';
 import { type SlackBlock } from '@elastic/isomer-sdk/slack';
 
+const kpiSchema = z.object({
+  label: requiredString(),
+  value: requiredString(),
+  delta: z.string().optional(),
+});
+
+export type KpiNode = PrimitiveNodeOf<'kpi', typeof kpiSchema>;
+
 export const kpi = definePrimitive({
   type: 'kpi',
-  schema: z.object({
-    label: requiredString(),
-    value: requiredString(),
-    delta: z.string().optional(),
-  }),
+  schema: kpiSchema,
   catalog: {
     purpose: 'State one measured value with an optional change.',
     useWhen: ['A single number answers the question.'],
@@ -39,20 +48,16 @@ export const kpi = definePrimitive({
     }),
   },
 });
-
-export type KpiNode = Parameters<typeof kpi.renderers.text>[0];
 ```
 
 `type` is written once. The schema is the declaration, and everything else is derived from it:
 
 - `definePrimitive` adds `type: z.literal('kpi')` as the schema's first field, keeping its checks and `.describe()`. A schema may declare `type` itself only as the same literal.
-- Renderers receive `PrimitiveNodeOf<'kpi', typeof schema>`: `PrimitiveNode & { type: 'kpi' } & z.input<schema>`. It is the schema's _input_, because `validate` hands renderers the composition as written.
+- Renderers receive `KpiNode`, `PrimitiveNodeOf<'kpi', typeof kpiSchema>`: `PrimitiveNode & { type: 'kpi' } & z.input<typeof kpiSchema>`. It is the schema's _input_, because `validate` hands renderers the composition as written.
 - `examples` are typed by the schema and may leave out `type`, which is filled in. An example that writes `type` writes the primitive's.
 - `catalog.type` is derived, and `catalog.example` defaults to the first example (the node of a named one). Either may still be written, with the same `type`.
 
-`primitiveNodeSchema(type, schema)` builds the same schema `definition.schema` holds without a definition, and `primitiveCatalogEntry({ type, schema, catalog, examples })` the same `definition.catalog`, for a pack that exports its contracts without renderers. The [quick start](quick-start.md) puts this primitive in a pack and renders it.
-
-The pre-0.8 shape, which names `type` in the schema, catalog and every example and takes `TNode` from the examples, is still accepted until 0.8.0 and checks nothing against the schema.
+`primitiveNodeSchema(type, schema)` builds the same schema `definition.schema` holds without a definition, and `primitiveCatalogEntry({ type, schema, catalog, examples })` the same `definition.catalog`, for a pack that exports its contracts without renderers. The [quick start](quick-start.md) puts this primitive in a pack and renders it, and [Migrating from 0.7](migrating-0.8.md) covers moving a 0.7 definition to this shape.
 
 ## Defaults
 
@@ -209,7 +214,7 @@ Each primitive's node type is then derived from its schema, and `createPrimitive
 
 ## Why it is shaped this way
 
-**Type arguments stay inferred.** `type` and `schema` are the only inferred inputs, so the node type, the examples and `buildJsxShim`'s props all follow the schema, brands included. Naming a type argument explicitly selects the pre-0.8 shape, whose node type is not checked against the schema.
+**Type arguments stay inferred.** `type` and `schema` are the only inferred inputs, so the node type, the examples and `buildJsxShim`'s props all follow the schema, brands included. There is no node type argument: `definePrimitive<KpiNode>(…)` is a compile error, so no hand-written node type can drift from the schema.
 
 **The schema must be a `ZodObject`**, not a union or an intersection. The composition builds a `z.discriminatedUnion('type', …)` over every primitive, and typing the field as `ZodObject` turns "this cannot be a union" into a compile error at the definition rather than a runtime failure at the first `.extend()`.
 

@@ -713,23 +713,13 @@ export type DefinedPrimitive<
   WithNodeFields<TypedPrimitiveSchema<TType, TSchema>>
 >;
 
-/**
- * {@link definePrimitive} bound to one pack's {@link PackTypes}.
- *
- * The second signature is the pre-0.8 shape, which takes `TNode` from the
- * examples and checks nothing against the schema. It is removed in 0.8.0.
- */
-export interface DefinePrimitive<T extends PackTypes> {
-  <const TType extends string, TSchema extends PrimitiveSchema>(
-    definition: PrimitiveInput<TType, TSchema, T>
-  ): DefinedPrimitive<TType, TSchema, T>;
-  <
-    TNode extends PrimitiveNode,
-    TSchema extends PrimitiveSchema = PrimitiveSchema,
-  >(
-    definition: PrimitiveDefinition<TNode, T, TSchema>
-  ): PrimitiveDefinition<TNode, T, WithNodeFields<TSchema>>;
-}
+/** {@link definePrimitive} bound to one pack's {@link PackTypes}. */
+export type DefinePrimitive<T extends PackTypes> = <
+  const TType extends string,
+  TSchema extends PrimitiveSchema,
+>(
+  definition: PrimitiveInput<TType, TSchema, T>
+) => DefinedPrimitive<TType, TSchema, T>;
 
 type Caller = 'definePrimitive' | 'primitiveCatalogEntry';
 
@@ -896,26 +886,13 @@ export const primitiveCatalogEntry = <
  *
  * A pack normally calls the form {@link definePrimitiveFor} binds to its own {@link PackTypes}.
  */
-export function definePrimitive<
+export const definePrimitive = <
   const TType extends string,
   TSchema extends PrimitiveSchema,
   T extends PackTypes = DefaultPackTypes,
 >(
   definition: PrimitiveInput<TType, TSchema, T>
-): DefinedPrimitive<TType, TSchema, T>;
-/** The pre-0.8 shape. Removed in 0.8.0. */
-export function definePrimitive<
-  TNode extends PrimitiveNode,
-  T extends PackTypes = DefaultPackTypes,
-  TSchema extends PrimitiveSchema = PrimitiveSchema,
->(
-  definition: PrimitiveDefinition<TNode, T, TSchema>
-): PrimitiveDefinition<TNode, T, WithNodeFields<TSchema>>;
-export function definePrimitive(
-  definition:
-    | PrimitiveInput<string, PrimitiveSchema, PackTypes>
-    | PrimitiveDefinition<PrimitiveNode, PackTypes>
-): AnyPrimitiveDefinition {
+): DefinedPrimitive<TType, TSchema, T> => {
   const { type, schemaFor, schema, catalog, examples } = definition;
   const nodes = typedExamples(type, schema, examples, 'definePrimitive');
   return {
@@ -937,8 +914,8 @@ export function definePrimitive(
             primitiveNodeSchema(type, schemaFor(bodyNodeSchema)),
         }
       : {}),
-  };
-}
+  } as unknown as DefinedPrimitive<TType, TSchema, T>;
+};
 
 /**
  * {@link definePrimitive} bound to one pack's {@link PackTypes}.

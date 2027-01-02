@@ -11,7 +11,6 @@ import {
   definePrimitive,
   definePrimitivePack,
   type PackDistillery,
-  type PrimitiveNode,
   type StyledRenderContext,
 } from '@elastic/isomer-sdk';
 import { md } from '@elastic/isomer-sdk/markdown';
@@ -52,28 +51,21 @@ const distillery: PackDistillery = {
       .join(''),
 };
 
-interface BoxNode extends PrimitiveNode {
-  type: 'box';
-  text: string;
-}
-
 const styledRuntime = createIsomerRuntime<unknown, StyledRenderContext>({
   packs: [
     definePrimitivePack({
       id: 'test.styled',
       distillery,
       primitives: [
-        definePrimitive<BoxNode>({
+        definePrimitive({
           type: 'box',
           catalog: {
-            type: 'box',
             purpose: 'A styled box.',
             useWhen: ['A test needs a styled node.'],
             avoidWhen: ['Always, outside tests.'],
-            example: { type: 'box', text: 'Box' },
           },
-          examples: [{ type: 'box', text: 'Box' }],
-          schema: z.object({ type: z.literal('box'), text: z.string() }),
+          examples: [{ text: 'Box' }],
+          schema: z.object({ text: z.string() }),
           renderers: {
             react: (node, { context }) =>
               createElement(

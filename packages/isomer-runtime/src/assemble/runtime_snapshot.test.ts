@@ -14,7 +14,6 @@ import {
   type Frame,
   layoutWidthOf,
   nodeAnchor,
-  type PrimitiveNode,
 } from '@elastic/isomer-sdk';
 import type { HTMLRenderOptions } from '@elastic/isomer-sdk/html';
 import { md } from '@elastic/isomer-sdk/markdown';
@@ -28,6 +27,7 @@ import {
   drawingRuntime,
   fixedFrame,
   frameOf,
+  noteCatalog,
   type NoteNode,
   notePrimitive,
   packOf,
@@ -114,23 +114,15 @@ describe('createIsomerRuntime', () => {
 
   it('refuses a container it cannot walk, even when collecting', () => {
     // `children` reads `items` with no guard.
-    const boxPrimitive = definePrimitive<{
-      type: 'box';
-      items: readonly { type: string }[];
-    }>({
+    const boxPrimitive = definePrimitive({
       type: 'box',
       catalog: {
-        type: 'box',
         purpose: 'Hold children that a bad payload cannot list.',
         useWhen: ['A container callback assumes a valid shape.'],
         avoidWhen: ['The node is only a leaf.'],
-        example: { type: 'box', items: [] },
       },
-      examples: [{ type: 'box', items: [] }],
-      schema: z.object({
-        type: z.literal('box'),
-        items: z.array(z.object({ type: z.string() })),
-      }),
+      examples: [{ items: [] }],
+      schema: z.object({ items: z.array(z.object({ type: z.string() })) }),
       children: (node) =>
         node.items.map((item, index) => ({
           node: item,
@@ -154,20 +146,15 @@ describe('createIsomerRuntime', () => {
   });
 
   it('prefixes height warnings per page, and skips a node that declares a height', () => {
-    const tallPrimitive = definePrimitive<{ type: 'tall'; text: string }>({
+    const tallPrimitive = definePrimitive({
       type: 'tall',
       catalog: {
-        type: 'tall',
         purpose: 'Render text with a declared height.',
         useWhen: ['A frame sums node heights.'],
         avoidWhen: ['The frame is a fixed size.'],
-        example: { type: 'tall', text: 'fits' },
       },
-      examples: [{ type: 'tall', text: 'fits' }],
-      schema: z.object({
-        type: z.literal('tall'),
-        text: z.string().min(1),
-      }),
+      examples: [{ text: 'fits' }],
+      schema: z.object({ text: z.string().min(1) }),
       metrics: { snapshotHeight: () => 24 },
       renderers: {
         react: (node) => createElement('strong', null, node.text),
@@ -302,8 +289,9 @@ describe('createIsomerRuntime', () => {
     (theme) => {
       const light = '#E3E8F2';
       const dark = '#2B394F';
-      const coloredNote = definePrimitive<NoteNode>({
+      const coloredNote = definePrimitive({
         ...notePrimitive,
+        catalog: noteCatalog,
         renderers: {
           ...notePrimitive.renderers,
           react: (_node, { theme: palette }) => {
@@ -394,8 +382,9 @@ describe('createIsomerRuntime', () => {
   });
 
   it('renders node anchors on the snapshot surface only when asked', () => {
-    const anchoredNote = definePrimitive<NoteNode>({
+    const anchoredNote = definePrimitive({
       ...notePrimitive,
+      catalog: noteCatalog,
       renderers: {
         ...notePrimitive.renderers,
         react: (node, { context }) =>
@@ -444,17 +433,11 @@ describe('createIsomerRuntime', () => {
   });
 
   it('measures each node in the theme it draws in', () => {
-    const palettePrimitive = definePrimitive<PrimitiveNode>({
+    const palettePrimitive = definePrimitive({
       type: 'palette',
-      catalog: {
-        type: 'palette',
-        purpose: 'Palette fixture.',
-        useWhen: [],
-        avoidWhen: [],
-        example: { type: 'palette' },
-      },
-      examples: [{ type: 'palette' }],
-      schema: z.object({ type: z.literal('palette') }),
+      catalog: { purpose: 'Palette fixture.', useWhen: [], avoidWhen: [] },
+      examples: [{}],
+      schema: z.object({}),
       metrics: {
         snapshotHeight: (_node, options) =>
           options?.theme === 'dark-theme'
@@ -492,17 +475,11 @@ describe('createIsomerRuntime', () => {
 
   describe('a frame that states its content width', () => {
     // Draws the width it is told, and is as tall as the width it is measured at.
-    const widthPrimitive = definePrimitive<PrimitiveNode>({
+    const widthPrimitive = definePrimitive({
       type: 'width',
-      catalog: {
-        type: 'width',
-        purpose: 'Width fixture.',
-        useWhen: [],
-        avoidWhen: [],
-        example: { type: 'width' },
-      },
-      examples: [{ type: 'width' }],
-      schema: z.object({ type: z.literal('width') }),
+      catalog: { purpose: 'Width fixture.', useWhen: [], avoidWhen: [] },
+      examples: [{}],
+      schema: z.object({}),
       metrics: { snapshotHeight: (_node, options) => options?.width ?? -1 },
       renderers: {
         react: (_node, { context }) =>

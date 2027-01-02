@@ -31,15 +31,12 @@ const renderers = {
 const kpi = definePrimitive({
   type: 'kpi',
   catalog: {
-    type: 'kpi',
     purpose: '',
     useWhen: [],
     avoidWhen: [],
-    example: { type: 'kpi', label: 'a' },
   },
-  examples: [{ type: 'kpi', label: 'a' }],
+  examples: [{ label: 'a' }],
   schema: z.object({
-    type: z.literal('kpi'),
     label: z.string(),
     delta: z.number().optional(),
   }),
@@ -49,33 +46,28 @@ const kpi = definePrimitive({
 const loose = definePrimitive({
   type: 'loose',
   catalog: {
-    type: 'loose',
     purpose: '',
     useWhen: [],
     avoidWhen: [],
-    example: { type: 'loose' },
   },
-  examples: [{ type: 'loose' }],
-  schema: z.looseObject({ type: z.literal('loose') }),
+  examples: [{}],
+  schema: z.looseObject({}),
   renderers,
 });
 
 const holder = definePrimitive({
   type: 'holder',
   catalog: {
-    type: 'holder',
     purpose: '',
     useWhen: [],
     avoidWhen: [],
-    example: { type: 'holder', items: [] },
   },
-  examples: [{ type: 'holder', items: [] }],
+  examples: [{ items: [] }],
   schema: z.object({
-    type: z.literal('holder'),
     items: z.array(unresolvedBodyNodeSchema),
   }),
   schemaFor: (bodyNodeSchema: ZodType<unknown>) =>
-    z.object({ type: z.literal('holder'), items: z.array(bodyNodeSchema) }),
+    z.object({ items: z.array(bodyNodeSchema) }),
   children: ({ items }) =>
     items.map((node, index) => ({ node, path: `items[${index}]` })),
   renderers,
@@ -114,7 +106,7 @@ describe('validation messages', () => {
       catalog: { purpose: '', useWhen: [], avoidWhen: [] },
       examples: [{ label: 'a' }],
       type: 'strict',
-      schema: z.object({ type: z.literal('strict'), label: z.string().min(1) }),
+      schema: z.object({ label: z.string().min(1) }),
     });
     const check = createCompositionParser([strict]);
     expect(
@@ -237,7 +229,6 @@ describe('error node types', () => {
       examples: [{}],
       type: 'odd\u2028type',
       schema: z.object({
-        type: z.literal('odd\u2028type'),
         'line\nfield': z.string().optional(),
       }),
     });
@@ -289,7 +280,7 @@ describe('unknown node keys', () => {
       catalog: { purpose: '', useWhen: [], avoidWhen: [] },
       examples: [{}],
       type: 'bare',
-      schema: z.object({ type: z.literal('bare') }),
+      schema: z.object({}),
     });
     const { errors } = createCompositionParser([bare])({
       type: 'view',

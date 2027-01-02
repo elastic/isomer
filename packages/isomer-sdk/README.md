@@ -32,18 +32,15 @@ import {
 const kpi = definePrimitive({
   type: 'kpi',
   schema: z.object({
-    type: z.literal('kpi'),
     label: requiredString(),
     value: requiredString(),
   }),
   catalog: {
-    type: 'kpi',
     purpose: 'State one measured value.',
     useWhen: ['A single number answers the question.'],
     avoidWhen: ['Three or more values belong together.'],
-    example: { type: 'kpi', label: 'Error rate', value: '0.4%' },
   },
-  examples: [{ type: 'kpi', label: 'Error rate', value: '0.4%' }],
+  examples: [{ label: 'Error rate', value: '0.4%' }],
   renderers: {
     react: (node) => <p>{`${node.label}: ${node.value}`}</p>,
     text: (node) => `${node.label}: ${node.value}`,
@@ -58,6 +55,10 @@ export const metricsPack = definePrimitivePack({
 ```
 
 `react`, `text`, and `markdown` are mandatory, which is what makes every composition degrade. `slack` is optional and falls back through Markdown. There is no `snapshot` renderer: the `snapshot` surface reuses `react`. Hand the pack to `createIsomerRuntime` from `@elastic/isomer-runtime` and every surface renders it.
+
+## Upgrading from 0.7
+
+0.8 writes a primitive's `type` once, in `definePrimitive`, and derives its node type from the schema: `type` leaves the schema, catalog and examples, and hand-written node types and explicit type arguments go. [Migrating from 0.7 to 0.8](https://elastic.github.io/isomer/sdk/migrating-0.8) has the before and after.
 
 ## Upgrading from 0.4
 

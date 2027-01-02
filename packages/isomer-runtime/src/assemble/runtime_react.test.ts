@@ -17,8 +17,10 @@ import { describe, expect, it } from 'vitest';
 import { createIsomerRuntime } from './index';
 import {
   boldPrimitive,
+  noteCatalog,
   type NoteNode,
   notePrimitive,
+  noteSchema,
   packOf,
   view,
   type WrapNode,
@@ -128,11 +130,11 @@ describe('createIsomerRuntime', () => {
     interface GreetingContext {
       greeting: string;
     }
-    const greetingNote = definePrimitive<NoteNode>({
+    const greetingNote = definePrimitive({
       type: 'note',
-      catalog: notePrimitive.catalog,
+      catalog: noteCatalog,
       examples: notePrimitive.examples,
-      schema: notePrimitive.schema,
+      schema: noteSchema,
       renderers: {
         ...notePrimitive.renderers,
         react: (node, { context }) =>

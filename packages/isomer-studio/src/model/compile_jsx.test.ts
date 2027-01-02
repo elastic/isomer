@@ -7,7 +7,6 @@
 
 /** @vitest-environment node */
 
-import type { DefaultPackTypes } from '@elastic/isomer-sdk';
 import { definePrimitive } from '@elastic/isomer-sdk';
 import { transform } from 'esbuild';
 import { runInNewContext } from 'vm';
@@ -34,12 +33,16 @@ const evaluate: CompiledEvaluator = (code, scope) => {
 };
 
 const primitive = (type: string) => {
-  const schema = z.object({ type: z.literal(type), label: z.string() });
-  return definePrimitive<z.infer<typeof schema>, DefaultPackTypes>({
+  return definePrimitive({
     type,
-    catalog: { type, purpose: '', useWhen: [], avoidWhen: [], example: {} },
+    catalog: {
+      purpose: '',
+      useWhen: [],
+      avoidWhen: [],
+      example: { label: '' },
+    },
     examples: [],
-    schema,
+    schema: z.object({ label: z.string() }),
     renderers: { react: () => null, text: () => '', markdown: () => [] },
   });
 };

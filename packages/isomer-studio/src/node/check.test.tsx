@@ -40,30 +40,21 @@ interface NotePackTypes extends DefaultPackTypes {
 
 const definePrimitive = definePrimitiveFor<NotePackTypes>();
 
-const noteSchema = z.object({
-  type: z.literal('note'),
-  text: requiredString(),
+const iconless = definePrimitive({
+  type: 'note',
+  catalog: {
+    purpose: 'A note with no icon.',
+    useWhen: ['Never.'],
+    avoidWhen: ['Always.'],
+  },
+  examples: [{ text: 'A note.' }],
+  schema: z.object({ text: requiredString() }),
+  renderers: {
+    react: ({ text }) => <p>{text}</p>,
+    text: ({ text }) => text,
+    markdown: ({ text }) => md.paragraph(text),
+  },
 });
-
-const iconless = definePrimitive<z.infer<typeof noteSchema>, typeof noteSchema>(
-  {
-    type: 'note',
-    catalog: {
-      type: 'note',
-      purpose: 'A note with no icon.',
-      useWhen: ['Never.'],
-      avoidWhen: ['Always.'],
-      example: { type: 'note', text: 'A note.' },
-    },
-    examples: [{ type: 'note', text: 'A note.' }],
-    schema: noteSchema,
-    renderers: {
-      react: ({ text }) => <p>{text}</p>,
-      text: ({ text }) => text,
-      markdown: ({ text }) => md.paragraph(text),
-    },
-  }
-);
 
 const emptyCallout: CalloutNode = { type: 'callout', body: '' };
 

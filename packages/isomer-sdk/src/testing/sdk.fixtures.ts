@@ -7,58 +7,34 @@
 
 import { z, type ZodType } from 'zod';
 
-import type { AnySurfaceName } from '../composition/body_node_base';
 import {
   type DefaultPackTypes,
   definePrimitiveFor,
+  type PrimitiveNodeOf,
   unresolvedBodyNodeSchema,
 } from '../define/primitive_module';
 import { definePrimitivePack } from '../pack/primitive_pack';
 import { md } from '../render/markdown/builder';
 import { markdownContentToText } from '../render/markdown/text';
 
-const catalog = (type: string, example: object) => ({
-  type,
+const catalog = (type: string) => ({
   purpose: type,
   useWhen: [] as string[],
   avoidWhen: [] as string[],
-  example,
 });
 
-export interface NoteNode {
-  type: 'note';
-  body: string;
-  id?: string;
-  surfaces?: AnySurfaceName[];
-}
+const noteSchema = z.object({ body: z.string() });
+const chartSchema = z.object({ label: z.string() });
+const captionSchema = z.object({ body: z.string() });
+const itemsSchema = z.object({ items: z.array(unresolvedBodyNodeSchema) });
+const itemsSchemaFor = (bodyNodeSchema: ZodType<unknown>) =>
+  z.object({ items: z.array(bodyNodeSchema) });
 
-export interface ChartNode {
-  type: 'chart';
-  label: string;
-  id?: string;
-  surfaces?: AnySurfaceName[];
-}
-
-export interface CaptionNode {
-  type: 'caption';
-  body: string;
-  id?: string;
-  surfaces?: AnySurfaceName[];
-}
-
-export interface StackNode {
-  type: 'stack';
-  items: FixtureNode[];
-  id?: string;
-  surfaces?: AnySurfaceName[];
-}
-
-export interface GroupNode {
-  type: 'group';
-  items: FixtureNode[];
-  id?: string;
-  surfaces?: AnySurfaceName[];
-}
+export type NoteNode = PrimitiveNodeOf<'note', typeof noteSchema>;
+export type ChartNode = PrimitiveNodeOf<'chart', typeof chartSchema>;
+export type CaptionNode = PrimitiveNodeOf<'caption', typeof captionSchema>;
+export type StackNode = PrimitiveNodeOf<'stack', typeof itemsSchema>;
+export type GroupNode = PrimitiveNodeOf<'group', typeof itemsSchema>;
 
 export type FixtureNode =
   NoteNode | ChartNode | CaptionNode | StackNode | GroupNode;
@@ -70,11 +46,11 @@ export interface InkPackTypes extends DefaultPackTypes {
 
 const definePrimitive = definePrimitiveFor<InkPackTypes>();
 
-const notePrimitive = definePrimitive<NoteNode>({
+const notePrimitive = definePrimitive({
   type: 'note',
-  catalog: catalog('note', { type: 'note', body: 'Hello' }),
-  examples: [{ type: 'note', body: 'Hello' }],
-  schema: z.object({ type: z.literal('note'), body: z.string() }),
+  catalog: catalog('note'),
+  examples: [{ body: 'Hello' }],
+  schema: noteSchema,
   metrics: { snapshotHeight: () => 16 },
   renderers: {
     react: (node) => node.body,
@@ -87,11 +63,11 @@ const notePrimitive = definePrimitive<NoteNode>({
   },
 });
 
-const chartPrimitive = definePrimitive<ChartNode>({
+const chartPrimitive = definePrimitive({
   type: 'chart',
-  catalog: catalog('chart', { type: 'chart', label: 'Series' }),
-  examples: [{ type: 'chart', label: 'Series' }],
-  schema: z.object({ type: z.literal('chart'), label: z.string() }),
+  catalog: catalog('chart'),
+  examples: [{ label: 'Series' }],
+  schema: chartSchema,
   metrics: { snapshotHeight: () => 64 },
   renderers: {
     react: (node) => node.label,
@@ -100,11 +76,11 @@ const chartPrimitive = definePrimitive<ChartNode>({
   },
 });
 
-const captionPrimitive = definePrimitive<CaptionNode>({
+const captionPrimitive = definePrimitive({
   type: 'caption',
-  catalog: catalog('caption', { type: 'caption', body: 'Aside' }),
-  examples: [{ type: 'caption', body: 'Aside' }],
-  schema: z.object({ type: z.literal('caption'), body: z.string() }),
+  catalog: catalog('caption'),
+  examples: [{ body: 'Aside' }],
+  schema: captionSchema,
   renderers: {
     react: (node) => node.body,
     text: (node) => node.body,
@@ -112,22 +88,12 @@ const captionPrimitive = definePrimitive<CaptionNode>({
   },
 });
 
-const stackPrimitive = definePrimitive<StackNode>({
+const stackPrimitive = definePrimitive({
   type: 'stack',
-  catalog: catalog('stack', {
-    type: 'stack',
-    items: [{ type: 'note', body: 'Hello' }],
-  }),
-  examples: [{ type: 'stack', items: [{ type: 'note', body: 'Hello' }] }],
-  schema: z.object({
-    type: z.literal('stack'),
-    items: z.array(unresolvedBodyNodeSchema),
-  }),
-  schemaFor: (bodyNodeSchema: ZodType<unknown>) =>
-    z.object({
-      type: z.literal('stack'),
-      items: z.array(bodyNodeSchema),
-    }),
+  catalog: catalog('stack'),
+  examples: [{ items: [{ type: 'note', body: 'Hello' }] }],
+  schema: itemsSchema,
+  schemaFor: itemsSchemaFor,
   children: (node) =>
     node.items.map((item, index) => ({
       node: item,
@@ -147,22 +113,12 @@ const stackPrimitive = definePrimitive<StackNode>({
   },
 });
 
-const groupPrimitive = definePrimitive<GroupNode>({
+const groupPrimitive = definePrimitive({
   type: 'group',
-  catalog: catalog('group', {
-    type: 'group',
-    items: [{ type: 'note', body: 'Hello' }],
-  }),
-  examples: [{ type: 'group', items: [{ type: 'note', body: 'Hello' }] }],
-  schema: z.object({
-    type: z.literal('group'),
-    items: z.array(unresolvedBodyNodeSchema),
-  }),
-  schemaFor: (bodyNodeSchema: ZodType<unknown>) =>
-    z.object({
-      type: z.literal('group'),
-      items: z.array(bodyNodeSchema),
-    }),
+  catalog: catalog('group'),
+  examples: [{ items: [{ type: 'note', body: 'Hello' }] }],
+  schema: itemsSchema,
+  schemaFor: itemsSchemaFor,
   children: (node) =>
     node.items.map((item, index) => ({
       node: item,
@@ -201,17 +157,16 @@ export const fixturePack = definePrimitivePack({
 
 export const fixtureDefinitions = fixturePack.primitives;
 
-export interface MarkdownNode {
-  type: 'markdown';
-  text: string;
-}
+const markdownSchema = z.object({ text: z.string() });
+
+export type MarkdownNode = PrimitiveNodeOf<'markdown', typeof markdownSchema>;
 
 /** Authored GFM, as a host's `markdown` primitive holds it; no `slack` renderer, so Slack reads its Markdown. */
-export const markdownPrimitive = definePrimitive<MarkdownNode>({
+export const markdownPrimitive = definePrimitive({
   type: 'markdown',
-  catalog: catalog('markdown', { type: 'markdown', text: '**Hello**' }),
-  examples: [{ type: 'markdown', text: '**Hello**' }],
-  schema: z.object({ type: z.literal('markdown'), text: z.string() }),
+  catalog: catalog('markdown'),
+  examples: [{ text: '**Hello**' }],
+  schema: markdownSchema,
   renderers: {
     react: () => null,
     text: ({ text }) => markdownContentToText(md.authored(text)),
@@ -223,25 +178,16 @@ export const markdownPrimitive = definePrimitive<MarkdownNode>({
 // Conformance subject
 // ---------------------------------------------------------------------------
 
-export interface TileNode {
-  type: 'tile';
-  body: string;
-  id?: string;
-  surfaces?: AnySurfaceName[];
-}
+const tileSchema = z.object({ body: z.string() });
 
-export interface TileGroupNode {
-  type: 'tileGroup';
-  items: TileNode[];
-  id?: string;
-  surfaces?: AnySurfaceName[];
-}
+export type TileNode = PrimitiveNodeOf<'tile', typeof tileSchema>;
+export type TileGroupNode = PrimitiveNodeOf<'tileGroup', typeof itemsSchema>;
 
-const tilePrimitive = definePrimitive<TileNode>({
+const tilePrimitive = definePrimitive({
   type: 'tile',
-  catalog: catalog('tile', { type: 'tile', body: 'Tile' }),
-  examples: [{ type: 'tile', body: 'Tile' }],
-  schema: z.object({ type: z.literal('tile'), body: z.string() }),
+  catalog: catalog('tile'),
+  examples: [{ body: 'Tile' }],
+  schema: tileSchema,
   metrics: { snapshotHeight: () => 24 },
   renderers: {
     react: (node) => node.body,
@@ -254,22 +200,12 @@ const tilePrimitive = definePrimitive<TileNode>({
   },
 });
 
-const tileGroupPrimitive = definePrimitive<TileGroupNode>({
+const tileGroupPrimitive = definePrimitive({
   type: 'tileGroup',
-  catalog: catalog('tileGroup', {
-    type: 'tileGroup',
-    items: [{ type: 'tile', body: 'Tile' }],
-  }),
-  examples: [{ type: 'tileGroup', items: [{ type: 'tile', body: 'Tile' }] }],
-  schema: z.object({
-    type: z.literal('tileGroup'),
-    items: z.array(unresolvedBodyNodeSchema),
-  }),
-  schemaFor: (bodyNodeSchema: ZodType<unknown>) =>
-    z.object({
-      type: z.literal('tileGroup'),
-      items: z.array(bodyNodeSchema),
-    }),
+  catalog: catalog('tileGroup'),
+  examples: [{ items: [{ type: 'tile', body: 'Tile' }] }],
+  schema: itemsSchema,
+  schemaFor: itemsSchemaFor,
   children: (node) =>
     node.items.map((item, index) => ({ node: item, path: `items[${index}]` })),
   metrics: { snapshotHeight: () => 48 },

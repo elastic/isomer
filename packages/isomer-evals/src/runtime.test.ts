@@ -27,15 +27,13 @@ import type { EvalCase } from './types';
 
 const note = definePrimitive({
   type: 'note',
-  schema: z.object({ type: z.literal('note'), text: z.string() }),
+  schema: z.object({ text: z.string() }),
   catalog: {
-    type: 'note',
     purpose: 'A note.',
     useWhen: ['A short answer.'],
     avoidWhen: [],
-    example: { type: 'note', text: 'Ready' },
   },
-  examples: [{ type: 'note', text: 'Ready' }],
+  examples: [{ text: 'Ready' }],
   renderers: {
     react: () => null,
     text: ({ text }) => text,
@@ -45,18 +43,13 @@ const note = definePrimitive({
 
 const group = definePrimitive({
   type: 'group',
-  schema: z.object({
-    type: z.literal('group'),
-    items: z.array(unresolvedBodyNodeSchema),
-  }),
+  schema: z.object({ items: z.array(unresolvedBodyNodeSchema) }),
   catalog: {
-    type: 'group',
     purpose: 'A group of notes.',
     useWhen: ['Several notes.'],
     avoidWhen: [],
-    example: { type: 'group', items: [] },
   },
-  examples: [{ type: 'group', items: [] }],
+  examples: [{ items: [] }],
   children: ({ items }) =>
     items.map((node, index) => ({ node, path: `items[${index}]` })),
   renderers: { react: () => null, text: () => '', markdown: () => [] },

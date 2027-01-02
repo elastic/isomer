@@ -13,6 +13,7 @@ import {
   type PrimitiveRenderContext,
 } from '@elastic/isomer-sdk';
 import { fromNodeChildren } from '@elastic/isomer-sdk/author';
+import { md } from '@elastic/isomer-sdk/markdown';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { z } from 'zod';
 
@@ -307,25 +308,23 @@ describe('pack versions', () => {
 
   it('visits a node reached both as a child and a fromNodeChildren field once', () => {
     const visited = vi.fn(() => 'x');
-    const nest = definePrimitive<{ type: 'nest'; inner?: PrimitiveNode }>({
-      ...holderPrimitive,
+    const nest = definePrimitive({
       type: 'nest',
-      catalog: {
-        ...holderPrimitive.catalog,
-        type: 'nest',
-        example: { type: 'nest' },
-      },
-      examples: [{ type: 'nest' }],
-      schemaFor: undefined,
+      catalog: { purpose: 'Nest a child node.', useWhen: [], avoidWhen: [] },
+      examples: [{}],
       schema: z.object({
-        type: z.literal('nest'),
         inner: fromNodeChildren(z.looseObject({ type: z.string() })).optional(),
       }),
-      children: (node: { inner?: PrimitiveNode }) => {
+      children: (node) => {
         visited();
         return node.inner ? [{ node: node.inner, path: 'inner' }] : [];
       },
-    } as never);
+      renderers: {
+        react: () => null,
+        text: () => 'nest',
+        markdown: () => md.paragraph('nest'),
+      },
+    });
     const runtime = createCoreIsomerRuntime({
       packs: [definePrimitivePack({ id: 'nest', primitives: [nest] })],
     });

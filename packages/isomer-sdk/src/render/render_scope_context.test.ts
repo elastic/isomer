@@ -13,8 +13,9 @@ import { z } from 'zod';
 import type { SurfaceName } from '../composition/body_node_base';
 import {
   type DefaultPackTypes,
-  definePrimitive,
+  definePrimitiveFor,
   type PrimitiveNode,
+  type PrimitiveNodeOf,
   type RenderScope,
 } from '../define/primitive_module';
 import type { InkPackTypes } from '../testing/sdk.fixtures';
@@ -28,15 +29,16 @@ interface RequiredPackTypes extends InkPackTypes {
   context: InkPackTypes['context'] & { required: string };
 }
 
-interface LeafNode extends PrimitiveNode {
-  type: 'leaf';
-}
+const definePrimitive = definePrimitiveFor<RequiredPackTypes>();
 
-interface GroupNode extends PrimitiveNode {
-  type: 'group';
-  items: PrimitiveNode[];
-  deferred?: boolean;
-}
+const leafSchema = z.object({});
+const groupSchema = z.object({
+  items: z.array(z.looseObject({ type: z.string() })),
+  deferred: z.boolean().optional(),
+});
+
+type LeafNode = PrimitiveNodeOf<'leaf', typeof leafSchema>;
+type GroupNode = PrimitiveNodeOf<'group', typeof groupSchema>;
 
 const assertContextArity = (
   required: PrimitiveDispatcher<PrimitiveNode, RequiredPackTypes>,
@@ -57,17 +59,15 @@ const assertContextArity = (
 
 const DARK = '#2B394F';
 const catalog = (type: string) => ({
-  type,
   purpose: type,
   useWhen: [],
   avoidWhen: [],
-  example: { type },
 });
-const leaf = definePrimitive<LeafNode, RequiredPackTypes>({
+const leaf = definePrimitive({
   type: 'leaf',
   catalog: catalog('leaf'),
-  examples: [],
-  schema: z.object({ type: z.literal('leaf') }),
+  examples: [{}],
+  schema: leafSchema,
   renderers: {
     text: () => '',
     markdown: () => [],
@@ -79,15 +79,11 @@ const leaf = definePrimitive<LeafNode, RequiredPackTypes>({
       ),
   },
 });
-const group = definePrimitive<GroupNode, RequiredPackTypes>({
+const group = definePrimitive({
   type: 'group',
   catalog: catalog('group'),
-  examples: [],
-  schema: z.object({
-    type: z.literal('group'),
-    items: z.array(z.looseObject({ type: z.string() })),
-    deferred: z.boolean().optional(),
-  }),
+  examples: [{ items: [] }],
+  schema: groupSchema,
   renderers: {
     text: () => '',
     markdown: () => [],
@@ -112,7 +108,10 @@ const dispatcher = createPrimitiveDispatcher<
   LeafNode | GroupNode,
   RequiredPackTypes
 >([group, leaf]);
-const nested = (node: PrimitiveNode, deferred: boolean): GroupNode => {
+const nested = (
+  node: GroupNode['items'][number],
+  deferred: boolean
+): GroupNode => {
   const inner: GroupNode = { type: 'group', items: [node], deferred };
   return { type: 'group', items: [inner], deferred };
 };
