@@ -68,6 +68,7 @@ export {
   type Renderer,
   type Renderers,
   type RenderScope,
+  type ScopeRenderOutput,
   type SnapshotHeightOptions,
   type StyledRenderContext,
   type StyleHandle,

@@ -12,6 +12,7 @@ import {
   IsomerError,
   type PrimitiveNode,
   type PrimitivePack,
+  type RenderScope,
   type SurfaceMap,
 } from '@elastic/isomer-sdk';
 
@@ -64,7 +65,8 @@ type ExtensionRenderers = {
 type OpenRenderer = {
   render(
     node: PrimitiveNode,
-    env: { scope: ErasedSurfaceMap['text']['env']['scope'] } & Readonly<
+    // A scope for any surface: it does not know which one it renders on.
+    env: { scope: RenderScope<RuntimePackTypes<unknown>> } & Readonly<
       Record<string, unknown>
     >
   ): unknown;
