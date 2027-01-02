@@ -76,7 +76,6 @@ const runtime = createIsomerRuntime({
   packs: [
     definePrimitivePack({
       id: 'test',
-      surfaces: [],
       primitives: [stepPrimitive],
       enhancements: [counted],
     }),

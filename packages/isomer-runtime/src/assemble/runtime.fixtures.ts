@@ -208,7 +208,6 @@ export const packOf = (
 ): PrimitivePack<unknown> =>
   definePrimitivePack({
     id: 'test',
-    surfaces: [],
     primitives,
   });
 

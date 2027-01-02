@@ -1,6 +1,6 @@
 # Migrating from 0.7 to 0.8
 
-0.8.0 changes how `definePrimitive` is called: `type` is written once, and the node type is derived from the schema. A 0.7 `Composition` stays valid, and no surface's output changes. A definition that names its node type, `definePrimitive<NoteNode>(…)`, no longer compiles. One that names none still runs, because a matching `type` is still accepted everywhere, and compiles when its renderers fit the node its schema describes.
+0.8.0 changes how `definePrimitive` is called: `type` is written once, and the node type is derived from the schema. `definePrimitivePack` drops `surfaces`. A 0.7 `Composition` stays valid, and no surface's output changes. A definition that names its node type, `definePrimitive<NoteNode>(…)`, no longer compiles. One that names none still runs, because a matching `type` is still accepted everywhere, and compiles when its renderers fit the node its schema describes.
 
 ## The definition
 
@@ -64,6 +64,10 @@ Renderers, `sanitize`, `children` and `metrics` receive `PrimitiveNodeOf<'note',
 - **Container children are loose nodes.** A container's node type comes from its standalone `schema`, whose child slot is `unresolvedBodyNodeSchema`, so a child is typed as any node with a string `type`, not a union of the pack's own nodes. `schemaFor` returns the bound schema, also without `type`. Narrow a child with a type guard where a renderer needs one; `scope` already takes any node.
 
 A pack wrapping `definePrimitive` types its wrapper with `PrimitiveInput<TType, TSchema, T>` and `DefinedPrimitive<TType, TSchema, T>` ([Pack contract](../primitives/slides/contract.md)). A catalog or example list kept in its own module is typed `PrimitiveCatalogInput<NoteNode>` or `readonly PrimitiveExampleInput<NoteNode>[]`.
+
+## The pack
+
+- **Delete `surfaces` from `definePrimitivePack`.** Nothing read it: dispatch and capability reports already followed each primitive's own `renderers`, so a pack could not promise a surface for all its primitives and did not need to. Passing it is a compile error, and `PrimitivePack.surfaces` is gone. Which primitives draw `slack` or a registered surface natively is in `getCapabilities().support`, by primitive.
 
 ## New errors
 

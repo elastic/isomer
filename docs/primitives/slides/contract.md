@@ -39,7 +39,7 @@ Everything else stays at the SDK default. A new pack declares its own `PackTypes
 
 ## Surface declaration
 
-The pack declares no `surfaces`. `snapshot` is not declarable — every pack reaches it through its `react` renderers.
+`snapshot` needs no renderer — every pack reaches it through its `react` renderers.
 
 Every primitive has a native `slack` renderer, and `src/registry.test.ts` fails when one does not. The containers (`slideFrame`, `slideSplitLayout`, `slideStackLayout`, `slideWindowLayout`, `titleSlide` for its aside, and `slideAnnotatedRender` for its render) render each child through `scope.renderSlack`, so the dispatcher decides per child: a foreign node without a `slack` renderer falls back through its Markdown alone. A container without a `slack` renderer sends its whole subtree through the Markdown fallback without a collector or when `hasOwnContent` is true, and a native renderer below it never runs; [when a container needs a Slack renderer](../../sdk/slack.md#when-a-container-needs-a-slack-renderer) describes the picture-collection exception.
 

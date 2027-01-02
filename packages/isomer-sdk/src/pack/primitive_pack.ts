@@ -5,21 +5,12 @@
  * 2.0.
  */
 
-// A primitive pack as a value: a vocabulary, and the optional surfaces every
-// primitive in it implements. Additive: a runtime composes any number of packs,
-// and nothing about a pack decides how a composition is framed.
+// A primitive pack as a value: a vocabulary. Additive: a runtime composes any
+// number of packs, and nothing about a pack decides how a composition is framed.
 
-import {
-  assertSurfaceName,
-  SURFACE_NAMES,
-} from '../composition/body_node_base';
 import { IsomerError } from '../composition/error';
 import type { PrimitiveIcon } from '../define/primitive_icon';
-import {
-  type AnyPrimitiveDefinition,
-  OPTIONAL_SURFACES,
-  type OptionalSurface,
-} from '../define/primitive_module';
+import type { AnyPrimitiveDefinition } from '../define/primitive_module';
 
 import type { PackDistillery } from './distillery';
 import type { EnhancementDefinition } from './enhancements';
@@ -72,9 +63,6 @@ export interface PackInputBudget {
   characters?: number;
 }
 
-/** An {@link OptionalSurface}, or the name of a surface a runtime registers. */
-type PackSurfaceName = OptionalSurface | (string & {});
-
 /** What a pack author passes to {@link definePrimitivePack}. */
 export interface PrimitivePackInput {
   /** Stable identifier, used in capability reports and error messages. */
@@ -85,17 +73,6 @@ export interface PrimitivePackInput {
    * longer mean the same thing.
    */
   version?: number;
-  /**
-   * The optional surfaces this pack's primitives implement: `slack`, or a
-   * surface a runtime registers. Other built-in names are ignored; `native`
-   * or a malformed name throws `INVALID_SURFACE_NAME`.
-   *
-   * Each stays optional per primitive: the dispatcher converts the mandatory
-   * markdown to Block Kit, and a registered surface has its own `fallback`, so
-   * declaring one reports an intent rather than imposing a requirement. Omit it
-   * entirely for a pack that renders Slack through that fallback.
-   */
-  surfaces?: readonly PackSurfaceName[];
   /** This pack's vocabulary. Node types must be unique within it, or construction throws. */
   primitives: readonly AnyPrimitiveDefinition[];
   /**
@@ -179,8 +156,6 @@ export interface PrimitivePack<TTheme = unknown> {
   readonly id: string;
   /** See {@link PrimitivePackInput.version}. Always set by {@link definePrimitivePack}; absent reads `1`. */
   readonly version?: number;
-  /** See {@link PrimitivePackInput.surfaces}. */
-  readonly surfaces: readonly PackSurfaceName[];
   /** See {@link PrimitivePackInput.primitives}. */
   readonly primitives: readonly AnyPrimitiveDefinition[];
   /** Node types this pack owns, for duplicate detection across packs. */
@@ -264,7 +239,6 @@ export const definePrimitivePack = <TTheme = unknown>(
   return {
     id: input.id,
     version,
-    surfaces: packSurfaces(input.id, input.surfaces ?? []),
     primitives: input.primitives,
     types,
     icons: iconsByType(input.primitives),
@@ -281,23 +255,6 @@ export const definePrimitivePack = <TTheme = unknown>(
       : {}),
   };
 };
-
-// Every primitive renders these already, so listing one declares nothing.
-const IMPLIED: ReadonlySet<string> = new Set(
-  [...SURFACE_NAMES, 'html'].filter(
-    (name) => !(OPTIONAL_SURFACES as readonly string[]).includes(name)
-  )
-);
-
-/** `surfaces` without the built-in names every primitive renders; throws `INVALID_SURFACE_NAME` on a malformed name or `native`. */
-const packSurfaces = (
-  id: string,
-  surfaces: readonly PackSurfaceName[]
-): PackSurfaceName[] =>
-  surfaces.filter((name) => {
-    assertSurfaceName(name, `primitive pack "${id}": `);
-    return !IMPLIED.has(name);
-  });
 
 /** Throws unless every limit `budget` sets is a positive integer. */
 const assertValidInputBudget = (

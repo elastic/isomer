@@ -86,7 +86,6 @@ describe('createIsomerRuntime', () => {
       packs: [
         definePrimitivePack({
           id: 'test.pictures',
-          surfaces: [],
           primitives: [notePrimitive],
           slackAssetTypes: ['note'],
         }),
@@ -117,7 +116,6 @@ describe('createIsomerRuntime', () => {
         packOf(columns),
         definePrimitivePack({
           id: 'test.pictures',
-          surfaces: [],
           primitives: [notePrimitive],
           slackAssetTypes: ['note'],
         }),
@@ -144,7 +142,6 @@ describe('createIsomerRuntime', () => {
       packs: [
         definePrimitivePack({
           id: 'test.pictures',
-          surfaces: [],
           primitives: [notePrimitive],
           slackAssetTypes: ['note'],
         }),
@@ -172,13 +169,10 @@ describe('createIsomerRuntime', () => {
     ]);
   });
 
-  it('allows a pack to declare slack without every primitive implementing it', () => {
-    // Slack degrades through the markdown fallback, so declaring it is not a
-    // promise that every primitive has a native renderer.
+  it('allows a pack where not every primitive has a slack renderer', () => {
     expect(() =>
       definePrimitivePack({
         id: 'test.slack',
-        surfaces: ['slack'],
         primitives: [notePrimitive, boldPrimitive],
       })
     ).not.toThrow();

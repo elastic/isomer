@@ -120,7 +120,6 @@ describe('createIsomerRuntime', () => {
   it('routes all HTML CSS through the single style adapter across multiple packs', () => {
     const secondPack = definePrimitivePack({
       id: 'test.second',
-      surfaces: [],
       primitives: [boldPrimitive],
     });
     const styleAdapter = {
@@ -186,7 +185,6 @@ describe('createIsomerRuntime', () => {
     });
     const pack = definePrimitivePack({
       id: 'test',
-      surfaces: [],
       primitives: [styledNote],
       styleCollector: 'distillate',
     });
@@ -224,7 +222,6 @@ describe('createIsomerRuntime', () => {
     });
     const pack = definePrimitivePack({
       id: 'test',
-      surfaces: [],
       primitives: [styledNote],
       styleCollector: 'distillate',
     });
@@ -290,7 +287,6 @@ describe('createIsomerRuntime', () => {
   it('uses a pack-declared styleAdapter when the host omits one', () => {
     const pack = definePrimitivePack({
       id: 'test.pack-css',
-      surfaces: [],
       primitives: [notePrimitive],
       styleAdapter: {
         createCollector: () => ({ css: '.from-pack { color: blue; }' }),
@@ -308,7 +304,6 @@ describe('createIsomerRuntime', () => {
   it('lets the host styleAdapter override the pack default', () => {
     const pack = definePrimitivePack({
       id: 'test.pack-css',
-      surfaces: [],
       primitives: [notePrimitive],
       styleAdapter: {
         createCollector: () => ({ css: '.from-pack { color: blue; }' }),
@@ -340,13 +335,11 @@ describe('createIsomerRuntime', () => {
     const styledPacks = () => [
       definePrimitivePack({
         id: 'test.one',
-        surfaces: [],
         primitives: [notePrimitive],
         styleAdapter: adapter('.one {}'),
       }),
       definePrimitivePack({
         id: 'test.two',
-        surfaces: [],
         primitives: [boldPrimitive],
         styleAdapter: adapter('.two {}'),
       }),
@@ -367,7 +360,6 @@ describe('createIsomerRuntime', () => {
         packs: [
           definePrimitivePack({
             id: 'test.one',
-            surfaces: [],
             primitives: [notePrimitive],
             styleAdapter: {
               createCollector: () => ({}),
@@ -382,7 +374,6 @@ describe('createIsomerRuntime', () => {
           }),
           definePrimitivePack({
             id: 'test.two',
-            surfaces: [],
             primitives: [
               definePrimitive({
                 ...boldPrimitive,
@@ -432,13 +423,11 @@ describe('createIsomerRuntime', () => {
           packs: [
             definePrimitivePack({
               id: 'test.one',
-              surfaces: [],
               primitives: [notePrimitive],
               styleAdapter: { ...adapter(''), styleCollector: 'distillate' },
             }),
             definePrimitivePack({
               id: 'test.two',
-              surfaces: [],
               primitives: [styledBold],
               styleCollector: 'emotion',
             }),
@@ -521,7 +510,6 @@ describe('createIsomerRuntime', () => {
       return [
         definePrimitivePack<string>({
           id: 'test.one',
-          surfaces: [],
           primitives: [
             wrapPrimitive,
             classed(notePrimitive, one.handle('note')),
@@ -531,7 +519,6 @@ describe('createIsomerRuntime', () => {
         }),
         definePrimitivePack<string>({
           id: 'test.two',
-          surfaces: [],
           primitives: [classed(boldPrimitive, two.handle('bold'))],
           distillery: two.distillery,
         }),
@@ -587,13 +574,11 @@ describe('createIsomerRuntime', () => {
         packs: [
           definePrimitivePack({
             id: 'test.one',
-            surfaces: [],
             primitives: [classed(notePrimitive, shared.handle('note'))],
             distillery: shared.distillery,
           }),
           definePrimitivePack({
             id: 'test.two',
-            surfaces: [],
             primitives: [classed(boldPrimitive, shared.handle('bold'))],
             distillery: shared.distillery,
           }),
@@ -619,7 +604,6 @@ describe('createIsomerRuntime', () => {
           one!,
           definePrimitivePack({
             id: 'test.three',
-            surfaces: [],
             primitives: [classed(plainPrimitive, plain.handle('plain'))],
           }),
         ],
@@ -643,7 +627,6 @@ describe('createIsomerRuntime', () => {
           twoPacks()[0]!,
           definePrimitivePack({
             id: 'test.three',
-            surfaces: [],
             primitives: [
               definePrimitive({
                 ...plainPrimitive,
@@ -684,7 +667,6 @@ describe('createIsomerRuntime', () => {
     const adapterPack = (id: string, primitive: AnyPrimitiveDefinition) =>
       definePrimitivePack({
         id,
-        surfaces: [],
         primitives: [primitive],
         styleAdapter: {
           createCollector: () => ({}),
@@ -741,7 +723,6 @@ describe('createIsomerRuntime', () => {
         packs: [
           definePrimitivePack({
             id: 'a',
-            surfaces: [],
             primitives: [notePrimitive],
             enhancements: [
               {
@@ -760,7 +741,6 @@ describe('createIsomerRuntime', () => {
     const enhancedPacks = () => [
       definePrimitivePack({
         id: 'a',
-        surfaces: [],
         primitives: [notePrimitive],
         enhancements: [
           { id: 'noteCopy', appliesTo: hasType('note'), script: 'root.a = 1;' },
@@ -768,7 +748,6 @@ describe('createIsomerRuntime', () => {
       }),
       definePrimitivePack({
         id: 'b',
-        surfaces: [],
         primitives: [boldPrimitive],
         enhancements: [
           { id: 'boldSort', appliesTo: hasType('bold'), script: 'root.b = 1;' },
@@ -836,12 +815,10 @@ describe('createIsomerRuntime', () => {
       packs: [
         definePrimitivePack({
           id: 'test.wrap',
-          surfaces: [],
           primitives: [wrapPrimitive],
         }),
         definePrimitivePack({
           id: 'test.bold',
-          surfaces: [],
           primitives: [boldPrimitive],
         }),
       ],

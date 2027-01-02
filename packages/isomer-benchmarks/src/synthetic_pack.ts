@@ -92,7 +92,6 @@ export const createSyntheticPack = ({
 }: SyntheticPackOptions): PrimitivePack<string> =>
   definePrimitivePack<string>({
     id: 'benchmarks.synthetic',
-    surfaces: ['slack'],
     primitives: Array.from({ length: primitives }, (_, index) =>
       boxPrimitive(syntheticType(index), fieldsPerPrimitive)
     ),

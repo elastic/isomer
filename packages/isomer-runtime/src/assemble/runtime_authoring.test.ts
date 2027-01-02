@@ -96,7 +96,6 @@ describe('createIsomerRuntime', () => {
       packs: [
         definePrimitivePack({
           id: 'test.a',
-          surfaces: [],
           primitives: [notePrimitive],
           authoring: { describe: { note: 'A compact note.' } },
         }),
@@ -113,7 +112,6 @@ describe('createIsomerRuntime', () => {
       packs: [
         definePrimitivePack({
           id: 'test.a',
-          surfaces: [],
           primitives: [notePrimitive],
           authoring: { describe: { note: 'from the pack' } },
         }),
@@ -260,12 +258,11 @@ describe('createIsomerRuntime', () => {
     });
   });
 
-  it('reports slack as fallback for a primitive without a slack renderer, whatever its pack declares', () => {
+  it('reports slack as fallback for a primitive without a slack renderer', () => {
     const runtime = createIsomerRuntime({
       packs: [
         definePrimitivePack({
-          id: 'declares-slack',
-          surfaces: ['slack'],
+          id: 'slack-fallback',
           primitives: [notePrimitive, wrapPrimitive],
         }),
       ],

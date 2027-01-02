@@ -108,7 +108,6 @@ const quote = definePrimitive({
 
 const pack = definePrimitivePack({
   id: 'terminal.fixture',
-  surfaces: ['terminal'],
   primitives: [line, box, quote],
 });
 

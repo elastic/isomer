@@ -33,12 +33,10 @@ describe('createIsomerRuntime', () => {
       packs: [
         definePrimitivePack({
           id: 'test.wrap',
-          surfaces: [],
           primitives: [wrapPrimitive],
         }),
         definePrimitivePack({
           id: 'test.bold',
-          surfaces: [],
           primitives: [boldPrimitive],
         }),
       ],

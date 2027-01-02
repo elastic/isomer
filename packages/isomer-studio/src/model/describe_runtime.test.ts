@@ -146,10 +146,9 @@ describe('describeRuntime', () => {
     });
   });
 
-  it('leaves out a fallback surface even when the pack declares it', () => {
+  it('leaves out a surface a primitive reaches only through its fallback', () => {
     const slackPack = definePrimitivePack({
       id: 'slack-pack',
-      surfaces: ['slack'],
       primitives: componentsPrimitives,
       authoring: componentsAuthoring,
     });

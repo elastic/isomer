@@ -26,7 +26,6 @@ vi.mock('@elastic/isomer-sdk', async (importOriginal) => {
 
 const pack = definePrimitivePack({
   id: 'test',
-  surfaces: [],
   primitives: [
     definePrimitive({
       type: 'note',
