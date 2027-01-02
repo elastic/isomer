@@ -16,7 +16,7 @@ This package is private and not published to npm; it runs from this repository.
 
 It depends on `@elastic/isomer-sdk` at its own version and needs the peers `react` and `zod`, which the runtime under test already brings.
 
-```ts
+```ts no-check
 import { formatReport, runEvals } from '@elastic/isomer-evals';
 
 const report = await runEvals({

@@ -73,6 +73,7 @@ A primitive is a schema, a catalog entry an agent reads, and one renderer per su
 
 ```ts
 import { definePrimitive, definePrimitivePack, z } from '@elastic/isomer-sdk';
+import { md } from '@elastic/isomer-sdk/markdown';
 import { createIsomerRuntime } from '@elastic/isomer-runtime';
 
 const metric = definePrimitive({
@@ -89,7 +90,7 @@ const metric = definePrimitive({
   renderers: {
     react: (node) => `${node.label}: ${node.value}`,
     text: (node) => `${node.label}: ${node.value}`,
-    markdown: (node) => `**${node.label}**: ${node.value}`,
+    markdown: (node) => md.paragraph(md.strong(node.label), `: ${node.value}`),
   },
 });
 
@@ -98,7 +99,7 @@ const runtime = createIsomerRuntime({
 });
 
 const composition = {
-  type: 'view',
+  type: 'view' as const,
   title: 'Checkout',
   body: [
     { type: 'metric', label: 'Error rate', value: '0.4%' },

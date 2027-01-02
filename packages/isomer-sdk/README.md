@@ -28,6 +28,7 @@ import {
   requiredString,
   z,
 } from '@elastic/isomer-sdk';
+import { md } from '@elastic/isomer-sdk/markdown';
 
 const kpi = definePrimitive({
   type: 'kpi',
@@ -47,7 +48,7 @@ const kpi = definePrimitive({
   renderers: {
     react: (node) => <p>{`${node.label}: ${node.value}`}</p>,
     text: (node) => `${node.label}: ${node.value}`,
-    markdown: (node) => `**${node.label}**: ${node.value}`,
+    markdown: (node) => md.paragraph(md.strong(node.label), `: ${node.value}`),
   },
 });
 
