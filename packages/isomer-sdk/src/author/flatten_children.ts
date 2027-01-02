@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { IsomerError } from '../composition/error';
+import { isIsomerError, IsomerError } from '../composition/error';
 
 import { isAuthorComponent } from './jsx';
 
@@ -162,9 +162,6 @@ const errorField = (error: unknown, field: 'message' | 'name'): unknown =>
   typeof error === 'object' && error !== null
     ? (error as Partial<Error>)[field]
     : undefined;
-
-const isIsomerError = (error: unknown): boolean =>
-  errorField(error, 'name') === 'IsomerError';
 
 const messageOf = (error: unknown): string =>
   String(errorField(error, 'message') ?? error).replace(/\.$/, '');
