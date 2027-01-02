@@ -20,7 +20,7 @@ toComposition(
 );
 ```
 
-Nothing renders. Each authoring component returns `null` and carries its node type on a symbol key — `Symbol.for('elastic.isomer.author_type')` — so the element tree is read as data rather than executed. `buildJsxShim(primitives)` builds a pack's whole front end from its primitive list: a `Composition` component, a PascalCase component per primitive (`slideFrame` → `SlideFrame`) whose branded children are members on it (`fromChildren('footer', …)` → `SlideFrame.Footer`), and `toComposition`, which walks the tree and converts each element into a node. The root element's `version`, `title`, `subtitle`, `theme`, and `meta` become the composition's own fields. Pass the registry tuple (`as const`) so those components stay typed. A `PrimitivePack` erases its primitives to `AnyPrimitiveDefinition[]`.
+Nothing renders. Each authoring component returns `null` and carries its node type on a symbol key — `Symbol.for('elastic.isomer.author_type')` — which `toComposition` uses to identify it. The only components it calls are [function components of your own](#function-components). `buildJsxShim(primitives)` builds a pack's whole front end from its primitive list: a `Composition` component, a PascalCase component per primitive (`slideFrame` → `SlideFrame`) whose branded children are members on it (`fromChildren('footer', …)` → `SlideFrame.Footer`), and `toComposition`, which walks the tree and converts each element into a node. The root element's `version`, `title`, `subtitle`, `theme`, and `meta` become the composition's own fields. Pass the registry tuple (`as const`) so those components stay typed. A `PrimitivePack` erases its primitives to `AnyPrimitiveDefinition[]`.
 
 Child elements and text children are declared on the schema field, not in a parser. `fromChildren(name, schema, options?)` and `fromTextChildren(schema, options?)` are identity wrappers. `z.infer` still reads the underlying schema; the shim reads the brand. The brand is read through `.optional()`, `.nullable()`, `.default()`, and `.readonly()`, so `fromChildren('item', items).optional()` on `group` still yields `Group.Item`. Any other method, `.describe()` included, clones without the brand, so call it on the inner schema before wrapping. The field is optional when any of those layers is. A field with a default is `.optional()` and its renderer supplies the value ([Defaults](primitives.md#defaults)). Branding one schema instance again with a different configuration (another child name, `text` field, `toItem`, or `propsSchema`, one added or left out, or a text brand) throws an `IsomerError` with code `AUTHORED_SCHEMA_REUSED`; give each field its own schema.
 
@@ -44,7 +44,7 @@ Array-shaped authoring props accept either the array or JSX children:
 </BadgeGroup>
 ```
 
-A prop also takes elements, alone, in an array, or in a fragment, and converts them as it would children. An element that is not one of the shim's components throws `EXPECTED_AUTHOR_COMPONENT` there too.
+A primitive's prop also takes elements, alone, in an array, or in a fragment, and converts them as it would children, except that a `fromTextChildren` prop accepts elements its text children would refuse. An element that is neither one of the shim's components nor a [function component](#function-components) throws `EXPECTED_AUTHOR_COMPONENT` there too.
 
 A child's item schema can brand fields of its own, and those become members of the same primitive too, unless the child field passes `toItem`, which builds each item itself. With `stats: fromChildren('stat', z.array(statSchema), { text: 'label' })` and `delta: fromChildren('delta', deltaSchema, { text: 'label' }).optional()` inside `statSchema`:
 
@@ -66,7 +66,49 @@ A host that edits or displays a node in its JSX form, such as a composition edit
 
 `printNodeJsx(node, { schemaFor, shim })` goes the other way: it prints a node as the JSX that `shim` reads back to it, and `printCompositionJsx(body, env)` prints a body inside `<Composition>`. Each branded field prints as children, each nested node as an element, and a field stays a prop wherever children would not read back to the same value, such as text the shim would collapse. Pass `readSpec: () => undefined` to print every field as a prop. A key that is not a JSX attribute name prints as a spread of a quoted key (`{...{ "a b": 1 }}`), and a type whose printed tag is not a JavaScript identifier or a dotted path of them throws `UNKNOWN_PRIMITIVE_TYPE`: `class` prints as `<Class />`, while `status-card` throws, though JSX allows a hyphenated tag. Printed JSX never carries syntax from the data.
 
-`textFromChildren` remains for hosts that unwrap text children themselves. `textFromChildren` collapses whitespace by default; pass `{ collapseWhitespace: false }` when indentation and newlines are significant. Whitespace here means ASCII whitespace: a non-breaking or other Unicode space is content and stays. Where elements are expected, text that is only whitespace, such as the space JSX keeps in `<A /> <B />`, is ignored.
+`textFromChildren` remains for hosts that unwrap text children themselves. It calls [function components](#function-components), and any other element throws. `textFromChildren` collapses whitespace by default; pass `{ collapseWhitespace: false }` when indentation and newlines are significant. Whitespace here means ASCII whitespace: a non-breaking or other Unicode space is content and stays. Where elements are expected, text that is only whitespace, such as the space JSX keeps in `<A /> <B />`, is ignored.
+
+### Function components
+
+Split a large composition into plain function components, as in React:
+
+```tsx
+const Findings = ({ findings }: { findings: Finding[] }) => (
+  <>
+    {findings.map(({ id, text }) => (
+      <Note key={id} body={text} />
+    ))}
+  </>
+);
+
+toComposition(
+  <Composition title="Review">
+    <Findings findings={findings} />
+  </Composition>
+);
+```
+
+`toComposition` calls each one with its props and puts what it returns in its place: among children at any depth, in text, in a prop that takes elements, and in the children a `toItem` callback reads through `parseChildren` or `textFromChildren`. The root may be a component too, when it resolves to exactly one `<Composition>`. Children that an explicit prop overrides are ignored, so components in them are not called.
+
+Components are code, so pass `toComposition` only elements your own code built. Never let model output or stored data supply a function.
+
+| A component returns | Result |
+| --- | --- |
+| `null`, `undefined`, a boolean, `[]` | Nothing |
+| A string or number | Text where text is accepted, otherwise `EXPECTED_JSX_ELEMENT` |
+| An array, a fragment, another component | Flattened in order |
+| A promise, alone or in an array | `AUTHOR_COMPONENT_FAILED` |
+| Any other object | `EXPECTED_JSX_ELEMENT` |
+
+A component that throws raises an `IsomerError` with code `AUTHOR_COMPONENT_FAILED`, which names the component and holds the original error on `cause`; code that catches an error class of its own reads `error.cause`. An `IsomerError` thrown inside a component passes through as it is. A component more than 64 levels deep, counting components and primitives, throws the same code, which stops one that renders itself.
+
+What to know before you use one:
+
+- **No hooks or context.** Components are called as plain functions, outside a React render, so a hook throws. When `toComposition` runs while a host component renders, a hook does not throw: it attaches to the host component. Pass values as props.
+- **No other React types.** `memo`, `forwardRef`, `lazy`, class components, context providers and consumers, `Suspense`, `StrictMode`, and HTML tags throw `EXPECTED_AUTHOR_COMPONENT`.
+- **No async components.** `await` the data first and pass it as props. An async component is a type error with `@types/react` 18 but compiles with 19.
+- **Placement is checked at runtime.** JSX erases the type of the element a component returns, so a misplaced child or a wrong root compiles and then throws.
+- **A parent cannot see that a child renders nothing.** Filter the data before placing separators between items.
 
 ### Declarations for an editor
 

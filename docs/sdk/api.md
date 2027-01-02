@@ -68,7 +68,7 @@ Types for [registered surfaces](dispatch.md#registered-surfaces): `SurfaceDefini
 | `checkInputBudget` | A plain copy of the input to parse in its place (`InputBudgetCheck`), or the refusal for input past `MAX_INPUT_DEPTH`, `MAX_INPUT_VALUES`, or `MAX_INPUT_CHARACTERS` (`INPUT_OVER_BUDGET`) or not plain data (`INPUT_NOT_PLAIN_DATA`); the validator and parser run it first |
 | `isInputRefusal` | Whether a `ValidationError` is a `checkInputBudget` refusal, which, like a schema failure, no validation mode collects |
 | `compositionToRender` | The validator's checked copy, which a validating render draws in place of its input; throws `CompositionValidationError` on `'throw'`, or in any mode on input refused by `checkInputBudget` |
-| `IsomerError` | Construction and authoring failures, identified by `name` and `code`. Codes name the condition, not the throwing module. |
+| `IsomerError` | Construction and authoring failures, identified by `name` and `code`. Codes name the condition, not the throwing module. `cause` holds the original error when an authoring component threw (`AUTHOR_COMPONENT_FAILED`). |
 | `isIsomerError` | Whether a thrown value is an `IsomerError` from any copy of the SDK, by `name` and a `code` in `ISOMER_ERROR_CODES`, never `instanceof`; pass a code to also require it |
 | `CompositionValidationError` | Invalid composition, identified by `name`, `code` (`COMPOSITION_INVALID`), and `errors` |
 | `isCompositionValidationError` | Whether a thrown value is a `CompositionValidationError` from any copy of the SDK, by `name`, `code`, and an `errors` array, never `instanceof` |
@@ -138,7 +138,7 @@ The root, `./markdown`, and `./slack` load the GFM parser for authored Markdown 
 
 ## `./author`
 
-JSX: `fromChildren`, `fromTextChildren`, `fromNodeChildren`, the brands they put on a field, which a pack's emitted declarations name (`AuthoredChildBrand`, `AuthoredToItemBrand` on a `toItem` field, whose item brands the shim leaves alone, `AuthoredTextBrand`, `AuthoredNodesBrand`), `AuthorChildContext`, `readAuthoredSpec` (a schema's branded fields, as [JSX](authoring.md#jsx) describes), `buildJsxShim`, `JsxShim`, `CompositionAuthorProps`, `AuthorComposition`, `textFromChildren`, `printNodeJsx` and `printCompositionJsx` (a node or body as the JSX the shim reads back to it, from a `PrintJsxEnv`; `printCompositionJsx`'s `root`, a `PrintCompositionRoot`, prints a composition's fields as `<Composition>` props).
+JSX: `fromChildren`, `fromTextChildren`, `fromNodeChildren`, the brands they put on a field, which a pack's emitted declarations name (`AuthoredChildBrand`, `AuthoredToItemBrand` on a `toItem` field, whose item brands the shim leaves alone, `AuthoredTextBrand`, `AuthoredNodesBrand`), `AuthorChildContext`, `readAuthoredSpec` (a schema's branded fields, as [JSX](authoring.md#jsx) describes), `buildJsxShim` (its `toComposition` calls [function components](authoring.md#function-components)), `JsxShim`, `CompositionAuthorProps`, `AuthorComposition`, `textFromChildren`, `printNodeJsx` and `printCompositionJsx` (a node or body as the JSX the shim reads back to it, from a `PrintJsxEnv`; `printCompositionJsx`'s `root`, a `PrintCompositionRoot`, prints a composition's fields as `<Composition>` props).
 
 Editor declarations: `buildAuthoringDeclarations` (`AuthoringDeclarationsOptions`), an ambient `.d.ts` module for an authoring schema's primitives and, with `jsx`, their JSX components; `authoringBodySchema`, an authoring schema's `body` as a schema of its own, carrying the `$defs` it reaches.
 

@@ -5,13 +5,7 @@
  * 2.0.
  */
 
-import {
-  Children,
-  Fragment,
-  isValidElement,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import type { z, ZodObject, ZodType } from 'zod';
 
 import type { Composition } from '../composition/composition';
@@ -36,11 +30,11 @@ import {
   memberType,
 } from './authoring_model';
 import {
-  type AuthorComponent,
-  authorType,
-  defineAuthorComponent,
-  isAuthorComponent,
-} from './jsx';
+  flattenChildren,
+  isAuthorElement,
+  levelInside,
+} from './flatten_children';
+import { type AuthorComponent, authorType, defineAuthorComponent } from './jsx';
 
 /** A {@link Composition} whose `body` is the pack's own authoring node type. */
 export type AuthorComposition<TNode extends PrimitiveNode = PrimitiveNode> =
@@ -233,7 +227,10 @@ export type JsxShim<
   TPrimitives extends readonly { type: string }[] = readonly { type: string }[],
 > = {
   Composition: AuthorComponent<CompositionAuthorProps<TNode>, 'view'>;
-  /** Throws when the root is not the `Composition` element, or when a child is not a registered primitive. */
+  /**
+   * Calls the function components in the tree, so pass it only elements your own code built.
+   * Throws when the root does not resolve to one `Composition` element, or when a child is not a registered primitive.
+   */
   toComposition: (
     element: ReactElement<CompositionAuthorProps<TNode>>
   ) => AuthorComposition<TNode>;
@@ -302,11 +299,21 @@ const toAuthorComposition = <TNode extends PrimitiveNode>(
   element: ReactElement<CompositionAuthorProps<TNode>>,
   env: ParseEnv
 ): AuthorComposition<TNode> => {
-  requireAuthorElement<CompositionAuthorProps<TNode>>(element, 'view');
-  const props = element.props;
+  const [root, ...extra] = elementChildren(element);
+  if (extra.length > 0) {
+    throw new IsomerError(
+      'UNEXPECTED_CHILDREN',
+      `toComposition takes one <Composition>, not ${extra.length + 1} elements.`
+    );
+  }
+  const view = requireAuthorElement<CompositionAuthorProps<TNode>>(
+    root,
+    'view'
+  );
+  const { props } = view;
   const resolvedBody =
     props.body ??
-    elementChildren(props.children).map((child) =>
+    elementChildren(props.children, levelInside(view)).map((child) =>
       bodyNodeFromElement<TNode>(child, env)
     );
   const spec: AuthorComposition<TNode> = {
@@ -349,6 +356,7 @@ const bodyNodeFromElement = <TNode extends PrimitiveNode>(
     );
   }
 
+  const level = levelInside(element);
   const parseChild = (child: ReactNode): TNode =>
     bodyNodeFromElement<TNode>(child, env);
   const slots = env.childSlotsByType.get(type) ?? [];
@@ -359,8 +367,8 @@ const bodyNodeFromElement = <TNode extends PrimitiveNode>(
   )) {
     const childField = authored?.children.find((field) => field.field === key);
     converted[key] = childField
-      ? valueFromChildField(value, childField, env, type)
-      : convertPropValue(value, key, slots, parseChild);
+      ? valueFromChildField(value, childField, env, type, level)
+      : convertPropValue(value, key, slots, parseChild, level);
   }
 
   const rawChildren = element.props.children;
@@ -372,7 +380,8 @@ const bodyNodeFromElement = <TNode extends PrimitiveNode>(
       env,
       slots,
       parseChild,
-      type
+      type,
+      level
     );
   } else {
     const unique = slots.length === 1 ? slots[0] : undefined;
@@ -381,9 +390,9 @@ const bodyNodeFromElement = <TNode extends PrimitiveNode>(
       converted[unique.field] === undefined &&
       rawChildren !== undefined
     ) {
-      const nested = elementChildren(rawChildren).map(parseChild);
+      const nested = elementChildren(rawChildren, level).map(parseChild);
       converted[unique.field] = slotValue(nested, unique);
-    } else if (!unique && elementChildren(rawChildren).length > 0) {
+    } else if (!unique && elementChildren(rawChildren, level).length > 0) {
       throw new IsomerError(
         'UNEXPECTED_CHILDREN',
         `<${capitalize(type)}> takes no JSX children; set its fields through props.`
@@ -413,7 +422,8 @@ const fillAuthoredFields = (
   env: ParseEnv,
   slots: readonly ChildSlot[],
   parseChild: (child: ReactNode) => PrimitiveNode,
-  parentType: string
+  parentType: string,
+  level: number
 ): void => {
   const unsetChildren = authored.children.filter(
     (field) => converted[field.field] === undefined
@@ -441,7 +451,7 @@ const fillAuthoredFields = (
     return;
   }
 
-  const flat = flattenChildren(rawChildren);
+  const flat = flattenChildren(rawChildren, level);
   const elements = flat.filter(isAuthorElement);
   const textNodes = flat.filter((child) => !isAuthorElement(child));
   const claimed = new Set<ReactElement>();
@@ -527,10 +537,11 @@ const valueFromChildField = (
   value: unknown,
   field: AuthoredChildField,
   env: ParseEnv,
-  owner: string
+  owner: string,
+  level: number
 ): unknown => {
   if (isJsxNodes(value)) {
-    return valueFromBrand(elementChildren(value), field, env, owner);
+    return valueFromBrand(elementChildren(value, level), field, env, owner);
   }
   return value;
 };
@@ -571,14 +582,26 @@ const itemFromElement = (
     child,
     memberType(owner, field)
   );
+  const level = levelInside(element);
   if (field.toItem) {
     return field.toItem(element.props, {
       parseChildren: (nested) =>
-        elementChildren(nested).map((node) => bodyNodeFromElement(node, env)),
+        elementChildren(nested, level).map((node) =>
+          bodyNodeFromElement(node, env)
+        ),
     });
   }
   const props = withoutChildren<Record<string, unknown>>(element);
-  const nested = flattenChildren(element.props.children);
+  if (
+    field.textField !== undefined &&
+    props[field.textField] !== undefined &&
+    readAuthoredSpec(field.itemSchema).children.every(
+      (nested) => props[nested.field] !== undefined
+    )
+  ) {
+    return props;
+  }
+  const nested = flattenChildren(element.props.children, level);
   const elements = nested.filter(isAuthorElement);
   const text = nested.filter((child) => !isAuthorElement(child));
   if (
@@ -656,16 +679,17 @@ const convertPropValue = <TNode extends PrimitiveNode>(
   value: unknown,
   field: string,
   slots: readonly ChildSlot[],
-  parseChild: (child: ReactNode) => TNode
+  parseChild: (child: ReactNode) => TNode,
+  level: number
 ): unknown => {
   const array = slots.some((slot) => slot.field === field && slot.array);
-  const fromJsx = nodesFromJsx(value, parseChild);
+  const fromJsx = nodesFromJsx(value, parseChild, level);
   if (fromJsx) {
     return slotValue(fromJsx, { array, field });
   }
   if (Array.isArray(value)) {
     return value.flatMap((item: unknown) => {
-      const nodes = nodesFromJsx(item, parseChild);
+      const nodes = nodesFromJsx(item, parseChild, level);
       return nodes ?? [item];
     });
   }
@@ -674,22 +698,12 @@ const convertPropValue = <TNode extends PrimitiveNode>(
 
 const nodesFromJsx = <TNode extends PrimitiveNode>(
   value: unknown,
-  parseChild: (child: ReactNode) => TNode
+  parseChild: (child: ReactNode) => TNode,
+  level: number
 ): TNode[] | undefined =>
-  isValidElement(value) ? elementChildren(value).map(parseChild) : undefined;
-
-const isAuthorElement = (value: unknown): value is ReactElement =>
-  isValidElement(value) && isAuthorComponent(value.type);
-
-/** React children as a flat array, with fragments inlined. */
-export const flattenChildren = (children: ReactNode): ReactNode[] =>
-  Children.toArray(children).flatMap((child) => {
-    if (isValidElement(child) && child.type === Fragment) {
-      const props = child.props as { children?: ReactNode };
-      return flattenChildren(props.children);
-    }
-    return child;
-  });
+  isValidElement(value)
+    ? elementChildren(value, level).map(parseChild)
+    : undefined;
 
 // ASCII whitespace only: a non-breaking or other Unicode space is content.
 const SPACE_RUN = /[ \t\n\f\r]+/g;
@@ -699,8 +713,8 @@ const isBlankText = (child: ReactNode): boolean =>
   typeof child === 'string' && child.replace(SPACE_RUN, '') === '';
 
 /** Children where elements are expected, without the whitespace JSX keeps between elements on one line. */
-const elementChildren = (children: ReactNode): ReactNode[] =>
-  flattenChildren(children).filter((child) => !isBlankText(child));
+const elementChildren = (children: ReactNode, level?: number): ReactNode[] =>
+  flattenChildren(children, level).filter((child) => !isBlankText(child));
 
 const lineBreak = /\r\n|[\n\r\u2028\u2029]/;
 
@@ -723,7 +737,7 @@ const dedentSource = (text: string): string => {
 };
 
 /**
- * Children joined into one string. Throws on an element child, so a prop typed as text stays text. Collapses whitespace unless `{ collapseWhitespace: false }`; `{ dedent: true }` reads it as source, lines joined by `\n`.
+ * Children joined into one string, calling function components. Throws on any other element child, so a prop typed as text stays text. Collapses whitespace unless `{ collapseWhitespace: false }`; `{ dedent: true }` reads it as source, lines joined by `\n`.
  */
 export const textFromChildren = (
   children: ReactNode,
