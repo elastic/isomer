@@ -1,0 +1,26 @@
+```jsx
+<Composition title="Performance is what users feel">
+  <SlideFrame logo={false} tone="page">
+    <SlideFrame.Footer
+      brand="Performance review"
+      section="Performance"
+      sectionNumber="01"
+      url="https://example.com"
+    />
+    <SlideHeading lede="Three numbers tell us whether the product feels fast — each measured on real traffic, not in a lab.">
+      Performance is what **users feel**, not what servers report
+    </SlideHeading>
+    <SlideStats>
+      <SlideStats.Stat label="p95 latency">
+        How long the slowest one in twenty requests waits for a response.
+      </SlideStats.Stat>
+      <SlideStats.Stat label="Throughput">
+        Requests served per second at peak, before latency starts to climb.
+      </SlideStats.Stat>
+      <SlideStats.Stat label="Error rate">
+        Share of requests that fail or time out under that same load.
+      </SlideStats.Stat>
+    </SlideStats>
+  </SlideFrame>
+</Composition>
+```

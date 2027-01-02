@@ -47,6 +47,7 @@ console.log(formatReport(report));
 | --- | --- | --- |
 | `generate` | required | The model call. `attempt` is `0` first and `1` on the retry, when `previousErrors` carries the first attempt's parse error or validation errors. |
 | `judge` | none | The answerability call; omitted, the axis is skipped. |
+| `format` | `jsonFormat` | The syntax answers are asked for and read in: an `EvalFormat`'s `buildPrompt` and `parse`. See [Authoring formats](#authoring-formats). |
 | `profile` | `'general'` | The SDK authoring profile the prompt is built for. |
 | `retryOnInvalid` | `true` | Whether a first attempt that did not parse or validate is tried once more. |
 | `guide` | a one-sentence guide | The prose the authoring prompt opens with. |
@@ -85,7 +86,7 @@ Selection counts every node, reached through each primitive's child hook the sam
 
 | Number | Meaning | Better |
 | --- | --- | --- |
-| `parsed` | Cases whose first attempt was JSON at all, once any code fence is stripped. | Higher |
+| `parsed` | Cases whose first attempt the run's format could read at all, once any code fence is stripped: JSON under `jsonFormat`. | Higher |
 | `valid` | Cases whose first attempt parsed against the schema and passed validation. | Higher |
 | `validAfterRetry` | Cumulative: `valid` plus cases whose retry, handed the first attempt's errors, validated. Never below `valid`. | Higher; a wide gap over `valid` is an error-copy finding, not a model finding |
 | `meanSelectionF1` | Mean multiset F1 of every node type in the tree against the golden, over validated cases that have one. `1` is the same primitives in the same counts. | Higher |
@@ -164,6 +165,15 @@ The requests, goldens, answers, and verdicts were all written by Claude (model i
 4. Update the provenance blocks in `corpus.json` and `judgments.json` to name the model, version, date, and any sampling settings.
 5. Regenerate the baseline with the command above and commit everything together.
 
+## Authoring formats
+
+`runEvals` asks for a composition in one syntax and reads the answer back with that syntax's parser; every axis then scores the parsed value, so two formats compare on the same numbers. An `EvalFormat` is `{ buildPrompt(input), parse(raw, runtime) }`: `buildPrompt` receives an `EvalPromptInput` (`runtime`, `profile`, `guide`, `rules`), the same for every format, and `parse` returns a `ParsedAttempt`, reporting failure rather than throwing. A parse failure's `error` is what the retry is handed.
+
+- `jsonFormat`, the default, builds the SDK's `buildAuthoringPrompt` and reads the answer with `parseGenerated`.
+- `jsxFormat` is experimental and is not an SDK authoring profile. Its prompt is `jsonFormat`'s with only the syntax changed: the intro asks for one `<Composition>` element, a `## Writing JSX` section maps JSON onto JSX and lists what props may hold, and each catalog entry shows its example as JSX with the fields its children fill. The guide, rules, and JSON Schema are unchanged. It reads answers in a `jsx` or `tsx` fence with the SDK's `parseCompositionJsx`, which builds data and runs nothing; an unknown tag is a parse failure, so `unknownTypes` stays empty under it.
+
+`corpus/slides-formats/` replays the slides corpus's cases in both formats, from answers one model wrote to each prompt on the same day. `src/slides_formats.test.ts` reads each format's `prompt.txt`, `answers/`, and `baseline.json`/`baseline.txt` under `json/` and `jsx/`, one `judgments.json` keyed `<format>/<id>`, and writes `golden_sizes.json`, the bytes of every golden as minified JSON, indented JSON, and printed JSX. It also checks that every golden's printed JSX reads back to the same checked composition, and that the two prompts differ only in their intro, `## Writing JSX`, and catalog. `provenance.json` and `judgments.json` say how the answers and verdicts were recorded; as with the recorded slides corpus, treat the numbers as a regression signal, not a measurement of any model. Regenerate with `pnpm exec vitest run packages/isomer-evals/src/slides_formats.test.ts -u`.
+
 ## Scoring functions on their own
 
 The axes are exported individually, so a pack can assert on one without running a corpus. `scoreValidity` is pure: it takes attempts already checked with `checkAttempt`. `scorePrimitiveSelection` and `scoreExpectedPrimitives` read only `runtime.primitives`, to walk the tree; `scorePayload` and `scoreAnswerability` call the runtime you hand them:
@@ -223,10 +233,11 @@ A case's `expected` node types are scored as in `runEvals`: `scoreExpectedPrimit
 | `scorePrimitiveSelection` | `(runtime, generated: Composition, golden: Composition) => PrimitiveSelectionScore`; reads `runtime.primitives` only |
 | `scorePayload` | `(runtime, attempt: CheckedAttempt, knownTypes, golden?) => PayloadScore` |
 | `scoreAnswerability` | `(runtime, judge, evalCase, composition) => Promise<AnswerabilityScore>` |
-| `parseGenerated`, `stripCodeFence` | Model output to a `ParsedAttempt`: the JSON parsed once, after any code fence is removed |
+| `parseGenerated`, `stripCodeFence` | Model output to a `ParsedAttempt`: the JSON parsed once, after any code fence is removed. `stripCodeFence(raw, languages?)` accepts a fence naming one of `languages`, `['json']` by default, or none |
+| `jsonFormat`, `jsxFormat` | The `EvalFormat`s [Authoring formats](#authoring-formats) describes |
 | `checkAttempt` | `(runtime, attempt: ParsedAttempt, frame?: EvalFrame) => CheckedAttempt`; a `CheckedAttempt` that parsed carries `check`, the SDK's `CompositionCheck` from checking its value once with `checkComposition`, which applies the frame's body rule to a valid value and whose `errors` `formatValidationError` prints |
 
-Types: `EvalCase`, `EvalCaseResult`, `EvalReport`, `EvalRuntime`, `RunEvalsOptions`, `Generate`, `GenerateRequest`, `Judge`, `JudgeRequest`, `AnswerabilityVerdict`, `EvalFrame`, and the score shapes `ValidityScore`, `PrimitiveSelectionScore`, `ExpectedPrimitivesScore`, `PayloadScore`, `AnswerabilityScore`. Agent runs add `AgentEvalCaseResult`, `AgentEvalCall`, `AgentEvalReport`, `AgentEvalTool`, `AgentMessage`, `AgentStep`, `AgentStepRequest`, `AgentStepResult`, `AgentToolCall`, `AgentToolResult`, `AgentToolSpec`, `AgentUsage`, and `RunAgentEvalsOptions`. `src/api_reference.test.ts` fails when a name exported from `src/index.ts` is missing from this page.
+Types: `EvalCase`, `EvalCaseResult`, `EvalFormat`, `EvalPromptInput`, `EvalReport`, `EvalRuntime`, `RunEvalsOptions`, `Generate`, `GenerateRequest`, `Judge`, `JudgeRequest`, `AnswerabilityVerdict`, `EvalFrame`, and the score shapes `ValidityScore`, `PrimitiveSelectionScore`, `ExpectedPrimitivesScore`, `PayloadScore`, `AnswerabilityScore`. Agent runs add `AgentEvalCaseResult`, `AgentEvalCall`, `AgentEvalReport`, `AgentEvalTool`, `AgentMessage`, `AgentStep`, `AgentStepRequest`, `AgentStepResult`, `AgentToolCall`, `AgentToolResult`, `AgentToolSpec`, `AgentUsage`, and `RunAgentEvalsOptions`. `src/api_reference.test.ts` fails when a name exported from `src/index.ts` is missing from this page.
 
 ## Package facts
 

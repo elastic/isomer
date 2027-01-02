@@ -1,0 +1,32 @@
+```jsx
+<Composition title="Every change takes one path to users">
+  <SlideFrame tone="page" logo={false}>
+    <SlideFrame.Footer
+      brand="Engineering"
+      section="Release process"
+      sectionNumber="01"
+      url="https://example.com"
+    />
+    <SlideHeading lede="A pull request reaches everyone only after CI, two reviewers, a nightly build, and a **5%** rollout have all passed it.">
+      Every change takes one path to users
+    </SlideHeading>
+    <SlidePipeline start="Open PR" end="Everyone">
+      <SlidePipeline.Step title="CI runs">
+        Every push builds and runs the full test suite.
+      </SlidePipeline.Step>
+      <SlidePipeline.Step title="Two approvals">
+        Two reviewers sign off before the PR can merge.
+      </SlidePipeline.Step>
+      <SlidePipeline.Step title="Merge to main">
+        The change lands on `main`, ready for the next build.
+      </SlidePipeline.Step>
+      <SlidePipeline.Step title="Nightly build">
+        Each night, `main` is built into a release candidate.
+      </SlidePipeline.Step>
+      <SlidePipeline.Step title="Staged rollout">
+        The build reaches **5% of users** first, then everyone.
+      </SlidePipeline.Step>
+    </SlidePipeline>
+  </SlideFrame>
+</Composition>
+```

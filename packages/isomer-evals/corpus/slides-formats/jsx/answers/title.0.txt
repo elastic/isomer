@@ -1,0 +1,25 @@
+```jsx
+<Composition title="Isomer">
+  <SlideFrame tone="inverse" logo={true}>
+    <SlideFrame.Footer brand="Isomer" url="https://github.com/elastic/isomer" />
+    <TitleSlide
+      eyebrow="ElasticON 2026 · Clint Hall"
+      title="Isomer"
+      tagline="One composition, **every surface**."
+    >
+      <TitleSlide.Aside>
+        <SlideFanout source="Composition">
+          <SlideFanout.Target name="react" tone="primary">
+            Live in the app
+          </SlideFanout.Target>
+          <SlideFanout.Target name="html">Pages and email</SlideFanout.Target>
+          <SlideFanout.Target name="png">Images and PDFs</SlideFanout.Target>
+          <SlideFanout.Target name="slack">Block Kit messages</SlideFanout.Target>
+          <SlideFanout.Target name="markdown">Docs and wikis</SlideFanout.Target>
+          <SlideFanout.Target name="text">Terminals and SMS</SlideFanout.Target>
+        </SlideFanout>
+      </TitleSlide.Aside>
+    </TitleSlide>
+  </SlideFrame>
+</Composition>
+```

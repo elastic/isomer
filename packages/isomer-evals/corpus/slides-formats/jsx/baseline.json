@@ -1,0 +1,161 @@
+{
+  "promptSha256": "1bc4e12903e76b2a49830cc58c14348e2e25ecbcbf494bda45078491d29b19b3",
+  "missingRecordings": [],
+  "staleJudgments": [],
+  "totals": {
+    "cases": 13,
+    "parsed": 13,
+    "valid": 13,
+    "validAfterRetry": 13,
+    "meanSelectionF1": 0.93,
+    "expectedHits": 11,
+    "expectedCases": 11,
+    "answerability": {
+      "yes": 9,
+      "partial": 3,
+      "no": 1
+    },
+    "rawBytes": 13065
+  },
+  "cases": [
+    {
+      "id": "comparison",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 0.857,
+      "expectedHit": true,
+      "rawBytes": 1244,
+      "answerability": "yes"
+    },
+    {
+      "id": "timeline",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 0.571,
+      "expectedHit": true,
+      "rawBytes": 1536,
+      "answerability": "yes"
+    },
+    {
+      "id": "metrics",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 1,
+      "expectedHit": true,
+      "rawBytes": 858,
+      "answerability": "yes"
+    },
+    {
+      "id": "process",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 1,
+      "expectedHit": true,
+      "rawBytes": 1247,
+      "answerability": "yes"
+    },
+    {
+      "id": "quote",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 1,
+      "expectedHit": true,
+      "rawBytes": 328,
+      "answerability": "yes"
+    },
+    {
+      "id": "table",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 1,
+      "expectedHit": true,
+      "rawBytes": 772,
+      "answerability": "yes"
+    },
+    {
+      "id": "roadmap",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 1,
+      "expectedHit": true,
+      "rawBytes": 1318,
+      "answerability": "yes"
+    },
+    {
+      "id": "code",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 1,
+      "expectedHit": true,
+      "rawBytes": 857,
+      "answerability": "partial"
+    },
+    {
+      "id": "ambiguous",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "rawBytes": 957,
+      "answerability": "partial"
+    },
+    {
+      "id": "no-data",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 1,
+      "expectedHit": true,
+      "rawBytes": 816,
+      "answerability": "no"
+    },
+    {
+      "id": "unsupported",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "rawBytes": 1282,
+      "answerability": "partial"
+    },
+    {
+      "id": "title",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 0.8,
+      "expectedHit": true,
+      "rawBytes": 991,
+      "answerability": "yes"
+    },
+    {
+      "id": "argument",
+      "parsed": true,
+      "valid": true,
+      "validAfterRetry": true,
+      "firstAttemptErrors": [],
+      "f1": 1,
+      "expectedHit": true,
+      "rawBytes": 859,
+      "answerability": "yes"
+    }
+  ]
+}

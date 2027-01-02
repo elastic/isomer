@@ -29,6 +29,7 @@ export {
   buildJsxShim,
   textFromChildren,
 } from './jsx_shim';
+export { parseCompositionJsx } from './parse_jsx';
 export {
   type PrintCompositionRoot,
   type PrintJsxEnv,

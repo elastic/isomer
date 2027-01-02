@@ -22,6 +22,7 @@ export type {
   AgentUsage,
   RunAgentEvalsOptions,
 } from './agent_types';
+export { jsonFormat, jsxFormat } from './formats';
 export { formatReport } from './report';
 export { runEvals } from './run';
 export {
@@ -40,7 +41,9 @@ export type {
   AnswerabilityVerdict,
   EvalCase,
   EvalCaseResult,
+  EvalFormat,
   EvalFrame,
+  EvalPromptInput,
   EvalReport,
   EvalRuntime,
   ExpectedPrimitivesScore,

@@ -1,0 +1,21 @@
+```jsx
+<Composition title="Quarterly headline numbers">
+  <SlideFrame tone="page" logo={false}>
+    <SlideFrame.Footer section="Quarterly review" sectionNumber="01" />
+    <SlideHeading lede="Search more than doubled its speed while the service stayed up and usage grew past a million a day.">
+      Search got **twice as fast**, and we stayed up
+    </SlideHeading>
+    <SlideStats>
+      <SlideStats.Stat value="99.95" unit="%" label="Uptime">
+        Availability across the quarter.
+      </SlideStats.Stat>
+      <SlideStats.Stat value="180" unit="ms" label="p95 search latency">
+        Down from **420 ms** last quarter, a 57% cut.
+      </SlideStats.Stat>
+      <SlideStats.Stat value="1.2M" label="Daily active users">
+        People using the product on an average day.
+      </SlideStats.Stat>
+    </SlideStats>
+  </SlideFrame>
+</Composition>
+```

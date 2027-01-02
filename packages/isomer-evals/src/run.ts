@@ -6,9 +6,9 @@
  */
 
 import { formatValidationError } from '@elastic/isomer-sdk';
-import { buildAuthoringPrompt } from '@elastic/isomer-sdk/author';
 
 import { mapWithConcurrency, mean } from './concurrency';
+import { jsonFormat } from './formats';
 import {
   scoreAnswerability,
   scoreExpectedPrimitives,
@@ -16,11 +16,7 @@ import {
   scorePrimitiveSelection,
   scoreValidity,
 } from './score';
-import {
-  checkAttempt,
-  type CheckedAttempt,
-  parseGenerated,
-} from './score/validity';
+import { checkAttempt, type CheckedAttempt } from './score/validity';
 import type {
   AnswerabilityVerdict,
   EvalCase,
@@ -48,6 +44,7 @@ export const runEvals = async ({
   corpus,
   generate,
   judge,
+  format = jsonFormat,
   profile = 'general',
   retryOnInvalid = true,
   guide = DEFAULT_GUIDE,
@@ -55,27 +52,20 @@ export const runEvals = async ({
   frame,
   concurrency = 1,
 }: RunEvalsOptions): Promise<EvalReport> => {
-  const context = runtime.getAuthoringContext();
-  const { primitives } = context;
+  const { primitives } = runtime.getAuthoringContext();
   const knownTypes = new Set(primitives.map(({ type }) => type));
-
-  // Spread rather than pass `undefined`: `AuthoringPromptContext` declares these
-  // optional, and `exactOptionalPropertyTypes` treats absent and undefined as
-  // different. Absent is what drops the section.
-  const { views } = context;
-  const prompt = buildAuthoringPrompt(profile, {
+  const prompt = format.buildPrompt({
+    runtime,
+    profile,
     guide,
-    schema: context.schema,
-    primitives,
-    // No host examples: each catalog entry already shows its own shape.
-    examples: [],
     ...(rules === undefined ? {} : { rules }),
-    ...(views === undefined ? {} : { views }),
   });
+  const read = (raw: string) =>
+    checkAttempt(runtime, format.parse(raw, runtime), frame);
 
   const runCase = async (evalCase: EvalCase): Promise<EvalCaseResult> => {
     const raw = await generate({ evalCase, prompt, attempt: 0 });
-    const attempt = checkAttempt(runtime, parseGenerated(raw), frame);
+    const attempt = read(raw);
 
     let retryAttempt: CheckedAttempt | undefined;
     if (retryOnInvalid && !(attempt.parsed && attempt.check.valid)) {
@@ -87,7 +77,7 @@ export const runEvals = async ({
           ? attempt.check.errors.map(formatValidationError)
           : [attempt.error],
       });
-      retryAttempt = checkAttempt(runtime, parseGenerated(retryRaw), frame);
+      retryAttempt = read(retryRaw);
     }
 
     const validity = scoreValidity(attempt, retryAttempt);

@@ -15,7 +15,13 @@ import { scoreAnswerability } from './score/answerability';
 import { scorePayload } from './score/payload';
 import { scorePrimitiveSelection } from './score/primitive_selection';
 import { checkAttempt, parseGenerated, stripCodeFence } from './score/validity';
-import type { EvalCase, EvalRuntime, Generate } from './types';
+import type {
+  EvalCase,
+  EvalFormat,
+  EvalRuntime,
+  Generate,
+  GenerateRequest,
+} from './types';
 
 const composition = (types: readonly string[]): Composition =>
   ({
@@ -303,6 +309,46 @@ describe('runEvals', () => {
     });
 
     expect(prompts[0]).toContain('You compose views from scratch');
+  });
+
+  it('asks and reads in the format it is given', async () => {
+    // A line of node types, `stat callout`, read back as a composition.
+    const format: EvalFormat = {
+      buildPrompt: ({ guide }) => `Answer as types. ${guide}`,
+      parse: (raw) =>
+        /^[a-z ]+$/.test(raw)
+          ? { parsed: true, raw, value: composition(raw.split(' ')) }
+          : { parsed: false, raw, error: `not a type line: ${raw}` },
+    };
+    const requests: GenerateRequest[] = [];
+    const report = await runEvals({
+      runtime: stubRuntime,
+      corpus,
+      format,
+      guide: 'Be brief.',
+      generate: (request) => {
+        requests.push(request);
+        const { evalCase, attempt } = request;
+        return Promise.resolve(
+          evalCase.id === 'good'
+            ? 'stat'
+            : ['{"type":"view"}', 'stat'][attempt]!
+        );
+      },
+    });
+
+    expect(new Set(requests.map(({ prompt }) => prompt))).toEqual(
+      new Set(['Answer as types. Be brief.'])
+    );
+    expect(requests.at(-1)?.previousErrors).toEqual([
+      'not a type line: {"type":"view"}',
+    ]);
+    expect(report.totals).toMatchObject({
+      parsed: 1,
+      valid: 1,
+      validAfterRetry: 2,
+      meanSelectionF1: 1,
+    });
   });
 
   it('includes a rules section only when rules are given', async () => {

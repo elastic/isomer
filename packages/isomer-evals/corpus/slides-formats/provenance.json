@@ -1,0 +1,5 @@
+{
+  "cases": "The cases and goldens are corpus/slides/corpus.json's, unchanged.",
+  "answers": "<format>/answers/<id>.<attempt>.txt are raw model output, recorded verbatim on 2026-12-21. Each was written by its own Claude subagent of the GitHub Copilot app running the app's default model, with no tools but reading its one input file and writing its answer: <format>/prompt.txt, then a blank line, `## Request`, and the case prompt; the one retry (json/unsupported.1) also had a blank line, `## Previous errors`, and the first attempt's errors from json/baseline.json. No subagent saw a golden, another answer, or the other format's prompt. Asked for their model id, 20 of the 27 reported claude-opus-5.5, the rest claude-opus-4-5 or claude-opus-4-7; self-reports are unreliable, and all ran the same default. No answer was edited after it was scored.",
+  "caveat": "One sample per case and format, from a model of the same family that wrote the goldens. Differences of one or two cases are within noise. Replace the answers with a production model's output, several samples per case, before treating any difference as a finding."
+}

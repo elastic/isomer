@@ -1,0 +1,38 @@
+{
+  "type": "view",
+  "title": "Self-managed vs. Serverless",
+  "body": [
+    {
+      "type": "slideFrame",
+      "tone": "page",
+      "logo": false,
+      "footer": {
+        "brand": "Search platform",
+        "sectionNumber": "01",
+        "section": "Where to run search",
+        "url": "https://example.com"
+      },
+      "body": [
+        {
+          "type": "slideHeading",
+          "title": "Serverless trades cluster control for **no cluster to run**",
+          "lede": "Self-managed Elasticsearch keeps every knob with our team; Elastic Cloud Serverless hands upgrades and capacity to Elastic and bills for usage."
+        },
+        {
+          "type": "slideTable",
+          "columns": ["Concern", "Self-managed", "Serverless"],
+          "rowHeaders": true,
+          "rows": [
+            ["Upgrades", "We plan, test, and roll every version", "Elastic upgrades continuously; no versions to manage"],
+            ["Scaling", "We size nodes, shards, and tiers by hand", "Autoscales; search and ingest scale apart"],
+            ["Cost model", "Servers, storage, and ops time, plus any subscription", "Pay for compute and storage used"]
+          ]
+        },
+        {
+          "type": "slideSource",
+          "text": "Elastic Cloud Serverless and Elasticsearch documentation"
+        }
+      ]
+    }
+  ]
+}

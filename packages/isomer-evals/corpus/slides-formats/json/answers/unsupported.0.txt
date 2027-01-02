@@ -1,0 +1,7 @@
+I can’t build this with the primitives in the catalog. None of them embeds live external content: there’s no iframe, URL embed, or data-fetching primitive. `slideRender` and `slideRenderGrid` only render Isomer slide nodes. `slideWindowLayout` only puts a browser title bar around content I write myself. A slide is a static composition, and the host owns data and refreshes.
+
+Here’s what I can do instead:
+- Build a checkout-latency slide with `slideStats` or `slideDelta` and leave the values out. The slide then shows labeled placeholders for the host to fill with Grafana’s current numbers before or during the talk.
+- Show the dashboard’s address with a `slideWindowLayout` in `browser` chrome or a `closingSlide` link. You can then switch to the live dashboard during the talk.
+
+Tell me which one you want and I’ll write the composition.

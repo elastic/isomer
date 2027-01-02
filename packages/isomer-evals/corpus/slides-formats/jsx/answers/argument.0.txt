@@ -1,0 +1,26 @@
+```jsx
+<Composition title="Deprecate the v1 API">
+  <SlideFrame tone="page" logo={false}>
+    <SlideFrame.Footer
+      brand="Platform API"
+      section="Deprecating v1"
+      sectionNumber="01"
+      url="https://example.com/api"
+    />
+    <SlideHeading lede="It serves almost no one, exposes us to risk, and slows every v2 change.">
+      It’s time to **deprecate the v1 API**
+    </SlideHeading>
+    <SlideList label="Three reasons">
+      <SlideList.Item term="Traffic">
+        v1 carries only **2%** of API requests.
+      </SlideList.Item>
+      <SlideList.Item term="Security">
+        It has unpatched security debt we keep carrying.
+      </SlideList.Item>
+      <SlideList.Item term="Effort">
+        Every fix and feature is built twice — once for v1, once for v2.
+      </SlideList.Item>
+    </SlideList>
+  </SlideFrame>
+</Composition>
+```

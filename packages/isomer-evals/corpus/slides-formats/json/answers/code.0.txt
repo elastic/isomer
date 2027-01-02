@@ -1,0 +1,31 @@
+{
+  "type": "view",
+  "title": "One call indexes a document",
+  "body": [
+    {
+      "type": "slideFrame",
+      "tone": "page",
+      "logo": false,
+      "footer": {
+        "brand": "Elasticsearch JavaScript client",
+        "sectionNumber": "01",
+        "section": "Indexing",
+        "url": "https://www.elastic.co"
+      },
+      "body": [
+        {
+          "type": "slideHeading",
+          "title": "One call indexes a document",
+          "lede": "Pass `client.index` the index name and the document; Elasticsearch stores it and makes it searchable."
+        },
+        {
+          "type": "slideCode",
+          "file": "index-book.js",
+          "language": "js",
+          "text": "import { Client } from '@elastic/elasticsearch';\n\nconst client = new Client({ node: 'http://localhost:9200' });\n\nawait client.index({ index: 'books', document: { title: 'Dune' } });",
+          "lineNumbers": { "highlight": "5" }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+```jsx
+<Composition title="One call indexes a document">
+  <SlideFrame tone="page" logo={false}>
+    <SlideFrame.Footer
+      brand="Elasticsearch JavaScript client"
+      section="Indexing"
+      sectionNumber="01"
+      url="https://www.elastic.co/docs/reference/elasticsearch/clients/javascript"
+    />
+    <SlideHeading lede="Name the index and pass the document; `client.index` stores it and returns once Elasticsearch has accepted it.">
+      One call indexes a document
+    </SlideHeading>
+    <SlideCode file="index-book.js" language="js" lineNumbers={{ highlight: "5" }}>
+      {`
+        import { Client } from '@elastic/elasticsearch';
+
+        const client = new Client({ node: 'http://localhost:9200' });
+
+        await client.index({ index: 'books', document: { title: 'Dune' } });
+      `}
+    </SlideCode>
+  </SlideFrame>
+</Composition>
+```
