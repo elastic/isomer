@@ -34,7 +34,11 @@ import {
   sanitizeNavigationHref,
 } from '../../validate/url';
 
-import { PRINT_OPTIONS, sanitizeAuthoredSource } from './format';
+import {
+  LABEL_HANDLERS,
+  PRINT_OPTIONS,
+  sanitizeAuthoredSource,
+} from './format';
 import { defaultHandlers, toMarkdown } from './parsers';
 
 // A fence-info string only allows word-ish tokens; anything else would
@@ -263,15 +267,16 @@ const asText: Handle = (
   node: { value?: string; alt?: string | null },
   ...rest
 ) =>
-  defaultHandlers.text(
+  LABEL_HANDLERS.text(
     { type: 'text', value: node.value ?? node.alt ?? '' },
     ...rest
   );
 
 // The URL policy again at serialization, for content built outside `md`.
 const handlers: Record<string, Handle> = {
+  ...LABEL_HANDLERS,
   link: (node: Link, ...rest) =>
-    defaultHandlers.link(
+    LABEL_HANDLERS.link(
       { ...node, url: sanitizeNavigationHref(node.url) ?? BLOCKED_HREF },
       ...rest
     ),
@@ -284,7 +289,7 @@ const handlers: Record<string, Handle> = {
     const url = sanitizeAssetUrl(node.url);
     return url === null
       ? asText(node, ...rest)
-      : defaultHandlers.image({ ...node, url }, ...rest);
+      : LABEL_HANDLERS.image({ ...node, url }, ...rest);
   },
   html: asText,
   [VERBATIM_TYPE]: (node: { value: string }) => node.value,
