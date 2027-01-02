@@ -29,40 +29,30 @@ import { slideDeckPrimitives } from './registry';
 
 // A trivial second pack, composed in only so the cross-pack nesting case can
 // hand a slide container a child none of its own primitives register.
-interface ConformanceForeignNode extends PrimitiveNode {
-  type: 'conformanceForeign';
-  text: string;
-}
-
-const conformanceForeignNode: ConformanceForeignNode = {
+const conformanceForeignNode = {
   type: 'conformanceForeign',
   text: CONFORMANCE_FOREIGN_MARKER,
-};
+} as const;
+
+const conformanceForeignPrimitive = definePrimitive({
+  type: 'conformanceForeign',
+  catalog: {
+    purpose: 'Conformance-only foreign leaf.',
+    useWhen: [],
+    avoidWhen: [],
+  },
+  examples: [conformanceForeignNode],
+  schema: z.object({ text: z.string() }),
+  renderers: {
+    react: (node) => node.text,
+    text: (node) => node.text,
+    markdown: (node) => md.paragraph(node.text),
+  },
+});
 
 const conformanceForeignPack = definePrimitivePack({
   id: 'conformance-foreign',
-  primitives: [
-    definePrimitive<ConformanceForeignNode>({
-      type: 'conformanceForeign',
-      catalog: {
-        type: 'conformanceForeign',
-        purpose: 'Conformance-only foreign leaf.',
-        useWhen: [],
-        avoidWhen: [],
-        example: conformanceForeignNode,
-      },
-      examples: [conformanceForeignNode],
-      schema: z.object({
-        type: z.literal('conformanceForeign'),
-        text: z.string(),
-      }),
-      renderers: {
-        react: (node) => node.text,
-        text: (node) => node.text,
-        markdown: (node) => md.paragraph(node.text),
-      },
-    }),
-  ],
+  primitives: [conformanceForeignPrimitive],
 });
 
 const runtime = createIsomerRuntime({

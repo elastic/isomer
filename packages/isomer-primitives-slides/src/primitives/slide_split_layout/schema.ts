@@ -21,9 +21,7 @@ import {
 import { lineText, wrappedText } from '../authored_text';
 import { crossRefine } from '../cross_field';
 
-import type { SplitPane } from './types';
-
-const paneSchema = (nodeSchema: ZodType<unknown>) =>
+const paneSchema = <TNode extends ZodType>(nodeSchema: TNode) =>
   z
     .object({
       label: lineText()
@@ -55,7 +53,7 @@ const paneSchema = (nodeSchema: ZodType<unknown>) =>
       )
     );
 
-export const panesField = (nodeSchema: ZodType<unknown>) =>
+export const panesField = <TNode extends ZodType>(nodeSchema: TNode) =>
   z
     .array(paneSchema(nodeSchema))
     .length(2)
@@ -65,7 +63,6 @@ export const panesField = (nodeSchema: ZodType<unknown>) =>
 export const buildSchema = <TPanes extends ZodType>(panes: TPanes) =>
   z
     .object({
-      type: z.literal('slideSplitLayout'),
       panes,
       ratio: z
         .enum(slideSplitRatios)
@@ -90,7 +87,7 @@ export const buildSchema = <TPanes extends ZodType>(panes: TPanes) =>
 const { label, tone } = paneSchema(unresolvedBodyNodeSchema).shape;
 const panePropsSchema = z.strictObject({ label, tone });
 
-type SplitPaneProps = Omit<SplitPane, 'items'> & {
+type SplitPaneProps = z.input<typeof panePropsSchema> & {
   children?: ReactNode;
 };
 

@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideSplitLayoutNode } from './types';
 
 /** Agent-facing catalog entry for {@link SlideSplitLayoutNode}. */
 export const catalog = {
-  type: 'slideSplitLayout',
   name: 'Split layout',
   description:
     'Two columns. Each pane holds one to six slide nodes, never a slideFrame. A pane tone needs a pane label.',
@@ -27,5 +26,4 @@ export const catalog = {
     'You are mapping who owns which areas across several teams; use slideTerritoryGroup.',
     'There are three or more parallel items; use slideColumns.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideSplitLayoutNode>;

@@ -5,16 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 
-import type { SlideRenderNode } from '../slide_render/types';
-
-import type { SlideAnnotatedRenderPin } from './schema';
+import type { schema } from './schema';
 
 /** A render with numbered pins on it, and a legend that explains each pin. */
-export interface SlideAnnotatedRenderNode extends PrimitiveNode {
-  type: 'slideAnnotatedRender';
-  render: SlideRenderNode;
-  /** Legend order; each is numbered by its position. */
-  pins: readonly SlideAnnotatedRenderPin[];
-}
+export type SlideAnnotatedRenderNode = PrimitiveNodeOf<
+  'slideAnnotatedRender',
+  typeof schema
+>;

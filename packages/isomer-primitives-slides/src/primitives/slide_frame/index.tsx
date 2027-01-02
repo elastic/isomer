@@ -69,10 +69,7 @@ const footerMarkdown = (node: SlideFrameNode) => {
 };
 
 /** Catalog, schema, and renderers for {@link SlideFrameNode}. */
-export const slideFramePrimitive = definePrimitive<
-  SlideFrameNode,
-  typeof schema
->({
+export const slideFramePrimitive = definePrimitive({
   type: 'slideFrame',
   catalog,
   icon,

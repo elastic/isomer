@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideMatrixNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideMatrixNode}. */
 export const catalog = {
-  type: 'slideMatrix',
   name: 'Matrix',
   description:
     'Yes, partial, or no marks for one to eight rows against two to six columns. Every row has exactly one mark per column; highlight, when given, is an index into columns.',
@@ -26,5 +25,4 @@ export const catalog = {
     'The cells hold numbers or short phrases rather than yes, partly, or no; use slideTable.',
     'Each option needs a sentence about it rather than a mark per capability; use slideColumns.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideMatrixNode>;

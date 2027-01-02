@@ -5,26 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 
-import type { SlideContentNode } from '../../body_node';
-import type { SlideFrameTone } from '../../theme/variants';
-
-/** One line under the slide: deck name, section, and address. */
-export interface SlideFooter {
-  brand?: string;
-  section?: string;
-  sectionNumber?: string;
-  url?: string;
-}
+import type { schema } from './schema';
 
 /** Fixed 16:9 root: body plus a one-line footer. The document's sole body node. */
-export interface SlideFrameNode extends PrimitiveNode {
-  type: 'slideFrame';
-  footer?: SlideFooter;
-  /** Defaults to `true`. */
-  logo?: boolean;
-  /** Defaults to `page`. */
-  tone?: SlideFrameTone;
-  body: readonly SlideContentNode[];
-}
+export type SlideFrameNode = PrimitiveNodeOf<'slideFrame', typeof schema>;
+
+/** One line under the slide: deck name, section, and address. */
+export type SlideFooter = NonNullable<SlideFrameNode['footer']>;

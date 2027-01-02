@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromTextChildren } from '@elastic/isomer-sdk/author';
 
@@ -37,7 +37,6 @@ export type SlideDeltaPoint = z.infer<typeof pointSchema>;
 /** Zod schema for {@link SlideDeltaNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideDelta'),
     before: pointSchema.describe('The starting number, on the left.'),
     after: pointSchema.describe('The number now, on the right, in primary.'),
     change: figureText()
@@ -67,4 +66,4 @@ export const schema = z
   );
 
 /** One number before and after a change, with what the change means. */
-export type SlideDeltaNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideDeltaNode = PrimitiveNodeOf<'slideDelta', typeof schema>;

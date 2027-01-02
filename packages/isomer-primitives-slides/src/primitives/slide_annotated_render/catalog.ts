@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideAnnotatedRenderNode } from './types';
 
 /** Agent-facing catalog entry for {@link SlideAnnotatedRenderNode}. */
 export const catalog = {
-  type: 'slideAnnotatedRender',
   name: 'Annotated render',
   description:
     'One slideRender with one to six pins. The render needs a `slide` reference or a `body`, and its body never holds another render.',
@@ -26,5 +25,4 @@ export const catalog = {
     'The parts are ideas, not places in a picture; list them with slideDefinitions.',
     'The same slide should appear on several surfaces; use slideRenderGrid.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideAnnotatedRenderNode>;

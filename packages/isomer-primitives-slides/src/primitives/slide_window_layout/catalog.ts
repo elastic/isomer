@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideWindowLayoutNode } from './types';
 
 /** Agent-facing catalog entry for {@link SlideWindowLayoutNode}. */
 export const catalog = {
-  type: 'slideWindowLayout',
   name: 'Window layout',
   description:
     'One app window. Its body holds slide nodes, never a slideFrame or another slideWindowLayout.',
@@ -27,5 +26,4 @@ export const catalog = {
     'You want a real render of a slide on a surface; use slideRender.',
     'A terminal would only hold one command for the audience to run, not its output; use slideCommand.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideWindowLayoutNode>;

@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 
 import { slideBulletMarkers } from '../../theme/variants';
@@ -15,7 +15,6 @@ import { textItems } from '../text_items';
 /** Zod schema for {@link SlideBulletListNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideBulletList'),
     items: textItems(
       'item',
       z
@@ -39,4 +38,7 @@ export const schema = z
   .strict();
 
 /** Short unordered points with a shared marker. */
-export type SlideBulletListNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideBulletListNode = PrimitiveNodeOf<
+  'slideBulletList',
+  typeof schema
+>;

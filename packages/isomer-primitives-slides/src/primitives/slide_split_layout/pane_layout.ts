@@ -55,6 +55,14 @@ export const paneWidths = (
 
 const cueWidth = scalePx(toneTheme.cue.size) + scalePx(toneTheme.cue.gap);
 
+/** A split's panes, left then right. Validation holds `panes` to exactly two. */
+export const splitPanes = ({
+  panes,
+}: SlideSplitLayoutNode): readonly [SplitPane, SplitPane] => [
+  panes[0]!,
+  panes[1]!,
+];
+
 const labelHeight = ({ label, tone }: SplitPane, width: number): number =>
   label
     ? measureText(label, split.label, width - (tone ? cueWidth : 0)).lines *
@@ -65,8 +73,10 @@ const labelHeight = ({ label, tone }: SplitPane, width: number): number =>
 /** The layout each pane's items get inside `layout`: the pane's width, and the height its label, wrapped at that width, and the split's footnote leave. */
 export const paneLayouts = (
   { width, height }: SlideLayout,
-  { panes, ratio = 'even', divider = 'gap', footnote }: SlideSplitLayoutNode
+  node: SlideSplitLayoutNode
 ): [SlideLayout, SlideLayout] => {
+  const { ratio = 'even', divider = 'gap', footnote } = node;
+  const [left, right] = splitPanes(node);
   const footnoteHeight = footnote
     ? scalePx(split.footnoteGap) +
       measureText(
@@ -84,5 +94,5 @@ export const paneLayouts = (
       height - footnoteHeight - labelHeight(fields, widths[index])
     ),
   });
-  return [pane(panes[0], 0), pane(panes[1], 1)];
+  return [pane(left, 0), pane(right, 1)];
 };

@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideSequenceNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideSequenceNode}. */
 export const catalog = {
-  type: 'slideSequence',
   name: 'Sequence',
   description:
     'Two to ten messages between three to five actors. Actor ids are unique; every message names two different actors by id in from and to; every actor sends or receives at least one message.',
@@ -26,5 +25,4 @@ export const catalog = {
     'Two routes converge on one step; use slideLanes.',
     'The messages are whole turns of text between a user, a model, and a host; use slideTranscript.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideSequenceNode>;

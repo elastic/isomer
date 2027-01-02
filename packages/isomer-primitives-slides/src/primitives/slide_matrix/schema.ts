@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 
 import { slideMatrixMarks } from '../../theme/variants';
@@ -37,7 +37,6 @@ export type SlideMatrixRow = z.infer<typeof rowSchema>;
 /** Zod schema for {@link SlideMatrixNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideMatrix'),
     columns: z
       .array(
         lineText().describe(
@@ -100,4 +99,4 @@ export const schema = z
   );
 
 /** Yes, partial, or no marks for each row against each column. */
-export type SlideMatrixNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideMatrixNode = PrimitiveNodeOf<'slideMatrix', typeof schema>;

@@ -6,7 +6,7 @@
  */
 
 import type { ReactNode } from 'react';
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren, textFromChildren } from '@elastic/isomer-sdk/author';
 
@@ -57,7 +57,6 @@ type TranscriptTurnProps = Omit<SlideTranscriptTurn, 'text'> &
 /** Zod schema for {@link SlideTranscriptNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideTranscript'),
     label: lineText()
       .describe(
         'Short label above the conversation, set in capitals, saying what the exchange shows.'
@@ -91,4 +90,7 @@ export const schema = z
   .strict();
 
 /** A short exchange between a user, a model, and the host. */
-export type SlideTranscriptNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideTranscriptNode = PrimitiveNodeOf<
+  'slideTranscript',
+  typeof schema
+>;

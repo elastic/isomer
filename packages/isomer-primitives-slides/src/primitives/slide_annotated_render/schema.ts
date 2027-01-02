@@ -11,6 +11,7 @@ import type { ZodType } from 'zod';
 
 import { lineText, wrappedText } from '../authored_text';
 import { slideRenderPrimitive } from '../slide_render';
+import type { SlideRenderNode } from '../slide_render/types';
 
 const pinSchema = z
   .object({
@@ -43,7 +44,6 @@ export const buildSchema = <TRender extends ZodType<unknown>>(
 ) =>
   z
     .object({
-      type: z.literal('slideAnnotatedRender'),
       render: render.describe(
         'The slideRender to annotate, usually on the `snapshot` surface. It fills the wider column; its caption sits above it.'
       ),
@@ -62,4 +62,8 @@ export const buildSchema = <TRender extends ZodType<unknown>>(
     .strict();
 
 /** Zod schema for {@link SlideAnnotatedRenderNode}. */
-export const schema = buildSchema(slideRenderPrimitive.schema);
+// Typed as the render node, not the built schema's input: that lets `id` and
+// `surfaces` be `undefined`, which a `PrimitiveNode` does not.
+export const schema = buildSchema(
+  slideRenderPrimitive.schema as ZodType<SlideRenderNode, SlideRenderNode>
+);

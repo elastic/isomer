@@ -24,8 +24,10 @@ import { referenceHeading, renderedStep } from '../size.fixtures';
 
 import { example, plainExample, wideExample } from './examples';
 import { columnInnerWidth, columnsHeadHeight, columnsStep } from './fit';
-import { markdown, slack, text } from './index';
-import { schema, type SlideColumnsNode } from './schema';
+import { markdown, slack, slideColumnsPrimitive, text } from './index';
+import { type SlideColumnsNode } from './schema';
+
+const { schema } = slideColumnsPrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

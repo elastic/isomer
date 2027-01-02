@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren } from '@elastic/isomer-sdk/author';
 
@@ -62,7 +62,6 @@ export type SlideLayer = z.infer<typeof layerSchema>;
 /** Zod schema for {@link SlideLayersNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideLayers'),
     layers: fromChildren(
       'layer',
       z
@@ -79,4 +78,4 @@ export const schema = z
   .strict();
 
 /** An ordered stack of layers, each with an owner. */
-export type SlideLayersNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideLayersNode = PrimitiveNodeOf<'slideLayers', typeof schema>;

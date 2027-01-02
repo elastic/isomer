@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideLanesNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideLanesNode}. */
 export const catalog = {
-  type: 'slideLanes',
   name: 'Lanes',
   description: 'Exactly two lanes that converge on join.',
   purpose:
@@ -26,5 +25,4 @@ export const catalog = {
     'The two sides are opposing claims rather than routes; use slideSplitLayout.',
     'Participants send messages back and forth rather than following a path; use slideSequence.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideLanesNode>;

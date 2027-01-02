@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren } from '@elastic/isomer-sdk/author';
 
@@ -47,7 +47,6 @@ const maxBars = 6;
 /** Zod schema for {@link SlideBarsNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideBars'),
     items: fromChildren(
       'bar',
       z
@@ -96,4 +95,4 @@ export const schema = z
   );
 
 /** Comparable amounts drawn as horizontal bars, at most one highlighted. */
-export type SlideBarsNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideBarsNode = PrimitiveNodeOf<'slideBars', typeof schema>;

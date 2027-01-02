@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren } from '@elastic/isomer-sdk/author';
 
@@ -42,7 +42,6 @@ export type ClosingPath = z.infer<typeof pathSchema>;
 /** Zod schema for {@link ClosingSlideNode}. */
 export const schema = z
   .object({
-    type: z.literal('closingSlide'),
     title: lineText().describe(
       'Two or three words that close the deck, e.g. `Start here`.'
     ),
@@ -73,4 +72,4 @@ export const schema = z
   .strict();
 
 /** The deck's last slide: a title, links, and next steps. */
-export type ClosingSlideNode = z.infer<typeof schema> & PrimitiveNode;
+export type ClosingSlideNode = PrimitiveNodeOf<'closingSlide', typeof schema>;

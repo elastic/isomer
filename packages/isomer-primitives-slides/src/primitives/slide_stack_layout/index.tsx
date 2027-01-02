@@ -19,15 +19,11 @@ import { examples } from './examples';
 import { icon } from './icon';
 import { react } from './react';
 import { schema } from './schema';
-import type { SlideStackLayoutNode } from './types';
 
 export type { SlideStackLayoutNode } from './types';
 
 /** Catalog, schema, and renderers for {@link SlideStackLayoutNode}. */
-export const slideStackLayoutPrimitive = definePrimitive<
-  SlideStackLayoutNode,
-  typeof schema
->({
+export const slideStackLayoutPrimitive = definePrimitive({
   type: 'slideStackLayout',
   catalog,
   icon,

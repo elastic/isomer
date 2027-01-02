@@ -30,17 +30,13 @@ import { examples } from './examples';
 import { icon } from './icon';
 import { react } from './react';
 import { buildSchema, schema } from './schema';
-import type { SlideRenderGridNode } from './types';
 
 export type { SlideRenderGridNode, SlideRenderGridTile } from './types';
 
 const join = ` ${slideDistillery.tokens.render.separator.value} `;
 
 /** Catalog, schema, and renderers for {@link SlideRenderGridNode}. */
-export const slideRenderGridPrimitive = definePrimitive<
-  SlideRenderGridNode,
-  typeof schema
->({
+export const slideRenderGridPrimitive = definePrimitive({
   type: 'slideRenderGrid',
   catalog,
   icon,

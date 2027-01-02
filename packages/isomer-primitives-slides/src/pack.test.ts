@@ -15,7 +15,6 @@ import {
   createCompositionValidator,
   definePrimitive,
   definePrimitivePack,
-  type PrimitiveNode,
 } from '@elastic/isomer-sdk';
 import { md } from '@elastic/isomer-sdk/markdown';
 import { describe, expect, it } from 'vitest';
@@ -41,22 +40,15 @@ const runtime = createIsomerRuntime({
   frames: { slide: slideDeckFrame },
 });
 
-interface NoteNode extends PrimitiveNode {
-  type: 'note';
-  text: string;
-}
-
-const notePrimitive = definePrimitive<NoteNode>({
+const notePrimitive = definePrimitive({
   type: 'note',
   catalog: {
-    type: 'note',
     purpose: 'Minimal text node for cross-pack tests.',
     useWhen: ['A foreign node must render inside a slides container.'],
     avoidWhen: ['The slides pack covers the need.'],
-    example: { type: 'note', text: 'hello' },
   },
-  examples: [{ type: 'note', text: 'hello' }],
-  schema: z.object({ type: z.literal('note'), text: z.string().min(1) }),
+  examples: [{ text: 'hello' }],
+  schema: z.object({ text: z.string().min(1) }),
   renderers: {
     react: (node) => createElement('span', null, node.text),
     text: (node) => node.text,

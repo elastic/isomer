@@ -13,7 +13,8 @@ import { slideDeckFrame, slidesPack } from '../../pack';
 
 import { example, examples } from './examples';
 import { slideStackLayoutPrimitive } from './index';
-import { schema } from './schema';
+
+const { schema } = slideStackLayoutPrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

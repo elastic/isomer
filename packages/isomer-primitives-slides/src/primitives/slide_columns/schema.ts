@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren } from '@elastic/isomer-sdk/author';
 
@@ -35,7 +35,6 @@ export type SlideColumn = z.infer<typeof columnSchema>;
 /** Zod schema for {@link SlideColumnsNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideColumns'),
     items: fromChildren(
       'column',
       z
@@ -84,4 +83,4 @@ export const schema = z
   );
 
 /** Two to four parallel options, each with a title, tags, and body. */
-export type SlideColumnsNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideColumnsNode = PrimitiveNodeOf<'slideColumns', typeof schema>;

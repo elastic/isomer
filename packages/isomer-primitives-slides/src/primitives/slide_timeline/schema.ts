@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren } from '@elastic/isomer-sdk/author';
 
@@ -43,7 +43,6 @@ export type SlideTimelineItem = z.infer<typeof itemSchema>;
 /** Zod schema for {@link SlideTimelineNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideTimeline'),
     items: fromChildren(
       'item',
       z
@@ -72,4 +71,4 @@ export const schema = z
   );
 
 /** Dated points on a rail, read left to right, at most one current. */
-export type SlideTimelineNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideTimelineNode = PrimitiveNodeOf<'slideTimeline', typeof schema>;

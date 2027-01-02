@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { TitleSlideNode } from './types';
 
 /** Agent-facing catalog entry for {@link TitleSlideNode}. */
 export const catalog = {
-  type: 'titleSlide',
   name: 'Title slide',
   description:
     'The title slide. Its aside is one slide node, never a slideFrame.',
@@ -26,5 +25,4 @@ export const catalog = {
     'A section is starting; use sectionSlide.',
     'The deck is ending; use closingSlide.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<TitleSlideNode>;

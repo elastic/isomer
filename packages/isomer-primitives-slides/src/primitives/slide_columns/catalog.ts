@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideColumnsNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideColumnsNode}. */
 export const catalog = {
-  type: 'slideColumns',
   name: 'Columns',
   description:
     'Two to four columns. `highlight`, when set, is an index into `items`.',
@@ -32,5 +31,4 @@ export const catalog = {
     'Every option shares the same attributes to compare cell by cell; use slideTable.',
     'Three or four options would sit in a slideSplitLayout pane, too narrow for a column each; give them the slide’s full width.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideColumnsNode>;

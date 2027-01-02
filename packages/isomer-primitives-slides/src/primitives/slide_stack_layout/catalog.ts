@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideStackLayoutNode } from './types';
 
 /** Agent-facing catalog entry for {@link SlideStackLayoutNode}. */
 export const catalog = {
-  type: 'slideStackLayout',
   name: 'Stack layout',
   description:
     'Nodes stacked vertically in a one-node slot, never a slideFrame.',
@@ -25,5 +24,4 @@ export const catalog = {
     'The nodes sit directly in the slide body, a slideSplitLayout pane, or a slideWindowLayout body, which already stack them.',
     'The two blocks belong side by side; use slideSplitLayout.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideStackLayoutNode>;

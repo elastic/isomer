@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideRenderNode } from './types';
 
 /** Agent-facing catalog entry for {@link SlideRenderNode}. */
 export const catalog = {
-  type: 'slideRender',
   name: 'Render',
   description:
     'One render. Needs a `slide` reference or a `body`; the body holds whole slides but never another render.',
@@ -27,5 +26,4 @@ export const catalog = {
     'You are showing the source, not its output; use slideCode.',
     'You want to point at parts of the render and explain each one; use slideAnnotatedRender.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideRenderNode>;

@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideDefinitionsNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideDefinitionsNode}. */
 export const catalog = {
-  type: 'slideDefinitions',
   name: 'Definitions',
   purpose:
     'Teach the audience a few terms they need before the rest of the talk makes sense.',
@@ -26,5 +25,4 @@ export const catalog = {
     'The items are parallel options with tags; use slideColumns.',
     'The terms connect to each other and the links matter; use slideGraph.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideDefinitionsNode>;

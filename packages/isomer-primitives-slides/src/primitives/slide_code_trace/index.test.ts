@@ -22,8 +22,14 @@ import { panelHighlights } from '../slide_code/schema';
 import { paneWidths } from '../slide_split_layout/pane_layout';
 
 import { denseExample, example, examples } from './examples';
-import { markdown as markdownContent, text } from './index';
-import { schema, type SlideCodeTraceNode } from './schema';
+import {
+  markdown as markdownContent,
+  slideCodeTracePrimitive,
+  text,
+} from './index';
+import { type SlideCodeTraceNode } from './schema';
+
+const { schema } = slideCodeTracePrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlidePipelineNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlidePipelineNode}. */
 export const catalog = {
-  type: 'slidePipeline',
   name: 'Pipeline',
   description:
     'Steps on one rail. Without spans: numbered steps with bodies, optional start and end chips. With spans: steps are chips with no body, no start or end, and no size, and each span brackets steps from..to by index (from ≤ to < steps.length); spans do not overlap.',
@@ -27,5 +26,4 @@ export const catalog = {
     'One source feeds many targets; use slideFanout.',
     'The items have no order; use slideBulletList.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlidePipelineNode>;

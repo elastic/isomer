@@ -20,8 +20,15 @@ import {
   spansExample,
   threeSpansExample,
 } from './examples';
-import { markdown as markdownContent, slack, text } from './index';
-import { pipelineMaxSpans, pipelineMaxSteps, schema } from './schema';
+import {
+  markdown as markdownContent,
+  slack,
+  slidePipelinePrimitive,
+  text,
+} from './index';
+import { pipelineMaxSpans, pipelineMaxSteps } from './schema';
+
+const { schema } = slidePipelinePrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

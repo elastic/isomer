@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromTextChildren } from '@elastic/isomer-sdk/author';
 
@@ -25,7 +25,6 @@ const inBounds = (text: string): boolean =>
 /** Zod schema for {@link SlideCommandNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideCommand'),
     label: lineText()
       .describe(
         'A few words above the panel saying what the command does, e.g. "Install".'
@@ -91,4 +90,4 @@ export const schema = z
     )
   );
 
-export type SlideCommandNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideCommandNode = PrimitiveNodeOf<'slideCommand', typeof schema>;

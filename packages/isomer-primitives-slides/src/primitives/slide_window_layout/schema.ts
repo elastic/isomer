@@ -22,7 +22,6 @@ const findWindow = (body: unknown) =>
 export const buildSchema = <TNode extends ZodType>(nodeSchema: TNode) =>
   z
     .object({
-      type: z.literal('slideWindowLayout'),
       chrome: z
         .enum(slideWindowChromes)
         .describe(

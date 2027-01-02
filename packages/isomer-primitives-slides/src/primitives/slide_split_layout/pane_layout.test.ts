@@ -30,7 +30,7 @@ import { lineBox, narrowing, sizeForLoad } from '../size';
 import { renderedStep } from '../size.fixtures';
 import { fullExample as fullLayers } from '../slide_layers/examples';
 
-import { paneLayouts, paneWidths } from './pane_layout';
+import { paneLayouts, paneWidths, splitPanes } from './pane_layout';
 import type { SlideSplitLayoutNode } from './types';
 
 const middle = {
@@ -250,7 +250,7 @@ describe('a pane', () => {
 
   it('reports nothing when its items fit', async () => {
     const node = tall('Before');
-    const [left, right] = node.panes;
+    const [left, right] = splitPanes(node);
     expect(
       await findings(
         slideOf({

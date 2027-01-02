@@ -15,8 +15,14 @@ import { slideDistillery } from '../../theme/distillery';
 import { expectCountBounds } from '../bounds.fixtures';
 
 import { example, pairExample, wideExample } from './examples';
-import { markdown as markdownContent, slack, text } from './index';
-import { schema } from './schema';
+import {
+  markdown as markdownContent,
+  slack,
+  slideFanoutPrimitive,
+  text,
+} from './index';
+
+const { schema } = slideFanoutPrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

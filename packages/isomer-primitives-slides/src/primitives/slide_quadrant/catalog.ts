@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideQuadrantNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideQuadrantNode}. */
 export const catalog = {
-  type: 'slideQuadrant',
   name: 'Quadrant',
   purpose:
     'Sort a handful of things by two qualities at once, so the audience sees which group each one falls in.',
@@ -24,5 +23,4 @@ export const catalog = {
     'Each option has several attributes to compare side by side; use slideTable.',
     'The options fall into groups without two axes behind them; use slideColumns.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideQuadrantNode>;

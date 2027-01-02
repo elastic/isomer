@@ -6,15 +6,16 @@
  */
 
 // Pack-bound `definePrimitive`: this pack's theme and render context, so each
-// primitive names only `TNode`.
+// primitive names only its `type` and schema.
 
 import {
+  type DefinedPrimitive,
   definePrimitiveFor,
-  type PrimitiveDefinition as CorePrimitiveDefinition,
-  type PrimitiveNode,
+  type PrimitiveInput,
+  type PrimitiveSchema,
   z,
 } from '@elastic/isomer-sdk';
-import type { ZodObject, ZodType } from 'zod';
+import type { ZodType } from 'zod';
 
 import type { SlidePackTypes } from '../render/context';
 
@@ -23,26 +24,17 @@ import { recordDefinition } from './pack_walk';
 
 const defineSlidePrimitive = definePrimitiveFor<SlidePackTypes>();
 
-/** {@link CorePrimitiveDefinition} bound to this pack's types. */
-export type PrimitiveDefinition<
-  TNode extends PrimitiveNode,
-  TSchema extends ZodObject = ZodObject,
-> = CorePrimitiveDefinition<TNode, SlidePackTypes, TSchema>;
-
-/**
- * Defines a primitive in this pack.
- *
- * Pass `TNode` when it is not `z.infer` of the schema, and `typeof schema`
- * with it, so field brands and prop types survive. `TSchema` otherwise
- * defaults to a wide `ZodObject`.
- */
-export const definePrimitive = ((
-  definition: Parameters<typeof defineSlidePrimitive>[0]
-) => {
-  const primitive = defineSlidePrimitive(definition);
+/** Defines a primitive in this pack. */
+export const definePrimitive = <
+  const TType extends string,
+  TSchema extends PrimitiveSchema,
+>(
+  definition: PrimitiveInput<TType, TSchema, SlidePackTypes>
+): DefinedPrimitive<TType, TSchema, SlidePackTypes> => {
+  const primitive = defineSlidePrimitive<TType, TSchema>(definition);
   recordDefinition(primitive);
   return primitive;
-}) as typeof defineSlidePrimitive;
+};
 
 const isFrame = (node: unknown): boolean =>
   typeof node === 'object' &&

@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromTextChildren } from '@elastic/isomer-sdk/author';
 
@@ -15,7 +15,6 @@ import { sizeField } from '../size';
 /** Zod schema for {@link SlideHeadingNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideHeading'),
     title: fromTextChildren(
       wrappedText().describe(
         'The slide’s claim, as a sentence. Aim for one line; two at most. `code` and `**strong**` marks are allowed; strong takes the `primary` tone.'
@@ -31,4 +30,4 @@ export const schema = z
   .strict();
 
 /** A content slide's title and optional lede, at a fixed position. */
-export type SlideHeadingNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideHeadingNode = PrimitiveNodeOf<'slideHeading', typeof schema>;

@@ -15,10 +15,9 @@ import { crossRefine } from '../cross_field';
 import { embeddedBody } from '../slide_render/embedded';
 
 /** Shared by `schema` and `schemaFor`. */
-export const buildSchema = (bodyNodeSchema: ZodType<unknown>) =>
+export const buildSchema = <TNode extends ZodType>(bodyNodeSchema: TNode) =>
   z
     .object({
-      type: z.literal('slideRenderGrid'),
       body: fromNodeChildren(
         embeddedBody(bodyNodeSchema, 'What every tile renders.')
       ),

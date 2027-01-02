@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren } from '@elastic/isomer-sdk/author';
 
@@ -49,7 +49,6 @@ export type SlideQuadrant = z.infer<typeof quadrantSchema>;
 /** Zod schema for {@link SlideQuadrantNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideQuadrant'),
     x: axisSchema('horizontal', 'left', 'right').describe(
       'The horizontal axis: `low` labels the left end, `high` the right.'
     ),
@@ -79,7 +78,7 @@ export const schema = z
   .strict();
 
 /** Items sorted into four quadrants by two labeled axes. */
-export type SlideQuadrantNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideQuadrantNode = PrimitiveNodeOf<'slideQuadrant', typeof schema>;
 
 /** Each quadrant's vertical then horizontal axis end, in schema order: TL, TR, BL, BR. */
 export const quadrantPlaces = ({

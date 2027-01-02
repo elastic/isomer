@@ -14,8 +14,13 @@ import { slideDeckFrame, slidesPack } from '../../pack';
 import { slideDistillery } from '../../theme/distillery';
 
 import { checkExample, example, fullExample, xExample } from './examples';
-import { markdown as markdownContent, text } from './index';
-import { schema } from './schema';
+import {
+  markdown as markdownContent,
+  slideBulletListPrimitive,
+  text,
+} from './index';
+
+const { schema } = slideBulletListPrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

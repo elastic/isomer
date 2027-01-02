@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren } from '@elastic/isomer-sdk/author';
 
@@ -60,7 +60,6 @@ const nodeSchema = z
 /** Zod schema for {@link SlideGraphNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideGraph'),
     nodes: fromChildren(
       'node',
       z
@@ -168,7 +167,7 @@ export type SlideGraphTerm = z.infer<typeof nodeSchema>;
 export type SlideGraphPlacement = (typeof slideGraphPlacements)[number];
 
 /** Named terms in a fixed layout: a main chain, one node above, one below. */
-export type SlideGraphNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideGraphNode = PrimitiveNodeOf<'slideGraph', typeof schema>;
 
 /** Every arrow as `[from, to]` ids: the main row left to right, then each placed node's. */
 export const graphEdges = ({

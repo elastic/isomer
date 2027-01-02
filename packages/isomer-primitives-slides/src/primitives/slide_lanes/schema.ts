@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren } from '@elastic/isomer-sdk/author';
 
@@ -55,7 +55,6 @@ export type SlideLanesNote = z.infer<typeof noteSchema>;
 /** Zod schema for {@link SlideLanesNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideLanes'),
     lanes: fromChildren(
       'lane',
       z
@@ -83,4 +82,4 @@ export const schema = z
   .strict();
 
 /** Two parallel paths converging on one join step. */
-export type SlideLanesNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlideLanesNode = PrimitiveNodeOf<'slideLanes', typeof schema>;

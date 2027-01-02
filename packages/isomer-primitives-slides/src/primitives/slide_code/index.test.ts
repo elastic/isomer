@@ -34,13 +34,19 @@ import { paneWidths } from '../slide_split_layout/pane_layout';
 import type { SlideSplitLayoutNode } from '../slide_split_layout/types';
 
 import { denseExample, example, examples } from './examples';
-import { markdown as markdownContent, slack, text } from './index';
+import {
+  markdown as markdownContent,
+  slack,
+  slideCodePrimitive,
+  text,
+} from './index';
 import {
   panelHighlights,
-  schema,
   type SlideCodeNode,
   type SlideCodePanel,
 } from './schema';
+
+const { schema } = slideCodePrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

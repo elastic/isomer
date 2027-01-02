@@ -5,30 +5,15 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 
-import type { SlideContentNode } from '../../body_node';
-import type {
-  SlideSplitDivider,
-  SlideSplitRatio,
-  SlideTone,
-} from '../../theme/variants';
-
-export interface SplitPane {
-  label?: string;
-  /** Colors the label. */
-  tone?: SlideTone;
-  items: readonly SlideContentNode[];
-}
+import type { schema } from './schema';
 
 /** Two columns of slide nodes. */
-export interface SlideSplitLayoutNode extends PrimitiveNode {
-  type: 'slideSplitLayout';
-  /** Left, then right. */
-  panes: readonly [SplitPane, SplitPane];
-  /** Defaults to `even`. */
-  ratio?: SlideSplitRatio;
-  /** Defaults to `gap`. */
-  divider?: SlideSplitDivider;
-  footnote?: string;
-}
+export type SlideSplitLayoutNode = PrimitiveNodeOf<
+  'slideSplitLayout',
+  typeof schema
+>;
+
+/** One column of a {@link SlideSplitLayoutNode}. */
+export type SplitPane = SlideSplitLayoutNode['panes'][number];

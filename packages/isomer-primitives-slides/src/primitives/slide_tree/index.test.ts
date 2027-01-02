@@ -15,8 +15,15 @@ import { slideDeckFrame, slidesPack } from '../../pack';
 import { authoredTextMaxLength } from '../authored_text';
 
 import { example, fullExample, singleExample } from './examples';
-import { markdown as markdownContent, slack, text } from './index';
-import { schema, type SlideTreeNode } from './schema';
+import {
+  markdown as markdownContent,
+  slack,
+  slideTreePrimitive,
+  text,
+} from './index';
+import { type SlideTreeNode } from './schema';
+
+const { schema } = slideTreePrimitive;
 
 const runtime = createIsomerRuntime({
   packs: [slidesPack],

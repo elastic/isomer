@@ -48,7 +48,6 @@ const footerSchema = z
 /** Zod schema for {@link SlideFrameNode}. */
 export const schema = z
   .object({
-    type: z.literal('slideFrame'),
     body: z
       .array(unresolvedBodyNodeSchema)
       .min(1)

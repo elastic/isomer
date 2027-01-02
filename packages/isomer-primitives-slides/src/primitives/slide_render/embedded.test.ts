@@ -129,21 +129,15 @@ describe('findNestedRender', () => {
 });
 
 describe('embedded and window bodies holding foreign data', () => {
-  interface ChartNode extends PrimitiveNode {
-    type: 'chart';
-    config: Record<string, unknown>;
-  }
-  const chartPrimitive = definePrimitive<ChartNode>({
+  const chartPrimitive = definePrimitive({
     type: 'chart',
     catalog: {
-      type: 'chart',
       purpose: 'A foreign node whose data looks like a node.',
       useWhen: ['A test needs one.'],
       avoidWhen: ['Anything else.'],
-      example: { type: 'chart', config: {} },
     },
-    examples: [{ type: 'chart', config: {} }],
-    schema: z.object({ type: z.literal('chart'), config: z.looseObject({}) }),
+    examples: [{ config: {} }],
+    schema: z.object({ config: z.looseObject({}) }),
     renderers: {
       react: () => null,
       text: () => 'chart',

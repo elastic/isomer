@@ -22,15 +22,11 @@ import {
 } from './output';
 import { react } from './react';
 import { buildSchema, schema } from './schema';
-import type { SlideRenderNode } from './types';
 
 export type { SlideRenderNode } from './types';
 
 /** Catalog, schema, and renderers for {@link SlideRenderNode}. */
-export const slideRenderPrimitive = definePrimitive<
-  SlideRenderNode,
-  typeof schema
->({
+export const slideRenderPrimitive = definePrimitive({
   type: 'slideRender',
   catalog,
   icon,

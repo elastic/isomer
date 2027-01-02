@@ -10,7 +10,7 @@ import type { BodyNode } from '../../body_node';
 import type { SlideRenderNode } from './types';
 
 /** A whole slide, as the body a render embeds. */
-export const deliverySlide: readonly BodyNode[] = [
+export const deliverySlide: BodyNode[] = [
   {
     type: 'slideFrame',
     footer: {

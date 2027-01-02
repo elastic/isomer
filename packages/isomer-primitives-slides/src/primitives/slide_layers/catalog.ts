@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideLayersNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideLayersNode}. */
 export const catalog = {
-  type: 'slideLayers',
   name: 'Layers',
   description:
     'Three to six layers, top to bottom. Each layer has exactly one of body or chips.',
@@ -25,5 +24,4 @@ export const catalog = {
     'The owners sit side by side with no order between them; use slideTerritoryGroup.',
     'The parts run in sequence rather than stack; use slidePipeline.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideLayersNode>;

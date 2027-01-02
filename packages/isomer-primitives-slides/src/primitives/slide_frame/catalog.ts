@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideFrameNode } from './types';
 
 /** Agent-facing catalog entry for {@link SlideFrameNode}. */
 export const catalog = {
-  type: 'slideFrame',
   name: 'Slide',
   description:
     'One whole slide. Its body holds the slide content top to bottom, never a slideFrame: frames never nest.',
@@ -25,5 +24,4 @@ export const catalog = {
   avoidWhen: [
     'Content inside a slide needs grouping; frames never nest, so use slideSplitLayout or slideStackLayout.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideFrameNode>;

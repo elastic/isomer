@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideBulletListNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideBulletListNode}. */
 export const catalog = {
-  type: 'slideBulletList',
   name: 'Bullet list',
   purpose:
     'Give the audience a few short, unordered points, marked as neutral, done, or left out.',
@@ -26,5 +25,4 @@ export const catalog = {
     'The points split by who owns them; use slideTerritoryGroup.',
     'The points are source code or commands; use slideCode.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideBulletListNode>;

@@ -14,8 +14,15 @@ import { slidesPack } from '../../pack';
 import { headingFit } from '../../theme/components/heading';
 
 import { example, examples, titleOnlyExample } from './examples';
-import { markdown as markdownContent, slack, text } from './index';
-import { schema, type SlideHeadingNode } from './schema';
+import {
+  markdown as markdownContent,
+  slack,
+  slideHeadingPrimitive,
+  text,
+} from './index';
+import { type SlideHeadingNode } from './schema';
+
+const { schema } = slideHeadingPrimitive;
 
 const runtime = createIsomerRuntime({ packs: [slidesPack] });
 

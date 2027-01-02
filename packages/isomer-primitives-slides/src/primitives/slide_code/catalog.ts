@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideCodeNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideCodeNode}. */
 export const catalog = {
-  type: 'slideCode',
   name: 'Code',
   description:
     'One code panel. Every highlighted line number exists in the panel.',
@@ -28,5 +27,4 @@ export const catalog = {
     'The point is what a change did to the code, lines added and removed; use slideDiff.',
     'The snippet is one shell command for the audience to run; use slideCommand.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideCodeNode>;

@@ -5,7 +5,7 @@
  * 2.0.
  */
 
-import type { PrimitiveNode } from '@elastic/isomer-sdk';
+import type { PrimitiveNodeOf } from '@elastic/isomer-sdk';
 import { z } from '@elastic/isomer-sdk';
 import { fromChildren } from '@elastic/isomer-sdk/author';
 
@@ -79,7 +79,6 @@ export type SlidePipelineSpan = z.infer<typeof spanSchema>;
 /** Zod schema for {@link SlidePipelineNode}. */
 export const schema = z
   .object({
-    type: z.literal('slidePipeline'),
     start: lineText()
       .describe(
         'What goes in, as a short code-style chip before the first step, e.g. "Order". Steps mode only.'
@@ -185,4 +184,4 @@ export const schema = z
   );
 
 /** Ordered steps along one path, optionally bracketed by who owns each run. */
-export type SlidePipelineNode = z.infer<typeof schema> & PrimitiveNode;
+export type SlidePipelineNode = PrimitiveNodeOf<'slidePipeline', typeof schema>;

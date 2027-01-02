@@ -23,7 +23,10 @@ import { isDrawn, outputLines, renderLabel } from './output';
 import { renderModule } from './styles';
 
 interface PanelProps {
-  node: { slide?: string; body?: readonly PrimitiveNode[] };
+  node: {
+    slide?: string | undefined;
+    body?: readonly PrimitiveNode[] | undefined;
+  };
   surface: SlideRenderSurface;
   scope: SlideRenderScope;
   context: SlideRenderContext | undefined;

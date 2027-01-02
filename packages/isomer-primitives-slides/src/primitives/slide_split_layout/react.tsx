@@ -20,7 +20,7 @@ import {
 } from '../../theme/modules';
 import { slideLayout, withLayout } from '../layout';
 
-import { paneLayouts } from './pane_layout';
+import { paneLayouts, splitPanes } from './pane_layout';
 import { splitModule } from './styles';
 import type { SlideSplitLayoutNode, SplitPane } from './types';
 
@@ -68,13 +68,8 @@ export const react = (
   node: SlideSplitLayoutNode,
   { context, scope }: SlideReactEnv
 ): ReactNode => {
-  const {
-    divider = 'gap',
-    footnote,
-    panes: [left, right],
-    ratio = 'even',
-    type,
-  } = node;
+  const { divider = 'gap', footnote, ratio = 'even', type } = node;
+  const [left, right] = splitPanes(node);
   const { handles: split } = splitModule;
   const { handles: connector } = connectorModule;
   const [leftLayout, rightLayout] = paneLayouts(slideLayout(context), node);

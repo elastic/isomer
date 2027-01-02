@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideRoadmapNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideRoadmapNode}. */
 export const catalog = {
-  type: 'slideRoadmap',
   name: 'Roadmap',
   description: 'Two to four horizons. At most one column is current.',
   purpose:
@@ -24,5 +23,4 @@ export const catalog = {
     'The points are dated events that already happened; use slideTimeline.',
     'The columns split work by who owns it, not by when; use slideTerritoryGroup.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideRoadmapNode>;

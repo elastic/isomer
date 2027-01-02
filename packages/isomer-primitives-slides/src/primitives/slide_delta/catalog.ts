@@ -5,13 +5,12 @@
  * 2.0.
  */
 
-import type { PrimitiveCatalogEntry } from '@elastic/isomer-sdk';
+import type { PrimitiveCatalogInput } from '@elastic/isomer-sdk';
 
-import { example } from './examples';
+import type { SlideDeltaNode } from './schema';
 
 /** Agent-facing catalog entry for {@link SlideDeltaNode}. */
 export const catalog = {
-  type: 'slideDelta',
   name: 'Delta',
   description:
     'One number before and after a change. change needs both values; leave a value out to show a placeholder.',
@@ -26,5 +25,4 @@ export const catalog = {
     'More than two points in time matter; use slideBars for the amounts.',
     'There is one number and no before; use slideStat.',
   ],
-  example,
-} satisfies PrimitiveCatalogEntry;
+} satisfies PrimitiveCatalogInput<SlideDeltaNode>;
