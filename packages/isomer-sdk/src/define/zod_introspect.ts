@@ -183,3 +183,41 @@ export const zodNestedSchemas = (schema: ZodType): ZodType[] => {
 /** A new schema of `schema`'s class built from `def`. */
 export const cloneZodSchema = (schema: ZodType, def: ZodDef): ZodType =>
   z.clone(schema, def);
+
+/** The values a `z.literal` accepts, or `undefined` for any other schema. */
+export const zodLiteralValues = (
+  schema: unknown
+): readonly unknown[] | undefined => {
+  const def = looseDef(schema) as { type?: unknown; values?: unknown };
+  return def?.type === 'literal' && Array.isArray(def.values)
+    ? def.values
+    : undefined;
+};
+
+const withoutKeys = <TValue>(
+  record: Readonly<Record<string, TValue>> | undefined,
+  keys: Readonly<Record<string, unknown>>
+): Record<string, TValue> =>
+  Object.fromEntries(
+    Object.entries(record ?? {}).filter(([key]) => !Object.hasOwn(keys, key))
+  );
+
+/**
+ * An object schema with `fields` placed before its own, replacing any of the
+ * same name, and keeping its checks, catchall, and metadata. `.extend()` keeps
+ * the checks but appends, and key order is the order the JSON Schema
+ * projections list properties in.
+ */
+export const prependZodObjectFields = <TSchema extends ZodType>(
+  schema: TSchema,
+  fields: Readonly<Record<string, ZodType>>
+): TSchema =>
+  z.clone(
+    schema,
+    {
+      ...zodDef(schema),
+      shape: { ...fields, ...withoutKeys(zodObjectShape(schema), fields) },
+    } as TSchema['_zod']['def'],
+    // Keeps `.describe()` and `.meta()`, which the registry holds per instance.
+    { parent: true }
+  );

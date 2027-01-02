@@ -310,7 +310,13 @@ describe('pack versions', () => {
     const nest = definePrimitive<{ type: 'nest'; inner?: PrimitiveNode }>({
       ...holderPrimitive,
       type: 'nest',
-      catalog: { ...holderPrimitive.catalog, type: 'nest' },
+      catalog: {
+        ...holderPrimitive.catalog,
+        type: 'nest',
+        example: { type: 'nest' },
+      },
+      examples: [{ type: 'nest' }],
+      schemaFor: undefined,
       schema: z.object({
         type: z.literal('nest'),
         inner: fromNodeChildren(z.looseObject({ type: z.string() })).optional(),

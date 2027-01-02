@@ -110,7 +110,9 @@ describe('validation messages', () => {
 
   it('words size and discriminator failures without Zod boilerplate', () => {
     const strict = definePrimitive({
-      ...kpi,
+      renderers,
+      catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+      examples: [{ label: 'a' }],
       type: 'strict',
       schema: z.object({ type: z.literal('strict'), label: z.string().min(1) }),
     });
@@ -230,7 +232,9 @@ describe('error node types', () => {
 
   it('keeps echoed names on one line', () => {
     const odd = definePrimitive({
-      ...kpi,
+      renderers,
+      catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+      examples: [{}],
       type: 'odd\u2028type',
       schema: z.object({
         type: z.literal('odd\u2028type'),
@@ -281,7 +285,9 @@ describe('unknown node keys', () => {
 
   it('says so when a node declares no fields of its own', () => {
     const bare = definePrimitive({
-      ...kpi,
+      renderers,
+      catalog: { purpose: '', useWhen: [], avoidWhen: [] },
+      examples: [{}],
       type: 'bare',
       schema: z.object({ type: z.literal('bare') }),
     });

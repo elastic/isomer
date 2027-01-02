@@ -36,11 +36,13 @@ export type PrimitiveDefinition<
  * with it, so field brands and prop types survive. `TSchema` otherwise
  * defaults to a wide `ZodObject`.
  */
-export const definePrimitive: typeof defineSlidePrimitive = (definition) => {
+export const definePrimitive = ((
+  definition: Parameters<typeof defineSlidePrimitive>[0]
+) => {
   const primitive = defineSlidePrimitive(definition);
   recordDefinition(primitive);
   return primitive;
-};
+}) as typeof defineSlidePrimitive;
 
 const isFrame = (node: unknown): boolean =>
   typeof node === 'object' &&
